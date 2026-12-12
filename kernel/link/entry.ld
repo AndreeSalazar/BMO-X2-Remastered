@@ -35,7 +35,8 @@ SECTIONS {
     .early_tss ALIGN(16) : {
         early_tss = .;
         . += 4;
-        QUAD(_start + 4 * 4096)
+        /* RSP0 de #UD/#GP desde usuario, separado de A, B e IST3. */
+        QUAD(_start + 4 * 4096 - 1536)
         . += 24;
         QUAD(_start + 6 * 4096)
         QUAD(_start + 8 * 4096)

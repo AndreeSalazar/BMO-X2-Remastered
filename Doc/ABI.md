@@ -107,7 +107,7 @@ invalida de un evento que ya esta listo.
 
 El banco CPL3 demuestra la operacion concedida, la denegada,
 el rechazo de un selector distinto de 0 y 1, una consulta WAIT lista y
-otra pendiente, vencimiento, despertar y reanudacion tras #PF.
+otra pendiente, vencimiento, despertar y reanudacion de A tras #PF, #UD o #GP de B.
 El perfil local revoca 0x10001 y vuelve a conceder el slot como 0x20001
 solo para WAIT. Se deniega tanto el uso del token anterior como INVOKE
 sobre la nueva concesion. Las convenciones C, C++ y Rust

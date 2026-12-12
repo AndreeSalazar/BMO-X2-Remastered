@@ -1,0 +1,93 @@
+{
+  "state": "qemu",
+  "profile": "diagnostic",
+  "directory": "EFI/BMO-X2",
+  "files": {
+    "BOOTX64.EFI": "fd626947031dda41f0c2f972c17d0efa8d703a4ca8098dbf10b9af55da564c68",
+    "entry.elf": "03a8382a42e328e555074b69bba41521cdd54d1b92727e5de87359fe2bd33448",
+    "limine.conf": "e2e59e4e1e012a0380923dbb469606c681ec7308a9c38236983e7ab1151cae13"
+  },
+  "firmware_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+  "vars_sha256": "5d2ac383371b408398accee7ec27c8c09ea5b74a0de0ceea6513388b15be5d1e",
+  "launch": "OVMF shell, startup.nsh solo en el banco",
+  "result": {
+    "image_sha256": "03a8382a42e328e555074b69bba41521cdd54d1b92727e5de87359fe2bd33448",
+    "debug_marker": "KU",
+    "marker_pixels": 1152,
+    "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
+    "cpl": 0,
+    "hlt": true,
+    "if": false,
+    "rip": "0xffffffff80000360",
+    "rsp": "0xffffffff80003fd8",
+    "paging": {
+      "old_cr3": "0x5d80000",
+      "active_cr3": "0x5c47000",
+      "image_base": "0x5c42000",
+      "owned_table_bytes": 28672,
+      "entries_checked": 3584,
+      "user_pages": {
+        "0x400000": "RX",
+        "0x401000": "absent",
+        "0x402000": "RW/NX"
+      },
+      "guard_pages": [
+        "0xffffffff80002000",
+        "0xffffffff80004000",
+        "0xffffffff80006000"
+      ],
+      "supervisor_pages": {
+        "0xffffffff80000000": {
+          "physical": "0x5c42000",
+          "permissions": "RX"
+        },
+        "0xffffffff80001000": {
+          "physical": "0x5c43000",
+          "permissions": "RW/NX"
+        },
+        "0xffffffff80003000": {
+          "physical": "0x5c45000",
+          "permissions": "RW/NX"
+        },
+        "0xffffffff80005000": {
+          "physical": "0x5c44000",
+          "permissions": "RW/NX"
+        },
+        "0xffffffff80007000": {
+          "physical": "0x5c46000",
+          "permissions": "RW/NX"
+        },
+        "0xffffffff8000b000": {
+          "physical": "0x5c4d000",
+          "permissions": "RW/NX"
+        }
+      }
+    },
+    "exception": {
+      "vector": 6,
+      "fault_rip": "0xffffffff800002bc",
+      "frame_rip": "0xffffffff800002bc",
+      "frame_rsp": "0xffffffff80004000",
+      "frame_cs": "0x28",
+      "handler_cs": "0x8",
+      "frame_error": null,
+      "journal_error": "0x0",
+      "frame_bytes": 40,
+      "gdtr": [
+        18446744071562072240,
+        71
+      ],
+      "idtr": [
+        18446744071562074416,
+        687
+      ],
+      "tr": [
+        56,
+        18446744071562072608,
+        103
+      ],
+      "tss_access": "0x8b",
+      "stack": "bsp"
+    }
+  }
+}

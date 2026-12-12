@@ -8,7 +8,7 @@ select_sender:
     push 0x400203
     jmp clear_client
 
-; Solo #PF de CPL3 sobre IST1. El diario del primer fallo sobrevive al segundo.
+; #PF de CPL3 por IST1 o #UD/#GP de B por RSP0. Sin retorno al emisor.
 ; B pierde el permiso de envio y la espera de A se cancela con denied.
 route_fault:
     cmp byte [client_index], 1

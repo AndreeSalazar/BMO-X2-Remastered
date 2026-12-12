@@ -16,7 +16,7 @@ llamadas. No existe permiso global.
 | 128 entradas de dispositivo de 32 B, incluida 00:05.0 | Ring 0 | 4 KiB |
 | 512 entradas de traduccion con una hoja valida | Ring 0 | 4 KiB |
 | Cola de invalidaciones, ocupa el marco de la pila B inactiva | Ring 0 | 4 KiB |
-| Codigo NASM, 3723 bytes en una pagina | Ring 0 | 4 KiB |
+| Codigo NASM, 3798 bytes en una pagina | Ring 0 | 4 KiB |
 | Servicio RX de 4837 bytes, pila y pagina DMA | Ring 3 | 16 KiB |
 | Total de la imagen residente | | 76 KiB |
 

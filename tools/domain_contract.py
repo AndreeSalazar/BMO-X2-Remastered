@@ -32,7 +32,7 @@ def check_domain(image, module, user, domain, probe, code):
     if (module["early_cpu"].get("domain") != DOMAIN
             or module["early_cpu"].get("device_irq") != IRQ
             or code[RESUME-2:RESUME+1] != bytes.fromhex("fbf4fa")
-            or hashlib.sha256(code[DOMAIN:]).hexdigest() != DOMAIN_SHA256
+            or hashlib.sha256(code[DOMAIN:3723]).hexdigest() != DOMAIN_SHA256
             or code[616:621] != bytes.fromhex("e9ee070000")
             or code[824:831] != bytes.fromhex("803ddd0e000003")):
         raise ValueError("entrada o secuencia AMD-Vi distinta del contrato")

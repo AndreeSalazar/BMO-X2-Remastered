@@ -54,5 +54,6 @@ _start:
 %include "fault/peer.inc"
 %include "memory/domain.inc"
 %include "time/device_irq.inc"
+%include "fault/sender.inc"
 limine_requests
 %include "memory/boot_stack.inc"

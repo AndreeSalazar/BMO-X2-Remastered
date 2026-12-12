@@ -65,7 +65,7 @@ early_fault_stop:
     cmp byte [spin_probe], 3
     je near domain_fault
     cmp dl, 14
-    jne near .marker
+    jne near sender_exception
     cmp qword [rsp + 16], 0x23
     jne .marker
     jmp near domain_route
@@ -87,3 +87,4 @@ client_index: db 0
 event_ready: db 0
 spin_probe: db 0
 peer_phase: db 0
+sender_vector: db 0

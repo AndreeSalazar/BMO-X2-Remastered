@@ -7,7 +7,9 @@ control al selector de sonda por salto directo. La GDT conserva descriptores
 equivalentes para los selectores 0x28 y 0x30 de la entrega Limine. La
 IDT temprana habilita #UD (6), #DF (8), #GP (13), #PF (14), IRQ0 (32) e IRQ10 (42), todos con DPL0
 y selector 0x08. #PF usa IST1 y #DF usa IST2. La TSS tiene I/O bitmap fuera del
-limite y RSP0 en el extremo superior de la pila BSP.
+limite y RSP0 a 1536 bytes por debajo del extremo superior de la pila BSP.
+Los marcos de #UD y #GP desde CPL3 quedan separados de A, B e IST3.
+En CPL0 esas dos excepciones conservan la pila en uso.
 
 QEMU observa GDTR, IDTR, TR, el campo busy de la TSS y CS 0x08.
 IRQ0 o IRQ10, segun el perfil, entra por IST3. La sonda comprueba SYSCALL, FXSR, SSE y SSE2

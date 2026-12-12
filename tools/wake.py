@@ -18,6 +18,7 @@ from domain_contract import build_driver
 from verify import ROOT, elf_payload, read_json, sha256
 
 MARKER = bytes.fromhex("24e8ce")
+SENDER_FAULTS = {"sender_fault": 14, "sender_ud": 6, "sender_gp": 13}
 
 
 def run(*args):
@@ -72,7 +73,7 @@ def observe_paging(monitor, case, registers, layout):
         return int(re.search(rf"\b{name}=([0-9a-fA-F]+)", registers)[1], 16)
 
     old, root, base = reg("R12"), reg("CR3"), reg("R14")
-    if case.name in ("first_client", "irq_timeout", "sender_fault", "authority"):
+    if case.name in ("first_client", "irq_timeout", *SENDER_FAULTS, "authority"):
         # IRETQ entrega registros generales limpios.
         old, base = None, root - 5 * 4096
     elif old == root or root != reg("R13"):
@@ -121,9 +122,9 @@ def observe_clients(monitor, case, paging):
         filename = f"client-{frame}.bin"
         monitor.command("pmemsave", val=base + frame * 4096, size=4096, filename=filename)
         stack = (case / filename).read_bytes()
-        if case.name in ("irq_timeout", "sender_fault"):
+        if case.name in ("irq_timeout", *SENDER_FAULTS):
             if frame == 14:
-                if case.name == "sender_fault":
+                if case.name in SENDER_FAULTS:
                     if any(stack):
                         raise ValueError("el emisor fallido escribio en la pila")
                 else:
@@ -154,7 +155,7 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
         trap_name = "overflow"
     policy = case.name == "authority"
     stalled = case.name == "irq_timeout"
-    failed = case.name == "sender_fault"
+    failed = case.name in SENDER_FAULTS
     client = stalled or failed or case.name == "first_client"
     if client:
         trap_name = "client"
@@ -162,12 +163,17 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
     if policy:
         trap = dict(trap, rip=authority.TRAP)
     error_bytes = 8 if trap and trap["error"] is not None else 0
-    boot_dir = case / "esp/EFI/BOOT"
+    isolated = case.name == "isolated"
+    boot_dir = case / "esp/EFI" / ("BMO-X2" if isolated else "BOOT")
     boot_dir.mkdir(parents=True)
+    payload = boot_dir if isolated else case / "esp"
+    if isolated:
+        # Solo el banco de OVMF selecciona el fichero. Nunca exportar startup.nsh.
+        (case / "esp/startup.nsh").write_bytes(b"fs0:\\EFI\\BMO-X2\\BOOTX64.EFI\r\n")
     shutil.copyfile(efi, boot_dir / "BOOTX64.EFI")
-    shutil.copyfile(config, case / "esp/limine.conf")
+    shutil.copyfile(config, payload / "limine.conf")
     shutil.copyfile(vars_template, case / "vars.fd")
-    (case / "esp/entry.elf").write_bytes(image)
+    (payload / "entry.elf").write_bytes(image)
     shutil.copyfile(code, case / "code.fd")
     debug = case / "debug.log"
     with socket.socket() as probe:
@@ -269,7 +275,20 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
                                         or not 0x402400 <= frame[3] < 0x403000 or frame[4] != 0x1b):
                                     raise ValueError(f"IRQ sin marco CPL3 valido {frame}")
                             fault = [monitor.memory(cpu["journal"] + n) for n in (1808, 1816, 1824)]
-                            if fault != ([0x400203, 5, layout["entry"]] if failed else [0, 0, 0]):
+                            sender_vector = monitor.memory(cpu["journal"] + 30, "b")
+                            expected_vector = {"sender_gp": 13, "sender_ud": 6}.get(case.name, 0)
+                            if sender_vector != expected_vector:
+                                raise ValueError("vector de excepcion de usuario inesperado")
+                            expected_fault = [0x400203, 5, layout["entry"]] if failed else [0, 0, 0]
+                            if sender_vector:
+                                expected_fault = [0x400210, 0, 0]
+                                top = layout["stack_top"] - 1536
+                                saved = [monitor.memory(top - n) for n in (40, 32, 24, 16, 8)]
+                                if (saved[:2] != [0x400210, 0x23] or not saved[2] & 0x200
+                                        or saved[3:] != [0x402ff8, 0x1b]
+                                        or sender_vector == 13 and monitor.memory(top-48) != 0):
+                                    raise ValueError(f"marco de B fuera de contrato {saved}")
+                            if fault != expected_fault:
                                 raise ValueError(f"diario del emisor inesperado {fault}")
                             timing_ok = (signaled == 0 if failed else
                                          0 < signaled < (1 << 63) and (signaled >= deadline) == stalled)
@@ -292,6 +311,8 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
         (layout["ist_bottom"], layout["ist_top"]) if trap_name in ("pf", "overflow", "client")
         else (layout["stack_bottom"], layout["stack_top"])
     )
+    if policy:
+        stack_top -= 1536
     flags = int(re.search(r"RFL=([0-9a-fA-F]+)", registers)[1], 16)
     if (
         marker != expected or "CPL=0" not in registers or "HLT=1" not in registers
@@ -354,6 +375,9 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
                                 "timeout": 4096, "signal_deadline": 1000000000, "phase": phase}
             if failed:
                 result["sender_fault"] = dict(zip(("rip", "error", "cr2"), map(hex, fault)))
+            if sender_vector:
+                result["sender_fault"] = dict(vector=sender_vector, frame=saved, rsp0=hex(top),
+                                              error=0 if sender_vector == 13 else None)
             if stalled:
                 result["timing"]["ist3_frame"] = [hex(value) for value in frame]
             result["client"] = {"cpl": 3, "ss": hex(user_ss), "witness": hex(witness), "kernel_read_denied": True, "instances": instances, "final_rights": rights, "retired_token": hex(token)}
@@ -465,6 +489,18 @@ def main():
             raise ValueError(f"la sonda {name} cambio el codigo o el layout")
         traps[name] = boot(path / name, qemu, firmware, variables, efi, config, probe_image, layout, marker, args.usb_input)
 
+    for probe, name, opcode in ((15, "sender_ud", "0f0b"), (16, "sender_gp", "f490")):
+        bad_sender = bytearray(image)
+        bad_sender[probe_offset] = 5
+        bad_sender[probe_offset + 3] = 1
+        start = struct.unpack_from("<Q", image, 184)[0] + 0x210
+        bad_sender[start:start+2] = bytes.fromhex(opcode)
+        variant = bytes(bad_sender)
+        if elf_payload(variant, module, probe=probe)[0] != code:
+            raise ValueError("el caso de fallo de B cambio el kernel")
+        traps[name] = boot(path / name, qemu, firmware, variables, efi, config,
+                           variant, layout, "KP", args.usb_input)
+
     policy = (path / "entry-authority.bin").read_bytes()
     if policy != (path / "repeat-authority.bin").read_bytes():
         raise ValueError("sonda de autoridad no reproducible")
@@ -503,7 +539,7 @@ def main():
     report["byte_verification"]["binary"] = "entry.elf"
     del report["byte_verification"]["generated"]
     (path / "boot.json").write_text(json.dumps(report, indent=2) + "\n", encoding="ascii")
-    print(f"GREEN QEMU UEFI: 11 arranques, 2 contextos, 96 llamadas, {len(code)} bytes; pila propia; {positive['marker_pixels']} pixeles")
+    print(f"GREEN QEMU UEFI: 13 arranques, 2 contextos, 128 llamadas, {len(code)} bytes; pila propia; {positive['marker_pixels']} pixeles")
 
 
 if __name__ == "__main__":

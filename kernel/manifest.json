@@ -56,6 +56,7 @@
         "kernel/fault/peer.inc",
         "kernel/memory/domain.inc",
         "kernel/time/device_irq.inc",
+        "kernel/fault/sender.inc",
         "kernel/memory/boot_stack.inc"
       ],
       "linker_script": "kernel/link/entry.ld",
@@ -84,7 +85,8 @@
         "fx": 2372,
         "recovery": 2502,
         "domain": 2651,
-        "device_irq": 3385
+        "device_irq": 3385,
+        "sender_exception": 3723
       },
       "writes": [
         {"offset": 212, "bytes": "f3ab", "width": 4, "region": "framebuffer"},
@@ -233,7 +235,8 @@
         {"offset": 3642, "bytes": "6a02", "width": 8, "region": "iret_frame"},
         {"offset": 3644, "bytes": "6a23", "width": 8, "region": "iret_frame"},
         {"offset": 3646, "bytes": "51", "width": 8, "region": "iret_frame"},
-        {"offset": 3714, "bytes": "4889056f060000", "width": 8, "region": "irq_count"}
+        {"offset": 3714, "bytes": "4889056f060000", "width": 8, "region": "irq_count"},
+        {"offset": 3782, "bytes": "881552030000", "width": 1, "region": "sender_vector"}
       ],
       "special": [
         {"offset": 0, "bytes": "fa"},
@@ -397,9 +400,9 @@
         {"offset": 3721, "bytes": "48cf"}
       ],
       "binary": "build/uefi/entry.elf",
-      "bytes": 3723,
-      "binary_sha256": "9993b948da760f7dc19ff552f95da65d61049c03721dde8a4294fbff72ba2370",
-      "image_sha256": "044212070f9c6a9f5986ef287f3bb6d25dd891fe7619ace4251b599493d95bd1",
+      "bytes": 3798,
+      "binary_sha256": "350c03ba5e80f474e23e5f20a562217c7062c1a8d1a9bf4d7db2af63c1ef04b9",
+      "image_sha256": "03a8382a42e328e555074b69bba41521cdd54d1b92727e5de87359fe2bd33448",
       "data_bytes": 57344,
       "stack_bytes": 4096,
       "ist_stack_bytes": 4096,
@@ -468,9 +471,9 @@
         "in",
         "sti"
       ],
-      "negative": "rechazar RWX, puerta DPL3, IST solapada, retorno ajeno y pila de usuario sucia o marcos cooperativos o permisos alterados, IRQ sin EOI y puerta de temporizador DPL3; sin base de imagen conservar CR3 original; sin framebuffer detenerse antes de instalar tablas Rechazar DTE, hoja, buffer, control o handle alterado. Rechazar puerta IRQ10 DPL3, WAIT sin STI o sin EOI. Rechazar cambios de dueno, rol, derechos, generacion, tamano de argumentos y ruta de rechazo.",
+      "negative": "rechazar RWX, puerta DPL3, IST solapada, retorno ajeno y pila de usuario sucia o marcos cooperativos o permisos alterados, IRQ sin EOI y puerta de temporizador DPL3; sin base de imagen conservar CR3 original; sin framebuffer detenerse antes de instalar tablas Rechazar DTE, hoja, buffer, control o handle alterado. Rechazar puerta IRQ10 DPL3, WAIT sin STI o sin EOI. Rechazar cambios de dueno, rol, derechos, generacion, tamano de argumentos y ruta de rechazo. Rechazar RSP0 solapado y marcos, CS o fase del emisor alterados.",
       "evidence": "Reports/ring0-entry.json",
-      "limits": "BSP, IRQ0 PIT durante espera en CPL3. Siete tablas propias, imagen bajo 4 GiB. #UD y #GP en BSP, #PF en IST1 y #DF en IST2, fatales en CPL0. Dos contextos x87/SSE2, plazo TSC con IRQ0 y eventos fijos. Sin evidencia metal. Perfil excluyente USB en Q35 AMD-Vi, una hoja y cuarentena terminal. IRQ10 INTx sobre IST3, WAIT de dispositivo y servicio CPL3 persistente.",
+      "limits": "BSP, IRQ0 PIT durante espera en CPL3. Siete tablas propias, imagen bajo 4 GiB. #UD y #GP en BSP, #PF en IST1 y #DF en IST2, fatales en CPL0. RSP0 a 1536 B del extremo BSP para #UD y #GP del emisor activo. Dos contextos x87/SSE2, plazo TSC con IRQ0 y eventos fijos. Sin evidencia metal. Perfil excluyente USB en Q35 AMD-Vi, una hoja y cuarentena terminal. IRQ10 INTx sobre IST3, WAIT de dispositivo y servicio CPL3 persistente.",
       "usb_driver": {
         "sources": [
           "ring3/drivers/xhci/main.rs",

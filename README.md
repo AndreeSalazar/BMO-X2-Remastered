@@ -8,8 +8,8 @@ queda como referencia.
 **Estado actual: QEMU, un solo procesador de arranque (BSP).** La prioridad
 es que dos servicios aislados intercambien eventos y que uno pueda seguir
 trabajando si el otro falla. El perfil general de IPC esta en diseno.
-**Primero se termina y se valida Ring 0.** El siguiente trabajo es
-contener los fallos de CPL3. La ampliacion del HOST para aplicaciones y
+**Primero se termina y se valida Ring 0.** La contencion de fallos
+CPL3 cubre al emisor de prueba y sigue pendiente para procesos generales. La ampliacion del HOST para aplicaciones y
 los servicios de compatibilidad quedan para despues del cierre del perfil.
 
 - [Pendientes y orden de trabajo](#camino-al-congelado)
@@ -82,7 +82,7 @@ pila de 4 KiB y dibuja una marca visible. Las tablas GDT e IDT propias
 entregan #UD y #GP controlados. #PF usa IST1 y guarda CR2, RIP y el
 codigo de error. #DF usa IST2. Siete tablas propias separan el kernel
 de un [cliente Rust](kernel/abi/CONTRACT.md) de 2,041 bytes en CPL3.
-El banco ABI ejecuta 96 llamadas en cuatro escenarios de usuario. Si B senala,
+El banco ABI ejecuta 128 llamadas en seis escenarios de usuario. Si B senala,
 A despierta. Si B se queda en un bucle, IRQ0 interrumpe B y A recibe
 timeout. Si B falla antes de senalar, A recibe denied y puede continuar.
 QEMU verifica la retirada de las tres concesiones, la nueva generacion
@@ -119,22 +119,22 @@ comando DMA denegado. Estado `qemu` en un BSP.
 
 | Componente | Bytes de codigo | RAM reservada |
 |---|---:|---:|
-| Ring 0 NASM, incluidos 734 B de dominio y 338 B de interrupciones de dispositivo | 3.723 B | 4 KiB |
+| Ring 0 NASM, incluidos 734 B de dominio y 338 B de interrupciones de dispositivo | 3.798 B | 4 KiB |
 | Estado, pilas y tablas CPU | | 44 KiB |
 | Tabla de dispositivos, tabla de E/S y cola AMD-Vi | | 12 KiB |
 | Servicio Rust, dos paginas RX | 4.837 B | 8 KiB |
 | Pila de usuario y pagina DMA | | 8 KiB |
-| Total residente | 8.560 B | **76 KiB** |
+| Total residente | 8.635 B | **76 KiB** |
 
-Quedan 373 B del limite critico de 4.096 B. El ELF ocupa 42.128 B en
+Quedan 298 B del limite critico de 4.096 B. El ELF ocupa 42.128 B en
 disco. El perfil USB reutiliza los marcos del cliente ABI y la pila B.
 Los 20 KiB de ventanas MMIO y los 128 MiB asignados a la maquina virtual
 se contabilizan aparte. La reserva de 76 KiB excluye firmware y cargador.
 
 | Fase medida en Q35 con TCG | Duracion | CPU acumulada de QEMU | Uso sobre una CPU logica |
 |---|---:|---:|---:|
-| Reposo, cero IRQ10 durante la muestra | 2,0005 s | 0,0000 s | 0,00 % |
-| Actividad, 85 eventos y cambios de puerto | 0,6789 s | 0,2969 s | 43,73 % |
+| Reposo, cero IRQ10 durante la muestra | 2,0001 s | 0,0000 s | 0,00 % |
+| Actividad, 85 eventos y cambios de puerto | 0,6562 s | 0,2188 s | 33,34 % |
 
 La [corrida registrada](Reports/ring3-xhci.json) contabilizo 90 IRQ10 en
 la sesion persistente completa. Los tiempos miden el proceso QEMU del
@@ -170,12 +170,12 @@ desde la raiz del proyecto.
 python -B tools/checkpoint.py
 ```
 
-El banco comprueba el verificador, la biblioteca HID y once arranques por topologia,
+El banco comprueba el verificador, la biblioteca HID y trece arranques por topologia,
 con y sin USB, mas seis casos de transporte aislado. El informe actual
-registra ademas 54 alteraciones rechazadas por el verificador en el host.
+registra ademas 60 alteraciones rechazadas por el verificador en el host.
 Guarda resultados en `build/host`. Usar `--record` para renovar
 los [informes del kernel](Reports/ring0-entry.json) y de
-[entrada](Reports/ring3-input.json) y de [xHCI](Reports/ring3-xhci.json) tras validar los 28 casos.
+[entrada](Reports/ring3-input.json) y de [xHCI](Reports/ring3-xhci.json) tras validar los 32 casos.
 
 Para mantener el servicio activo en QEMU sin inyeccion del banco, ejecutar
 el perfil interactivo. La pantalla conserva la marca UEFI. En el monitor,
@@ -227,7 +227,8 @@ Las pruebas de regresion se repiten en cada cambio.
   Comprobar el marco correcto con o sin codigo de error. #DF conserva
   la pila IST2 y la ruta de emergencia. Registrar tambien el fallo al
   construir un marco de retorno. El banco actual usa #UD terminal en
-  la sonda de autoridad y recupera casos concretos de #PF.
+  la sonda de autoridad. Ya contiene [#PF, #UD y #GP del emisor](kernel/fault/CONTRACT.md)
+  mientras el receptor espera. Los demas casos siguen pendientes.
 - El planificador propuesto mueve un contexto de `CREATED` a `READY` y
   despues a `RUNNING`. Al agotar turno vuelve a `READY`. Una espera lo
   lleva a `WAITING` hasta evento, plazo o cancelacion. Tras un fallo,
@@ -306,6 +307,29 @@ Todavia no hay medidas de IPC general ni garantia de rendimiento maximo.
 
 ## FAT32 y UEFI
 
+### Diagnostico BMO-X2 junto a otra instalacion
+
+La [prueba independiente](Reports/diagnostic.json) comprueba en QEMU el
+directorio `EFI/BMO-X2`. Solo contiene `BOOTX64.EFI`, `limine.conf` y
+`entry.elf`. La [configuracion](kernel/boot/diagnostic.conf) local
+apunta al ELF normal. La carpeta puede coexistir con `EFI/ULTRA`.
+No sustituye el arranque predeterminado ni crea entradas de firmware.
+
+En un firmware que permita elegir un archivo de esa particion FAT32,
+la ruta manual es `\EFI\BMO-X2\BOOTX64.EFI`. La etiqueta del volumen
+no garantiza que aparezca en el menu. El diagnostico muestra el menu de
+Limine, dibuja un rectangulo turquesa de 48 x 24 cerca de la esquina
+superior izquierda y se detiene a proposito. No hay escritorio, consola
+interactiva ni reinicio automatico. La marca por si sola no demuestra
+la entrega de #UD. El banco confirma por separado el vector 6 y HLT.
+No activar la variante de xHCI en el equipo fisico.
+
+Para reproducirlo, pasar al [ensayo](tools/diagnostic.py) el directorio
+de la primera corrida de wake.py que imprime el checkpoint. Ver
+[preparacion y limites](Doc/ARRANQUE-UEFI.md#diagnostico-independiente).
+
+### Disposicion del banco habitual
+
 **FAT32 sirve para alojar el arranque UEFI.** Que un volumen indique
 FAT32 no confirma su particion, que el firmware lo reconozca o que
 acepte la imagen EFI. Para un medio extraible x86-64, el banco reproduce
@@ -348,8 +372,8 @@ Si falta evidencia de aislamiento, el dispositivo queda sin conceder.
   identifica consumidor, dueno, escrituras, coste, beneficio, fallo
   evitado y prueba adversa. Mantener modulos por responsabilidad y el
   umbral de 1000 lineas con excepcion individual justificada.
-- El codigo dispone de 4.469 B hasta el limite global. Dentro del
-  subconjunto critico quedan 373 B. Los datos de Ring 0 en USB ocupan
+- El codigo dispone de 4.394 B hasta el limite global. Dentro del
+  subconjunto critico quedan 298 B. Los datos de Ring 0 en USB ocupan
   56 de 56 KiB. Estos margenes no se suman. Medir el nuevo mapa,
   incluyendo alineacion, antes de proponer cambios de presupuesto.
 - Registrar huellas y versiones, resultados de host y QEMU, casos

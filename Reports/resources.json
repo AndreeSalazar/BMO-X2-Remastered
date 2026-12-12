@@ -2,7 +2,7 @@
   "elf_file_bytes": 42128,
   "line_exceptions": {},
   "state": "qemu",
-  "image_sha256": "044212070f9c6a9f5986ef287f3bb6d25dd891fe7619ace4251b599493d95bd1",
+  "image_sha256": "03a8382a42e328e555074b69bba41521cdd54d1b92727e5de87359fe2bd33448",
   "green": [
     "contrato de bytes",
     "32 llamadas de autoridad",
@@ -29,13 +29,14 @@
     "kernel/abi/grants.inc": 43,
     "kernel/cpu/early_tables.inc": 21,
     "kernel/cpu/extended.inc": 44,
-    "kernel/entry/entry.asm": 58,
+    "kernel/entry/entry.asm": 59,
     "kernel/entry/limine.inc": 36,
     "kernel/entry/marker.inc": 50,
-    "kernel/fault/early_faults.inc": 89,
+    "kernel/fault/early_faults.inc": 90,
     "kernel/fault/peer.inc": 44,
-    "kernel/link/entry.ld": 117,
-    "kernel/manifest.json": 499,
+    "kernel/fault/sender.inc": 28,
+    "kernel/link/entry.ld": 118,
+    "kernel/manifest.json": 502,
     "kernel/memory/boot_stack.inc": 13,
     "kernel/memory/domain.inc": 176,
     "kernel/memory/paging_root.inc": 88,
@@ -53,14 +54,15 @@
     "ring3/probes/first.rs": 114,
     "tools/authority.py": 95,
     "tools/build.ps1": 28,
-    "tools/checkpoint.py": 107,
+    "tools/checkpoint.py": 110,
+    "tools/diagnostic.py": 61,
     "tools/domain_contract.py": 77,
     "tools/host/src/main.rs": 115,
-    "tools/resources.py": 138,
+    "tools/resources.py": 139,
     "tools/usb_bench.py": 218,
     "tools/usb_session.py": 143,
-    "tools/verify.py": 918,
-    "tools/wake.py": 510
+    "tools/verify.py": 937,
+    "tools/wake.py": 546
   },
   "modules": {
     "entry": {
@@ -129,6 +131,12 @@
       "rx_bytes": 338,
       "static_instructions": 102
     },
+    "sender_exception": {
+      "purpose": "Aislar #UD y #GP de B sin pisar el retorno de A",
+      "evidence": "sender_ud",
+      "rx_bytes": 75,
+      "static_instructions": 18
+    },
     "client": {
       "purpose": "Probar el aislamiento de A y B",
       "evidence": "first_client",
@@ -164,22 +172,22 @@
   },
   "persistent_qemu_host": {
     "idle": {
-      "wall_seconds": 2.0005,
+      "wall_seconds": 2.0001,
       "qemu_cpu_seconds": 0.0,
       "percent_one_host_cpu": 0.0
     },
     "active": {
-      "wall_seconds": 0.6789,
-      "qemu_cpu_seconds": 0.2969,
-      "percent_one_host_cpu": 43.73
+      "wall_seconds": 0.6562,
+      "qemu_cpu_seconds": 0.2188,
+      "percent_one_host_cpu": 33.34
     },
     "irq10_total": 90,
     "events": 85
   },
   "qemu_host": {
     "scope": "Proceso completo desde lanzamiento hasta inspeccion, incluye UEFI y TCG",
-    "cpu_seconds": 4.8281,
-    "wall_seconds": 3.9808,
+    "cpu_seconds": 4.1406,
+    "wall_seconds": 3.1333,
     "before": {
       "provider": null,
       "cpu_package_w": null,

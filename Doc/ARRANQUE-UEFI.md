@@ -11,7 +11,8 @@ mapa de Limine. La [memoria](../kernel/memory/CONTRACT.md) y la
 | Entrada | 247 / 512 |
 | Memoria, CPU, fallos, ABI y tiempo | 381 + 23 + 215 + 710 + 503 |
 | IRQ, estado extendido y recuperacion | 293 + 130 + 149 |
-| Codigo NASM, todo clasificado critico | 3,723 / 4,096 dentro de 8,192 |
+| Contencion de #UD y #GP de B | 75 |
+| Codigo NASM, todo clasificado critico | 3,798 / 4,096 dentro de 8,192 |
 | Estado de Ring 0 con alineacion, 3,040 inicializados | 4,096 |
 | Pilas BSP, IST1 e IST2 | 12,288 |
 | Siete tablas de paginacion | 28,672 |
@@ -22,7 +23,7 @@ mapa de Limine. La [memoria](../kernel/memory/CONTRACT.md) y la
 | Driver Rust con pila y DMA en perfil USB | 4,837 / 16,384 |
 | Imagen total en RAM en ambos perfiles | 77,824 |
 
-Los dos enlaces deben ser identicos. El banco arranca once veces por topologia.
+Los dos enlaces deben ser identicos. El banco arranca trece veces por topologia.
 Identifica cada variante con su SHA-256. La sonda de autoridad sustituye una
 pagina de usuario. Todas las variantes conservan el codigo NASM. La variante de doble fallo tambien
 retira el bit presente de la puerta #GP. Las dos negativas de entrega
@@ -39,15 +40,17 @@ alteran solo la solicitud indicada.
 | Autoridad | 32 llamadas, KU por #UD en CPL3, marco, tabla completa y evento verificados |
 | Emisor bloqueado | 16 eventos HID sinteticos, bucle en CPL3, IRQ0 sobre IST3 y timeout en A |
 | Emisor con fallo | #PF de B, cancelacion de WAIT, progreso de A y diario independiente |
+| Emisor con UD2 o HLT | Dos casos, #UD sin error y #GP con error cero en RSP0. A conserva su marco y termina las llamadas. |
 | Sin framebuffer | F antes del marcador |
 | Sin base de imagen | KM, CR3 original y diario vacio |
 
 Se observan GDTR, IDTR, TR, CS y los marcos en memoria. Las excepciones
 con error ocupan 48 bytes. El monitor QMP compara las 3584 entradas de
-paginacion en los nueve casos con tablas activas. La imagen normal termina
+paginacion en los once casos con tablas activas. La imagen normal termina
 en #UD intencional. El banco usa un BSP. Solo el emisor B entra con IF=1
 durante la espera. Los casos de interrupcion y fallo usan el selector 5
-y un segundo byte de prueba con valores 0, 1 o 2. El valor 3 corresponde
+y un segundo byte de prueba con valores 0, 1 o 2. Las dos sondas nuevas
+usan 1 y sustituyen solo los primeros dos bytes del emisor en 0x400210. El valor 3 corresponde
 al [perfil USB](USB-Q35.md) separado que ejecuta el checkpoint. La pila B
 cambia de propietario antes del arranque de ese perfil.
 [Informe](../Reports/ring0-entry.json) y [captura](../Reports/ring0-entry.png).
@@ -75,3 +78,34 @@ python -B tools/wake.py --efi build/limine/limine-binary/BOOTX64.EFI
 
 La corrida imprime su directorio en `build/host`. Ahi deja `entry.elf`,
 `boot.json`, los registros y las capturas de cada caso.
+
+## Diagnostico independiente
+
+Tras completar `python -B tools/checkpoint.py --record`, usar el
+directorio de la primera corrida que imprime el banco. Sustituir el
+nombre de ejemplo por el real.
+
+```powershell
+python -B tools/diagnostic.py build/host/uefi-XXXXXXXX --record
+```
+
+El [ensayo](../tools/diagnostic.py) vuelve a verificar el ELF normal,
+sus dependencias, el segundo enlace y la huella de Limine. Crea una
+carpeta temporal independiente y prueba en QEMU la seleccion de
+`\EFI\BMO-X2\BOOTX64.EFI` mediante la consola de OVMF. El archivo
+`startup.nsh` es exclusivo del banco virtual. El ensayo no escribe
+en particiones fisicas ni modifica las variables del firmware real.
+
+La unidad de distribucion son solo los tres archivos del directorio
+`EFI/BMO-X2` publicado por el ensayo. Verificar sus SHA-256 contra
+[el informe](../Reports/diagnostic.json) tras copiarlos. No mezclar
+perfiles ni sustituir otros cargadores. El [menu local](../kernel/boot/diagnostic.conf)
+espera tres segundos y selecciona el ELF normal sin concesion DMA.
+Se espera la marca turquesa y una parada deliberada. El diagnostico
+no instala un sistema en disco y no tiene interfaz para salir.
+
+Una particion FAT32 de datos puede no aparecer en el selector de
+archivos del firmware. Conservar el tipo de particion, orden de arranque
+y politica de firmas existentes. Si el firmware no la ofrece o rechaza
+el cargador, queda pendiente la prueba fisica. No contar como metal
+una copia de archivos, una comparacion de huellas ni un arranque de QEMU.

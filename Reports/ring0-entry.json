@@ -24,25 +24,26 @@
     "result": "GREEN",
     "source": "kernel/entry/entry.asm",
     "binary": "entry.elf",
-    "source_sha256": "dc6e97c5a80287819549831f5ef19792f5b4719fce222521f579a7e3b46d4052",
+    "source_sha256": "6e1d28f6f08a2f4734a0143c699ff6527e375d8e69bbc1026e7d2a58715ddbe8",
     "dependency_sha256": {
-      "kernel/entry/entry.asm": "dc6e97c5a80287819549831f5ef19792f5b4719fce222521f579a7e3b46d4052",
+      "kernel/entry/entry.asm": "6e1d28f6f08a2f4734a0143c699ff6527e375d8e69bbc1026e7d2a58715ddbe8",
       "kernel/entry/limine.inc": "f051bf2adbf2e6c56f63de48bd13cd4326b60ce21b88d691f7e1372ebe8eff3b",
       "kernel/entry/marker.inc": "4621372d365a69cd2fc2aba7bfec49d5620a8e8cfe14af9149ca73202f3fbc0a",
       "kernel/memory/paging_root.inc": "1a42ab13cc47c2e4f319a19efb5f8ef7d735adaa605d794ae715686cd0ad099c",
       "kernel/cpu/early_tables.inc": "96a9db7b7c1dbf9323cbc5b0ce2eaf0f35d09f94d2570ba17c418c8b50ef4a39",
-      "kernel/fault/early_faults.inc": "9980c8a7b1387079beee2d231a005f50d806acb780e059784be5cf7247956e0a",
+      "kernel/fault/early_faults.inc": "93fd868e4fbcf95c4a8bdd437f9381a0fe2800d8404a24cd068ffc314abebf82",
       "kernel/abi/grants.inc": "e6dc12c1ac5e8facbd03cdba8531a67da828bcb10c44404bfc1410842cc11bd4",
       "kernel/abi/first_client.inc": "ff49f83f7193101f97cec36b7ee95ee17557c8caf04c381da813173a4e6009f2",
       "kernel/abi/authorize.inc": "0a2d2a87610e3a99daced1ef62aac8cc76b6216cf9f03c41c6721a1adec1efc9",
       "kernel/time/peer.inc": "c070587966b235ceab96922b131d104e7744d04dbfc57dc4bf947a2c85689630",
       "kernel/time/irq.inc": "1f65def4d296b3da46ee6c7d365830af89dcaa6b963dbc34018d6830b32a2908",
       "kernel/cpu/extended.inc": "a0138d3b6b56c04edc4d6b143a88ac4999e0acffdc270d86e2efa07bd8c174c9",
-      "kernel/fault/peer.inc": "cb2514ee43f1a611d8a1a6e68939523ca6f7d7bf3b0f263d46c1bba28f6f6b2c",
+      "kernel/fault/peer.inc": "33c5b6bbc60916b367e8b1266bd48ae68c1262daf590e49e7c94ed4446269493",
       "kernel/memory/domain.inc": "f0b5f36fe632cabdd349ec133092750b1c4f84b465789f1f006fd6b027f1dc29",
       "kernel/time/device_irq.inc": "de9e0f40d0bb5b8a4ddac5e5a49166a23eb4cb2bcb6e72b7e076271a7fc1d04d",
+      "kernel/fault/sender.inc": "d8f242996db942f76fac21da075597aca10679d9d745d937a710e0395d0753d7",
       "kernel/memory/boot_stack.inc": "fe0e4af0dca35fe65a24b7811414debd4193c2f38fdc48ac3d958c2a642b8e78",
-      "kernel/link/entry.ld": "5f8e1e3666d5e71eb42ed74bdc247434ac73fcab00bfd53ef58d7c4f0b06014b",
+      "kernel/link/entry.ld": "27e44ef3f956816b069254758872caf9c16b88401d34a15b745b57f19e90696a",
       "ring3/probes/authority.rs": "94db9043b73a7db98cc9340345a48eb3e99c9ea74973ffe3ac3853e4a8232ffa",
       "ring3/probes/authority.ld": "58ee046e47d4cb06380ed33c2032d7b6a45cfbdd3cfcb6551f985fe0853c60d7",
       "ring3/drivers/xhci/main.rs": "2cf2a7d0aeaa285670aa1f3880315d6338f4e19cab6f67d4ad0387e9ac7b6a53",
@@ -52,11 +53,11 @@
       "ring3/probes/first.rs": "1e84736714e902b41ebe92c54223af931a29644af55df3c2a42eadd88cda1165",
       "ring3/drivers/usb-hid-boot/src/lib.rs": "23229bf40668dee678d593934472a22a2620e4d8d3794c1d1cb5ba9b253e5605"
     },
-    "binary_sha256": "9993b948da760f7dc19ff552f95da65d61049c03721dde8a4294fbff72ba2370",
-    "bytes": 3723,
+    "binary_sha256": "350c03ba5e80f474e23e5f20a562217c7062c1a8d1a9bf4d7db2af63c1ef04b9",
+    "bytes": 3798,
     "capstone": "5.0.7",
     "authority_bytes": 1088,
-    "image_sha256": "044212070f9c6a9f5986ef287f3bb6d25dd891fe7619ace4251b599493d95bd1",
+    "image_sha256": "03a8382a42e328e555074b69bba41521cdd54d1b92727e5de87359fe2bd33448",
     "layout": {
       "entry": 18446744071562067968,
       "irq_frame": {
@@ -165,13 +166,19 @@
           "fx": 130,
           "recovery": 149,
           "domain": 734,
-          "device_irq": 338
+          "device_irq": 338,
+          "sender_exception": 75
         }
       }
     },
     "negative": {
       "rwx": "segmentos esperados RX, RW/NX, R/NX y RW/NX",
       "wrong_iommu_control": "entrada o secuencia AMD-Vi distinta del contrato",
+      "wrong_fault_vector": "tablas tempranas fuera de contrato",
+      "wrong_fault_frame": "tablas tempranas fuera de contrato",
+      "wrong_fault_cs": "tablas tempranas fuera de contrato",
+      "wrong_fault_owner": "tablas tempranas fuera de contrato",
+      "wrong_fault_phase": "tablas tempranas fuera de contrato",
       "missing_sti": "entrada o secuencia AMD-Vi distinta del contrato",
       "missing_slave_eoi": "entrada o secuencia AMD-Vi distinta del contrato",
       "wrong_syscall_return": "retorno de SYSCALL fuera del cliente verificado",
@@ -222,6 +229,7 @@
       "ist1_stack_alias": "descriptor TSS o puntero IST1/IST2 fuera de contrato",
       "pf_ist_disabled": "puerta de vector 14 distinta del contrato DPL0",
       "ist2_stack_alias": "descriptor TSS o puntero IST1/IST2 fuera de contrato",
+      "rsp0_stack_alias": "descriptor TSS o puntero IST1/IST2 fuera de contrato",
       "ist3_stack_alias": "descriptor TSS o puntero IST1/IST2 fuera de contrato",
       "irq_ist_disabled": "puerta de vector 32 distinta del contrato DPL0"
     },
@@ -1157,6 +1165,12 @@
         "bytes": "4889056f060000",
         "width": 8,
         "region": "irq_count"
+      },
+      {
+        "offset": 3782,
+        "bytes": "881552030000",
+        "width": 1,
+        "region": "sender_vector"
       }
     ],
     "special": [
@@ -2928,9 +2942,9 @@
       },
       {
         "offset": 840,
-        "bytes": "0F850D000000",
+        "bytes": "0F853D0B0000",
         "mnemonic": "jne",
-        "operands": "0x135b"
+        "operands": "0x1e8b"
       },
       {
         "offset": 846,
@@ -7107,13 +7121,121 @@
         "bytes": "48CF",
         "mnemonic": "iretq",
         "operands": ""
+      },
+      {
+        "offset": 3723,
+        "bytes": "80FA06",
+        "mnemonic": "cmp",
+        "operands": "dl, 6"
+      },
+      {
+        "offset": 3726,
+        "bytes": "740E",
+        "mnemonic": "je",
+        "operands": "0x1e9e"
+      },
+      {
+        "offset": 3728,
+        "bytes": "80FA0D",
+        "mnemonic": "cmp",
+        "operands": "dl, 0xd"
+      },
+      {
+        "offset": 3731,
+        "bytes": "753C",
+        "mnemonic": "jne",
+        "operands": "0x1ed1"
+      },
+      {
+        "offset": 3733,
+        "bytes": "488D3D342B0000",
+        "mnemonic": "lea",
+        "operands": "rdi, [rip + 0x2b34]"
+      },
+      {
+        "offset": 3740,
+        "bytes": "EB07",
+        "mnemonic": "jmp",
+        "operands": "0x1ea5"
+      },
+      {
+        "offset": 3742,
+        "bytes": "488D3D332B0000",
+        "mnemonic": "lea",
+        "operands": "rdi, [rip + 0x2b33]"
+      },
+      {
+        "offset": 3749,
+        "bytes": "4839FC",
+        "mnemonic": "cmp",
+        "operands": "rsp, rdi"
+      },
+      {
+        "offset": 3752,
+        "bytes": "7527",
+        "mnemonic": "jne",
+        "operands": "0x1ed1"
+      },
+      {
+        "offset": 3754,
+        "bytes": "48833D2E2B000023",
+        "mnemonic": "cmp",
+        "operands": "qword ptr [rip + 0x2b2e], 0x23"
+      },
+      {
+        "offset": 3762,
+        "bytes": "751D",
+        "mnemonic": "jne",
+        "operands": "0x1ed1"
+      },
+      {
+        "offset": 3764,
+        "bytes": "803D5F03000001",
+        "mnemonic": "cmp",
+        "operands": "byte ptr [rip + 0x35f], 1"
+      },
+      {
+        "offset": 3771,
+        "bytes": "7514",
+        "mnemonic": "jne",
+        "operands": "0x1ed1"
+      },
+      {
+        "offset": 3773,
+        "bytes": "803D5903000001",
+        "mnemonic": "cmp",
+        "operands": "byte ptr [rip + 0x359], 1"
+      },
+      {
+        "offset": 3780,
+        "bytes": "750B",
+        "mnemonic": "jne",
+        "operands": "0x1ed1"
+      },
+      {
+        "offset": 3782,
+        "bytes": "881552030000",
+        "mnemonic": "mov",
+        "operands": "byte ptr [rip + 0x352], dl"
+      },
+      {
+        "offset": 3788,
+        "bytes": "E90DFBFFFF",
+        "mnemonic": "jmp",
+        "operands": "0x19de"
+      },
+      {
+        "offset": 3793,
+        "bytes": "E985F4FFFF",
+        "mnemonic": "jmp",
+        "operands": "0x135b"
       }
     ],
-    "limits": "BSP, IRQ0 PIT durante espera en CPL3. Siete tablas propias, imagen bajo 4 GiB. #UD y #GP en BSP, #PF en IST1 y #DF en IST2, fatales en CPL0. Dos contextos x87/SSE2, plazo TSC con IRQ0 y eventos fijos. Sin evidencia metal. Perfil excluyente USB en Q35 AMD-Vi, una hoja y cuarentena terminal. IRQ10 INTx sobre IST3, WAIT de dispositivo y servicio CPL3 persistente.",
+    "limits": "BSP, IRQ0 PIT durante espera en CPL3. Siete tablas propias, imagen bajo 4 GiB. #UD y #GP en BSP, #PF en IST1 y #DF en IST2, fatales en CPL0. RSP0 a 1536 B del extremo BSP para #UD y #GP del emisor activo. Dos contextos x87/SSE2, plazo TSC con IRQ0 y eventos fijos. Sin evidencia metal. Perfil excluyente USB en Q35 AMD-Vi, una hoja y cuarentena terminal. IRQ10 INTx sobre IST3, WAIT de dispositivo y servicio CPL3 persistente.",
     "errors": []
   },
   "normal": {
-    "image_sha256": "044212070f9c6a9f5986ef287f3bb6d25dd891fe7619ace4251b599493d95bd1",
+    "image_sha256": "03a8382a42e328e555074b69bba41521cdd54d1b92727e5de87359fe2bd33448",
     "debug_marker": "KU",
     "marker_pixels": 1152,
     "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
@@ -7193,7 +7315,7 @@
     }
   },
   "general_protection": {
-    "image_sha256": "9afef738628a4e1e346e5716ad93733787ac5ab2cdad14ae9bd5e5fc45db01d1",
+    "image_sha256": "080e81ab854518982845281e060c801c73bd9a1e3d12c89b610f3acca7fa333f",
     "debug_marker": "KG",
     "marker_pixels": 1152,
     "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
@@ -7273,7 +7395,7 @@
     }
   },
   "page_fault": {
-    "image_sha256": "f8871588442b744b93070e84b03c93e25ad5594fa65473324dca010cef6c0dde",
+    "image_sha256": "413752e35ccb92b9bfebffc5d4b7875ad9dcb8e9a1fff6bf681675b6be51c524",
     "debug_marker": "KP",
     "marker_pixels": 1152,
     "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
@@ -7355,7 +7477,7 @@
     }
   },
   "stack_overflow": {
-    "image_sha256": "bdc0e01edfbf96fdc818f18ce0e0262436c357cc8746941669a0f3724d8485ab",
+    "image_sha256": "79b74317febdc8b7b485cf2c3a79f7eb1dc8d760e9a1d465502451f93d12ec4b",
     "debug_marker": "KP",
     "marker_pixels": 1152,
     "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
@@ -7437,7 +7559,7 @@
     }
   },
   "double_fault": {
-    "image_sha256": "4f829bc59430a86a48188c20e43fbe2eeac25eba49a406d019b1ce4a8bdb2a78",
+    "image_sha256": "e42ec8b2a3ca887285aed968af7f8f34b20a944917f59714a32b837f049a1336",
     "debug_marker": "KD",
     "marker_pixels": 1152,
     "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
@@ -7517,7 +7639,7 @@
     }
   },
   "first_client": {
-    "image_sha256": "363132fa4133230e0f2348c6fc3ddbd5c30e0cb048e166a3ddfc24671fef38e3",
+    "image_sha256": "31138ab19368e8cc9dc4a5140bddcae5fcf1e53d9f636739608baa4e308260b4",
     "debug_marker": "KP",
     "marker_pixels": 1152,
     "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
@@ -7599,8 +7721,8 @@
     },
     "timing": {
       "unit": "TSC",
-      "expired_after": 64861,
-      "elapsed": 952232,
+      "expired_after": 48248,
+      "elapsed": 809708,
       "cause": "signal",
       "irq_count": 0,
       "irq_rip": "0x0",
@@ -7772,7 +7894,7 @@
     }
   },
   "irq_timeout": {
-    "image_sha256": "fb2ed7a8dc4b25e3de81597079f1b82ac42d1683eb8f6fb9cd8d5b293e5d52d5",
+    "image_sha256": "c41cb834c14b95a7ced2e4e765a210da1de62691aebacdf3fca552b6efa7a316",
     "debug_marker": "KP",
     "marker_pixels": 1152,
     "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
@@ -7854,8 +7976,8 @@
     },
     "timing": {
       "unit": "TSC",
-      "expired_after": 55796,
-      "elapsed": 1006352116,
+      "expired_after": 49876,
+      "elapsed": 1003566170,
       "cause": "irq_timeout",
       "irq_count": 27,
       "irq_rip": "0x4004a4",
@@ -7982,7 +8104,7 @@
     }
   },
   "sender_fault": {
-    "image_sha256": "1eeb27684b0224c54f10fe3f47bfe79b6eba3fc63e49f74f302bc870ce995145",
+    "image_sha256": "b8205047f4e2fd6c7db5569c3c70ab605039a9921983a63cbbc170129ac21bfb",
     "debug_marker": "KP",
     "marker_pixels": 1152,
     "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
@@ -8064,7 +8186,7 @@
     },
     "timing": {
       "unit": "TSC",
-      "expired_after": 56388,
+      "expired_after": 52244,
       "elapsed": null,
       "cause": "sender_fault",
       "irq_count": 0,
@@ -8167,8 +8289,394 @@
       "retired_token": "0x20001"
     }
   },
+  "sender_ud": {
+    "image_sha256": "c127b21b7dd8993af895a88a295ba803a7a35a3a7639df121656bc6718ad7c73",
+    "debug_marker": "KP",
+    "marker_pixels": 1152,
+    "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
+    "cpl": 0,
+    "hlt": true,
+    "if": false,
+    "rip": "0xffffffff80000360",
+    "rsp": "0xffffffff80005fd0",
+    "paging": {
+      "old_cr3": null,
+      "active_cr3": "0x5e3c000",
+      "image_base": "0x5e37000",
+      "owned_table_bytes": 28672,
+      "entries_checked": 3584,
+      "user_pages": {
+        "0x400000": "RX",
+        "0x401000": "absent",
+        "0x402000": "RW/NX"
+      },
+      "guard_pages": [
+        "0xffffffff80002000",
+        "0xffffffff80004000",
+        "0xffffffff80006000"
+      ],
+      "supervisor_pages": {
+        "0xffffffff80000000": {
+          "physical": "0x5e37000",
+          "permissions": "RX"
+        },
+        "0xffffffff80001000": {
+          "physical": "0x5e38000",
+          "permissions": "RW/NX"
+        },
+        "0xffffffff80003000": {
+          "physical": "0x5e3a000",
+          "permissions": "RW/NX"
+        },
+        "0xffffffff80005000": {
+          "physical": "0x5e39000",
+          "permissions": "RW/NX"
+        },
+        "0xffffffff80007000": {
+          "physical": "0x5e3b000",
+          "permissions": "RW/NX"
+        },
+        "0xffffffff8000b000": {
+          "physical": "0x5e42000",
+          "permissions": "RW/NX"
+        }
+      }
+    },
+    "exception": {
+      "vector": 14,
+      "fault_rip": "0x400203",
+      "frame_rip": "0x400203",
+      "frame_rsp": "0x402ff0",
+      "frame_cs": "0x23",
+      "handler_cs": "0x8",
+      "frame_error": "0x5",
+      "journal_error": "0x5",
+      "frame_bytes": 48,
+      "gdtr": [
+        18446744071562072240,
+        71
+      ],
+      "idtr": [
+        18446744071562074416,
+        687
+      ],
+      "tr": [
+        56,
+        18446744071562072608,
+        103
+      ],
+      "tss_access": "0x8b",
+      "stack": "ist1",
+      "cr2": "0xffffffff80000000",
+      "journal_address": "0xffffffff80000000"
+    },
+    "timing": {
+      "unit": "TSC",
+      "expired_after": 48470,
+      "elapsed": null,
+      "cause": "sender_fault",
+      "irq_count": 0,
+      "irq_rip": "0x0",
+      "timeout": 4096,
+      "signal_deadline": 1000000000,
+      "phase": 5
+    },
+    "sender_fault": {
+      "vector": 6,
+      "frame": [
+        4194832,
+        35,
+        66050,
+        4206584,
+        27
+      ],
+      "rsp0": "0xffffffff80003a00",
+      "error": null
+    },
+    "client": {
+      "cpl": 3,
+      "ss": "0x1b",
+      "witness": "0x23424d4f32",
+      "kernel_read_denied": true,
+      "instances": [
+        {
+          "stack_frame": 13,
+          "witness": "0x23424d4f32",
+          "rax_rdx": [
+            [
+              -4,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -1,
+              0
+            ],
+            [
+              -3,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -4,
+              0
+            ],
+            [
+              -3,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -4,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -2,
+              0
+            ]
+          ],
+          "xmm0": [
+            0,
+            -3
+          ]
+        }
+      ],
+      "final_rights": [
+        0,
+        0,
+        0
+      ],
+      "retired_token": "0x20001"
+    }
+  },
+  "sender_gp": {
+    "image_sha256": "af91427bd4b1a5d20a8878f7fccfa5da9a7a090db2c2dcc88af655c659a4e95e",
+    "debug_marker": "KP",
+    "marker_pixels": 1152,
+    "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
+    "cpl": 0,
+    "hlt": true,
+    "if": false,
+    "rip": "0xffffffff80000360",
+    "rsp": "0xffffffff80005fd0",
+    "paging": {
+      "old_cr3": null,
+      "active_cr3": "0x5e3c000",
+      "image_base": "0x5e37000",
+      "owned_table_bytes": 28672,
+      "entries_checked": 3584,
+      "user_pages": {
+        "0x400000": "RX",
+        "0x401000": "absent",
+        "0x402000": "RW/NX"
+      },
+      "guard_pages": [
+        "0xffffffff80002000",
+        "0xffffffff80004000",
+        "0xffffffff80006000"
+      ],
+      "supervisor_pages": {
+        "0xffffffff80000000": {
+          "physical": "0x5e37000",
+          "permissions": "RX"
+        },
+        "0xffffffff80001000": {
+          "physical": "0x5e38000",
+          "permissions": "RW/NX"
+        },
+        "0xffffffff80003000": {
+          "physical": "0x5e3a000",
+          "permissions": "RW/NX"
+        },
+        "0xffffffff80005000": {
+          "physical": "0x5e39000",
+          "permissions": "RW/NX"
+        },
+        "0xffffffff80007000": {
+          "physical": "0x5e3b000",
+          "permissions": "RW/NX"
+        },
+        "0xffffffff8000b000": {
+          "physical": "0x5e42000",
+          "permissions": "RW/NX"
+        }
+      }
+    },
+    "exception": {
+      "vector": 14,
+      "fault_rip": "0x400203",
+      "frame_rip": "0x400203",
+      "frame_rsp": "0x402ff0",
+      "frame_cs": "0x23",
+      "handler_cs": "0x8",
+      "frame_error": "0x5",
+      "journal_error": "0x5",
+      "frame_bytes": 48,
+      "gdtr": [
+        18446744071562072240,
+        71
+      ],
+      "idtr": [
+        18446744071562074416,
+        687
+      ],
+      "tr": [
+        56,
+        18446744071562072608,
+        103
+      ],
+      "tss_access": "0x8b",
+      "stack": "ist1",
+      "cr2": "0xffffffff80000000",
+      "journal_address": "0xffffffff80000000"
+    },
+    "timing": {
+      "unit": "TSC",
+      "expired_after": 53872,
+      "elapsed": null,
+      "cause": "sender_fault",
+      "irq_count": 0,
+      "irq_rip": "0x0",
+      "timeout": 4096,
+      "signal_deadline": 1000000000,
+      "phase": 5
+    },
+    "sender_fault": {
+      "vector": 13,
+      "frame": [
+        4194832,
+        35,
+        66050,
+        4206584,
+        27
+      ],
+      "rsp0": "0xffffffff80003a00",
+      "error": 0
+    },
+    "client": {
+      "cpl": 3,
+      "ss": "0x1b",
+      "witness": "0x23424d4f32",
+      "kernel_read_denied": true,
+      "instances": [
+        {
+          "stack_frame": 13,
+          "witness": "0x23424d4f32",
+          "rax_rdx": [
+            [
+              -4,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -1,
+              0
+            ],
+            [
+              -3,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -4,
+              0
+            ],
+            [
+              -3,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -4,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -2,
+              0
+            ]
+          ],
+          "xmm0": [
+            0,
+            -3
+          ]
+        }
+      ],
+      "final_rights": [
+        0,
+        0,
+        0
+      ],
+      "retired_token": "0x20001"
+    }
+  },
   "authority": {
-    "image_sha256": "d2e13f049a8e8aa3fba1c97a101a8e9ab35d20f18e39112255d69f6142b47b4d",
+    "image_sha256": "73aa3611dc19db59920c059b43b83ea2f7fa0de343a9e7c036f396bf542681fb",
     "debug_marker": "KU",
     "marker_pixels": 1152,
     "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
@@ -8176,7 +8684,7 @@
     "hlt": true,
     "if": false,
     "rip": "0xffffffff80000360",
-    "rsp": "0xffffffff80003fd8",
+    "rsp": "0xffffffff800039d8",
     "paging": {
       "old_cr3": null,
       "active_cr3": "0x5e3c000",
@@ -8402,7 +8910,7 @@
     }
   },
   "missing_framebuffer": {
-    "image_sha256": "eff16a800b58e12a0c6bb4fbe35a0d3b838fedb0ad5fc0c7c72c3f3c9fb45294",
+    "image_sha256": "4e532004338a8d2821a88199c6153ff1d3b8b27cad07344a67b6def48bca5c94",
     "debug_marker": "F",
     "marker_pixels": 0,
     "screenshot_sha256": "0e78e1e00e1b64efefcadff280b26c47573f6b85aa1a36b6d7773abfbc2088f9",
@@ -8416,7 +8924,7 @@
     "journal_empty": true
   },
   "missing_image_base": {
-    "image_sha256": "f3c4be74e8ab4b896c457776e8ce39cdbe0600cbed60de702f8b0be22668cd1b",
+    "image_sha256": "8d364e6a9016c83633fcc8cd76c40d7a62c2e9e6ad0fd16f91b0c7195ba77619",
     "debug_marker": "KM",
     "marker_pixels": 1152,
     "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",

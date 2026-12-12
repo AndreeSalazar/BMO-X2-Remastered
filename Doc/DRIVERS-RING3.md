@@ -73,7 +73,7 @@ pruebas de host incluyen dos ciclos de conexion con el mismo estado.
 El banco actual prueba el decodificador con informes sinteticos y
 compila la biblioteca para `x86_64-unknown-none`. QEMU confirma desde el
 monitor que ambos dispositivos estan conectados al xHCI emulado y que
-los once casos conservan sus respectivas huellas con y sin USB. La
+los trece casos conservan sus respectivas huellas con y sin USB. La
 [sonda CPL3](../kernel/abi/CONTRACT.md) incluye el mismo InputState en
 la carga de usuario. B procesa dos ciclos de informes sinteticos.
 Cada ciclo registra modificador, tecla, boton, desplazamiento, dos

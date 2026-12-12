@@ -54,6 +54,7 @@ REASONS = {
     "irq": ("Recuperar CPU aunque B no coopere", "irq_timeout"),
     "fx": ("Separar estado x87 y SSE2 entre clientes", "first_client"),
     "recovery": ("Cancelar la espera si el emisor falla", "sender_fault"),
+    "sender_exception": ("Aislar #UD y #GP de B sin pisar el retorno de A", "sender_ud"),
     "device_irq": ("Dormir en WAIT y despertar por INTx en IRQ10 sin sondeo de entrada", "persistent"),
     "domain": ("Restringir xHCI a una pagina y retirar la concesion", "outside_dma"),
 }
