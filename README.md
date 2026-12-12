@@ -68,12 +68,13 @@ El [despertar UEFI](Doc/ARRANQUE-UEFI.md) llega a CPL0 en QEMU, usa su
 pila de 4 KiB y dibuja una marca visible. Las tablas GDT e IDT propias
 entregan #UD y #GP controlados. #PF usa IST1 y guarda CR2, RIP y el
 codigo de error. #DF usa IST2. Siete tablas propias separan el kernel
-de un [cliente Rust](kernel/abi/CONTRACT.md) de 412 bytes en CPL3.
-El banco ejecuta 26 llamadas entre dos contextos cooperativos. Una espera
-vence y otra despierta con la senal de la segunda tarea. Tras #PF de la
-primera, la segunda vuelve al punto donde estaba suspendida. QEMU verifica
-que las tres concesiones quedan sin derechos.
-Ring 0 suma 1,968 bytes NASM y 44 KiB de datos. El cliente ocupa
+de un [cliente Rust](kernel/abi/CONTRACT.md) de 2,041 bytes en CPL3.
+El banco ejecuta 64 llamadas en tres escenarios de usuario. Si B senala,
+A despierta. Si B se queda en un bucle, IRQ0 interrumpe B y A recibe
+timeout. Si B falla antes de senalar, A recibe denied y puede continuar.
+QEMU verifica la retirada de las tres concesiones, la nueva generacion
+del handle local y los valores privados de XMM0.
+Ring 0 suma 2,651 bytes NASM y 44 KiB de datos. El cliente ocupa
 12 KiB aparte, incluidas dos pilas. Estado `qemu` en un BSP.
 
 El HOST v0 construye la sonda plana, verifica su identidad y su caso
@@ -95,17 +96,17 @@ desde la raiz del proyecto.
 python -B tools/checkpoint.py
 ```
 
-El banco comprueba el verificador, la biblioteca HID y ocho arranques con
+El banco comprueba el verificador, la biblioteca HID y diez arranques con
 y sin USB. Guarda resultados en `build/host`. Usar `--record` para renovar
 los [informes del kernel](Reports/ring0-entry.json) y de
 [entrada](Reports/ring3-input.json) tras validar las dos corridas.
 
 | Requisito | Evidencia actual | Pendiente |
 |---|---|---|
-| Tiempo | [TSC, vencimiento y despertar](kernel/time/CONTRACT.md) en QEMU | Temporizador por IRQ y vencimiento sin cooperacion del emisor |
-| Contextos | Dos pilas privadas y dos marcos de retorno en QEMU | Estado extendido y fallos fuera de la sonda fija |
-| Autoridad | Tres concesiones con dueno, objeto y derechos | Reutilizacion con generacion nueva y retirada de recursos reales |
-| Entrada | Cinco pruebas Rust en host y topologia xHCI en QEMU | Transporte USB en CPL3, aislamiento DMA y reinicio del driver |
+| Tiempo | [PIT, IRQ0, TSC e IST3](kernel/time/CONTRACT.md) en Q35 | Validar reloj y enrutamiento en el equipo objetivo |
+| Contextos | Pilas privadas, FXSAVE64 y #PF en ambos sentidos | Fallos fuera de la sonda fija y perfiles de CPU adicionales |
+| Autoridad | Reciclaje del slot local con menos derechos y rechazo del token viejo | Retirada de recursos reales |
+| Entrada | Cinco pruebas de host y 16 eventos HID sinteticos en CPL3 | Transporte USB en CPL3, aislamiento DMA y reinicio del driver |
 | Metal | Pendiente | Captura independiente del Ryzen con huellas de cada imagen |
 
 El [criterio de congelado](Doc/Rule-RING0.md#5-criterio-de-congelado)

@@ -70,7 +70,7 @@ def observe_paging(monitor, case, registers, layout):
         return int(re.search(rf"\b{name}=([0-9a-fA-F]+)", registers)[1], 16)
 
     old, root, base = reg("R12"), reg("CR3"), reg("R14")
-    if case.name == "first_client":
+    if case.name in ("first_client", "irq_timeout", "sender_fault"):
         # IRETQ entrega registros generales limpios.
         old, base = None, root - 5 * 4096
     elif old == root or root != reg("R13"):
@@ -113,19 +113,35 @@ def observe_clients(monitor, case, paging):
     base = int(paging["image_base"], 16)
     results = []
     for frame, expected in (
-        (13, [-4, -2, -1, -3, 0, 0, 0, -2, -4, -3, 0, -2, -2]),
-        (14, [-2, -2, -1, -2, -2, -2, -2, -2, -2, -2, -2, 0, -2]),
+        (13, [-4, -2, -1, -3, 0, 0, 0, -2, -4, -3, 0, -2, -2, -4, -2, -2]),
+        (14, [-2, -2, -1, -2, -2, -2, -2, -2, -2, -2, -2, 0, -2, -2, -2, -2]),
     ):
         filename = f"client-{frame}.bin"
         monitor.command("pmemsave", val=base + frame * 4096, size=4096, filename=filename)
         stack = (case / filename).read_bytes()
-        responses = list(struct.iter_unpack("<qQ", stack[0x100:0x1d0]))
+        if case.name in ("irq_timeout", "sender_fault"):
+            if frame == 14:
+                if case.name == "sender_fault":
+                    if any(stack):
+                        raise ValueError("el emisor fallido escribio en la pila")
+                else:
+                    events = list(struct.unpack_from("<16I", stack, 0x300))
+                    cycle = [0x101e1, 0x10104, 0x20100, 0x3ff03, 0x100e1, 0x10004, 0x30100, 0x20000]
+                    if events != cycle * 2:
+                        raise ValueError(f"eventos HID de CPL3 inesperados: {events}")
+                    results.append({"stack_frame": frame, "hid_events": events, "rax_rdx": []})
+                continue
+            expected[10] = -4 if case.name == "irq_timeout" else -2
+        responses = list(struct.iter_unpack("<qQ", stack[0x100:0x200]))
+        xmm = struct.unpack_from("<qq", stack, 0x200)
+        if xmm != (0, -3 if frame == 13 else -2):
+            raise ValueError(f"XMM0 mezclado entre contextos {xmm}")
         witness = struct.unpack_from("<Q", stack, 0xfe8)[0]
         if witness != 0x23424d4f32 or responses != [
-            (status, int(frame == 13 and index in (5, 10))) for index, status in enumerate(expected)
+            (status, int(frame == 13 and index in (5, 10) and status == 0)) for index, status in enumerate(expected)
         ]:
             raise ValueError(f"respuestas de la pila {frame}: {responses}, CS={witness:#x}")
-        results.append({"stack_frame": frame, "witness": hex(witness), "rax_rdx": responses})
+        results.append({"stack_frame": frame, "witness": hex(witness), "rax_rdx": responses, "xmm0": xmm})
     return results
 
 
@@ -134,7 +150,9 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
     trap_name = {"KU": "ud", "KG": "gp", "KP": "pf", "KD": "df"}.get(expected)
     if case.name == "stack_overflow":
         trap_name = "overflow"
-    client = case.name == "first_client"
+    stalled = case.name == "irq_timeout"
+    failed = case.name == "sender_fault"
+    client = stalled or failed or case.name == "first_client"
     if client:
         trap_name = "client"
     trap = cpu["traps"][trap_name] if trap_name else None
@@ -225,12 +243,30 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
                         if client:
                             instances = observe_clients(monitor, case, paging)
                             rights = [monitor.memory(cpu["journal"] + delta, "b") for delta in (178, 194, 210)]
+                            token = monitor.memory(cpu["journal"] + 168)
+                            if token != 0x20001:
+                                raise ValueError("generacion local sin rotar")
                             if any(rights):
                                 raise ValueError(f"derechos residuales tras el relevo: {rights}")
                             phase = monitor.memory(cpu["journal"] + 29, "b")
                             expired = monitor.memory(cpu["journal"] + 152)
                             signaled = monitor.memory(cpu["journal"] + 160)
-                            if phase != 3 or not 4096 <= expired < (1 << 63) or not 0 < signaled < 1000000000:
+                            deadline, count, irq_rip = (monitor.memory(cpu["journal"] + n) for n in (752, 760, 768))
+                            if stalled:
+                                irq_top = layout["stack_top"] - layout["irq_frame"]["top_below_bsp"]
+                                frame = [monitor.memory(irq_top - 40 + i * 8) for i in range(5)]
+                                if (count == 0 or irq_rip not in (0x4004a2, 0x4004a4)
+                                        or frame[:2] != [irq_rip, 0x23] or not frame[2] & 0x200
+                                        or not 0x402400 <= frame[3] < 0x403000 or frame[4] != 0x1b):
+                                    raise ValueError(f"IRQ sin marco CPL3 valido {frame}")
+                            fault = [monitor.memory(cpu["journal"] + n) for n in (1808, 1816, 1824)]
+                            if fault != ([0x400203, 5, layout["entry"]] if failed else [0, 0, 0]):
+                                raise ValueError(f"diario del emisor inesperado {fault}")
+                            timing_ok = (signaled == 0 if failed else
+                                         0 < signaled < (1 << 63) and (signaled >= deadline) == stalled)
+                            if (deadline != 1000000000 or phase != (5 if failed else 4 if stalled else 3)
+                                    or not 4096 <= expired < (1 << 63)
+                                    or not timing_ok):
                                 raise ValueError(f"tiempo o relevo invalido: {phase}, {expired}, {signaled}")
                 marker = debug.read_text(encoding="ascii")
                 (case / "registers.txt").write_text(registers, encoding="ascii")
@@ -301,9 +337,15 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
             "tss_access": hex(tss_access), "stack": {"client": "ist1", "pf": "ist1", "overflow": "ist1", "df": "ist2"}.get(trap_name, "bsp"),
         }
         if client:
-            result["timing"] = {"unit": "TSC", "expired_after": expired, "signal_after": signaled,
+            result["timing"] = {"unit": "TSC", "expired_after": expired, "elapsed": None if failed else signaled,
+                                "cause": "sender_fault" if failed else "irq_timeout" if stalled else "signal", "irq_count": count,
+                                "irq_rip": hex(irq_rip),
                                 "timeout": 4096, "signal_deadline": 1000000000, "phase": phase}
-            result["client"] = {"cpl": 3, "ss": hex(user_ss), "witness": hex(witness), "kernel_read_denied": True, "instances": instances, "final_rights": rights}
+            if failed:
+                result["sender_fault"] = dict(zip(("rip", "error", "cr2"), map(hex, fault)))
+            if stalled:
+                result["timing"]["ist3_frame"] = [hex(value) for value in frame]
+            result["client"] = {"cpl": 3, "ss": hex(user_ss), "witness": hex(witness), "kernel_read_denied": True, "instances": instances, "final_rights": rights, "retired_token": hex(token)}
         if trap_name in ("pf", "overflow", "client"):
             result["exception"]["cr2"] = hex(cr2)
             result["exception"]["journal_address"] = hex(journal_address)
@@ -374,9 +416,12 @@ def main():
     probe_offset = layout["data_file_offset"] + layout["early_cpu"]["probe_data_offset"]
     traps = {}
     for probe, name, marker in ((1, "general_protection", "KG"), (2, "page_fault", "KP"),
-                                 (3, "stack_overflow", "KP"), (4, "double_fault", "KD"), (5, "first_client", "KP")):
+                                 (3, "stack_overflow", "KP"), (4, "double_fault", "KD"), (5, "first_client", "KP"),
+                                 (6, "irq_timeout", "KP"), (7, "sender_fault", "KP")):
         variant = bytearray(image)
-        variant[probe_offset] = 1 if probe == 4 else probe
+        variant[probe_offset] = {4: 1, 6: 5, 7: 5}.get(probe, probe)
+        if probe in (6, 7):
+            variant[probe_offset + 3] = probe - 5
         if probe == 4:
             variant[layout["data_file_offset"] + module["early_cpu"]["idt"] + 13 * 16 + 5] = 0x0e
         probe_image = bytes(variant)
@@ -413,7 +458,7 @@ def main():
     report["byte_verification"]["binary"] = "entry.elf"
     del report["byte_verification"]["generated"]
     (path / "boot.json").write_text(json.dumps(report, indent=2) + "\n", encoding="ascii")
-    print(f"GREEN QEMU UEFI: 8 arranques, 2 clientes, 26 llamadas, {len(code)} bytes; pila propia; {positive['marker_pixels']} pixeles")
+    print(f"GREEN QEMU UEFI: 10 arranques, 2 contextos, 64 llamadas, {len(code)} bytes; pila propia; {positive['marker_pixels']} pixeles")
 
 
 if __name__ == "__main__":

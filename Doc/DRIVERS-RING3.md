@@ -73,10 +73,15 @@ pruebas de host incluyen dos ciclos de conexion con el mismo estado.
 El banco actual prueba el decodificador con informes sinteticos y
 compila la biblioteca para `x86_64-unknown-none`. QEMU confirma desde el
 monitor que ambos dispositivos estan conectados al xHCI emulado y que
-los ocho casos conservan sus respectivas huellas con y sin USB. La
-[sonda CPL3](../kernel/abi/CONTRACT.md) prueba un evento sintetico y
-el cambio de contexto con ambas configuraciones. El invitado
-aun no consume informes USB.
+los diez casos conservan sus respectivas huellas con y sin USB. La
+[sonda CPL3](../kernel/abi/CONTRACT.md) incluye el mismo InputState en
+la carga de usuario. B procesa dos ciclos de informes sinteticos.
+Cada ciclo registra modificador, tecla, boton, desplazamiento, dos
+liberaciones de teclado, otro desplazamiento y liberacion del boton.
+El monitor coteja los 16 eventos a partir de 0x402300 en la pila de B
+despues del vencimiento por IRQ. El invitado aun no recibe informes del
+controlador xHCI. Falta demostrar aislamiento de DMA antes de habilitar
+transferencias y probar retirada, reconexion y reinicio del servicio.
 [Evidencia del primer corte](../Reports/ring3-input.json).
 
 ```powershell

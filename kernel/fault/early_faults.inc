@@ -5,7 +5,7 @@ global early_df_handler, early_ud_handler, early_gp_handler, early_pf_handler
 section .text
 wake_fault:
     cmp byte [early_fault_probe], 5
-    je prepare_client
+    je init_fx
     cmp byte [early_fault_probe], 1
     je wake_gp
     cmp byte [early_fault_probe], 2
@@ -68,8 +68,8 @@ early_fault_stop:
     jne .marker
     cmp qword [rsp + 16], 0x23
     jne .marker
-    cmp byte [client_index], 0
-    je replace_client
+    cmp byte [client_index], 1
+    jbe route_fault
 .marker:
     mov al, dh
 .emit:
@@ -86,5 +86,5 @@ early_fault_vector: db 0
 early_fault_probe: db 0
 client_index: db 0
 event_ready: db 0
-    db 0                               ; Reservado.
+spin_probe: db 0
 peer_phase: db 0

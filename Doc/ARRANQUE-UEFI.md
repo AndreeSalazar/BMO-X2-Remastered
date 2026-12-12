@@ -9,15 +9,16 @@ mapa de Limine. La [memoria](../kernel/memory/CONTRACT.md) y la
 | Medida de la imagen enlazada | Bytes |
 |---|---:|
 | Entrada | 247 / 512 |
-| Memoria, CPU, fallos, ABI y tiempo | 381 + 23 + 208 + 613 + 496 |
-| Codigo NASM, todo clasificado critico | 1,968 / 4,096 dentro de 8,192 |
-| Estado de Ring 0 con alineacion, 728 inicializados | 4,096 |
+| Memoria, CPU, fallos, ABI y tiempo | 381 + 23 + 215 + 710 + 503 |
+| IRQ, estado extendido y recuperacion | 293 + 130 + 149 |
+| Codigo NASM, todo clasificado critico | 2,651 / 4,096 dentro de 8,192 |
+| Estado de Ring 0 con alineacion, 2,344 inicializados | 4,096 |
 | Pilas BSP, IST1 e IST2 | 12,288 |
 | Siete tablas de paginacion | 28,672 |
 | Datos de Ring 0 | 45,056 / 45,056 |
-| Cliente Rust, codigo y reserva total con dos pilas | 412 / 12,288 |
+| Cliente Rust, codigo y reserva total con dos pilas | 2,041 / 12,288 |
 
-Los dos enlaces deben ser identicos. El banco arranca ocho veces.
+Los dos enlaces deben ser identicos. El banco arranca diez veces.
 Identifica cada variante con su SHA-256. Cambiar el selector de prueba
 cambia el ELF y conserva el codigo. La variante de doble fallo tambien
 retira el bit presente de la puerta #GP. Las dos negativas de entrega
@@ -30,14 +31,18 @@ alteran solo la solicitud indicada.
 | Lectura de guarda | KP, #PF en IST1, CR2 = 0xffffffff80002ff8, error 0 |
 | BSP agotada al entregar #GP | KP, #PF en IST1, misma guarda, error 2 |
 | #GP sin puerta presente | KD, #DF en IST2, error 0. RIP solo diagnostico |
-| Cliente Rust | Dos pilas fisicas con trece respuestas cada una. KP final, #PF de CPL3, error 5 |
+| Cliente Rust | Dos pilas fisicas con dieciseis respuestas cada una. KP final, #PF de CPL3, error 5 |
+| Emisor bloqueado | 16 eventos HID sinteticos, bucle en CPL3, IRQ0 sobre IST3 y timeout en A |
+| Emisor con fallo | #PF de B, cancelacion de WAIT, progreso de A y diario independiente |
 | Sin framebuffer | F antes del marcador |
 | Sin base de imagen | KM, CR3 original y diario vacio |
 
 Se observan GDTR, IDTR, TR, CS y los marcos en memoria. Las excepciones
 con error ocupan 48 bytes. El monitor QMP compara las 3584 entradas de
-paginacion en los seis casos con tablas activas. La imagen normal termina
-en #UD intencional. Las sondas usan IF=0 y un solo BSP.
+paginacion en los ocho casos con tablas activas. La imagen normal termina
+en #UD intencional. El banco usa un BSP. Solo el emisor B entra con IF=1
+durante la espera. Los casos de interrupcion y fallo usan el selector 5
+y un segundo byte de prueba que el verificador acota a 0, 1 o 2.
 [Informe](../Reports/ring0-entry.json) y [captura](../Reports/ring0-entry.png).
 
 ## Repetir

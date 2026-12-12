@@ -1,4 +1,4 @@
-; Claves opacas de 64 bits. Tres concesiones, sin reutilizacion de slot.
+; Claves opacas de 64 bits. Tres concesiones, slot local reciclable por generacion.
 ; Una retirada borra todos los derechos antes de reanudar al otro contexto.
 %define RIGHT_WAIT   1
 %define RIGHT_SIGNAL 2

@@ -70,7 +70,7 @@ wait_peer:
     mov cr3, rax
     mov byte [client_index], 1
     lea rsp, [stack_top - 512]
-    jmp enter_client
+    jmp start_sender_fx
 
 signal_peer:
     cmp byte [client_index], 1
@@ -87,7 +87,10 @@ signal_peer:
     read_ticks
     sub rax, [started]
     mov [signal_ticks], rax
+    mov al, 0xff
+    out 0x21, al
     mov byte [peer_phase], 2
+return_receiver:
     mov rax, cr3
     lea rdx, [rax + 8 * 4096 + 7]
     bts rdx, 63
@@ -97,7 +100,7 @@ signal_peer:
     lea rsp, [stack_top - 128]
     xor eax, eax
     mov edx, 1
-    jmp restore_peer
+    jmp restore_receiver_fx
 
 resume_sender:
     cmp byte [peer_phase], 2
@@ -123,7 +126,7 @@ restore_peer:
     ; El plazo tiene prioridad si la senal llego tarde.
     cmp byte [client_index], 0
     jne .sender
-    cmp qword [rsp], 0x400131
+    cmp qword [rsp], 0x400143
     jne stop_client
     cmp [signal_ticks], rsi
     jae dispatch.pending
@@ -131,7 +134,7 @@ restore_peer:
     xor r11d, r11d
     iretq
 .sender:
-    cmp qword [rsp], 0x400154
+    cmp qword [rsp], 0x400166
     jne stop_client
     xor ecx, ecx
     xor r11d, r11d

@@ -17,7 +17,7 @@ procedencia y la estrategia estan en [la revision de proyectos](../docs/ESTRATEG
    servicios sobre `SYSCALL`: **`WAIT = 0`** e **`INVOKE = 1`**.
    [Contrato de ABI](ABI.md).
 5. **Tiempo.** El banco usa un segundo contexto para despertar al primero.
-   Exigir tambien vencimiento por IRQ cuando el emisor no coopera.
+   QEMU comprueba tambien el vencimiento por IRQ si el emisor no coopera.
 6. **Congelado.** Aplicar el [criterio de cierre](Rule-RING0.md#5-criterio-de-congelado).
    Conservar los mecanismos comunes en NASM permite que la interfaz grafica
    y los servicios evolucionen en Ring 3 con permisos revocables.

@@ -8,10 +8,10 @@ Contrato de implementacion en [Rule-RING0](../Doc/Rule-RING0.md).
 | `entry/` | Entrega Limine, despertar BSP y marcador temporal | QEMU |
 | `link/` | Mapa ELF64, segmentos y entrada | Host y QEMU |
 | `memory/` | Pilas y propiedad de marcos y mapeos | Siete tablas propias y guardas en QEMU |
-| `cpu/` | Estado CPU, GDT, IDT y TSS | GDT, IDT y TSS con IST1 e IST2 en QEMU |
+| `cpu/` | Estado CPU, GDT, IDT y TSS | GDT, IDT y TSS con IST1, IST2, IST3 y estado FX en QEMU |
 | `fault/` | Marcos y contencion de excepciones | #UD, #GP, #PF y #DF en QEMU, relevo tras #PF CPL3 |
 | `abi/` | Puerta CPL3, capacidades y retorno | Tres concesiones, WAIT e INVOKE en QEMU |
-| `time/` | Reloj, plazo, espera y cambio de contexto | TSC y dos contextos cooperativos en QEMU |
+| `time/` | Reloj, plazo, espera y cambio de contexto | PIT, IRQ0, TSC y dos contextos en QEMU |
 | `probes/` | Sondas independientes del banco | Host |
 
 El [mapa de memoria](memory/CONTRACT.md) y el [perfil CPL3](abi/CONTRACT.md)

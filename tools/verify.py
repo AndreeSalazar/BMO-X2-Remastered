@@ -33,7 +33,7 @@ SPECIAL = {"lfence", "rdtsc", "pop", "cpuid", "wrmsr", "cld", "cli", "hlt", "ire
 REGULAR = {"shl", "or", "bts", "add", "and", "cmp", "dec", "imul", "lea", "mov", "sar", "shr", "sub", "test", "xor"}
 EARLY_CPU_FIELDS = (
     "gdt", "idt", "journal", "tss", "paging", "install", "trigger", "ud_trigger", "ud_handler",
-    "gp_trigger", "gp_handler", "pf_trigger", "pf_handler", "df_handler", "client_entry", "replace", "launch", "dispatch", "time",
+    "gp_trigger", "gp_handler", "pf_trigger", "pf_handler", "df_handler", "client_entry", "replace", "launch", "dispatch", "time", "irq", "timer_handler", "fx", "recovery",
 )
 SEGMENT_REGS = {X86_REG_CS, X86_REG_DS, X86_REG_ES, X86_REG_FS, X86_REG_GS, X86_REG_SS}
 PAGE_SIZE = 4096
@@ -190,8 +190,11 @@ def validate_manifest(manifest):
             for field in ("data_bytes", "stack_bytes", "ist_stack_bytes", "df_stack_bytes", "page_table_bytes"):
                 if type(module.get(field)) is not int or module[field] <= 0:
                     errors.append(f"reserva invalida: {module_id}: {field}")
+            if module.get("irq_frame") != dict(vector=32, ist=3, top_below_bsp=1024, cpu_bytes=40, saved_bytes=16):
+                errors.append("marco de IRQ0 fuera de contrato")
             client = module.get("client", {})
-            if (client.get("source") != "ring3/probes/first.rs" or client.get("bytes") != 412
+            if (client.get("source") != "ring3/probes/first.rs" or client.get("bytes") != 2041
+                    or client.get("hid") != "ring3/drivers/usb-hid-boot/src/lib.rs"
                     or client.get("stack_bytes") != 2 * PAGE_SIZE
                     or not HASH_PATTERN.fullmatch(client.get("binary_sha256", ""))):
                 errors.append("cliente Rust fuera de contrato")
@@ -228,7 +231,7 @@ def verify_dependencies(module, run_dir):
             raise ValueError("dependencias de NASM distintas del manifiesto")
     paths = assembly + ([module["linker_script"]] if "linker_script" in module else [])
     if "client" in module:
-        paths.append(module["client"]["source"])
+        paths.extend((module["client"]["source"], module["client"]["hid"]))
     return {path: sha256((ROOT / path).read_bytes()) for path in paths}
 
 
@@ -243,10 +246,13 @@ def audit_contract(instructions, module):
         {(journal, 8): "fault_rip", (journal + 8, 8): "fault_error",
          (journal + 16, 8): "fault_address", (journal + 24, 1): "fault_vector",
          (journal + 26, 1): "client_index", (journal + 27, 1): "event_ready",
-         (journal + 178, 1): "local_rights", (journal + 194, 1): "receive_rights",
+         (journal + 168, 8): "local_token", (journal + 178, 1): "local_rights", (journal + 194, 1): "receive_rights",
          (journal + 210, 1): "send_rights", (journal + 29, 1): "peer_phase",
          (journal + 144, 8): "started", (journal + 152, 8): "expired_ticks",
-         (journal + 160, 8): "signal_ticks"} if cpu else {}
+         (journal + 160, 8): "signal_ticks", (journal + 752, 8): "deadline_ticks",
+         (journal + 760, 8): "irq_count", (journal + 768, 8): "irq_rip",
+         (journal + 1808, 8): "peer_fault_rip", (journal + 1816, 8): "peer_fault_error",
+         (journal + 1824, 8): "peer_fault_address"} if cpu else {}
     )
     paging = cpu.get("paging") if cpu else None
     table_slots = {
@@ -272,6 +278,17 @@ def audit_contract(instructions, module):
                 errors.append(f"salto entre modulos sin contrato en {offset:#x}")
             if item.group(CS_GRP_CALL):
                 writes.append(exact | {"width": 8, "region": "boot_stack"})
+        elif item.mnemonic in ("fxsave64", "fxrstor64"):
+            slots = {2434: 1296, 2447: 1296, 2455: 1808, 2468: 1808, 2476: 1296, 2489: 1808}
+            if (offset not in slots or len(memory) != 1 or memory[0].mem.base != X86_REG_RIP
+                    or memory[0].mem.index or memory[0].mem.segment
+                    or offset + item.size + memory[0].mem.disp != PAGE_SIZE + slots[offset]
+                    or (item.mnemonic == "fxsave64") != (offset in (2447, 2468))):
+                errors.append(f"estado extendido fuera de contrato en {offset:#x}")
+            else:
+                special.append(exact)
+                if item.mnemonic == "fxsave64":
+                    writes.append(exact | {"width": 512, "region": "fx_receiver" if offset == 2447 else "fx_sender"})
         elif item.mnemonic in SPECIAL:
             special.append(exact)
             if cpu and item.mnemonic == "ud2" and offset == cpu.get("ud_trigger"):
@@ -286,8 +303,9 @@ def audit_contract(instructions, module):
                 cpu and offset == cpu.get("pf_handler") and item.bytes == b"\x0f\x20\xd6"
                 or cpu and offset == cpu.get("replace", -100) + 14 and item.bytes == bytes.fromhex("0f20d8")
                 or cpu and offset == cpu.get("replace", -100) + 36 and item.bytes == bytes.fromhex("0f22d8")
-                or cpu and offset - cpu.get("time", -10000) in (168, 321) and item.bytes == bytes.fromhex("0f20d8")
-                or cpu and offset - cpu.get("time", -10000) in (190, 343) and item.bytes == bytes.fromhex("0f22d8")
+                or cpu and offset - cpu.get("time", -10000) in (168, 325) and item.bytes == bytes.fromhex("0f20d8")
+                or cpu and offset - cpu.get("time", -10000) in (190, 347) and item.bytes == bytes.fromhex("0f22d8")
+                or cpu and item.bytes.hex() == {2397: "0f20c0", 2411: "0f20e0", 2431: "0f22e0"}.get(offset)
                 or paging is not None and item.bytes == paging_cr.get(offset - paging)
             ):
                 special.append(exact)
@@ -307,7 +325,12 @@ def audit_contract(instructions, module):
         elif paging is not None and offset == paging + 166 and item.bytes == b"\xf3\x48\xab":
             writes.append(exact | {"width": 8, "count": 3584, "region": "page_tables"})
         elif item.mnemonic == "push" and cpu and offset >= cpu["launch"] and not memory:
-            writes.append(exact | {"width": 8, "region": "iret_frame" if offset < cpu["time"] else "peer_stack"})
+            region = "iret_frame"
+            if cpu["time"] <= offset < cpu["irq"]:
+                region = "peer_stack"
+            if cpu["timer_handler"] <= offset < cpu["fx"]:
+                region = "irq_stack"
+            writes.append(exact | {"width": 8, "region": region})
         elif item.mnemonic not in REGULAR:
             errors.append(f"semantica aun no auditada en {offset:#x}: {item.mnemonic}")
         elif item.mnemonic != "lea":
@@ -320,7 +343,7 @@ def audit_contract(instructions, module):
                 region = journal_writes.get((target, operand.size))
                 in_paging = paging is not None and paging <= offset < cpu["install"]
                 if (cpu and table_slots.get(target) == "user_pt_2" and
-                        (offset == cpu.get("replace", -100) + 29 or offset - cpu.get("time", -10000) in (183, 336))):
+                        (offset == cpu.get("replace", -100) + 29 or offset - cpu.get("time", -10000) in (183, 340))):
                     region = "user_pt_2" if operand.size == 8 else None
                 if in_paging:
                     region = table_slots.get(target) if operand.size == 8 else None
@@ -349,19 +372,23 @@ def early_control_edge(source, target, mnemonic, cpu):
         return paging <= target < install or (target == install and mnemonic == "jmp")
     if source < trigger:
         return install <= target < trigger or (target == trigger and mnemonic == "jmp")
-    client = cpu.get("client_entry", 1 << 32)
-    if source >= client:
-        timing = cpu["time"]
-        if source < timing <= target:
-            return (source, mnemonic, target) in {
-                (1006, "jmp", 1841), (1319, "je", timing), (1337, "je", 1684)
-            }
-        if target < timing <= source:
-            return target in (1422, 1431, 1440, 1465) or (source, mnemonic, target) == (1679, "jmp", cpu["launch"])
-        return target >= client
-    return (trigger <= target < client or
-            (source == trigger + 7 and mnemonic == "je" and target == client) or
-            (source == client - 9 and mnemonic == "je" and target == cpu["replace"]))
+    if "client_entry" not in cpu:
+        return target >= trigger
+    boundaries = [cpu[name] for name in ("client_entry", "time", "irq", "fx", "recovery")]
+    if target >= trigger and all((source < edge) == (target < edge) for edge in boundaries):
+        return True
+    # Lista cerrada de cruces observables en el ELF. Incluye errores y retornos.
+    return (source, target) in {
+        (658, 2372), (853, 2526), (1013, 2489), (1276, 2183), (1378, 1576), (1400, 1788),
+        (1583, 1544), (1588, 1544), (1593, 1535), (1602, 1535), (1607, 1526), (1616, 1544),
+        (1633, 1569), (1702, 1569), (1714, 1526), (1783, 2447), (1795, 1544), (1808, 1544),
+        (1818, 1544), (1828, 1535), (1837, 1535), (1947, 2468), (1959, 1569), (2032, 1569),
+        (2045, 1526), (2066, 1569), (2168, 1034), (2178, 2502), (2195, 1291), (2209, 1569),
+        (2222, 1569), (2235, 1569), (2335, 1901), (2347, 967), (2367, 859), (2391, 1569),
+        (2405, 1569), (2419, 1569), (2442, 866), (2463, 2079), (2484, 2624), (2497, 1952),
+        (2509, 1034), (2521, 1034), (2542, 859), (2594, 1901), (2606, 2340),
+        (2619, 859), (2631, 1997), (2646, 1997),
+    }
 
 
 def check_binary(data, module):
@@ -375,15 +402,15 @@ def check_binary(data, module):
 
 
 def verify_early_cpu(code, data, entry, data_va, cpu, probe, ist_top):
-    gdt, idt, journal, tss, paging, install, trigger, ud, ud_handler, gp, gp_handler, pf, pf_handler, df_handler, client_entry, replace, launch, dispatch, timing = (
+    gdt, idt, journal, tss, paging, install, trigger, ud, ud_handler, gp, gp_handler, pf, pf_handler, df_handler, client_entry, replace, launch, dispatch, timing, irq, timer_handler, fx, recovery = (
         cpu[field] for field in EARLY_CPU_FIELDS
     )
-    gdt_size, idt_size = 9 * 8, 15 * 16
+    gdt_size, idt_size = 9 * 8, 33 * 16
     if (
-        not 168 <= gdt < gdt + gdt_size + 20 <= idt < idt + idt_size <= journal < tss
+        not 168 <= gdt < gdt + gdt_size + 20 <= journal < tss < 728 <= idt == 736
         or journal + 30 > tss or tss + 104 > len(data) or (gdt | idt | journal | tss) & 15
-        or not 0 < paging < install < trigger < ud < ud_handler < gp < gp_handler < pf < pf_handler < df_handler < client_entry < replace < launch < dispatch < timing < len(code)
-        or paging > 512 or max(install - paging, trigger - install, client_entry - trigger, timing - client_entry, len(code) - timing) > 2048
+        or not 0 < paging < install < trigger < ud < ud_handler < gp < gp_handler < pf < pf_handler < df_handler < client_entry < replace < launch < dispatch < timing < irq < timer_handler < fx < recovery < len(code)
+        or paging > 512 or max(install - paging, trigger - install, client_entry - trigger, timing - client_entry, irq - timing, fx - irq, recovery - fx, len(code) - recovery) > 2048
         or code[paging + 44:paging + 51] != b"\xb9\x80\x00\x00\xc0\x0f\x32"
         or code[paging + 152:paging + 169] != bytes.fromhex("488d3d6a4e000031c0b9000e0000f348ab")
         or code[paging + 227:paging + 232] != bytes.fromhex("480fbae83f")
@@ -394,26 +421,47 @@ def verify_early_cpu(code, data, entry, data_va, cpu, probe, ist_top):
             "b9810000c031c0ba080000000f30b9820000c0488d05910000004889c248c1ea20"
             "0f30b9840000c0b80047040031d20f30b9800000c00f320fbae8000f30eb33")
         or client_entry + 63 + struct.unpack_from("<i", code, client_entry + 59)[0] != dispatch
-        or code[dispatch:dispatch + 17] != bytes.fromhex("4989e3488d25cb3b00004981fbf02f4000")
-        or code[dispatch + 144:dispatch + 169] != bytes.fromhex("803d580d00000074074881ec000200006a1b41536a026a2351")
+        or code[dispatch:dispatch + 17] != bytes.fromhex("4989e3488d25c43b00004981fbf02f4000")
+        or code[dispatch + 179:dispatch + 217] != bytes.fromhex("803d2e0d00000074144881ec00020000803d210d0000010f84850300006a1b41536a026a2351")
         or any(code[timing + n:timing + n + 18] != bytes.fromhex("535556574150415141524154415541564157")
                for n in (143, 267))
-        or code[timing + 414:timing + 432] != bytes.fromhex("415f415e415d415c415a415941585f5e5d5b")
-        or code[timing + 353:timing + 360] != bytes.fromhex("488d2558380000")
-        or code[timing + 403:timing + 410] != bytes.fromhex("488d2526360000")
+        or code[timing + 421:timing + 439] != bytes.fromhex("415f415e415d415c415a415941585f5e5d5b")
+        or code[timing + 357:timing + 364] != bytes.fromhex("488d25ec370000")
+        or code[timing + 410:timing + 417] != bytes.fromhex("488d25b7350000")
         or code[timing + 90:timing + 95] != bytes.fromhex("b900000100")
         or any(code[timing + n:timing + n + 15] != bytes.fromhex("0faee80f310faee848c1e2204809d0")
                for n in (59, 95, 285))
-        or len(data) != 728 or any(data[656:680])
-        or data[680:] != b"".join(struct.pack("<QBBB5x", *grant) for grant in (
+        or len(data) != 2344 or any(data[2320:]) or any(data[1264:1296])
+        or data[1296:2320] != (struct.pack("<H22xI484x", 0x37f, 0x1f80) * 2)
+        or code[fx:fx + 62] != bytes.fromhex(
+            "b8010000000fa281e20000000781fa000000070f85c4fcffff0f20c0a90c000000"
+            "0f85b6fcffff0f20e0a9000004000f85a8fcffff480d000200000f22e0")
+        or code[1443:1489] != bytes.fromhex(
+            "c605080d000000c6056a0c0000004c8b1df00c00004981c300000100722c4c891de00c0000c605e30c000001eb1c") or any(data[656:680])
+        or data[680:728] != b"".join(struct.pack("<QBBB5x", *grant) for grant in (
             (0x10001, 0, 1, 7), (0x10002, 0, 2, 1), (0x20002, 1, 2, 2)))
-        or code[1255:1283] != bytes.fromhex("488d0dba0d00004c8d1de30d0000483b39740e4883c1104c39d972f2")
-        or any(code[end - 5:end + 2] != bytes.fromhex("31c94531db48cf") for end in (1420, 1463, 1945, 1966))
+        or code[1310:1338] != bytes.fromhex("488d0d830d00004c8d1dac0d0000483b39740e4883c1104c39d972f2")
+        or any(code[end - 5:end + 2] != bytes.fromhex("31c94531db48cf") for end in (1524, 1567, 2056, 2077))
+        or code[irq + 7:irq + 61] != bytes.fromhex(
+            "b0ffe621e6a1b011e620e6a0b020e621b028e6a1b004e621b002e6a1b001e621e6a1"
+            "b0ffe6a1b034e643b09ce640b02ee640b0fee621")
+        or code[irq + 61:timer_handler] != bytes.fromhex(
+            "6a1b68f82f400068020200006a23803dab09000000750a6800004000e98dfbffff"
+            "6810024000e93f0100006a1b415368020200006a2351e973fcffff")
+        or code[timer_handler:timer_handler + 9] != bytes.fromhex("fc505248837c241823")
+        or code[timer_handler + 71:timer_handler + 75] != bytes.fromhex("b020e620")
+        or code[timer_handler + 106:timer_handler + 110] != bytes.fromhex("5a5848cf")
+        or code[recovery + 13:recovery + 19] != bytes.fromhex("586803024000")
+        or code[2024:2032] != bytes.fromhex("48813c2443014000")
+        or code[2058:2066] != bytes.fromhex("48813c2466014000")
+        or code[2310:2340] != bytes.fromhex("48890593090000b0ffe621c6050509000004c605b309000000e949feffff")
+        or code[2447:2484] != bytes.fromhex(
+            "480fae05790b0000480fae0d710d0000e97bfeffff480fae05640d0000480fae0d5c0b0000")
         or code[install:install + 3] != b"\x0f\x01\x15"
         or code[install + 14:install + 21] != b"\x66\xb8\x38\x00\x0f\x00\xd8"
         or code[ud:ud_handler] != b"\x0f\x0b"
         or code[gp - 4:gp + 2] != b"\x66\xb8\x48\x00\x8e\xd8"
-        or code[pf - 7:pf + 3] != bytes.fromhex("488d05082d0000488b00")
+        or code[pf - 7:pf + 3] != bytes.fromhex("488d05052d0000488b00")
         or code[ud - 9:ud - 2] != bytes.fromhex("488d25462d0000")
     ):
         raise ValueError("tablas tempranas fuera de contrato")
@@ -428,11 +476,11 @@ def verify_early_cpu(code, data, entry, data_va, cpu, probe, ist_top):
         "<HHBBBBII", 103, tss_va & 0xffff, (tss_va >> 16) & 0xff,
         0x89, 0, (tss_va >> 24) & 0xff, tss_va >> 32, 0,
     )
-    tss_body = bytes(4) + struct.pack("<Q", entry + 4 * PAGE_SIZE) + bytes(24) + struct.pack("<QQ", ist_top, entry + 8 * PAGE_SIZE) + bytes(50) + struct.pack("<H", 104)
+    tss_body = bytes(4) + struct.pack("<Q", entry + 4 * PAGE_SIZE) + bytes(24) + struct.pack("<QQQ", ist_top, entry + 8 * PAGE_SIZE, entry + 4 * PAGE_SIZE - 1024) + bytes(42) + struct.pack("<H", 104)
     if data[gdt + 56:gdt + gdt_size] != desc or data[tss:tss + 104] != tss_body:
         raise ValueError("descriptor TSS o puntero IST1/IST2 fuera de contrato")
-    handlers = {6: ud_handler, 8: df_handler, 13: gp_handler, 14: pf_handler}
-    for vector in range(15):
+    handlers = {6: ud_handler, 8: df_handler, 13: gp_handler, 14: pf_handler, 32: timer_handler}
+    for vector in range(33):
         gate = data[idt + vector * 16:idt + (vector + 1) * 16]
         if vector not in handlers:
             if any(gate):
@@ -442,9 +490,11 @@ def verify_early_cpu(code, data, entry, data_va, cpu, probe, ist_top):
         target = low | mid << 16 | high << 32
         # Variante exclusiva del banco. #GP no presente durante su propia entrega.
         attr = 0x0e if probe == 4 and vector == 13 else 0x8e
-        if (selector, ist, attributes, reserved) != (8, {8: 2, 14: 1}.get(vector, 0), attr, 0) or target != entry + handlers[vector]:
+        if (selector, ist, attributes, reserved) != (8, {8: 2, 14: 1, 32: 3}.get(vector, 0), attr, 0) or target != entry + handlers[vector]:
             raise ValueError(f"puerta de vector {vector} distinta del contrato DPL0")
-    if any(data[journal + 26:journal + 30]) or any(data[journal:journal + 25]) or data[journal + 25] != (1 if probe == 4 else probe):
+    if (any(data[journal:journal + 25]) or any(data[journal + 26:journal + 28])
+            or data[journal + 28] != {6: 1, 7: 2}.get(probe, 0) or data[journal + 29]
+            or data[journal + 25] != {4: 1, 6: 5, 7: 5}.get(probe, probe)):
         raise ValueError("diario o selector de sonda distinto del contrato")
     return {
         "gdtr": [data_va + gdt, gdt_size - 1], "idtr": [data_va + idt, idt_size - 1],
@@ -455,19 +505,19 @@ def verify_early_cpu(code, data, entry, data_va, cpu, probe, ist_top):
             "gp": {"rip": entry + gp, "handler": entry + gp_handler, "vector": 13, "error": 0x48},
             "pf": {"rip": entry + pf, "handler": entry + pf_handler, "vector": 14,
                    "error": 0, "address": entry + 3 * PAGE_SIZE - 8},
-            "client": {"rip": 0x400190, "handler": entry + pf_handler, "vector": 14,
+            "client": {"rip": 0x400203, "handler": entry + pf_handler, "vector": 14,
                        "error": 5, "address": entry},
             "overflow": {"rip": entry + gp, "handler": entry + pf_handler, "vector": 14,
                          "error": 2, "address": entry + 3 * PAGE_SIZE - 8},
             "df": {"handler": entry + df_handler, "vector": 8, "error": 0},
         },
         "code_bytes": {"entry": paging, "memory": install - paging,
-                       "cpu": trigger - install, "fault": client_entry - trigger, "abi": timing - client_entry, "time": len(code) - timing},
+                       "cpu": trigger - install, "fault": client_entry - trigger, "abi": timing - client_entry, "time": irq - timing, "irq": fx - irq, "fx": recovery - fx, "recovery": len(code) - recovery},
     }
 
 
 def elf_payload(image, module, *, probe=0):
-    if probe not in (0, 1, 2, 3, 4, 5):
+    if probe not in (0, 1, 2, 3, 4, 5, 6, 7):
         raise ValueError("selector de sonda fuera de contrato")
     header = struct.Struct("<16sHHIQQQIHHHHHH")
     ph = struct.Struct("<II6Q")
@@ -514,17 +564,17 @@ def elf_payload(image, module, *, probe=0):
     # Perfil cerrado del cliente Rust. La pila y el resto de la pagina RX llegan a cero.
     if (user_va != data_va + data_mem or user_off < data_off + data_size
             or user_size != 3 * page or user_mem != user_size
-            or sha256(client[:412]) != module["client"]["binary_sha256"] or any(client[412:])):
+            or client[0x4a2:0x4a6] != bytes.fromhex("f390ebfc") or sha256(client[:2041]) != module["client"]["binary_sha256"] or any(client[2041:])):
         raise ValueError("cliente Rust o pila inicial fuera de contrato")
     continuations = []
-    for item in Cs(CS_ARCH_X86, CS_MODE_64).disasm(client[:412], 0x400000):
+    for item in Cs(CS_ARCH_X86, CS_MODE_64).disasm(client[:527], 0x400000):
         if item.mnemonic == "syscall":
             continuations.append(item.address + item.size)
     dispatch = module["early_cpu"]["dispatch"]
-    if len(continuations) != 13:
+    if len(continuations) != 16:
         raise ValueError("cantidad de llamadas de usuario fuera de contrato")
     for index, address in enumerate(continuations):
-        pos = dispatch + 23 + 9 * index
+        pos = dispatch + 23 + 9 * index + 4 * min(index, 2)
         if image[code_off + pos:code_off + pos + 7] != bytes.fromhex("4881f9") + struct.pack("<I", address):
             raise ValueError("retorno de SYSCALL fuera del cliente verificado")
     stack_bottom, stack_top = entry + 3 * page, entry + 4 * page
@@ -542,6 +592,7 @@ def elf_payload(image, module, *, probe=0):
     )
     return payload, {
         "entry": entry,
+        "irq_frame": module["irq_frame"],
         "code_file_offset": code_off,
         "data_file_offset": data_off,
         "data_bytes": data_mem,
@@ -552,7 +603,7 @@ def elf_payload(image, module, *, probe=0):
         "ist_top": ist_top,
         "df_bottom": entry + 7 * page,
         "df_top": entry + 8 * page,
-        "page_table_bytes": 7 * page, "client_bytes": 412, "syscall_returns": continuations, "client_reserved_bytes": user_mem,
+        "page_table_bytes": 7 * page, "client_bytes": 2041, "syscall_returns": continuations, "client_reserved_bytes": user_mem,
         "early_cpu": cpu,
     }
 
@@ -605,7 +656,16 @@ def verify_module(module, run_dir):
         negatives = {"rwx": rwx_error}
         for field, delta, name in (("dispatch", 26, "wrong_syscall_return"),
                                    ("launch", 1, "wrong_user_ss"),
-                                   ("time", 403, "wrong_sender_stack"),
+                                   ("recovery", 15, "wrong_sender_target"),
+                                   ("fx", 25, "wrong_fx_control"),
+                                   ("irq", 59, "wrong_irq_mask"),
+                                   ("irq", 68, "wrong_sender_flags"),
+                                   ("timer_handler", 71, "wrong_eoi"),
+                                   ("timer_handler", 117, "timer_left_unmasked"),
+                                   ("dispatch", 393, "changed_generation"),
+                                   ("fx", 79, "aliased_fx_save"),
+                                   ("time", 452, "wrong_receiver_return"),
+                                   ("time", 410, "wrong_sender_stack"),
                                    ("time", 90, "unbounded_poll"),
                                    ("time", 143, "wrong_saved_register"),
                                    ("paging", 157, "wrong_table_base")):
@@ -617,7 +677,7 @@ def verify_module(module, run_dir):
                 negatives[name] = str(error)
             else:
                 return [f"el verificador acepto {name}"], None
-        for delta, name in ((690, "local_rights"), (704, "wrong_owner"), (722, "sender_can_wait")):
+        for delta, name in ((1296, "dirty_fx_state"), (690, "local_rights"), (704, "wrong_owner"), (722, "sender_can_wait")):
             malformed = bytearray(image)
             malformed[layout["data_file_offset"] + delta] ^= 1
             try:
@@ -634,7 +694,7 @@ def verify_module(module, run_dir):
             negatives["dirty_client_stack"] = str(error)
         else:
             return ["el verificador acepto una pila de usuario sucia"], None
-        for vector, name in ((6, "ud"), (8, "df"), (13, "gp"), (14, "pf")):
+        for vector, name in ((6, "ud"), (8, "df"), (13, "gp"), (14, "pf"), (32, "timer")):
             malformed = bytearray(image)
             malformed[layout["data_file_offset"] + module["early_cpu"]["idt"] + vector * 16 + 5] = 0xee
             try:
@@ -669,6 +729,20 @@ def verify_module(module, run_dir):
             negatives["ist2_stack_alias"] = str(error)
         else:
             return ["el verificador ELF acepto IST2 dentro de IST1"], None
+        for offset, name in ((module["early_cpu"]["tss"] + 52, "ist3_stack_alias"),
+                             (module["early_cpu"]["idt"] + 32 * 16 + 4, "irq_ist_disabled")):
+            malformed = bytearray(image)
+            pos = layout["data_file_offset"] + offset
+            if name == "ist3_stack_alias":
+                struct.pack_into("<Q", malformed, pos, layout["stack_top"])
+            else:
+                malformed[pos] = 0
+            try:
+                elf_payload(malformed, module)
+            except ValueError as error:
+                negatives[name] = str(error)
+            else:
+                return [f"el verificador acepto {name}"], None
         boot_report = {"image_sha256": sha256(image), "layout": layout, "negative": negatives}
     errors, instructions = check_binary(data, module)
     if not boot_report:

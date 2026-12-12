@@ -1,31 +1,52 @@
-# Tiempo y reanudacion
+# Tiempo e interrupcion del emisor
 
-Estado `qemu`. El cliente necesita dejar la CPU mientras otro servicio
-produce una senal. WAIT usa ticks del TSC del BSP, sin conversion a tiempo
-civil. CPUID comprueba TSC y cada lectura queda entre LFENCE. Se calcula
-la diferencia de 64 bits desde el inicio. IF y DF quedan a cero.
+Estado `qemu`. El perfil Q35 usa un BSP. El TSC mide ticks relativos
+y el PIT provoca la revision del plazo. Se comprueba CPUID y se acota
+cada lectura con LFENCE. El contador se compara por diferencia de 64
+bits. Un tick TSC no representa una unidad fija de tiempo civil.
 
 | Plazo del receptor | Accion |
 |---|---|
 | 0 | Consulta inmediata |
-| 1 a 4096 | Sondeo de hasta 65536 lecturas. Si el reloj queda detenido, parada X |
-| 4097 a 1000000000 | Suspender el receptor y arrancar el emisor |
+| 1 a 4096 | Sondeo hasta 65536 lecturas. Parada X si no progresa |
+| 4097 a 1000000000 | Guardar A y ejecutar B con IRQ0 habilitada |
 | Mayor | invalid_argument antes de suspender |
 
-El banco prueba 4096, 1000000001 y 1000000000. A registra su espera
-antes de arrancar B. B senala, guarda su propio contexto y reanuda A.
-Si el intervalo ya alcanzo el plazo, prevalece timeout. En este perfil
-el emisor es la unica fuente y el plazo largo se evalua al senalar.
-Si B nunca coopera, falta una IRQ que garantice el vencimiento autonomo.
+## Propiedad y orden
 
-Cada contexto conserva 40 bytes del marco IRETQ y once registros enteros
-en 88 bytes adicionales. A usa el extremo superior de la pila BSP y B
-empieza 512 bytes mas abajo. RAX y RDX devuelven el resultado. RCX y R11
-son volatiles. El verificador compara los registros, orden de restauracion
-y direcciones de las pilas. Se recarga CR3 con el marco privado de cada
-tarea antes de reanudar. Ambas usan el mismo texto RX fijo.
+A registra el inicio antes de transferir la CPU. Los marcos de A y B
+ocupan 40 bytes de IRETQ y 88 de registros enteros. Sus extremos superiores
+estan a 0 y 512 bytes del final de la pagina BSP. RAX y RDX devuelven
+el resultado. RCX y R11 se limpian. La PT cambia la pila visible y se
+recarga CR3 antes de reanudar. El perfil FX se describe en
+[CPU](../cpu/CONTRACT.md).
 
-Fases del banco. 0 inicial, 1 receptor suspendido, 2 emisor suspendido,
-3 emisor reanudado tras #PF del receptor. El monitor lee la fase, los
-intervalos y las dos pilas. Los ticks varian entre corridas.
-El perfil excluye SIMD, preempcion, otros nucleos y clientes arbitrarios.
+Con IF=0, el banco remapea los PIC a 32 y 40, configura el canal 0 del
+PIT en modo 2 con divisor 11932 y deja solo IRQ0 sin mascara. La puerta
+32 es DPL0 e IST3. El marco de 40 bytes y dos registros de 8 bytes
+se alojan 1024 bytes debajo del extremo superior del BSP, sin solapar
+los contextos. IST3 comparte la pagina BSP, sin guarda adicional propia.
+El emisor entra con IF=1. SYSCALL limpia IF por FMASK. El manejador
+confirma el origen de usuario y la fase, registra RIP y contador, emite
+EOI y consulta TSC. Si queda plazo, restaura el marco interrumpido.
+En caso contrario enmascara IRQ0 y retira el permiso de envio antes de
+reanudar A. El sondeo de plazo largo tiene la granularidad del PIT.
+
+Referencias del perfil emulado. [PIC](https://wiki.osdev.org/8259_PIC)
+y [PIT](https://wiki.osdev.org/Programmable_Interval_Timer).
+
+## Casos de cierre
+
+- Fases 0 y 1. Inicio y receptor suspendido.
+- Fases 2 y 3. B senala y se suspende. El intervalo decide entre exito
+  y timeout. El #PF posterior de A permite que B termine sus llamadas.
+- Fase 4. B procesa informes HID sinteticos y permanece en PAUSE/JMP.
+  QMP coteja RIP 0x4004a2 o 0x4004a4, CS 0x23, IF, SS, RSP, IST3,
+  contador no nulo e intervalo de al menos mil millones de ticks.
+  Se descarta B para esta prueba. A devuelve timeout.
+- Fase 5. B falla antes de senalar. Se cancela la espera con denied.
+  El banco contrasta el diario separado y la pila de A.
+
+El temporizador limita la espera de A en este perfil. El banco carece de
+planificacion periodica general, recuperacion de IRQ ajenas, SMP y
+evidencia del enrutamiento fisico de interrupciones en Ryzen.

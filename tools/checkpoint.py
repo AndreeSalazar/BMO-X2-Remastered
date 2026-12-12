@@ -50,12 +50,14 @@ def main():
     verification = report["byte_verification"]
     require(verification == usb["byte_verification"], "enlaces o dependencias distintos")
     cases = [name for name, item in report.items() if isinstance(item, dict) and "debug_marker" in item]
-    require(len(cases) == 8, "banco incompleto")
+    require(len(cases) == 10, "banco incompleto")
     for name in cases:
         require(report[name]["image_sha256"] == usb[name]["image_sha256"], f"ELF distinto en {name}")
         require("qemu_usb_devices" not in report[name] and usb[name]["qemu_usb_devices"], name)
     client = report["first_client"]["client"]
     require(client == usb["first_client"]["client"], "resultados CPL3 distintos")
+    require(report["sender_fault"]["client"] == usb["sender_fault"]["client"], "fallo de emisor distinto")
+    require(report["irq_timeout"]["client"] == usb["irq_timeout"]["client"], "timeout distinto")
     require(sha256((ROOT / source).read_bytes()) == digest, "HID cambio durante la prueba")
     for name, expected in verification["dependency_sha256"].items():
         require(sha256((ROOT / name).read_bytes()) == expected, f"cambio durante la prueba en {name}")
@@ -74,7 +76,13 @@ def main():
             "guest_probe_vector": usb["normal"]["exception"]["vector"],
             "scope": "Topologia y regresion de arranque. El invitado aun no consume informes USB.",
             "usb_boot_cases": cases, "client_variant_sha256": usb["first_client"]["image_sha256"],
-            "guest_syscalls_verified": sum(len(task["rax_rdx"]) for task in client["instances"]),
+            "guest_syscalls_verified": sum(len(task["rax_rdx"]) for name in ("first_client", "irq_timeout", "sender_fault")
+                                          for task in report[name]["client"]["instances"]),
+            "synthetic_hid_cpl3": usb["irq_timeout"]["client"]["instances"][1]["hid_events"],
+            "sender_fault_sha256": usb["sender_fault"]["image_sha256"],
+            "sender_fault": usb["sender_fault"]["sender_fault"],
+            "irq_timeout": usb["irq_timeout"]["timing"],
+            "irq_variant_sha256": usb["irq_timeout"]["image_sha256"],
             "timing": usb["first_client"]["timing"], "final_rights": client["final_rights"],
         },
     }

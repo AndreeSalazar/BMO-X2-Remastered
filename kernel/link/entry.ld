@@ -29,6 +29,21 @@ SECTIONS {
         SHORT(early_idt_end - early_idt - 1)
         QUAD(early_idt)
     } :data
+    . = _start + 4096 + 512;
+    .fault_log ALIGN(16) : { *(.fault_log) } :data
+    .early_tss ALIGN(16) : {
+        early_tss = .;
+        . += 4;
+        QUAD(_start + 4 * 4096)
+        . += 24;
+        QUAD(_start + 6 * 4096)
+        QUAD(_start + 8 * 4096)
+        QUAD(_start + 4 * 4096 - 1024)
+        . += 42;
+        SHORT(104)
+    } :data
+    .clock ALIGN(16) : { *(.clock) } :data
+    .grants ALIGN(8) : { *(.grants) } :data
     .early_idt ALIGN(16) : {
         early_idt = .;
         . += 6 * 16;
@@ -62,24 +77,26 @@ SECTIONS {
         SHORT((early_pf_handler >> 16) & 0xffff)
         LONG((early_pf_handler >> 32) & 0xffffffff)
         LONG(0)
+        . += 17 * 16;
+        SHORT(timer_irq & 0xffff)
+        SHORT(0x08)
+        BYTE(3)
+        BYTE(0x8e)
+        SHORT((timer_irq >> 16) & 0xffff)
+        LONG((timer_irq >> 32) & 0xffffffff)
+        LONG(0)
         early_idt_end = .;
     } :data
-    .fault_log ALIGN(16) : { *(.fault_log) } :data
-    .early_tss ALIGN(16) : {
-        early_tss = .;
-        . += 4;
-        QUAD(_start + 4 * 4096)
-        . += 24;
-        QUAD(_start + 6 * 4096)
-        QUAD(_start + 8 * 4096)
-        . += 50;
-        SHORT(104)
-    } :data
-    .clock ALIGN(16) : { *(.clock) } :data
-    .grants ALIGN(8) : { *(.grants) } :data
+    .irq_state ALIGN(16) : { *(.irq_state) } :data
+    .fx ALIGN(16) : { *(.fx) } :data
+    .peer_log ALIGN(8) : { *(.peer_log) } :data
     .bss ALIGN(4096) (NOLOAD) : { *(.bss) } :data
     .client ALIGN(4096) : {
         KEEP(*(.client))
+        . = ALIGN(16);
+        KEEP(*(.spin))
+        *(.text.*)
+        *(.rodata .rodata.*)
         . = ALIGN(4096);
         . += 8192;
     } :client =0

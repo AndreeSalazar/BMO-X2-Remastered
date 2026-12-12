@@ -14,3 +14,7 @@ QEMU coteja el diario con los marcos y con el sitio de cada sonda.
 provoca #PF al escribir el marco de #GP. Para el primer #PF del cliente
 se transfiere el control a [la puerta CPL3](../abi/CONTRACT.md) antes
 de emitir el marcador. El segundo #PF termina el banco.
+La variante de fallo temprano inicia B en la lectura de supervisor. El
+vector 14 conserva en un segundo diario RIP 0x400203, error 5 y CR2.
+Se enmascara IRQ0, se retiran ambas concesiones del evento compartido y
+se reanuda A con denied. El #PF final de A conserva el diario de B.

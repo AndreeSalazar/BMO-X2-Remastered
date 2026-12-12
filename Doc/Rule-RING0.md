@@ -123,7 +123,7 @@ la identidad del artefacto y el alcance de la prueba.
 | Regla aplicada hoy | Control |
 |---|---|
 | Cierre de includes | NASM emite `-MD`. El verificador compara las rutas observadas con el manifiesto y guarda las huellas de fuentes y guion de enlace. |
-| Destinos de control | Capstone verifica comienzos de instruccion y las transiciones entre entrada, memoria, CPU, excepciones y ABI. Se cotejan las trece continuaciones de SYSCALL. |
+| Destinos de control | Capstone verifica comienzos de instruccion y las transiciones entre entrada, memoria, CPU, excepciones y ABI. Se cotejan las dieciseis continuaciones de SYSCALL. |
 | Escrituras declaradas | El manifiesto enumera los sitios y anchos para pilas, marcador, tablas, marcos de excepcion y retorno, contextos, reloj, concesiones y diario. Las escrituras sin contrato se rechazan. |
 | Instrucciones especiales | Se cotejan sitio y encoding completo. Un cambio de puerto en `out` exige cambiar el contrato. |
 | Presupuesto y W^X | El ELF pasa por el verificador, incluido un caso RWX rechazado. |
@@ -168,6 +168,13 @@ fallo que evita. Se congela un perfil reproducible y su ABI exacto.
    perfil, ABI, limites y evidencia metal juntos. Si cambia una huella,
    repetir las pruebas afectadas antes de volver a congelar.
 
-El banco actual cubre un BSP con IF=0 y dos contextos cooperativos.
+El banco actual cubre un BSP, dos contextos y el temporizador PIT de Q35.
+El receptor A y las rutas de kernel mantienen IF=0. Solo B recibe IF=1
+mientras A espera. La IDT debe contener el vector 32 DPL0 con IST3 antes
+de habilitar IRQ0. La salida reconoce la interrupcion y enmascara la fuente
+al resolver la espera. La prueba exige el marco real de CPL3 y el RIP en
+el bucle de B. El codigo de la puerta debe borrar los registros temporales.
+El perfil FX admite x87/MMX/SSE2 con dos areas distintas de 512 bytes y
+rechaza OSXSAVE activo. Admitir otro perfil exige medir su estado.
 `--record` actualiza evidencia host y QEMU. La promocion a metal y el
 congelado quedan fuera de ese comando.

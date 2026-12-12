@@ -40,13 +40,14 @@ replace_client:
     mov [client_pt + 16], rdx
     mov cr3, rax
     mov byte [client_index], 1
-    jmp resume_sender
+    jmp restore_sender_fx
 enter_client:
     push 0x1b
     push 0x402ff8
     push 2
     push 0x23
     push 0x400000
+clear_client:
     xor eax, eax
     xor ebx, ebx
     xor ecx, ecx
@@ -65,7 +66,7 @@ enter_client:
     iretq
 
 ; SYSCALL entrega RCX=retorno y R11=flags. No tocar la pila del cliente.
-; Perfil cerrado con trece continuaciones y RSP fijo. IF=DF=0.
+; Perfil cerrado con dieciseis continuaciones y RSP fijo. IF=DF=0.
 ; Solo se alteran RAX/RDX (resultado) y RCX/R11 (ABI).
 dispatch:
     mov r11, rsp
@@ -92,22 +93,31 @@ dispatch:
     je .valid
     cmp rcx, 0x400116
     je .valid
-    cmp rcx, 0x400131
+    cmp rcx, 0x400143
     je .valid
-    cmp rcx, 0x400154
+    cmp rcx, 0x400166
     je .valid
-    cmp rcx, 0x40016c
+    cmp rcx, 0x40017e
+    je .valid
+    cmp rcx, 0x4001a4
+    je .valid
+    cmp rcx, 0x4001c2
+    je .valid
+    cmp rcx, 0x4001df
     jne stop_client
 .valid:
     cmp byte [client_index], 0
     je .frame
     sub rsp, 512
+    cmp byte [peer_phase], 1
+    je sender_frame
 .frame:
     push 0x1b
     push r11
     push 2
     push 0x23
     push rcx
+.resolve:
     cmp rax, 1
     ja .unknown
     ; La tabla es privada y acotada. RDI nunca se usa como puntero.
@@ -151,7 +161,14 @@ dispatch:
     jne .invalid
     test byte [rcx + Grant.rights], RIGHT_REVOKE
     jz .denied
+    ; Retirar primero. Solo se recicla el slot local y se reduce a WAIT.
     mov byte [local_grant + Grant.rights], 0
+    mov byte [event_ready], 0
+    mov r11, [local_grant + Grant.token]
+    add r11, 0x10000
+    jc .ok
+    mov [local_grant + Grant.token], r11
+    mov byte [local_grant + Grant.rights], RIGHT_WAIT
     jmp .ok
 .signal:
     mov byte [event_ready], 1

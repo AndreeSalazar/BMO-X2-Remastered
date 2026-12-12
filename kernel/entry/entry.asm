@@ -49,5 +49,8 @@ _start:
 %include "abi/grants.inc"
 %include "abi/first_client.inc"
 %include "time/peer.inc"
+%include "time/irq.inc"
+%include "cpu/extended.inc"
+%include "fault/peer.inc"
 limine_requests
 %include "memory/boot_stack.inc"
