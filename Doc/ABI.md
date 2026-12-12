@@ -30,6 +30,27 @@ Las capacidades efectivas pertenecen al proceso y las concede Ring 0.
 El layout anterior y la puerta de llamadas tienen versiones propias
 respecto del formato de paquetes.
 
+## Autoridad por handles
+
+El ABI carece de root, identidad con privilegio global y handle comodin.
+El cero es invalido. Un numero de handle se resuelve en la tabla del
+contexto llamante. El kernel verifica el objeto, su tipo, su generacion,
+la operacion y los derechos efectivos. Un identificador de otro proceso
+solo puede referirse a un permiso que el llamante tenga en su propia tabla.
+
+El arranque siembra para cada servicio un inventario explicito de
+capacidades minimas. La delegacion requiere un derecho de delegar y
+solo puede reducir los derechos disponibles. La retirada invalida la
+generacion anterior antes de reutilizar la entrada. Si una generacion
+ya no puede avanzar sin reutilizar un valor, la entrada se retira.
+Las politicas de servicio y las identidades administrativas de Ring 3
+se expresan con concesiones acotadas al objeto.
+
+Estos son requisitos de diseno del primer banco CPL3. Debe demostrar
+una concesion valida, el rechazo de cero, de un tipo u operacion ajenos
+y de un handle retirado, y demostrar que reiniciar un servicio no
+restaura los derechos de su instancia anterior.
+
 ## Una instruccion, dos servicios
 
 El cliente entra desde CPL3 por `SYSCALL`. El selector es el RAX completo.

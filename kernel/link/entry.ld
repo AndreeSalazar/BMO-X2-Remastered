@@ -13,6 +13,14 @@ SECTIONS {
     .early_tables ALIGN(16) : {
         early_gdt = .;
         *(.early_tables)
+        SHORT(103)
+        SHORT(early_tss & 0xffff)
+        BYTE((early_tss >> 16) & 0xff)
+        BYTE(0x89)
+        BYTE(0)
+        BYTE((early_tss >> 24) & 0xff)
+        LONG((early_tss >> 32) & 0xffffffff)
+        LONG(0)
         gdt_pointer = .;
         SHORT(gdt_pointer - early_gdt - 1)
         QUAD(early_gdt)
@@ -38,9 +46,23 @@ SECTIONS {
         SHORT((early_gp_handler >> 16) & 0xffff)
         LONG((early_gp_handler >> 32) & 0xffffffff)
         LONG(0)
+        SHORT(early_pf_handler & 0xffff)
+        SHORT(0x08)
+        BYTE(1)
+        BYTE(0x8e)
+        SHORT((early_pf_handler >> 16) & 0xffff)
+        LONG((early_pf_handler >> 32) & 0xffffffff)
+        LONG(0)
         early_idt_end = .;
     } :data
     .fault_log ALIGN(16) : { *(.fault_log) } :data
-    .bss (NOLOAD) : { *(.bss) } :data
+    .early_tss ALIGN(16) : {
+        early_tss = .;
+        . += 36;
+        QUAD(emergency_stack_top)
+        . += 58;
+        SHORT(104)
+    } :data
+    .bss ALIGN(4096) (NOLOAD) : { *(.bss) } :data
     /DISCARD/ : { *(.comment) *(.note*) }
 }

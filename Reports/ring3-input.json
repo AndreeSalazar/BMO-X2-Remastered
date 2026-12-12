@@ -17,8 +17,8 @@
       "Device 0.1, Port 1, Speed 480 Mb/s, Product QEMU USB Keyboard, ID: input_keyboard",
       "Device 0.2, Port 2, Speed 480 Mb/s, Product QEMU USB Mouse, ID: input_mouse"
     ],
-    "ring0_elf_sha256": "b0d23ad48274df4c80af9222870f73ede291d21f8b1dd6256928b9cdfe560fbe",
-    "ring0_code_bytes": 338,
+    "ring0_elf_sha256": "211496a172c1c090768a82945ef8557508bdbaab1ecf8caef4e698a60bbe5377",
+    "ring0_code_bytes": 396,
     "same_ring0_elf_as_without_usb": true,
     "guest_debug_marker": "KU",
     "guest_probe_vector": 6,

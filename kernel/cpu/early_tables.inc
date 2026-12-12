@@ -7,6 +7,8 @@ section .text
 install_early_tables:
     lgdt [gdt_pointer]
     lidt [idt_pointer]
+    mov ax, 0x38                     ; Descriptor TSS de 16 bytes.
+    ltr ax
     jmp wake_fault
 
 section .early_tables progbits alloc write align=16

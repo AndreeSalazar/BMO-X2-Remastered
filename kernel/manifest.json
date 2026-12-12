@@ -37,37 +37,43 @@
       "includes": ["kernel/entry/limine.inc", "kernel/entry/marker.inc", "kernel/cpu/early_tables.inc", "kernel/fault/early_faults.inc", "kernel/memory/boot_stack.inc"],
       "linker_script": "kernel/link/entry.ld",
       "early_cpu": {
-        "gdt": 128, "idt": 208, "journal": 432, "install": 247, "trigger": 263,
-        "ud_trigger": 272, "ud_handler": 274, "gp_trigger": 291, "gp_handler": 297
+        "gdt": 128, "idt": 224, "journal": 464, "tss": 496, "install": 247, "trigger": 270,
+        "ud_trigger": 288, "ud_handler": 290, "gp_trigger": 309, "gp_handler": 315,
+        "pf_trigger": 338, "pf_handler": 345
       },
       "writes": [
         {"offset": 212, "bytes": "f3ab", "width": 4, "region": "framebuffer"},
         {"offset": 235, "bytes": "e802000000", "width": 8, "region": "boot_stack"},
-        {"offset": 272, "bytes": "0f0b", "width": 40, "region": "exception_frame"},
-        {"offset": 291, "bytes": "8ed8", "width": 48, "region": "exception_frame"},
-        {"offset": 311, "bytes": "48890572100000", "width": 8, "region": "fault_rip"},
-        {"offset": 318, "bytes": "48890d73100000", "width": 8, "region": "fault_error"},
-        {"offset": 325, "bytes": "881575100000", "width": 1, "region": "fault_vector"}
+        {"offset": 265, "bytes": "0f00d8", "width": 1, "region": "tss_busy_field"},
+        {"offset": 288, "bytes": "0f0b", "width": 40, "region": "exception_frame"},
+        {"offset": 309, "bytes": "8ed8", "width": 48, "region": "exception_frame"},
+        {"offset": 338, "bytes": "488b00", "width": 48, "region": "ist_frame"},
+        {"offset": 362, "bytes": "4889055f100000", "width": 8, "region": "fault_rip"},
+        {"offset": 369, "bytes": "48890d60100000", "width": 8, "region": "fault_error"},
+        {"offset": 376, "bytes": "48893561100000", "width": 8, "region": "fault_address"},
+        {"offset": 383, "bytes": "881563100000", "width": 1, "region": "fault_vector"}
       ],
       "special": [
         {"offset": 0, "bytes": "fa"}, {"offset": 1, "bytes": "fc"},
         {"offset": 225, "bytes": "e6e9"}, {"offset": 242, "bytes": "e6e9"},
-        {"offset": 244, "bytes": "f4"}, {"offset": 247, "bytes": "0f0115ba0f0000"},
-        {"offset": 254, "bytes": "0f011dbd0f0000"}, {"offset": 272, "bytes": "0f0b"},
-        {"offset": 291, "bytes": "8ed8"},
-        {"offset": 333, "bytes": "e6e9"}, {"offset": 335, "bytes": "f4"}
+        {"offset": 244, "bytes": "f4"}, {"offset": 247, "bytes": "0f0115ca0f0000"},
+        {"offset": 254, "bytes": "0f011dcd0f0000"}, {"offset": 265, "bytes": "0f00d8"},
+        {"offset": 288, "bytes": "0f0b"}, {"offset": 309, "bytes": "8ed8"},
+        {"offset": 345, "bytes": "0f20d6"},
+        {"offset": 391, "bytes": "e6e9"}, {"offset": 393, "bytes": "f4"}
       ],
       "binary": "build/uefi/entry.elf",
-      "bytes": 338,
-      "binary_sha256": "2b717c8d30d3c358b0981e72a8cac96d1fa39216cb208488bd1be198d2bb7688",
-      "image_sha256": "b0d23ad48274df4c80af9222870f73ede291d21f8b1dd6256928b9cdfe560fbe",
-      "data_bytes": 4560,
+      "bytes": 396,
+      "binary_sha256": "9b378b22f1f231c91143d0ff1d4b7dd2f36c99b1c901cf0ca9a34b1f8e53aa4c",
+      "image_sha256": "211496a172c1c090768a82945ef8557508bdbaab1ecf8caef4e698a60bbe5377",
+      "data_bytes": 12288,
       "stack_bytes": 4096,
+      "ist_stack_bytes": 4096,
       "max_bytes": 512,
-      "allowed": ["add", "call", "cld", "cli", "cmp", "dec", "hlt", "imul", "ja", "jb", "je", "jmp", "jne", "lea", "lgdt", "lidt", "mov", "out", "rep stosd", "sub", "test", "ud2", "xor"],
-      "negative": "rechazar codigo RWX y puertas elevadas a DPL3; selector de #GP invalido; sin framebuffer detenerse antes de instalar tablas",
+      "allowed": ["add", "call", "cld", "cli", "cmp", "dec", "hlt", "imul", "ja", "jb", "je", "jmp", "jne", "lea", "lgdt", "lidt", "ltr", "mov", "out", "rep stosd", "sub", "test", "ud2", "xor"],
+      "negative": "rechazar RWX, puertas DPL3 y TSS o IST fuera de contrato; sin framebuffer detenerse antes de instalar tablas",
       "evidence": "Reports/ring0-entry.json",
-      "limits": "BSP, IRQ apagadas, #UD y #GP fatales en CPL0. El mapa de paginas y el framebuffer provienen de Limine. Sin evidencia metal."
+      "limits": "BSP, IRQ apagadas, #UD y #GP en pila BSP; #PF en IST1. Todos son fatales en CPL0. El mapa de paginas y el framebuffer provienen de Limine. Sin evidencia metal."
     }
   ]
 }

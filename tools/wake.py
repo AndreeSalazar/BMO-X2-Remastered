@@ -66,7 +66,7 @@ def pixel_count(path):
 
 def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, usb_input=False):
     cpu = layout["early_cpu"]
-    trap_name = {"KU": "ud", "KG": "gp"}.get(expected)
+    trap_name = {"KU": "ud", "KG": "gp", "KP": "pf"}.get(expected)
     trap = cpu["traps"][trap_name] if trap_name else None
     error_bytes = 8 if trap and trap["error"] is not None else 0
     boot_dir = case / "esp/EFI/BOOT"
@@ -139,11 +139,13 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
                     saved_rip = monitor.memory(rsp + error_bytes)
                     journal_rip = monitor.memory(cpu["journal"])
                     journal_error = monitor.memory(cpu["journal"] + 8)
-                    vector = monitor.memory(cpu["journal"] + 16, "b")
+                    journal_address = monitor.memory(cpu["journal"] + 16)
+                    vector = monitor.memory(cpu["journal"] + 24, "b")
                     if trap:
                         frame_error = monitor.memory(rsp) if error_bytes else None
                         frame_cs = monitor.memory(rsp + error_bytes + 8)
                         frame_rsp = monitor.memory(rsp + error_bytes + 24)
+                        tss_access = monitor.memory(cpu["tss_busy_field"], "b")
                 marker = debug.read_text(encoding="ascii")
                 (case / "registers.txt").write_text(registers, encoding="ascii")
                 rip = int(re.search(r"RIP=([0-9a-fA-F]+)", registers)[1], 16)
@@ -154,12 +156,16 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
     entry = layout["entry"]
     code_end = entry + layout["code_bytes"]
     frame_bytes = 40 + error_bytes if trap else 8
+    stack_bottom, stack_top = (
+        (layout["ist_bottom"], layout["ist_top"]) if trap_name == "pf"
+        else (layout["stack_bottom"], layout["stack_top"])
+    )
     flags = int(re.search(r"RFL=([0-9a-fA-F]+)", registers)[1], 16)
     if (
         marker != expected or "CPL=0" not in registers or "HLT=1" not in registers
         or flags & 0x200
-        or not entry <= rip < code_end or rsp != layout["stack_top"] - frame_bytes
-        or not layout["stack_bottom"] <= rsp < layout["stack_top"]
+        or not entry <= rip < code_end or rsp != stack_top - frame_bytes
+        or not stack_bottom <= rsp < stack_top
         or not entry <= saved_rip < code_end
         or pixels != (48 * 24 if trap else 0)
     ):
@@ -183,11 +189,17 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
     }
     own_tables = {"GD": cpu["gdtr"], "ID": cpu["idtr"]}
     if trap:
+        tr_line = next(line for line in registers.splitlines() if line.startswith("TR "))
+        tr = [int(value, 16) for value in tr_line.replace("=", " ").split()[1:4]]
+        cr2 = int(re.search(r"CR2=([0-9a-fA-F]+)", registers)[1], 16)
         if (
             live_tables != own_tables
+            or tr != cpu["tr"] or tss_access != 0x8b
             or not trap["handler"] <= rip < code_end
             or vector != trap["vector"] or saved_rip != trap["rip"] or journal_rip != saved_rip
             or frame_error != trap["error"] or journal_error != (frame_error or 0)
+            or journal_address != trap.get("address", 0)
+            or (trap_name == "pf" and cr2 != journal_address)
             or frame_rsp != layout["stack_top"] or frame_cs != 0x28 or "CS =0008" not in registers
         ):
             raise ValueError(f"tablas o marco de excepcion no coinciden: {case}")
@@ -196,10 +208,14 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
             "frame_rsp": hex(frame_rsp), "frame_cs": hex(frame_cs), "handler_cs": "0x8",
             "frame_error": None if frame_error is None else hex(frame_error),
             "journal_error": hex(journal_error), "frame_bytes": frame_bytes,
-            "gdtr": live_tables["GD"], "idtr": live_tables["ID"],
+            "gdtr": live_tables["GD"], "idtr": live_tables["ID"], "tr": tr,
+            "tss_access": hex(tss_access), "stack": "ist1" if trap_name == "pf" else "bsp",
         }
+        if trap_name == "pf":
+            result["exception"]["cr2"] = hex(cr2)
+            result["exception"]["journal_address"] = hex(journal_address)
     else:
-        if journal_rip or journal_error or vector or any(
+        if journal_rip or journal_error or journal_address or vector or any(
             live_tables[label] == own_tables[label] for label in own_tables
         ):
             raise ValueError(f"la ruta temprana activo tablas o escribio el diario: {case}")
@@ -251,14 +267,16 @@ def main():
     positive = boot(
         path / "normal", qemu, firmware, variables, efi, config, image, layout, "KU", args.usb_input
     )
-    # El segundo caso conserva el codigo y cambia solo el selector de sonda.
+    # Las variantes conservan el codigo y cambian solo el selector de sonda.
     probe_offset = layout["data_file_offset"] + layout["early_cpu"]["probe_data_offset"]
-    gp_image = image[:probe_offset] + b"\x01" + image[probe_offset + 1:]
-    gp_code, gp_layout = elf_payload(gp_image, module, probe=1)
-    gp_layout["code_bytes"] = len(gp_code)
-    if gp_code != code or gp_layout != layout:
-        raise ValueError("la sonda #GP cambio el codigo o el layout")
-    gp = boot(path / "gp", qemu, firmware, variables, efi, config, gp_image, layout, "KG")
+    traps = {}
+    for probe, name, marker in ((1, "general_protection", "KG"), (2, "page_fault", "KP")):
+        probe_image = image[:probe_offset] + bytes([probe]) + image[probe_offset + 1:]
+        probe_code, probe_layout = elf_payload(probe_image, module, probe=probe)
+        probe_layout["code_bytes"] = len(probe_code)
+        if probe_code != code or probe_layout != layout:
+            raise ValueError(f"la sonda {name} cambio el codigo o el layout")
+        traps[name] = boot(path / name, qemu, firmware, variables, efi, config, probe_image, layout, marker)
 
     # Cambiar solo el ID de la solicitud. Limine deja la respuesta en cero.
     offset = layout["data_file_offset"] + 72
@@ -275,7 +293,7 @@ def main():
         "limine": limine, "config_sha256": digest(config),
         "firmware_sha256": digest(firmware), "vars_template_sha256": digest(variables),
         "reproducible_elf": True, "byte_verification": read_json(path / "entry.json"),
-        "normal": positive, "general_protection": gp, "missing_framebuffer": negative,
+        "normal": positive, **traps, "missing_framebuffer": negative,
     }
     report["byte_verification"]["binary"] = "entry.elf"
     del report["byte_verification"]["generated"]

@@ -23,6 +23,10 @@ y caso negativo.
   propietario para su estado. Archivos, red, audio, UI, drivers, adaptacion
   de aplicaciones y formatos de programas pertenecen a Ring 3 y al HOST
   segun su funcion.
+- La autoridad de Ring 3 se representa con handles. Cada concesion cobra
+  derechos para un objeto y un contexto concreto. El ABI carece de root,
+  permiso global y rutas de excepcion por identidad. El
+  [contrato ABI](ABI.md) define admision, delegacion y retirada.
 - Cada modulo declara en `kernel/manifest.json` fuente, includes, enlace
   cuando aplique, bytes, SHA-256, instrucciones, escrituras, sitios
   especiales, evidencia y caso negativo. Las huellas cubren tambien los
