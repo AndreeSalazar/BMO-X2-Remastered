@@ -305,7 +305,7 @@ de prueba y se contabiliza aunque su ruta nunca se ejecute.
 
 ## Regla de preempcion en plataforma
 
-- IF=1 en CPL3 solo durante la ventana de trabajo verificada. En CPL0
+- IF=1 en CPL3 solo durante los turnos y la espera con B2 verificados. En CPL0
   mantener IF=0 salvo el reposo declarado. Comprobar que FMASK retire
   IF y DF y que una puerta de interrupcion apunte a IST3. No cambiar
   de contexto dentro de una operacion del kernel.
@@ -326,3 +326,17 @@ de prueba y se contabiliza aunque su ruta nunca se ejecute.
 - Las mutaciones de los turnos se aplican a un operando inmediato
   identificado por instruccion y modulo en el ELF. Rechazar coincidencias
   ambiguas. Nunca distribuir las variantes de control.
+
+## Regla de WAIT con otro cliente listo
+
+- Retirar primero el derecho, armar los relojes y preservar la epoca de
+  inicio. La espera solo cede una vez el procesador. La ruta de rearme
+  no vuelve a ejecutar una instancia retirada.
+- Validar por separado el fallo de usuario por IST1 y la interrupcion por
+  IST3. Exigir dueno, pila, selectores, RIP y fuente segun el caso. Guardar
+  el motivo antes de reconstruir el retorno. Restaurar PT, CR3, registros
+  preservados y FX de A. El fallo de B2 no es una cancelacion ni un evento.
+- Comparar en QEMU el fallo, el bucle sin llamadas y el mismo bucle con
+  IRQ local perdida. Exigir una sola entrega y una sola cancelacion previa.
+  El uso de R15 para inducir el fallo se limita a la sonda de plataforma.
+  No atribuir estos resultados a un servicio USB ni a un proceso arbitrario.

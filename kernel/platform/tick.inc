@@ -15,6 +15,10 @@ arm_local:
     rdmsr
     shr eax, 24
     jnz reject_clock
+    jmp clock_mmio
+
+section .aux
+clock_mmio:
     mov eax, 0xfee0001b
     bts rax, 63
     mov [paging_pt+12*8], rax
@@ -105,6 +109,7 @@ reject_clock:
     mov al, 'C'
     jmp stop
 
+section .text
 ; IST3. Comprobar origen, vector en servicio y vencimiento antes de EOI.
 on_watch:
     cmp dword [abs APIC+0x160], 0x10000
@@ -128,6 +133,9 @@ on_tick:
 tick_frame:
     cmp rsp, H+4*4096-1024-40
     jne fatal
+    cmp byte [wait_state], WAIT_WORKER
+    je worker_expiry
+.kernel:
     cmp qword [rsp+8], 8
     jne fatal
     test word [rsp+16], 512

@@ -105,7 +105,7 @@ unsafe extern "C" fn work() {
     )
 }
 
-// Nueva instancia sin handles. Solo el reloj puede quitarle la CPU.
+// Nueva instancia sin handles. El reloj interrumpe el bucle sin llamadas.
 #[unsafe(naked)]
 #[unsafe(no_mangle)]
 #[unsafe(link_section = ".worker")]
@@ -116,7 +116,11 @@ pub unsafe extern "C" fn worker() -> ! {
         "2: inc r12",
         "mov [0x402018],r12",
         "movq [0x402020],xmm0",
-        "jmp 2b",
+        // R15 queda reservado en esta sonda. Al bloquearse A, probar su pagina retirada.
+        "test r15,r15",
+        "jz 2b",
+        "mov rax,[0x404000]",
+        "ud2",
     )
 }
 

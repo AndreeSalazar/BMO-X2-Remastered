@@ -28,6 +28,8 @@ start_peer:
     jmp clear_user
 
 peer_call:
+    cmp byte [wait_state], 0
+    jne fatal
     cmp byte [running], 0
     jne fatal
     cmp rcx, 0x400837
@@ -42,8 +44,10 @@ peer_call:
     push rcx
     jmp dispatch.release
 
-; IST1 valido y lectura de SNAP ausente. B se retira sin reusar sus paginas.
+; IST1 valido y lectura de SNAP ausente. B se retira sin ceder su pila en esta ruta.
 peer_fault:
+    cmp byte [wait_state], WAIT_WORKER
+    je worker_page
     cmp qword [rsp+8], 0x400845
     jne fatal
     cmp qword [snapshot_grant+8], 0x40401

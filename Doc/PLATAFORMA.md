@@ -43,7 +43,7 @@ como direcciones fijas ni conceder autoridad.
 
 ## Perfil de arranque independiente
 
-Verde para [diecisiete ensayos en QEMU](../Reports/platform.json). Amarillo
+Verde para [diecinueve ensayos en QEMU](../Reports/platform.json). Amarillo
 para entrega en hardware fisico. La [imagen de plataforma](../kernel/platform/boot.asm)
 no sustituye al diagnostico de ocho marcas. Tampoco incluye el servicio
 USB del banco Q35 ni necesita archivos ACPI del anfitrion.
@@ -137,17 +137,49 @@ syscall, un token de planificador ni una concesion de hardware.
    recarga CR3, cambia el propietario, rearma y restaura registros.
 4. A calcula 16777216 pasos de una recurrencia de 32 bits. El anfitrion
    comprueba el resultado por composicion en 24 pasos. B2 incrementa
-   R12 en un bucle sin salidas ni llamadas. El banco exige al menos dos
+   R12 en un bucle sin llamadas. El banco exige al menos dos
    turnos de cada uno, compara R12 con la pila y revisa XMM0, RIP y RSP.
    El numero de turnos varia con la velocidad de emulacion.
 5. Al volver a WAIT de A se desarman las fuentes, con IF=0. B2 queda
-   desconectado y no se reanuda. Si llega otra IRQ de turno tras 128
+   listo fuera del mapa activo. Si llega otra IRQ de turno tras 128
    cambios, se cierra el reloj y se detiene el ensayo sin acreditar WAIT.
 
 Verde en QEMU para esta ventana cerrada. Quedan en amarillo la
 preempcion de otros programas, el coste por cambio en metal y el paso
 de bloqueado a listo cuando compiten eventos. Rojo para habilitar este
 perfil en un equipo sin validar las dos fuentes de interrupcion.
+
+### Fallo de B2 durante WAIT de A
+
+La [ruta de espera](../kernel/platform/blocked.inc) se activa con el
+segundo token 0x20005. A ya recogio la cancelacion del primero y probo
+que el token viejo falla. Solo el primer disparo de la nueva espera
+puede entregar la CPU a B2. No hay cesion si se agota el cupo de turnos.
+
+| Estado de la espera | Condicion y efecto |
+|---|---|
+| 0, inactiva | A puede pedir WAIT con un token vigente |
+| 1, pendiente | El kernel consume el derecho y prepara el disparo |
+| 2, B2 en CPU | Con los dos relojes armados, A queda bloqueado y se reanuda el marco de B2 |
+| 3, reloj a cargo | B2 queda fuera del mapa. Volver a dormir si falta tiempo |
+| 4, completada | El contador PM valido el plazo. Solo ahora A puede recibir el evento |
+
+En la sonda Rust, R15 es un bit reservado para distinguir el ultimo
+turno de B2. Al activarlo, el cliente lee la pagina retirada. IST1
+exige propietario 2, #PF 4, CR2=0x404000, RIP=0x400926, selectores,
+IF y pila esperados. B2 carece de permisos y se retira. A recupera PT
+y FX, y el BSP duerme con el reloj original. El fallo no acredita un
+evento ni reinicia la cuenta. El #PF posterior de A en 0x4000af es otra
+comprobacion independiente.
+
+Los controles de bucle cambian solo el salto condicional de B2 por
+uno incondicional. Si el reloj interrumpe a B2, IST3 comprueba el
+marco de usuario, guarda el desplazamiento de RIP observado y retira
+esa instancia. Ring 0 reconstruye el marco CPL0 de retorno a CLI y
+ejecuta la ruta comun de EOI y medicion. El banco contrasta el RIP
+original con el contador R12 y las dos pilas. La imagen no ofrece una
+API publica de notificacion por R15. Faltan la recuperacion general de
+excepciones y la cancelacion por otro proceso.
 
 ### Temporizador local
 
@@ -228,23 +260,25 @@ QMP distingue el reposo con IF=1 de la parada terminal con IF=0.
 
 ### Coste y verificacion
 
-- 5924 B NASM en dos paginas RX. La primera contiene 3775 B criticos
-  y deja 321 B. Incluye el planificador de 811 B, la entrada de 239 B y
-  las transiciones de privilegio. La segunda contiene 1049 B de tablas
-  ACPI, 487 B de respaldo y 613 B de calibracion, reposo y cancelacion.
+- 6469 B NASM en dos paginas RX. La primera contiene 3847 B criticos
+  y deja 249 B. Incluye el planificador de 811 B, la entrada de 239 B,
+  las transiciones de privilegio y 461 B para la espera con B2.
+  La segunda contiene 1049 B de tablas ACPI, 487 B de respaldo, 440 B
+  de preparacion y cierre MMIO y 646 B de calibracion, reposo y cancelacion.
   El [manifiesto](../kernel/manifest.json) fija los intervalos. El
   [verificador](../tools/platform_contract.py) coteja dos enlaces,
   dependencias, siete segmentos, las 256 puertas IDT, instrucciones,
   destinos, escrituras, sitios especiales, controles y huellas.
 - Datos de Ring 0 al limite de 56 KiB. Una pagina de estado, tres pilas,
-  ocho tablas, IDT y copia MADT. Rust ocupa 2339 B en una pagina RX y
+  ocho tablas, IDT y copia MADT. Rust ocupa 2352 B en una pagina RX y
   dos pilas privadas de una pagina. Total de 19 paginas o 76 KiB.
   Archivo de 29672 B. Las ventanas de APIC, HPET y pantalla son prestadas.
   La pantalla usa 19 paginas y 27648 B de escrituras en seis marcas.
 - En c887d71 la pagina de estado ocupaba 1792 B. Se usan otros 868 B
   sin carga en el ELF. Dos marcos de 160 B, 512 B de FX para B2, 24 B
   del testigo y tres campos de 4 B. Se reutilizan los 512 B de FX de A.
-  Quedan 1436 B dentro de la pagina. El enlazador y el banco rechazan
+  Otros 4 B guardan fase, fallo y desplazamiento de RIP durante WAIT.
+  Quedan 1432 B dentro de la pagina. El enlazador y el banco rechazan
   desbordamientos. No hay paginas nuevas.
 - La pila inicial usa hasta 16 B en el recorrido de tablas. A guarda
   128 B con sus registros y marco. B usa 40 B desde un desplazamiento
@@ -263,6 +297,8 @@ Los controles negativos no se distribuyen.
 | Caso | Evidencia |
 |---|---|
 | native y dual | KARTP, seis marcas, tres muestras, un evento, reloj parado, retorno y #PF esperado |
+| busy_wait | KARTP, B2 en bucle durante WAIT, el vector 224 recupera la CPU |
+| busy_lost | KARTP, mismo bucle y vector 224 enmascarado, recuperacion por 208 |
 | lost_slice | KARTP, vector 226 enmascarado y respaldo reducido a 5 ms para forzar la alternancia por 208 |
 | slice_limit | KARC, limite reducido a dos cambios, parada en el tercer disparo sin acreditar WAIT |
 | lost_wait | KARTP, APIC enmascarado durante WAIT, rescate por 208 y un evento |

@@ -64,6 +64,9 @@ prior_peer: resq 3
 switches: resd 1
 slice_rescues: resd 1
 running: resd 1
+wait_state: resb 1
+wait_fault: resb 1
+wait_ip: resw 1
 scratch_end:
 
 section .arena nobits alloc write align=4096

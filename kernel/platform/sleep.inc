@@ -26,6 +26,8 @@ sleep_local:
     mov [rbx+0x380], edi
     cmp [rbx+0x380], edi
     jne stop_local
+    cmp byte [wait_state], WAIT_PENDING
+    je run_blocked
 idle_local:
     ; La sombra de STI cubre HLT. IST3 retorna exactamente a CLI.
     sti
@@ -131,6 +133,9 @@ resumed:
     div rcx
     jmp arm_wait
 .credit:
+    cmp byte [wait_state], WAIT_IDLE
+    jne stop_local
+    mov byte [wait_state], WAIT_DONE
     inc qword [ticks]
     jmp stop_local
 

@@ -23,8 +23,10 @@ MODULES = [
     ("start_peer", "kernel/platform/peer.inc", "Separar dos pilas, contexto FX y concesiones"),
     ("arm_local", "kernel/platform/tick.inc", "Validar y retirar xAPIC, comprobar la IRQ en IST3"),
     ("start_slices", "kernel/platform/schedule.inc", "Alternar dos contextos CPL3 por IRQ y acotar el trabajo"),
+    ("run_blocked", "kernel/platform/blocked.inc", "Aislar el fallo de B2 mientras A espera el reloj"),
     ("domain_map", "kernel/platform/tables.inc", "Validar mapa y copiar solo MADT"),
     ("watch_open", "kernel/platform/watch.inc", "Recuperar el plazo si falta la IRQ local"),
+    ("clock_mmio", "kernel/platform/tick.inc", "Preparar y retirar las ventanas de los relojes"),
     ("arm_wait", "kernel/platform/sleep.inc", "Calibrar con PM Timer, cancelar y dormir hasta el plazo"),
 ]
 
@@ -35,6 +37,7 @@ NEGATIVE = {
     "map_platform": "peer_rx", "install_early_tables": "peer_kernel",
     "wake_fault": "wrong_token", "start_peer": "peer_rx",
     "arm_local": "late_cancel", "arm_wait": "lost_repeat",
+    "run_blocked": "busy_lost", "clock_mmio": "no_msi",
     "start_slices": "slice_limit", "domain_map": "bad_copy", "watch_open": "no_msi",
 }
 
@@ -91,17 +94,20 @@ def check_slices(cpu, client, labels, code):
     require(labels["worker_fx"]==PAGE+1792 and labels["frame_a"]==labels["worker_fx"]+512
             and labels["frame_b"]==labels["frame_a"]+160
             and labels["prior_peer"]==labels["frame_b"]+160
-            and labels["scratch_end"]==labels["prior_peer"]+36 <= 2*PAGE, "reserva de contextos")
+            and labels["scratch_end"]==labels["prior_peer"]+40 <= 2*PAGE, "reserva de contextos")
     switch = code[labels["switch_task"]:labels["check_resume"]]
     for start,end,opcode,fmt in ((0x66,0x72,b"\xb9","<I"),(0x880,0x8a6,b"\x48\xb9","<Q"),
-                                 (0x900,0x923,b"\x48\xb9","<Q")):
+                                 (0x900,0x930,b"\x48\xb9","<Q")):
         ops = list(cpu.disasm(client[start:end],start))
         require(sum(i.size for i in ops)==end-start, "ventana CPL3 truncada")
         mask = sum(1 << (i.address-start) for i in ops)
         require(switch.count(opcode+struct.pack(fmt,mask))==1, "mascara de retorno CPL3")
-    require(len(client)==0x923 and ops[-1].mnemonic=="jmp" and ops[-1].operands[0].imm==0x90d
-            and all(i.mnemonic in ("movq","pcmpeqd","inc","mov") for i in ops[:-1]),
-            "el trabajador debe continuar sin llamadas")
+    require(len(client)==0x930 and ops[-3].mnemonic=="je" and ops[-3].operands[0].imm==0x90d
+            and all(i.mnemonic in ("movq","pcmpeqd","inc","mov","test") for i in ops[:-3])
+            and client[0x921:]==bytes.fromhex("4d85ff74e7488b0425004040000f0b"),
+            "bucle o acceso de B2 fuera de contrato")
+    expiry = code[labels["worker_expiry"]:labels["retire_worker"]]
+    require(expiry.count(opcode+struct.pack(fmt,mask))==1, "retorno B2 durante WAIT")
 
 
 def analyze(image, client, labels, deps):
@@ -150,7 +156,7 @@ def analyze(image, client, labels, deps):
                 a.type == cs.CS_OP_MEM and a.access & cs.CS_AC_WRITE for a in i.operands):
             writes.append(f"{pos} {op} {i.op_str}".strip())
         if op in ("in","out","cli","sti","hlt","div","cpuid","invlpg","lgdt","lidt","ltr","rdmsr","wrmsr",
-                  "fxrstor64","fxsave64","iretq","ret","pause") or "cr" in i.op_str:
+                  "fxrstor64","fxsave64","iretq","ret","pause") or "cr" in i.op_str or i.op_str.startswith("ss,"):
             special.append(f"{pos} {op} {i.op_str}".strip())
         if op == "in":
             require(i.bytes == b"\xed" and code[pos-5:pos] == bytes.fromhex("ba08060000")
@@ -162,8 +168,8 @@ def analyze(image, client, labels, deps):
     require(code[idle:idle+3]==bytes.fromhex("fbf4fa") and labels["resumed"]==idle+2
             and sum(i.mnemonic=="in" for i in ops)==2 and not any(i.mnemonic=="pause" for i in ops),
             "reposo o referencia de calibracion incorrectos")
-    require(sum(i.op_str=="cr3, rax" for i in ops)==3 and
-            sum(i.mnemonic=="fxsave64" for i in ops)==3, "cambio de espacio incompleto")
+    require(sum(i.op_str=="cr3, rax" for i in ops)==5 and
+            sum(i.mnemonic=="fxsave64" for i in ops)==4, "cambio de espacio incompleto")
     modules = {}
     limits = [labels[key] for key,_,_ in MODULES]+[len(code)]
     for (key, source, purpose), start, end in zip(MODULES, limits, limits[1:]):
@@ -215,7 +221,12 @@ def variants(image, labels):
     masked = patch(lvt,struct.pack("<I",226),struct.pack("<I",0x100e2))
     backup = patch(guard,struct.pack("<I",5000000),struct.pack("<I",500000))
     limit = immediate("switch_task","check_resume","cmp",128)
+    # Mantener B2 ocupado tras bloquear A. Eliminar solo la condicion del salto.
+    branch = 3*PAGE+0x924
+    busy = patch(branch,bytes.fromhex("74e7"),bytes.fromhex("ebe7"))
     return {
+        "busy_wait": busy,
+        "busy_lost": busy[:event]+lost_wait[event:],
         "lost_slice": masked[:guard]+backup[guard:],
         "slice_limit": patch(limit,struct.pack("<I",128),struct.pack("<I",2)),
         "lost_wait": lost_wait,

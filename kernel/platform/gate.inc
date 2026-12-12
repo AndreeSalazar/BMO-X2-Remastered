@@ -194,6 +194,7 @@ dispatch:
     push rsi
     push rdi
     mov rbx, APIC
+    mov byte [wait_state], WAIT_PENDING
     mov eax, [period]
     jmp arm_wait
 

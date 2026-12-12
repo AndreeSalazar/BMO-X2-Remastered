@@ -130,6 +130,8 @@ antes del primer WAIT. B2 carece de handles y no tiene una continuacion
 SYSCALL valida. Solo A puede cerrar la ventana al volver por 0x400072.
 El despachador apaga los turnos antes de comprobar la operacion y el token.
 La interrupcion de turno no publica derechos ni consume la cancelacion.
+Con 0x20005, A puede [esperar mientras B2 sigue en CPU](PLATAFORMA.md#fallo-de-b2-durante-wait-de-a).
+B2 sigue sin concesiones. Su fallo no altera el resultado de A.
 
 El [contrato de tiempo](PLATAFORMA.md#temporizador-local) es exclusivo del
 banco de plataforma y no amplia la lista de syscalls.

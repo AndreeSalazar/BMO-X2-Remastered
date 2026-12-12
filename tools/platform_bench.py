@@ -11,7 +11,8 @@ from platform_contract import H, PAGE, LLVM, ROOT, analyze, compile_one, file_of
 from resources import source_lines
 from wake import boot, digest
 
-CASES = {"lost_slice": ("KARTP", 6), "slice_limit": ("KARC", 4),
+CASES = {"busy_wait": ("KARTP", 6), "busy_lost": ("KARTP", 6),
+         "lost_slice": ("KARTP", 6), "slice_limit": ("KARC", 4),
          "native": ("KARTP", 6), "dual": ("KARTP", 6), "early": ("KARTP", 6), "no_rsdp": ("K!", 1), "bad_copy": ("K!", 1),
          "wrong_token": ("KAX", 4), "no_pm": ("K!", 1), "zero_count": ("KARC", 4),
          "late_cancel": ("KARC", 4), "lost_repeat": ("KARC", 4), "lost_sample": ("KARTP", 6), "no_msi": ("KARC", 4),
@@ -33,10 +34,22 @@ def verify_slices(monitor, labels, name, stack, state):
     for frame in (a,b):
         require(frame[16]==0x23 and frame[17]&512 and frame[19]==0x1b, "marco sin CPL3 o IF")
     require(0x400880<=a[15]<=0x4008a5 and a[18]==0x402fe8 and
-            b[15] in (0x40090d,0x400910,0x400918,0x400921) and b[18]==0x402ff0, "RIP/RSP interrumpidos")
+            b[15] in (0x40090d,0x400910,0x400918,0x400921,0x400924) and b[18]==0x402ff0, "RIP/RSP interrumpidos")
     steps,fx = struct.unpack_from("<QQ",stack,24)
-    require(not any(stack[:24]+stack[40:]) and fx==2**64-1 and steps>0
-            and b[3]==steps+int(b[15]==0x400910), "pila de B2, R12 o XMM0")
+    busy = name in ("busy_wait","busy_lost")
+    phase, fault, ip = struct.unpack_from("<BBH",state,labels["wait_state"]-PAGE)
+    if limited:
+        require((phase,fault,ip)==(0,0,0) and b[3]==steps+int(b[15]==0x400910),
+                "se entro en WAIT sin cupo")
+    else:
+        require(phase==4 and b[0]==1, "A sin reanudar o B2 sin turno final")
+        if busy:
+            require(fault==0 and ip in (0x90d,0x910,0x918,0x921,0x924) and steps>b[3],
+                    "B2 no progreso durante WAIT o no fue interrumpido")
+        else:
+            require(fault==14 and ip==0x926 and b[3]<=steps<=b[3]+1,
+                    "fallo de B2 durante WAIT sin contener")
+    require(not any(stack[:24]+stack[40:]) and fx==2**64-1 and steps>0, "pila de B2 o XMM0")
     require(word("peer_fx",160)==monitor.memory(0x402000) and word("worker_fx",160)==fx,
             "estado SIMD de los dos clientes")
     # Componer 2^24 pasos de la recurrencia de A en 24 cuadrados.
@@ -47,7 +60,8 @@ def verify_slices(monitor, labels, name, stack, state):
     if not limited:
         require(checksum==(7*mul+add)%2**32, "calculo de A interrumpido")
     return dict(switches=switches, slice_irqs=switches+int(limited), slice_rescues=rescued,
-                worker_steps=steps, work_result=None if limited else checksum, limit_hit=limited,
+                wait_completed=phase==4, wait_worker_fault=fault or None, wait_worker_rip=hex(0x400000+ip) if ip else None,
+                saved_worker_r12=b[3], worker_steps=steps, work_result=None if limited else checksum, limit_hit=limited,
                 saved_rip_a=hex(a[15]), saved_rip_b=hex(b[15]), stack_scrubbed=True)
 
 
@@ -122,7 +136,7 @@ def observe(name, labels, monitor, folder, regs, debug, elapsed):
     rescues = field("rescues","w")
     retries = field("retries","w")
     require(retries=={"lost_repeat":1,"lost_sample":3}.get(name,0), "reintento de calibracion")
-    require(rescues == {"lost_sample":3,"lost_wait":1,"lost_repeat":2}.get(name,0)
+    require(rescues == {"lost_sample":3,"lost_wait":1,"busy_lost":1,"lost_repeat":2}.get(name,0)
             and not field("watch_live","w")
             and not field("watch_ready","w"), "rescate o cierre HPET incorrecto")
     result = dict(rescues=rescues, debug=expected, irq_count=wakeups+retries, retries=retries, blocks=count, ticks=ticks, hlt=True, interrupts=False,
@@ -194,7 +208,8 @@ def observe(name, labels, monitor, folder, regs, debug, elapsed):
         frame = H+4*PAGE-1024-40
         ip = monitor.memory(frame)
         require(ip == H+labels["resumed"] and
-                monitor.memory(frame+8)==8 and monitor.memory(frame+24)==H+4*PAGE-64, "marco IRQ")
+                monitor.memory(frame+8)==8 and monitor.memory(frame+24)==H+4*PAGE-64 and
+                monitor.memory(frame+32)==0x10, "marco IRQ")
         rsp = reg("RSP")
         require(rsp==H+6*PAGE-48 and reg("CR2")==0x404000 and
                 [monitor.memory(rsp+k) for k in (0,8,16,32,40)]==[4,0x4000af,0x23,0x402ff0,0x1b],
@@ -226,7 +241,8 @@ def main():
     require(contract==pinned, "bytes, dependencias o controles no autorizados")
     for offset in (68, PAGE+labels["dispatch"], 3*PAGE+0x2c, 6*PAGE, 5*PAGE+208*16+4,
                    PAGE+labels["start_peer"], 5*PAGE+224*16+4, file_offset(labels["idle_local"])+1,
-                   PAGE+labels["switch_task"], 5*PAGE+226*16+4, 3*PAGE+0x921):
+                   PAGE+labels["switch_task"], 5*PAGE+226*16+4, 3*PAGE+0x921,
+                   PAGE+labels["run_blocked"], 3*PAGE+0x926):
         changed = bytearray(image)
         changed[offset] ^= 1
         try:
@@ -248,7 +264,8 @@ def main():
                   firmware_sha256=digest(firmware), variables_sha256=digest(variables),
                   kernel_bytes=pinned["bytes"], data_bytes=pinned["data_bytes"], elf_bytes=len(image),
                   client_bytes=len(client), critical_bytes=pinned["critical_bytes"], reserved_bytes=19*PAGE, cpu_w=None, cpu_c=None,
-                  state_bytes=labels["scratch_end"]-PAGE, scheduler_state_bytes=labels["scratch_end"]-labels["worker_fx"],
+                  state_bytes=labels["scratch_end"]-PAGE, scheduler_state_bytes=labels["wait_state"]-labels["worker_fx"],
+                  blocked_state_bytes=labels["scratch_end"]-labels["wait_state"],
                   state_free_bytes=2*PAGE-labels["scratch_end"], modules={k:m["bytes"] for k,m in pinned["modules"].items()}, cases={})
     for name,blob in {"native":image,"dual":image,"no_msi":image,**probes}.items():
         case = folder/name/"isolated"

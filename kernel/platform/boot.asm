@@ -5,6 +5,10 @@ default rel
 %define HPET (H+0xd000)
 %define APIC (H+0xc000)
 %define SNAP 0x404000
+%define WAIT_PENDING 1
+%define WAIT_WORKER 2
+%define WAIT_IDLE 3
+%define WAIT_DONE 4
 
 section .text
 global _start
@@ -46,6 +50,7 @@ section .text
 %include "platform/peer.inc"
 %include "platform/tick.inc"
 %include "platform/schedule.inc"
+%include "platform/blocked.inc"
 section .aux
 %include "platform/sleep.inc"
 %include "platform/state.inc"

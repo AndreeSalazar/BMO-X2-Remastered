@@ -231,9 +231,22 @@ por separado prueba cada mecanismo. Queda demostrar que pueden convivir
 el driver y su consumidor sin compartir autoridad. Ver el
 [mapa de marcos](kernel/memory/CONTRACT.md).
 
-La primera meta propuesta es un perfil de un BSP. Los puntos siguientes
-son trabajo pendiente. Cada fila indica que se debe observar para cerrarla.
-Las pruebas de regresion se repiten en cada cambio.
+**Que falta para cerrar la primera version con un BSP.** El perfil
+de plataforma ya contiene un fallo de pagina de B2 mientras A espera.
+El reloj recupera la CPU incluso si B2 no coopera. El
+[ensayo de WAIT](Doc/PLATAFORMA.md#fallo-de-b2-durante-wait-de-a)
+solo cubre dos clientes fijos y un plazo.
+
+| Orden de integracion | Evidencia disponible | Condicion que falta |
+|---|---|---|
+| 1. Contextos, permisos y memoria | Pilas separadas, preempcion, revocacion y plazo por IRQ en plataforma | Cancelar desde otro proceso. Resolver carreras con el plazo, terminar solo al culpable y probar reinicio sin handles viejos ni fugas de marcos. |
+| 2. IPC | [Contrato propuesto](Doc/IPC.md) | Entregar una palabra entre dos clientes Rust con extremos separados. Probar saturacion, revocacion y despertar unico. |
+| 3. Entrada | Teclado y mouse en el banco USB | Resolver el conflicto de memoria, ejecutar driver y consumidor juntos, retirar IRQ y DMA, reiniciar el servicio y liberar teclas y botones. |
+| 4. Plataforma y resistencia | ACPI, xAPIC y respaldo HPET en Q35 | Verificar topologia, rutas de IRQ, IVRS y dominio DMA en el equipo real. Repetir fallos y cargas largas con contadores de recursos. |
+| 5. Metal y cierre | Observacion fisica del diagnostico de ocho marcas | Probar el ELF integrado en Ryzen, registrar equipo, huellas y resultados por caso y fijar el ABI y commit exactos. |
+
+La tabla siguiente detalla las pruebas de salida. Repetir las regresiones
+afectadas tras cada cambio. El escritorio y la GPU quedan fuera del cierre.
 
 | Orden y regla | Cambio previsto | Prueba de salida |
 |---|---|---|
@@ -268,7 +281,7 @@ Las pruebas de regresion se repiten en cada cambio.
   reciclar la instancia. Verificar registros generales, estado FX,
   pila, permisos y marco de retorno en cada relevo.
 - Mantener [plazos y fuente de tiempo](kernel/time/CONTRACT.md)
-  explicitos. Hoy solo B admite IRQ0 durante la espera de A. El perfil
+  explicitos. En el banco PIT solo B admite IRQ0 durante la espera de A. El perfil
   USB duerme en IRQ10 sin temporizador de rescate. Una pausa sin teclas
   es normal. La recuperacion debe distinguir reposo de trabajo atascado.
 
@@ -419,24 +432,29 @@ El segundo temporizador HPET puede despertarlo si la IRQ del APIC se
 pierde. Se descarta cada muestra perdida y se reintenta una vez. Si falla
 de nuevo, se para sin entregar eventos. No se habilitan USB ni DMA.
 
-| Escenario en QEMU | Cambios de contexto | Espera observada | Rearmes | Eventos entregados |
+| Escenario en QEMU | Relevos por turno | Espera observada | Rearmes | Eventos entregados |
 |---|---:|---:|---:|---:|
-| Una CPU | 10 | 103,173 ms | 1 | 1 |
-| Dos CPU anunciadas | 8 | 103,321 ms | 1 | 1 |
-| Turnos por HPET sin la IRQ local | 12 | 102,899 ms | 1 | 1 |
-| Primera IRQ de espera adelantada | 12 | 103,283 ms | 2 | 1 |
-| IRQ local de WAIT suprimida | 8 | 112,369 ms | 0 | 1 |
-| Primer intento perdido en cada muestra | 8 | 106,122 ms | 1 | 1 |
+| Una CPU, fallo de B2 | 10 | 101,711 ms | 1 | 1 |
+| B2 en bucle durante WAIT | 12 | 101,976 ms | 1 | 1 |
+| B2 en bucle y rescate por HPET | 10 | 111,830 ms | 0 | 1 |
+| Dos CPU anunciadas | 12 | 100,621 ms | 1 | 1 |
+| Turnos por HPET sin la IRQ local | 12 | 104,556 ms | 1 | 1 |
+| Primera IRQ de espera adelantada | 10 | 102,499 ms | 2 | 1 |
+| IRQ local de WAIT suprimida | 12 | 113,179 ms | 0 | 1 |
+| Primer intento perdido en cada muestra | 10 | 101,806 ms | 1 | 1 |
 
-Tiempos de WAIT de una corrida de [17 casos](Reports/platform.json).
+Tiempos de WAIT de una corrida de [19 casos](Reports/platform.json).
 El contador PM mide desde el inicio de la espera, sin la calibracion.
 El monitor observo HLT con IF activo. En Q35 se exige HPET con MSI.
 Sin esa capacidad se rechaza la alarma. Los dos temporizadores dependen
 de la entrega del APIC. Perder ambas rutas sigue sin cobertura.
 
-**Pendiente para congelar.** Ampliar la preempcion fuera de la ventana
-entre cancelacion y WAIT. Probar fallo durante WAIT, despertar de procesos
-bloqueados, cancelacion entre procesos y reciclaje de handles.
+**WAIT con A bloqueado.** Tras consumir el derecho, A cede la CPU
+a B2 con la alarma armada. El banco compara un fallo de pagina previsto
+con un bucle sin llamadas y con el mismo bucle sin IRQ local. En los tres
+casos A recupera su estado y recibe un solo evento tras el plazo.
+Siguen pendientes otros fallos, cancelacion entre procesos, varios
+eventos concurrentes y reciclaje general de handles.
 La recuperacion medida cubre el reloj del BSP.
 Las interrupciones de USB requieren pruebas propias.
 
@@ -446,11 +464,12 @@ Una marca turquesa y cinco verdes identifican este perfil. Las ocho
 marcas de `677ffd5` pertenecen al diagnostico anterior y se conservan
 en la instalacion fisica. La [prueba](Reports/platform.json) verifica el
 mismo ELF con una y dos CPU anunciadas. Solo ejecuta un BSP. El codigo
-NASM ocupa 5924 B, con 3775 B en la pagina critica. Ring 0 conserva los
-56 KiB de datos autorizados. Rust ocupa 2339 B y dos pilas de 4 KiB.
+NASM ocupa 6469 B, con 3847 B en la pagina critica. Ring 0 conserva los
+56 KiB de datos autorizados. Rust ocupa 2352 B y dos pilas de 4 KiB.
 El [planificador](kernel/platform/schedule.inc) ocupa 811 B de codigo.
 En la pagina de estado quedaban 2304 B libres. Se aprovechan 868 B
-para los turnos y quedan 1436 B libres, sin reservar mas paginas.
+para los turnos y otros 4 B para la espera con B2. Quedan 1432 B libres
+dentro de esa pagina. No se reservaron paginas adicionales.
 La reserva de la imagen es de 76 KiB. No se midieron vatios ni grados.
 No sumar reservas de perfiles excluyentes.
 
@@ -502,9 +521,10 @@ Si falta evidencia de aislamiento, el dispositivo queda sin conceder.
   identifica consumidor, dueno, escrituras, coste, beneficio, fallo
   evitado y prueba adversa. Mantener modulos por responsabilidad y el
   umbral de 1000 lineas con excepcion individual justificada.
-- El codigo dispone de 4.292 B hasta el limite global. Dentro del
-  subconjunto critico quedan 196 B. Los datos de Ring 0 en USB ocupan
-  56 de 56 KiB. Estos margenes no se suman. Medir el nuevo mapa,
+- El banco general de 3900 B deja 4292 B de codigo y 196 B criticos.
+  En plataforma quedan 1723 B de codigo, incluidos 249 B criticos.
+  Tanto plataforma como USB ocupan 56 de 56 KiB de datos de Ring 0.
+  Estos margenes no se suman. Medir el nuevo mapa,
   incluyendo alineacion, antes de proponer cambios de presupuesto.
 - Registrar huellas y versiones, resultados de host y QEMU, casos
   fisicos, recuperacion y consumo por perfil. Separar CPU del emulador

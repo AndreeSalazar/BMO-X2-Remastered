@@ -106,7 +106,7 @@ switch_task:
     mov rdx, [rsp+120]
     mov rbx, [rsp+144]
     cmp dword [switches], 128
-    jae .exhausted
+    jae slice_exhausted
     inc dword [switches]
     mov rax, cr3
     cmp qword [owner], 1
@@ -137,7 +137,7 @@ switch_task:
     cmp rbx, 0x402ff0
     jne fatal
     sub rdx, 0x400900
-    mov rcx, 0x201012201
+    mov rcx, 0x405201012201
     call check_resume
     fxsave64 [worker_fx]
     lea rdi, [frame_b]
@@ -152,6 +152,7 @@ switch_task:
     mov cr3, rax
     xor byte [owner], 3
     call arm_slice
+restore_task:
     mov rsp, rbp
     pop r15
     pop r14
@@ -169,7 +170,7 @@ switch_task:
     pop rbx
     pop rax
     iretq
-.exhausted:
+slice_exhausted:
     ; Presupuesto par. Se agota en A y no se acredita su WAIT.
     mov byte [running], 0
     mov rbx, APIC
