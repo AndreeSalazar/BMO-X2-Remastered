@@ -17,7 +17,7 @@ SECTIONS {
         SHORT(gdt_pointer - early_gdt - 1)
         QUAD(early_gdt)
         idt_pointer = .;
-        SHORT(7 * 16 - 1)
+        SHORT(early_idt_end - early_idt - 1)
         QUAD(early_idt)
     } :data
     .early_idt ALIGN(16) : {
@@ -30,6 +30,15 @@ SECTIONS {
         SHORT((early_ud_handler >> 16) & 0xffff)
         LONG((early_ud_handler >> 32) & 0xffffffff)
         LONG(0)
+        . += 6 * 16;
+        SHORT(early_gp_handler & 0xffff)
+        SHORT(0x08)
+        BYTE(0)
+        BYTE(0x8e)
+        SHORT((early_gp_handler >> 16) & 0xffff)
+        LONG((early_gp_handler >> 32) & 0xffffffff)
+        LONG(0)
+        early_idt_end = .;
     } :data
     .fault_log ALIGN(16) : { *(.fault_log) } :data
     .bss (NOLOAD) : { *(.bss) } :data

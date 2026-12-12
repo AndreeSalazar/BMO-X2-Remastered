@@ -23,28 +23,28 @@
     "result": "GREEN",
     "source": "kernel/entry/entry.asm",
     "binary": "entry.elf",
-    "source_sha256": "0ac52bf7412cd8655a226cfad5912ce067f7e525994f2ac5cffd4dd0f0f6f794",
+    "source_sha256": "d28a03a53a59893012a1da8ce0a52e032a504f7f43101cdbbfb07aaa761e2641",
     "dependency_sha256": {
-      "kernel/entry/entry.asm": "0ac52bf7412cd8655a226cfad5912ce067f7e525994f2ac5cffd4dd0f0f6f794",
+      "kernel/entry/entry.asm": "d28a03a53a59893012a1da8ce0a52e032a504f7f43101cdbbfb07aaa761e2641",
       "kernel/entry/limine.inc": "d9eb29b4dd9e0dd78c6579ff91bac8ff3034dc3a467b7aaebb2aae051ecfd0b5",
       "kernel/entry/marker.inc": "4621372d365a69cd2fc2aba7bfec49d5620a8e8cfe14af9149ca73202f3fbc0a",
-      "kernel/cpu/early_tables.inc": "57069a3d04967c5918f2267666077af360fdddf28213993c572318f2aa7b088a",
-      "kernel/fault/early_ud.inc": "a9237d2270eb7b02c1f12a6ddb0b6543cc6b62e15cd7d269a510ca2b450f12de",
+      "kernel/cpu/early_tables.inc": "fdf8e95c2ce63466efe84a31fb330638a7fb2536bfbe4dd40622916d155a3227",
+      "kernel/fault/early_faults.inc": "e34fd850985832722668e90aa1e9849c932a6e5dad93e61b6ba01a37e0c929f3",
       "kernel/memory/boot_stack.inc": "cdbf75cae6eef36aa1ae2df2184053ae240d7bf3853c6bf7778be1fa63f67c96",
-      "kernel/link/entry.ld": "4a568ad6b875226deac74158f228224c1e2ab65a502b08e9e9fcde232b82816f"
+      "kernel/link/entry.ld": "c4beacd07fc798cbd24fbdab98168c498a1ecea291531855b48e0ea79131c09a"
     },
-    "binary_sha256": "1091344eba10474d2004f7b134b612f387dce5a34028bd2398cbdc00da7bb5b8",
-    "bytes": 290,
+    "binary_sha256": "2b717c8d30d3c358b0981e72a8cac96d1fa39216cb208488bd1be198d2bb7688",
+    "bytes": 338,
     "capstone": "5.0.7",
-    "image_sha256": "ed3aff37bee53fcaab394eea065fe7b46985c9e4d267cb79863094ebb4399ea4",
+    "image_sha256": "b0d23ad48274df4c80af9222870f73ede291d21f8b1dd6256928b9cdfe560fbe",
     "layout": {
       "entry": 18446744071562067968,
       "code_file_offset": 4096,
       "data_file_offset": 8192,
-      "data_bytes": 4432,
+      "data_bytes": 4560,
       "data_mapped_bytes": 8192,
-      "stack_bottom": 18446744071562072400,
-      "stack_top": 18446744071562076496,
+      "stack_bottom": 18446744071562072528,
+      "stack_top": 18446744071562076624,
       "early_cpu": {
         "gdtr": [
           18446744071562072192,
@@ -52,21 +52,35 @@
         ],
         "idtr": [
           18446744071562072272,
-          111
+          223
         ],
-        "trap_rip": 18446744071562068231,
-        "handler": 18446744071562068233,
-        "journal": 18446744071562072384,
+        "journal": 18446744071562072496,
+        "probe_data_offset": 449,
+        "traps": {
+          "ud": {
+            "rip": 18446744071562068240,
+            "handler": 18446744071562068242,
+            "vector": 6,
+            "error": null
+          },
+          "gp": {
+            "rip": 18446744071562068259,
+            "handler": 18446744071562068265,
+            "vector": 13,
+            "error": 64
+          }
+        },
         "code_bytes": {
           "entry": 247,
           "cpu": 16,
-          "fault": 27
+          "fault": 75
         }
       }
     },
     "negative": {
       "rwx": "segmentos esperados RX y RW/NX",
-      "ud_dpl3": "puerta #UD o diario distinto del contrato"
+      "ud_dpl3": "puerta de vector 6 distinta del contrato DPL0",
+      "gp_dpl3": "puerta de vector 13 distinta del contrato DPL0"
     },
     "max_bytes": 512,
     "allowed": [
@@ -108,20 +122,32 @@
         "region": "boot_stack"
       },
       {
-        "offset": 263,
+        "offset": 272,
         "bytes": "0f0b",
         "width": 40,
         "region": "exception_frame"
       },
       {
-        "offset": 269,
-        "bytes": "4889052c100000",
+        "offset": 291,
+        "bytes": "8ed8",
+        "width": 48,
+        "region": "exception_frame"
+      },
+      {
+        "offset": 311,
+        "bytes": "48890572100000",
         "width": 8,
         "region": "fault_rip"
       },
       {
-        "offset": 276,
-        "bytes": "c6052d10000006",
+        "offset": 318,
+        "bytes": "48890d73100000",
+        "width": 8,
+        "region": "fault_error"
+      },
+      {
+        "offset": 325,
+        "bytes": "881575100000",
         "width": 1,
         "region": "fault_vector"
       }
@@ -156,15 +182,19 @@
         "bytes": "0f011dbd0f0000"
       },
       {
-        "offset": 263,
+        "offset": 272,
         "bytes": "0f0b"
       },
       {
-        "offset": 285,
+        "offset": 291,
+        "bytes": "8ed8"
+      },
+      {
+        "offset": 333,
         "bytes": "e6e9"
       },
       {
-        "offset": 287,
+        "offset": 335,
         "bytes": "f4"
       }
     ],
@@ -183,9 +213,9 @@
       },
       {
         "offset": 2,
-        "bytes": "488D2547210000",
+        "bytes": "488D25C7210000",
         "mnemonic": "lea",
-        "operands": "rsp, [rip + 0x2147]"
+        "operands": "rsp, [rip + 0x21c7]"
       },
       {
         "offset": 9,
@@ -585,85 +615,196 @@
       },
       {
         "offset": 263,
+        "bytes": "803DB310000001",
+        "mnemonic": "cmp",
+        "operands": "byte ptr [rip + 0x10b3], 1"
+      },
+      {
+        "offset": 270,
+        "bytes": "740F",
+        "mnemonic": "je",
+        "operands": "0x111f"
+      },
+      {
+        "offset": 272,
         "bytes": "0F0B",
         "mnemonic": "ud2",
         "operands": ""
       },
       {
-        "offset": 265,
+        "offset": 274,
+        "bytes": "31C9",
+        "mnemonic": "xor",
+        "operands": "ecx, ecx"
+      },
+      {
+        "offset": 276,
         "bytes": "488B0424",
         "mnemonic": "mov",
         "operands": "rax, qword ptr [rsp]"
       },
       {
-        "offset": 269,
-        "bytes": "4889052C100000",
+        "offset": 280,
+        "bytes": "BA06550000",
         "mnemonic": "mov",
-        "operands": "qword ptr [rip + 0x102c], rax"
-      },
-      {
-        "offset": 276,
-        "bytes": "C6052D10000006",
-        "mnemonic": "mov",
-        "operands": "byte ptr [rip + 0x102d], 6"
-      },
-      {
-        "offset": 283,
-        "bytes": "B055",
-        "mnemonic": "mov",
-        "operands": "al, 0x55"
+        "operands": "edx, 0x5506"
       },
       {
         "offset": 285,
+        "bytes": "EB18",
+        "mnemonic": "jmp",
+        "operands": "0x1137"
+      },
+      {
+        "offset": 287,
+        "bytes": "66B84000",
+        "mnemonic": "mov",
+        "operands": "ax, 0x40"
+      },
+      {
+        "offset": 291,
+        "bytes": "8ED8",
+        "mnemonic": "mov",
+        "operands": "ds, eax"
+      },
+      {
+        "offset": 293,
+        "bytes": "B058",
+        "mnemonic": "mov",
+        "operands": "al, 0x58"
+      },
+      {
+        "offset": 295,
+        "bytes": "EB24",
+        "mnemonic": "jmp",
+        "operands": "0x114d"
+      },
+      {
+        "offset": 297,
+        "bytes": "488B0C24",
+        "mnemonic": "mov",
+        "operands": "rcx, qword ptr [rsp]"
+      },
+      {
+        "offset": 301,
+        "bytes": "488B442408",
+        "mnemonic": "mov",
+        "operands": "rax, qword ptr [rsp + 8]"
+      },
+      {
+        "offset": 306,
+        "bytes": "BA0D470000",
+        "mnemonic": "mov",
+        "operands": "edx, 0x470d"
+      },
+      {
+        "offset": 311,
+        "bytes": "48890572100000",
+        "mnemonic": "mov",
+        "operands": "qword ptr [rip + 0x1072], rax"
+      },
+      {
+        "offset": 318,
+        "bytes": "48890D73100000",
+        "mnemonic": "mov",
+        "operands": "qword ptr [rip + 0x1073], rcx"
+      },
+      {
+        "offset": 325,
+        "bytes": "881575100000",
+        "mnemonic": "mov",
+        "operands": "byte ptr [rip + 0x1075], dl"
+      },
+      {
+        "offset": 331,
+        "bytes": "88F0",
+        "mnemonic": "mov",
+        "operands": "al, dh"
+      },
+      {
+        "offset": 333,
         "bytes": "E6E9",
         "mnemonic": "out",
         "operands": "0xe9, al"
       },
       {
-        "offset": 287,
+        "offset": 335,
         "bytes": "F4",
         "mnemonic": "hlt",
         "operands": ""
       },
       {
-        "offset": 288,
+        "offset": 336,
         "bytes": "EBFD",
         "mnemonic": "jmp",
-        "operands": "0x111f"
+        "operands": "0x114f"
       }
     ],
-    "limits": "BSP, IRQ apagadas, tablas propias solo para #UD fatal. El mapa de paginas y el framebuffer provienen de Limine. Sin evidencia metal.",
+    "limits": "BSP, IRQ apagadas, #UD y #GP fatales en CPL0. El mapa de paginas y el framebuffer provienen de Limine. Sin evidencia metal.",
     "errors": []
   },
   "normal": {
-    "image_sha256": "ed3aff37bee53fcaab394eea065fe7b46985c9e4d267cb79863094ebb4399ea4",
+    "image_sha256": "b0d23ad48274df4c80af9222870f73ede291d21f8b1dd6256928b9cdfe560fbe",
     "debug_marker": "KU",
     "marker_pixels": 1152,
     "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
     "cpl": 0,
     "hlt": true,
     "if": false,
-    "rip": "0xffffffff80000120",
-    "rsp": "0xffffffff80002128",
+    "rip": "0xffffffff80000150",
+    "rsp": "0xffffffff800021a8",
     "exception": {
       "vector": 6,
-      "fault_rip": "0xffffffff80000107",
-      "frame_rip": "0xffffffff80000107",
-      "frame_rsp": "0xffffffff80002150",
+      "fault_rip": "0xffffffff80000110",
+      "frame_rip": "0xffffffff80000110",
+      "frame_rsp": "0xffffffff800021d0",
       "frame_cs": "0x28",
       "handler_cs": "0x8",
+      "frame_error": null,
+      "journal_error": "0x0",
+      "frame_bytes": 40,
       "gdtr": [
         18446744071562072192,
         55
       ],
       "idtr": [
         18446744071562072272,
-        111
+        223
+      ]
+    }
+  },
+  "general_protection": {
+    "image_sha256": "1a76a38886d4f95cfefab0453726795ef24c69b452127cfcfca4b27e3b7bcfba",
+    "debug_marker": "KG",
+    "marker_pixels": 1152,
+    "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
+    "cpl": 0,
+    "hlt": true,
+    "if": false,
+    "rip": "0xffffffff80000150",
+    "rsp": "0xffffffff800021a0",
+    "exception": {
+      "vector": 13,
+      "fault_rip": "0xffffffff80000123",
+      "frame_rip": "0xffffffff80000123",
+      "frame_rsp": "0xffffffff800021d0",
+      "frame_cs": "0x28",
+      "handler_cs": "0x8",
+      "frame_error": "0x40",
+      "journal_error": "0x40",
+      "frame_bytes": 48,
+      "gdtr": [
+        18446744071562072192,
+        55
+      ],
+      "idtr": [
+        18446744071562072272,
+        223
       ]
     }
   },
   "missing_framebuffer": {
-    "image_sha256": "adc88e660742c02b2f8d0d0376f27f0b4f0e9cd4310857c2c6ff987588ae5cdd",
+    "image_sha256": "e881c36360081b34e433520c725a0919d5ca351ce5662748cb117f4dcbd34928",
     "debug_marker": "F",
     "marker_pixels": 0,
     "screenshot_sha256": "0e78e1e00e1b64efefcadff280b26c47573f6b85aa1a36b6d7773abfbc2088f9",
@@ -671,7 +812,7 @@
     "hlt": true,
     "if": false,
     "rip": "0xffffffff800000f5",
-    "rsp": "0xffffffff80002148",
+    "rsp": "0xffffffff800021c8",
     "stack_return_address": "0xffffffff800000f0",
     "installed_early_tables": false,
     "journal_empty": true

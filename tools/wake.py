@@ -66,6 +66,9 @@ def pixel_count(path):
 
 def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, usb_input=False):
     cpu = layout["early_cpu"]
+    trap_name = {"KU": "ud", "KG": "gp"}.get(expected)
+    trap = cpu["traps"][trap_name] if trap_name else None
+    error_bytes = 8 if trap and trap["error"] is not None else 0
     boot_dir = case / "esp/EFI/BOOT"
     boot_dir.mkdir(parents=True)
     shutil.copyfile(efi, boot_dir / "BOOTX64.EFI")
@@ -133,12 +136,14 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
                     monitor.command("screendump", filename="screen.ppm")
                     monitor.command("screendump", filename="screen.png", format="png")
                     rsp = int(re.search(r"RSP=([0-9a-fA-F]+)", registers)[1], 16)
-                    saved_rip = monitor.memory(rsp)
+                    saved_rip = monitor.memory(rsp + error_bytes)
                     journal_rip = monitor.memory(cpu["journal"])
-                    vector = monitor.memory(cpu["journal"] + 8, "b")
-                    if expected == "KU":
-                        frame_cs = monitor.memory(rsp + 8)
-                        frame_rsp = monitor.memory(rsp + 24)
+                    journal_error = monitor.memory(cpu["journal"] + 8)
+                    vector = monitor.memory(cpu["journal"] + 16, "b")
+                    if trap:
+                        frame_error = monitor.memory(rsp) if error_bytes else None
+                        frame_cs = monitor.memory(rsp + error_bytes + 8)
+                        frame_rsp = monitor.memory(rsp + error_bytes + 24)
                 marker = debug.read_text(encoding="ascii")
                 (case / "registers.txt").write_text(registers, encoding="ascii")
                 rip = int(re.search(r"RIP=([0-9a-fA-F]+)", registers)[1], 16)
@@ -148,15 +153,15 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
     pixels = pixel_count(case / "screen.ppm")
     entry = layout["entry"]
     code_end = entry + layout["code_bytes"]
-    trapped = expected == "KU"
+    frame_bytes = 40 + error_bytes if trap else 8
     flags = int(re.search(r"RFL=([0-9a-fA-F]+)", registers)[1], 16)
     if (
         marker != expected or "CPL=0" not in registers or "HLT=1" not in registers
         or flags & 0x200
-        or not entry <= rip < code_end or rsp != layout["stack_top"] - (40 if trapped else 8)
+        or not entry <= rip < code_end or rsp != layout["stack_top"] - frame_bytes
         or not layout["stack_bottom"] <= rsp < layout["stack_top"]
         or not entry <= saved_rip < code_end
-        or pixels != (48 * 24 if trapped else 0)
+        or pixels != (48 * 24 if trap else 0)
     ):
         raise ValueError(f"estado de arranque inesperado: {case}")
     result = {
@@ -177,21 +182,26 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
         for label in ("GD", "ID")
     }
     own_tables = {"GD": cpu["gdtr"], "ID": cpu["idtr"]}
-    if trapped:
+    if trap:
         if (
             live_tables != own_tables
-            or not cpu["handler"] <= rip < code_end
-            or vector != 6 or saved_rip != cpu["trap_rip"] or journal_rip != saved_rip
+            or not trap["handler"] <= rip < code_end
+            or vector != trap["vector"] or saved_rip != trap["rip"] or journal_rip != saved_rip
+            or frame_error != trap["error"] or journal_error != (frame_error or 0)
             or frame_rsp != layout["stack_top"] or frame_cs != 0x28 or "CS =0008" not in registers
         ):
-            raise ValueError(f"tablas o marco #UD no coinciden: {case}")
+            raise ValueError(f"tablas o marco de excepcion no coinciden: {case}")
         result["exception"] = {
             "vector": vector, "fault_rip": hex(journal_rip), "frame_rip": hex(saved_rip),
             "frame_rsp": hex(frame_rsp), "frame_cs": hex(frame_cs), "handler_cs": "0x8",
+            "frame_error": None if frame_error is None else hex(frame_error),
+            "journal_error": hex(journal_error), "frame_bytes": frame_bytes,
             "gdtr": live_tables["GD"], "idtr": live_tables["ID"],
         }
     else:
-        if journal_rip or vector or any(live_tables[label] == own_tables[label] for label in own_tables):
+        if journal_rip or journal_error or vector or any(
+            live_tables[label] == own_tables[label] for label in own_tables
+        ):
             raise ValueError(f"la ruta temprana activo tablas o escribio el diario: {case}")
         result["stack_return_address"] = hex(saved_rip)
         result["installed_early_tables"] = False
@@ -241,6 +251,14 @@ def main():
     positive = boot(
         path / "normal", qemu, firmware, variables, efi, config, image, layout, "KU", args.usb_input
     )
+    # El segundo caso conserva el codigo y cambia solo el selector de sonda.
+    probe_offset = layout["data_file_offset"] + layout["early_cpu"]["probe_data_offset"]
+    gp_image = image[:probe_offset] + b"\x01" + image[probe_offset + 1:]
+    gp_code, gp_layout = elf_payload(gp_image, module, probe=1)
+    gp_layout["code_bytes"] = len(gp_code)
+    if gp_code != code or gp_layout != layout:
+        raise ValueError("la sonda #GP cambio el codigo o el layout")
+    gp = boot(path / "gp", qemu, firmware, variables, efi, config, gp_image, layout, "KG")
 
     # Cambiar solo el ID de la solicitud. Limine deja la respuesta en cero.
     offset = layout["data_file_offset"] + 72
@@ -257,7 +275,7 @@ def main():
         "limine": limine, "config_sha256": digest(config),
         "firmware_sha256": digest(firmware), "vars_template_sha256": digest(variables),
         "reproducible_elf": True, "byte_verification": read_json(path / "entry.json"),
-        "normal": positive, "missing_framebuffer": negative,
+        "normal": positive, "general_protection": gp, "missing_framebuffer": negative,
     }
     report["byte_verification"]["binary"] = "entry.elf"
     del report["byte_verification"]["generated"]

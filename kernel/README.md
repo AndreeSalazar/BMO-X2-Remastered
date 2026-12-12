@@ -9,11 +9,11 @@ Contrato de implementacion en [Rule-RING0](../Doc/Rule-RING0.md).
 | `link/` | Mapa ELF64, segmentos y entrada | Host y QEMU |
 | `memory/` | Pilas y propiedad de marcos y mapeos | Pila en QEMU, mapeo propio en diseno |
 | `cpu/` | Estado CPU, GDT, IDT y TSS | GDT e IDT tempranas en QEMU, TSS en diseno |
-| `fault/` | Marcos y contencion de excepciones | #UD fatal en QEMU, contencion en diseno |
+| `fault/` | Marcos y contencion de excepciones | #UD y #GP fatales en QEMU, contencion en diseno |
 | `abi/` | Puerta CPL3, capacidades y retorno | Diseno |
 | `time/` | Reloj, plazo, espera y cambio de contexto | Diseno |
 | `probes/` | Sondas independientes del banco | Host |
 
 La imagen verificada se compone de entrada, entrega Limine, pila de
-arranque y tablas y diario para el primer #UD. El enlazador fija la
+arranque y tablas y diario para #UD y #GP. El enlazador fija la
 imagen, y el banco observa su ejecucion. ABI y tiempo permanecen en diseno.

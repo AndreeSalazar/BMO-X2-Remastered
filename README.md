@@ -54,7 +54,8 @@ permitidas. Es un vector plano de host.
 
 El [despertar UEFI](Doc/ARRANQUE-UEFI.md) llega a CPL0 en QEMU, usa su
 pila de 4 KiB y dibuja una marca visible. Las tablas GDT e IDT propias
-entregan un #UD controlado y registran su RIP. Codigo total de 290 bytes.
+entregan #UD y #GP controlados. El diario registra el RIP y el codigo
+de error cuando existe. Codigo total de 338 bytes.
 
 El HOST v0 construye la sonda plana, verifica su identidad y su caso
 negativo y guarda los resultados por corrida en `build/host/`.
@@ -68,8 +69,8 @@ Si Python esta fuera del PATH, pasar `-Python <ruta>` al script.
 
 ## Siguiente corte
 
-El corte de excepciones sigue con marcos que tienen codigo de error y
-una pila de emergencia. La [frontera de drivers](Doc/DRIVERS-RING3.md)
+El corte de excepciones sigue con #PF, una pila de emergencia y la
+contencion de un primer fallo CPL3. La [frontera de drivers](Doc/DRIVERS-RING3.md)
 fija los mecanismos compartidos que necesitara Ring 3.
 
 La [revision historica de arranque y HOST](docs/ESTRATEGIA-RING0-HOST.md)

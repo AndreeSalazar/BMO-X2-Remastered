@@ -18,7 +18,10 @@ from capstone import (
     CS_AC_WRITE, CS_ARCH_X86, CS_GRP_CALL, CS_GRP_JUMP, CS_MODE_64,
     Cs, __version__ as capstone_version,
 )
-from capstone.x86 import X86_OP_IMM, X86_OP_MEM, X86_REG_RIP
+from capstone.x86 import (
+    X86_OP_IMM, X86_OP_MEM, X86_OP_REG, X86_REG_CS, X86_REG_DS, X86_REG_ES,
+    X86_REG_FS, X86_REG_GS, X86_REG_RIP, X86_REG_SS,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = 0x1000
@@ -28,7 +31,11 @@ ID_PATTERN = re.compile(r"[a-z][a-z0-9_-]*")
 SOURCE_PATH = re.compile(r"kernel/(?:[a-z][a-z0-9_]*/)+[a-z][a-z0-9_]*\.(?:asm|inc|ld)")
 SPECIAL = {"cld", "cli", "hlt", "lgdt", "lidt", "out", "ud2"}
 REGULAR = {"add", "cmp", "dec", "imul", "lea", "mov", "sub", "test", "xor"}
-EARLY_CPU_FIELDS = ("gdt", "idt", "journal", "install", "trigger", "handler")
+EARLY_CPU_FIELDS = (
+    "gdt", "idt", "journal", "install", "trigger", "ud_trigger", "ud_handler",
+    "gp_trigger", "gp_handler",
+)
+SEGMENT_REGS = {X86_REG_CS, X86_REG_DS, X86_REG_ES, X86_REG_FS, X86_REG_GS, X86_REG_SS}
 PAGE_SIZE = 4096
 
 
@@ -88,6 +95,7 @@ def self_test() -> int:
     contract_cases = [
         ("salto al interior", "ebff", ["jmp"], [], {}, "destino de control invalido"),
         ("escritura sin declarar", "488907", ["mov"], [], {}, "acceso de memoria sin contrato"),
+        ("carga de ES sin declarar", "8ec0", ["mov"], [], {}, "carga de segmento sin contrato"),
         (
             "puerto distinto", "e6e8", ["out"], [{"offset": 0, "bytes": "e6e9"}], {},
             "instrucciones especiales distintas del contrato",
@@ -95,7 +103,7 @@ def self_test() -> int:
         (
             "salto que omite CPU", "eb01f4f4", ["jmp", "hlt"],
             [{"offset": 2, "bytes": "f4"}, {"offset": 3, "bytes": "f4"}],
-            {"early_cpu": {"journal": 320, "install": 2, "trigger": 3, "handler": 3}},
+            {"early_cpu": {"journal": 320, "install": 2, "trigger": 3}},
             "salto entre modulos sin contrato",
         ),
     ]
@@ -225,7 +233,8 @@ def audit_contract(instructions, module):
     cpu = module.get("early_cpu")
     journal = BASE + PAGE_SIZE + cpu["journal"] if cpu else None
     journal_writes = (
-        {(journal, 8): "fault_rip", (journal + 8, 1): "fault_vector"} if cpu else {}
+        {(journal, 8): "fault_rip", (journal + 8, 8): "fault_error",
+         (journal + 16, 1): "fault_vector"} if cpu else {}
     )
     for item in instructions:
         offset = item.address - BASE
@@ -241,8 +250,17 @@ def audit_contract(instructions, module):
                 writes.append(exact | {"width": 8, "region": "boot_stack"})
         elif item.mnemonic in SPECIAL:
             special.append(exact)
-            if cpu and item.mnemonic == "ud2" and offset == cpu["trigger"]:
+            if cpu and item.mnemonic == "ud2" and offset == cpu.get("ud_trigger"):
                 writes.append(exact | {"width": 40, "region": "exception_frame"})
+        elif any(
+            operand.type == X86_OP_REG and operand.reg in SEGMENT_REGS and operand.access & CS_AC_WRITE
+            for operand in operands
+        ):
+            if cpu and offset == cpu.get("gp_trigger") and item.bytes == b"\x8e\xd8":
+                special.append(exact)
+                writes.append(exact | {"width": 48, "region": "exception_frame"})
+            else:
+                errors.append(f"carga de segmento sin contrato en {offset:#x}")
         elif item.mnemonic == "rep stosd" and len(memory) == 1 and memory[0].size == 4:
             writes.append(exact | {"width": 4, "region": "framebuffer"})
         elif item.mnemonic not in REGULAR:
@@ -256,7 +274,7 @@ def audit_contract(instructions, module):
                 if (
                     item.mnemonic == "mov" and operand.access == CS_AC_WRITE
                     and operand.mem.base == X86_REG_RIP and not operand.mem.index
-                    and not operand.mem.segment and region and offset >= cpu["handler"]
+                    and not operand.mem.segment and region and offset >= cpu["gp_handler"]
                 ):
                     writes.append(exact | {"width": operand.size, "region": region})
                 else:
@@ -287,15 +305,18 @@ def check_binary(data, module):
     return errors, instructions
 
 
-def verify_early_cpu(code, data, entry, data_va, cpu):
-    gdt, idt, journal, install, trigger, handler = (cpu[field] for field in EARLY_CPU_FIELDS)
-    gdt_size, idt_size = 7 * 8, 7 * 16
+def verify_early_cpu(code, data, entry, data_va, cpu, probe):
+    gdt, idt, journal, install, trigger, ud, ud_handler, gp, gp_handler = (
+        cpu[field] for field in EARLY_CPU_FIELDS
+    )
+    gdt_size, idt_size = 7 * 8, 14 * 16
     if (
         not 120 <= gdt < gdt + gdt_size + 20 <= idt < idt + idt_size <= journal
-        or journal + 9 > len(data) or (gdt | idt | journal) & 15
-        or not 0 < install < trigger < handler < len(code)
+        or journal + 18 > len(data) or (gdt | idt | journal) & 15
+        or not 0 < install < trigger < ud < ud_handler < gp < gp_handler < len(code)
         or code[install:install + 3] != b"\x0f\x01\x15"
-        or code[trigger:handler] != b"\x0f\x0b"
+        or code[ud:ud_handler] != b"\x0f\x0b"
+        or code[gp - 4:gp + 2] != b"\x66\xb8\x40\x00\x8e\xd8"
     ):
         raise ValueError("tablas tempranas fuera de contrato")
     code_desc, data_desc = 0x00af9b000000ffff, 0x00cf93000000ffff
@@ -304,22 +325,33 @@ def verify_early_cpu(code, data, entry, data_va, cpu):
     pointers = struct.unpack_from("<HQHQ", data, gdt + gdt_size)
     if pointers != (gdt_size - 1, data_va + gdt, idt_size - 1, data_va + idt):
         raise ValueError("punteros de GDT o IDT invalidos")
-    gate = idt + 6 * 16
-    low, selector, ist, attributes, mid, high, reserved = struct.unpack_from("<H H B B H I I", data, gate)
-    target = low | mid << 16 | high << 32
-    if (
-        any(data[idt:gate]) or (selector, ist, attributes, reserved) != (8, 0, 0x8e, 0)
-        or target != entry + handler or any(data[journal:journal + 9])
-    ):
-        raise ValueError("puerta #UD o diario distinto del contrato")
+    handlers = {6: ud_handler, 13: gp_handler}
+    for vector in range(14):
+        gate = data[idt + vector * 16:idt + (vector + 1) * 16]
+        if vector not in handlers:
+            if any(gate):
+                raise ValueError(f"vector {vector} reservado en la IDT")
+            continue
+        low, selector, ist, attributes, mid, high, reserved = struct.unpack("<HHBBHII", gate)
+        target = low | mid << 16 | high << 32
+        if (selector, ist, attributes, reserved) != (8, 0, 0x8e, 0) or target != entry + handlers[vector]:
+            raise ValueError(f"puerta de vector {vector} distinta del contrato DPL0")
+    if any(data[journal:journal + 17]) or data[journal + 17] != probe:
+        raise ValueError("diario o selector de sonda distinto del contrato")
     return {
         "gdtr": [data_va + gdt, gdt_size - 1], "idtr": [data_va + idt, idt_size - 1],
-        "trap_rip": entry + trigger, "handler": target, "journal": data_va + journal,
+        "journal": data_va + journal, "probe_data_offset": journal + 17,
+        "traps": {
+            "ud": {"rip": entry + ud, "handler": entry + ud_handler, "vector": 6, "error": None},
+            "gp": {"rip": entry + gp, "handler": entry + gp_handler, "vector": 13, "error": 0x40},
+        },
         "code_bytes": {"entry": install, "cpu": trigger - install, "fault": len(code) - trigger},
     }
 
 
-def elf_payload(image, module):
+def elf_payload(image, module, *, probe=0):
+    if probe not in (0, 1):
+        raise ValueError("selector de sonda fuera de contrato")
     header = struct.Struct("<16sHHIQQQIHHHHHH")
     ph = struct.Struct("<II6Q")
     if len(image) < header.size + 2 * ph.size:
@@ -369,7 +401,9 @@ def elf_payload(image, module):
     ):
         raise ValueError("reserva de datos o pila fuera de contrato")
     payload = image[code_off:code_off + code_size]
-    cpu = verify_early_cpu(payload, image[data_off:data_off + data_size], entry, data_va, module["early_cpu"])
+    cpu = verify_early_cpu(
+        payload, image[data_off:data_off + data_size], entry, data_va, module["early_cpu"], probe
+    )
     return payload, {
         "entry": entry,
         "code_file_offset": code_off,
@@ -427,17 +461,17 @@ def verify_module(module, run_dir):
             rwx_error = str(error)
         else:
             return ["el verificador ELF acepto codigo RWX"], None
-        malformed = bytearray(image)
-        malformed[layout["data_file_offset"] + module["early_cpu"]["idt"] + 6 * 16 + 5] = 0xee
-        try:
-            elf_payload(malformed, module)
-        except ValueError as error:
-            boot_report = {
-                "image_sha256": sha256(image), "layout": layout,
-                "negative": {"rwx": rwx_error, "ud_dpl3": str(error)},
-            }
-        else:
-            return ["el verificador ELF acepto la puerta #UD con DPL3"], None
+        negatives = {"rwx": rwx_error}
+        for vector, name in ((6, "ud"), (13, "gp")):
+            malformed = bytearray(image)
+            malformed[layout["data_file_offset"] + module["early_cpu"]["idt"] + vector * 16 + 5] = 0xee
+            try:
+                elf_payload(malformed, module)
+            except ValueError as error:
+                negatives[f"{name}_dpl3"] = str(error)
+            else:
+                return [f"el verificador ELF acepto la puerta #{name.upper()} con DPL3"], None
+        boot_report = {"image_sha256": sha256(image), "layout": layout, "negative": negatives}
     errors, instructions = check_binary(data, module)
     if not boot_report:
         negative_errors, _ = check_binary(bytes.fromhex(module["negative_hex"]), module)

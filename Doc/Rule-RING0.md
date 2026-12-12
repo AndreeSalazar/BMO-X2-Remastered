@@ -121,7 +121,7 @@ la identidad del artefacto y el alcance de la prueba.
 | Escrituras declaradas | El manifiesto enumera los sitios y anchos para pila, marcador, marco de excepcion y diario de fallo. Las escrituras sin contrato se rechazan. |
 | Instrucciones especiales | Se cotejan sitio y encoding completo. Un cambio de puerto en `out` exige cambiar el contrato. |
 | Presupuesto y W^X | El ELF pasa por el verificador, incluido un caso RWX rechazado. |
-| Arranque y diagnostico | QEMU observa CPL0, GDTR, IDTR, selector de la puerta y coincidencia entre el RIP del marco #UD y el diario. Sin framebuffer, el banco observa la ruta de parada temprana. |
+| Arranque y diagnostico | QEMU observa CPL0, GDTR, IDTR, selector de puerta y coincidencia entre los marcos #UD y #GP y el diario. Sin framebuffer, el banco observa la ruta de parada temprana. |
 
 La siguiente ampliacion del verificador debe modelar la semantica nueva
 antes de autorizar mas instrucciones. El contrato actual verifica forma,

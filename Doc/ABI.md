@@ -5,6 +5,31 @@ clientes deben declarar el ABI de Remastered antes de cargar un binario.
 El ABI 1 del BMO-X2 original usa INVOKE = 0 y WAIT = 1. La admision debe
 rechazar esa ABI hasta que exista una adaptacion explicita y comprobada.
 
+## Carga y autoridad
+
+El HOST en Rust interpreta encabezados de paquetes, formatos de productor
+y metadatos. El cargador de Ring 3 decide si el paquete y su perfil son
+compatibles. Los encabezados del paquete evolucionan en esa frontera. El
+kernel recibe operaciones acotadas sobre objetos propios y toma la
+decision final de mapear, iniciar o conceder recursos.
+
+Para el primer cliente CPL3 el contrato de arranque propuesto tiene
+cuatro valores de 64 bits en orden fijo. Estado de diseno.
+
+| Campo | Interpretacion en Ring 0 |
+|---|---|
+| Version | Selecciona el layout exacto. Una version desconocida falla antes de crear el contexto. |
+| Espacio de direcciones | Identificador de un objeto de memoria administrado por Ring 0. |
+| RIP inicial | Direccion canonica de usuario dentro de una region de codigo RX de ese espacio. |
+| RSP inicial | Direccion canonica y alineada que satisface el contrato de pila RW/NX de usuario. |
+
+El primer cliente de prueba proviene de una imagen identificada por el
+banco de arranque. Los permisos de memoria se verifican sobre los
+mapeos que aplica Ring 0. Una declaracion del HOST expresa requisitos.
+Las capacidades efectivas pertenecen al proceso y las concede Ring 0.
+El layout anterior y la puerta de llamadas tienen versiones propias
+respecto del formato de paquetes.
+
 ## Una instruccion, dos servicios
 
 El cliente entra desde CPL3 por `SYSCALL`. El selector es el RAX completo.
@@ -38,6 +63,12 @@ WAIT consulta el estado de un evento sin consumirlo en este primer perfil.
 Al integrar el bloqueo, comprobar el evento antes y durante el registro de
 la espera para evitar perder una senal. INVOKE verifica que la capacidad
 pertenece al contexto llamante y autoriza la operacion solicitada.
+
+Una llamada denegada devuelve un error al llamante. Un fallo de CPL3
+debe terminar o suspender solo el contexto culpable, actualizar sus
+recursos y conservar el progreso de otros contextos. Una excepcion
+fatal del propio nucleo puede registrar su estado y ejecutar `HLT`.
+El banco de arranque actual prueba esa tercera ruta desde CPL0.
 
 El primer banco de CPL3 debe demostrar la operacion concedida, la denegada,
 el rechazo de un selector distinto de 0 y 1, una consulta WAIT lista y

@@ -44,6 +44,6 @@ _start:
     jmp .idle
 
 %include "cpu/early_tables.inc"
-%include "fault/early_ud.inc"
+%include "fault/early_faults.inc"
 limine_requests
 %include "memory/boot_stack.inc"
