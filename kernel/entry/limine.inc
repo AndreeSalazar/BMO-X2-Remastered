@@ -28,5 +28,9 @@ base_revision:
     dq 0x9d5827dcd881dd75, 0xa3148604f6fab11b, 0
 framebuffer_response:
     dq 0
+    dq 0xc7b1dd30df4c8b88, 0x0a82e883a194f07b
+    dq 0x71ba76863cc55f63, 0xb2644a48c516a487, 0
+executable_address_response:
+    dq 0
     dq 0xadc0e0531bb10d03, 0x9572709f31764c62
 %endmacro

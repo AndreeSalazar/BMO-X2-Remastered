@@ -1,46 +1,48 @@
-# Primer despertar UEFI
+# Despertar UEFI y primera frontera CPL3
 
-Estado `qemu`. NASM 3.02 ensambla el prototipo x86-64. LLD enlaza un ELF
-con codigo RX y datos RW/NX. EDK2 arranca Limine 12.11.3, que entrega
-long mode y un framebuffer segun la revision base 3 del protocolo.
-La entrada cambia a su pila propia, dibuja una marca turquesa de 48 x 24
-pixeles e instala GDT e IDT propias. Un byte de datos selecciona entre
-las sondas #UD, #GP y #PF. El banco observa `KU` para #UD, `KG`
-para #GP, `KP` para #PF y `F` si falta el framebuffer.
-[Protocolo Limine](https://github.com/limine-bootloader/limine-protocol/blob/trunk/PROTOCOL.md).
+Estado `qemu`. EDK2 inicia Limine 12.11.3 con revision base 3 del
+[protocolo](https://github.com/limine-bootloader/limine-protocol/blob/trunk/PROTOCOL.md).
+El BSP usa la pila propia, dibuja 48 x 24 pixeles turquesa y retira el
+mapa de Limine. La [memoria](../kernel/memory/CONTRACT.md) y la
+[puerta de usuario](../kernel/abi/CONTRACT.md) tienen perfiles fijos.
 
-| Medida | Bytes |
+| Medida de la imagen enlazada | Bytes |
 |---|---:|
 | Entrada | 247 / 512 |
-| Codigo de CPU y fallos | 23 + 126 |
-| Codigo total | 396 / 8,192 |
-| Pila BSP y pila IST1 | 4,096 + 4,096 |
-| Datos inicializados en el ELF | 600 |
-| Datos mapeados, incluidas pilas y alineacion | 12,288 / 16,384 |
+| Memoria, CPU, fallos y ABI | 381 + 23 + 208 + 458 |
+| Codigo NASM, todo clasificado critico | 1,317 / 4,096 dentro de 8,192 |
+| Estado de Ring 0 con alineacion, 648 inicializados | 4,096 |
+| Pilas BSP, IST1 e IST2 | 12,288 |
+| Siete tablas de paginacion | 28,672 |
+| Datos de Ring 0 | 45,056 / 45,056 |
+| Cliente Rust, codigo y reserva total con dos pilas | 267 / 12,288 |
 
-La entrada esta en `0xffffffff80000000`. QEMU observa CPL0, IF=0, GDTR,
-IDTR, TR y ambos marcos #UD y #GP dentro de la pila BSP. #GP registra
-`0x48` al cargar un selector fuera de la GDT ampliada. #PF lee
-`0x1000` en el mapa de la entrega probada y registra CR2 y error 0.
-Su marco ocupa 48 bytes en IST1 y contiene el RSP anterior de la pila BSP.
-El banco compara dos enlaces, rechaza segmentos RWX, puertas elevadas a
-DPL3, #PF sin IST1 y un IST1 que solape la pila BSP.
-La variante sin framebuffer conserva codigo y pila y se detiene antes
-de instalar tablas.
+Los dos enlaces deben ser identicos. El banco arranca ocho veces.
+Identifica cada variante con su SHA-256. Cambiar el selector de prueba
+cambia el ELF y conserva el codigo. La variante de doble fallo tambien
+retira el bit presente de la puerta #GP. Las dos negativas de entrega
+alteran solo la solicitud indicada.
+
+| Caso | Evidencia exigida |
+|---|---|
+| Normal | KU, #UD en BSP, marco de 40 bytes |
+| Selector 0x48 | KG, #GP en BSP, error 0x48 |
+| Lectura de guarda | KP, #PF en IST1, CR2 = 0xffffffff80002ff8, error 0 |
+| BSP agotada al entregar #GP | KP, #PF en IST1, misma guarda, error 2 |
+| #GP sin puerta presente | KD, #DF en IST2, error 0. RIP solo diagnostico |
+| Cliente Rust | Dos pilas fisicas con ocho respuestas cada una. KP final, #PF de CPL3, error 5 |
+| Sin framebuffer | F antes del marcador |
+| Sin base de imagen | KM, CR3 original y diario vacio |
+
+Se observan GDTR, IDTR, TR, CS y los marcos en memoria. Las excepciones
+con error ocupan 48 bytes. El monitor QMP compara las 3584 entradas de
+paginacion en los seis casos con tablas activas. La imagen normal termina
+en #UD intencional. Las sondas usan IF=0 y un solo BSP.
 [Informe](../Reports/ring0-entry.json) y [captura](../Reports/ring0-entry.png).
-
-La sonda admite un framebuffer RGB de 32 bits con mascaras de 8 bits
-en desplazamientos 16, 8 y 0. El mapa de paginas sigue siendo de Limine.
-El marco #UD de modo largo usa cinco qwords. #GP y #PF agregan
-el codigo de error en un sexto qword. IST1 fuerza el cambio de pila
-en la puerta #PF, aunque la sonda permanezca en CPL0.
-[AMD64 Architecture Programmer's Manual, Vol. 2](https://www.amd.com/content/dam/amd/en/documents/processor-tech-docs/programmer-references/24593.pdf#page=98).
-El banco usa el FAT virtual de QEMU y lanza una copia privada de las
-variables UEFI. La validacion en el Ryzen sigue pendiente.
 
 ## Repetir
 
-Con NASM 3.02, LLVM LLD, QEMU con EDK2 y Python con Capstone 5.0.7, desde
+Con rustc 1.99.1 y el destino x86_64-unknown-none, NASM 3.02, LLVM LLD, QEMU con EDK2 y Python con Capstone 5.0.7, desde
 la raiz del proyecto. El cargador se descarga al directorio local `build`.
 El script acepta `--nasm`, `--linker` y `--qemu` si se instalaron en
 otras rutas.
@@ -60,4 +62,4 @@ python -B tools/wake.py --efi build/limine/limine-binary/BOOTX64.EFI
 ```
 
 La corrida imprime su directorio en `build/host`. Ahi deja `entry.elf`,
-`boot.json`, los registros y las capturas de ambos casos.
+`boot.json`, los registros y las capturas de cada caso.

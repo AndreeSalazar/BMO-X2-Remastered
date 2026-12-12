@@ -68,7 +68,9 @@ y cobra el coste de los mecanismos comunes dentro del presupuesto.
 El banco actual prueba el decodificador con informes sinteticos y
 compila la biblioteca para `x86_64-unknown-none`. QEMU confirma desde el
 monitor que ambos dispositivos estan conectados al xHCI emulado y que
-el mismo ELF de Ring 0 conserva su arranque y manejo de #UD. El invitado
+los ocho casos conservan sus respectivas huellas con y sin USB. La
+[sonda CPL3](../kernel/abi/CONTRACT.md) prueba un evento sintetico y
+el relevo de instancia con ambas configuraciones. El invitado
 aun no consume informes USB.
 [Evidencia del primer corte](../Reports/ring3-input.json).
 

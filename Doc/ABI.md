@@ -1,6 +1,7 @@
 # ABI inicial de Ring 3
 
-Estado `diseño`. Los numeros de Remastered son propios. El HOST y los
+Estado `qemu` para el [perfil fijo](../kernel/abi/CONTRACT.md).
+La admision general de paquetes permanece en diseno. Los numeros de Remastered son propios. El HOST y los
 clientes deben declarar el ABI de Remastered antes de cargar un binario.
 El ABI 1 del BMO-X2 original usa INVOKE = 0 y WAIT = 1. La admision debe
 rechazar esa ABI hasta que exista una adaptacion explicita y comprobada.
@@ -91,8 +92,8 @@ recursos y conservar el progreso de otros contextos. Una excepcion
 fatal del propio nucleo puede registrar su estado y ejecutar `HLT`.
 El banco de arranque actual prueba esa tercera ruta desde CPL0.
 
-El primer banco de CPL3 debe demostrar la operacion concedida, la denegada,
+El banco CPL3 demuestra la operacion concedida, la denegada,
 el rechazo de un selector distinto de 0 y 1, una consulta WAIT lista y
-otra pendiente, y un fallo del cliente contenido. La prueba de plazo
+otra pendiente, y un relevo tras #PF del cliente. La prueba de plazo
 y despertar pertenece al corte de tiempo. Las convenciones C, C++ y Rust
 usan sus propios adaptadores al ABI de la puerta.

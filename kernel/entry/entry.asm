@@ -28,7 +28,7 @@ _start:
     %include "entry/marker.inc"
     mov al, 'K'
     out 0xe9, al
-    jmp install_early_tables
+    jmp install_paging_root
 .bad_revision:
     mov al, 'B'
     jmp .stop
@@ -43,7 +43,9 @@ _start:
     hlt
     jmp .idle
 
+%include "memory/paging_root.inc"
 %include "cpu/early_tables.inc"
 %include "fault/early_faults.inc"
+%include "abi/first_client.inc"
 limine_requests
 %include "memory/boot_stack.inc"

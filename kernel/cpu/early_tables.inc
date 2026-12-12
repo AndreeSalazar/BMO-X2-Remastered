@@ -15,6 +15,7 @@ section .early_tables progbits alloc write align=16
     dq 0
     dq 0x00af9b000000ffff              ; CS 0x08, codigo largo DPL0
     dq 0x00cf93000000ffff              ; SS 0x10, datos DPL0
-    times 2 dq 0
+    dq 0x00cff3000000ffff              ; SS 0x1b, datos DPL3
+    dq 0x00affb000000ffff              ; CS 0x23, codigo largo DPL3
     dq 0x00af9b000000ffff              ; CS 0x28 empleado en la entrega
     dq 0x00cf93000000ffff              ; SS 0x30 empleado en la entrega

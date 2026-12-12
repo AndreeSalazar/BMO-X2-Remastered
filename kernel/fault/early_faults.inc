@@ -1,13 +1,20 @@
-; Sondas CPL0. #UD y #GP usan la pila BSP. #PF entra por IST1.
+; Sondas CPL0. #UD y #GP usan la pila BSP. #PF entra por IST1 y #DF por IST2.
 ; Publicar RIP, error y direccion antes del vector. Terminar en HLT.
-global early_ud_handler, early_gp_handler, early_pf_handler
+global early_df_handler, early_ud_handler, early_gp_handler, early_pf_handler
 
 section .text
 wake_fault:
+    cmp byte [early_fault_probe], 5
+    je prepare_client
     cmp byte [early_fault_probe], 1
     je wake_gp
     cmp byte [early_fault_probe], 2
     je wake_pf
+    cmp byte [early_fault_probe], 3
+    jne wake_ud
+    ; #GP sin espacio para el marco. La guarda provoca #PF al guardar el marco.
+    lea rsp, [stack_bottom]
+    jmp wake_gp
 wake_ud:
     ud2
 early_ud_handler:
@@ -32,7 +39,7 @@ early_gp_handler:
     jmp early_fault_stop
 
 wake_pf:
-    mov eax, 0x1000                  ; Pagina baja ausente en la entrega probada.
+    lea rax, [stack_bottom - 8]       ; Guarda de la pila BSP.
 trigger_pf:
     mov rax, [rax]
     mov al, 'X'
@@ -43,11 +50,27 @@ early_pf_handler:
     mov rcx, [rsp]
     mov rax, [rsp + 8]
     mov edx, 0x500e                    ; 'P' y vector 14
+    jmp early_fault_stop
+
+early_df_handler:
+    xor esi, esi
+    mov rcx, [rsp]
+    mov rax, [rsp + 8]                ; RIP de #DF solo para diagnostico.
+    mov edx, 0x4408
 early_fault_stop:
     mov [early_fault_rip], rax
     mov [early_fault_error], rcx
     mov [early_fault_address], rsi
     mov [early_fault_vector], dl
+    cmp byte [early_fault_probe], 5
+    jne .marker
+    cmp dl, 14
+    jne .marker
+    cmp qword [rsp + 16], 0x23
+    jne .marker
+    cmp byte [client_index], 0
+    je replace_client
+.marker:
     mov al, dh
 .emit:
     out 0xe9, al
@@ -61,3 +84,6 @@ early_fault_error: dq 0
 early_fault_address: dq 0
 early_fault_vector: db 0
 early_fault_probe: db 0
+client_index: db 0
+event_ready: db 0
+event_revoked: db 0

@@ -1,9 +1,33 @@
-# Memoria
+# Memoria temprana
 
-La pila BSP temprana y la pila IST1 para #PF reservan una pagina cada una,
-con limites de enlace disjuntos y observados en QEMU. IST1 usa una entrada
-propia en la TSS. Los cortes
-siguientes deben acreditar reservas desde el mapa de arranque, sus
-disjunciones, tablas propias, NX y vida de prestamos. Las reservas
-temporales de Limine conservan su vigencia hasta sustituir sus tablas.
-Estado: ambas pilas en QEMU, mapeo propio y paginas de guarda en diseno.
+Estado `qemu`. Un BSP, IF=DF=0. La entrega confiable de Limine debe
+reservar quince paginas contiguas bajo 4 GiB desde una base fisica
+alineada y distinta de cero. El kernel verifica la base virtual fija,
+WP y NXE activos, y PCIDE, PGE y LA57 inactivos. Ante un perfil rechazado
+emite M y para antes del cambio de CR3. El framebuffer deja de estar
+mapeado tras la marca. No se reclaman marcos del cargador.
+
+Las paginas se numeran desde la base de imagen. H = 0xffffffff80000000.
+Cada indice de H representa un desplazamiento de 4096 bytes.
+
+| Marco | Uso | Pagina virtual tras CR3 |
+|---|---|---|
+| 0 | NASM RX | H[0] |
+| 1 | Solicitudes inactivas, GDT, IDT, TSS, diario y evento RW/NX | H[1] |
+| 2, 3, 4 | IST1, BSP, IST2 RW/NX | H[5], H[3], H[7] |
+| 5 a 8 | PML4 y rama supervisora | Sin vista virtual |
+| 9 a 11 | Rama de usuario | Solo la PT final en H[11] RW/NX supervisor |
+| 12 | Cliente Rust RX | 0x400000 |
+| 13 o 14 | Pila privada RW/NX | 0x402000 |
+
+Las guardas H[2], H[4], H[6] y 0x401000 quedan ausentes. Antes del
+cambio, RDI recorre exactamente 3584 qwords desde el marco 5, con
+DF limpio. Tras el cambio, Ring 0 solo modifica la entrada 2 de la
+ultima PT para sustituir la pila, con recarga de CR3 antes de IRETQ.
+El BSP es el unico escritor de software. La CPU puede marcar acceso
+y suciedad. El banco verifica todos los demas bits y las entradas vacias.
+
+El limite autorizado de 32 KiB cubrio estado, tres pilas y cuatro tablas.
+La rama baja suma 12 KiB para un total autorizado de 44 KiB. Las tres
+paginas exclusivas del cliente se cobran aparte. Pendientes el inventario
+general de marcos, su reciclaje y la concurrencia.

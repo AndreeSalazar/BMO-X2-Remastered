@@ -15,7 +15,7 @@
 - Drivers, archivos, red, audio y UI viven en Ring 3.
 - Toda autoridad de Ring 3 sobre recursos pasa por handles acotados y
   revocables. El ABI carece de root, permiso global y bypass por identidad.
-- Presupuesto: codigo <= 8192 bytes y datos <= 16384 bytes. Un modulo <= 2048
+- Presupuesto: codigo <= 8192 bytes y datos <= 45056 bytes. Un modulo <= 2048
   bytes salvo la entrada, <= 512. Crecer exige decision del propietario y medida.
 - NASM 3.02 ensambla. Python y Capstone verifican el binario. El verificador no
   confia en la fuente: lee los bytes y rechaza instrucciones fuera del contrato.

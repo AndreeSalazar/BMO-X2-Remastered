@@ -31,7 +31,7 @@ Ring 0.
 | Recurso | Limite |
 |---|---:|
 | Codigo Ring 0 | 8192 bytes |
-| Datos Ring 0 | 16384 bytes |
+| Datos Ring 0 | 45056 bytes |
 | Modulo normal | 2048 bytes |
 | Entrada | 512 bytes |
 
@@ -55,7 +55,11 @@ permitidas. Es un vector plano de host.
 El [despertar UEFI](Doc/ARRANQUE-UEFI.md) llega a CPL0 en QEMU, usa su
 pila de 4 KiB y dibuja una marca visible. Las tablas GDT e IDT propias
 entregan #UD y #GP controlados. #PF usa IST1 y guarda CR2, RIP y el
-codigo de error. Codigo total de 396 bytes.
+codigo de error. #DF usa IST2. Siete tablas propias separan el kernel
+de un [cliente Rust](kernel/abi/CONTRACT.md) de 267 bytes en CPL3.
+El banco observa WAIT inmediato, INVOKE, revocacion y relevo tras #PF.
+Ring 0 suma 1,317 bytes NASM y 44 KiB de datos. El cliente ocupa
+12 KiB aparte, incluidas dos pilas. Estado `qemu` en un BSP.
 
 El HOST v0 construye la sonda plana, verifica su identidad y su caso
 negativo y guarda los resultados por corrida en `build/host/`.
@@ -69,8 +73,10 @@ Si Python esta fuera del PATH, pasar `-Python <ruta>` al script.
 
 ## Siguiente corte
 
-El siguiente corte prepara el primer espacio CPL3 y la contencion de
-un fallo suyo. La [frontera de drivers](Doc/DRIVERS-RING3.md)
+El siguiente corte requiere un reloj y WAIT con plazo y despertar.
+Despues siguen dos tareas reanudables, retirada de recursos y reinicio
+del servicio de entrada. El escritorio pertenece a Ring 3. La promocion
+a metal requiere repetir el perfil en el Ryzen con evidencia del ELF. La [frontera de drivers](Doc/DRIVERS-RING3.md)
 fija los mecanismos compartidos que necesitara Ring 3.
 
 La [revision historica de arranque y HOST](docs/ESTRATEGIA-RING0-HOST.md)

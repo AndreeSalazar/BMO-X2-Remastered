@@ -15,13 +15,25 @@
     "controller": "qemu-xhci",
     "devices": [
       "Device 0.1, Port 1, Speed 480 Mb/s, Product QEMU USB Keyboard, ID: input_keyboard",
-      "Device 0.2, Port 2, Speed 480 Mb/s, Product QEMU USB Mouse, ID: input_mouse"
+      "  Device 0.2, Port 2, Speed 480 Mb/s, Product QEMU USB Mouse, ID: input_mouse"
     ],
-    "ring0_elf_sha256": "211496a172c1c090768a82945ef8557508bdbaab1ecf8caef4e698a60bbe5377",
-    "ring0_code_bytes": 396,
+    "ring0_elf_sha256": "7f9f7447a4628d79f851e0154002d9a9d7e5826a19f79105a6a82755235e46e9",
+    "ring0_code_bytes": 1317,
     "same_ring0_elf_as_without_usb": true,
     "guest_debug_marker": "KU",
     "guest_probe_vector": 6,
-    "scope": "Topologia del emulador y regresion de arranque. El invitado aun no consume informes USB."
+    "scope": "Topologia del emulador y regresion de arranque. El invitado aun no consume informes USB.",
+    "usb_boot_cases": [
+      "normal",
+      "general_protection",
+      "page_fault",
+      "stack_overflow",
+      "double_fault",
+      "first_client",
+      "missing_framebuffer",
+      "missing_image_base"
+    ],
+    "client_variant_sha256": "9b281cdf22fa86255476aa1c9f8d732cb1be221f32894a381a0715cd09ce8edd",
+    "guest_syscalls_verified": 16
   }
 }

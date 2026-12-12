@@ -42,7 +42,9 @@ y caso negativo.
   son relativas a la raiz, sin espacios y con nombres en minuscula.
 - Nada llega a la imagen por arrastre. Revisar simbolos, secciones,
   relocaciones, permisos y destinos en el binario enlazado. El perfil
-  actual acepta dos segmentos de carga, RX y RW/NX, con entrada fija.
+  actual acepta RX y RW/NX de Ring 0 y una carga R/NX separada de Ring 3.
+  Solo el codigo NASM entra en el segmento RX del kernel. El cliente Rust
+  tiene su propia huella y permisos de usuario tras el cambio de CR3.
 - Cada peticion de un driver debe expresarse primero con un recurso
   compartido por clase de privilegio. El codigo de control del dispositivo
   vive en CPL3. La [frontera de drivers](DRIVERS-RING3.md) fija las
@@ -107,7 +109,7 @@ Capstone por si solos no prueban esos invariantes.
 | Recurso | Tope |
 |---|---:|
 | Codigo total Ring 0 | 8,192 B |
-| Datos mapeados de Ring 0, incluidas pilas, tablas y BSS | 16,384 B |
+| Datos mapeados de Ring 0, incluidas pilas, tablas y BSS | 45,056 B |
 | Modulo normal | 2,048 B |
 | Entrada | 512 B |
 | Subconjunto critico al congelar entrada, tablas, CR/MSR y transiciones | 4,096 B dentro del total |
@@ -121,11 +123,11 @@ la identidad del artefacto y el alcance de la prueba.
 | Regla aplicada hoy | Control |
 |---|---|
 | Cierre de includes | NASM emite `-MD`. El verificador compara las rutas observadas con el manifiesto y guarda las huellas de fuentes y guion de enlace. |
-| Destinos de control | Capstone verifica comienzos de instruccion y las dos transiciones directas permitidas de entrada a CPU y de CPU a la sonda de fallo. |
-| Escrituras declaradas | El manifiesto enumera los sitios y anchos para pila, marcador, marco de excepcion y diario de fallo. Las escrituras sin contrato se rechazan. |
+| Destinos de control | Capstone verifica comienzos de instruccion y las transiciones entre entrada, memoria, CPU, excepciones y ABI. Se cotejan las ocho continuaciones de SYSCALL. |
+| Escrituras declaradas | El manifiesto enumera los sitios y anchos para pilas, marcador, tablas, marcos de excepcion y retorno, evento y diario. Las escrituras sin contrato se rechazan. |
 | Instrucciones especiales | Se cotejan sitio y encoding completo. Un cambio de puerto en `out` exige cambiar el contrato. |
 | Presupuesto y W^X | El ELF pasa por el verificador, incluido un caso RWX rechazado. |
-| Arranque y diagnostico | QEMU observa CPL0, GDTR, IDTR, selector de puerta y coincidencia entre los marcos #UD y #GP y el diario. Sin framebuffer, el banco observa la ruta de parada temprana. |
+| Arranque y diagnostico | QEMU observa CPL0, GDTR, IDTR, selector de puerta y coincidencia entre los marcos #UD, #GP, #PF y #DF y el diario. Se observan las dos pilas de usuario por direccion fisica. Sin framebuffer, el banco observa la ruta de parada temprana. |
 
 La siguiente ampliacion del verificador debe modelar la semantica nueva
 antes de autorizar mas instrucciones. El contrato actual verifica forma,

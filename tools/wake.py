@@ -6,6 +6,7 @@ import os
 import re
 import shutil
 import socket
+import struct
 import subprocess
 import sys
 import tempfile
@@ -64,9 +65,78 @@ def pixel_count(path):
     )
 
 
+def observe_paging(monitor, case, registers, layout):
+    def reg(name):
+        return int(re.search(rf"\b{name}=([0-9a-fA-F]+)", registers)[1], 16)
+
+    old, root, base = reg("R12"), reg("CR3"), reg("R14")
+    if case.name == "first_client":
+        # IRETQ entrega registros generales limpios.
+        old, base = None, root - 5 * 4096
+    elif old == root or root != reg("R13"):
+        raise ValueError(f"CR3 no cambio segun el contrato: {case}")
+    if root != base + 5 * 4096 or base & 4095 or not 0 < base <= 0xffff1000:
+        raise ValueError(f"CR3 fuera de la reserva: {case}")
+    # Comparar las 3584 entradas, ignorando solo A/D en entradas presentes.
+    nx = 1 << 63
+    leaves = {0: base | 1, 1: base + 4096 | nx | 3, 3: base + 3 * 4096 | nx | 3,
+              5: base + 2 * 4096 | nx | 3, 7: base + 4 * 4096 | nx | 3,
+              11: base + 11 * 4096 | nx | 3}
+    stack_frame = 14 if case.name == "first_client" else 13
+    expected = ({511: root + 4096 | 3, 0: base + 9 * 4096 | 7},
+                {510: root + 8192 | 3}, {0: root + 12288 | 3}, leaves,
+                {0: base + 10 * 4096 | 7}, {2: base + 11 * 4096 | 7},
+                {0: base + 12 * 4096 | 5, 2: base + stack_frame * 4096 | nx | 7})
+    for level, entries in enumerate(expected):
+        filename = f"table-{level}.bin"
+        monitor.command("pmemsave", val=root + level * 4096, size=4096, filename=filename)
+        table = struct.unpack("<512Q", (case / filename).read_bytes())
+        for index, value in enumerate(table):
+            if index in entries:
+                value &= ~(0x60 if level in (3, 6) else 0x20)
+            if value != entries.get(index, 0):
+                raise ValueError(f"entrada inesperada en tabla {level}, indice {index}: {case}")
+    return {
+        "old_cr3": hex(old) if old is not None else None, "active_cr3": hex(root), "image_base": hex(base),
+        "owned_table_bytes": layout["page_table_bytes"], "entries_checked": 3584,
+        "user_pages": {"0x400000": "RX", "0x401000": "absent", "0x402000": "RW/NX"},
+        "guard_pages": [hex(layout[key] - 4096) for key in ("stack_bottom", "ist_bottom", "df_bottom")],
+        "supervisor_pages": {
+            hex(layout["entry"] + index * 4096): {
+                "physical": hex(value & 0x000ffffffffff000), "permissions": "RW/NX" if value & nx else "RX"
+            } for index, value in leaves.items()
+        },
+    }
+
+
+def observe_clients(monitor, case, paging):
+    base = int(paging["image_base"], 16)
+    results = []
+    for frame, expected in (
+        (13, [-4, -2, -1, -3, 0, 0, 0, -2]),
+        (14, [-2, -2, -1, -2, -2, -2, -2, -2]),
+    ):
+        filename = f"client-{frame}.bin"
+        monitor.command("pmemsave", val=base + frame * 4096, size=4096, filename=filename)
+        stack = (case / filename).read_bytes()
+        responses = list(struct.iter_unpack("<qQ", stack[0x100:0x180]))
+        witness = struct.unpack_from("<Q", stack, 0xfe8)[0]
+        if witness != 0x23424d4f32 or responses != [
+            (status, int(frame == 13 and index == 5)) for index, status in enumerate(expected)
+        ]:
+            raise ValueError(f"respuestas de la pila {frame}: {responses}, CS={witness:#x}")
+        results.append({"stack_frame": frame, "witness": hex(witness), "rax_rdx": responses})
+    return results
+
+
 def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, usb_input=False):
     cpu = layout["early_cpu"]
-    trap_name = {"KU": "ud", "KG": "gp", "KP": "pf"}.get(expected)
+    trap_name = {"KU": "ud", "KG": "gp", "KP": "pf", "KD": "df"}.get(expected)
+    if case.name == "stack_overflow":
+        trap_name = "overflow"
+    client = case.name == "first_client"
+    if client:
+        trap_name = "client"
     trap = cpu["traps"][trap_name] if trap_name else None
     error_bytes = 8 if trap and trap["error"] is not None else 0
     boot_dir = case / "esp/EFI/BOOT"
@@ -136,7 +206,7 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
                     monitor.command("screendump", filename="screen.ppm")
                     monitor.command("screendump", filename="screen.png", format="png")
                     rsp = int(re.search(r"RSP=([0-9a-fA-F]+)", registers)[1], 16)
-                    saved_rip = monitor.memory(rsp + error_bytes)
+                    saved_rip = None if expected == "KM" else monitor.memory(rsp + error_bytes)
                     journal_rip = monitor.memory(cpu["journal"])
                     journal_error = monitor.memory(cpu["journal"] + 8)
                     journal_address = monitor.memory(cpu["journal"] + 16)
@@ -146,6 +216,14 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
                         frame_cs = monitor.memory(rsp + error_bytes + 8)
                         frame_rsp = monitor.memory(rsp + error_bytes + 24)
                         tss_access = monitor.memory(cpu["tss_busy_field"], "b")
+                        if client:
+                            witness = monitor.memory(0x402fe8)
+                            user_ss = monitor.memory(rsp + 40)
+                            if witness != 0x23424d4f32 or user_ss != 0x1b:
+                                raise ValueError(f"testigo o SS de usuario invalido: {case}")
+                        paging = observe_paging(monitor, case, registers, layout)
+                        if client:
+                            instances = observe_clients(monitor, case, paging)
                 marker = debug.read_text(encoding="ascii")
                 (case / "registers.txt").write_text(registers, encoding="ascii")
                 rip = int(re.search(r"RIP=([0-9a-fA-F]+)", registers)[1], 16)
@@ -155,9 +233,10 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
     pixels = pixel_count(case / "screen.ppm")
     entry = layout["entry"]
     code_end = entry + layout["code_bytes"]
-    frame_bytes = 40 + error_bytes if trap else 8
+    frame_bytes = 40 + error_bytes if trap else (0 if expected == "KM" else 8)
     stack_bottom, stack_top = (
-        (layout["ist_bottom"], layout["ist_top"]) if trap_name == "pf"
+        (layout["df_bottom"], layout["df_top"]) if trap_name == "df" else
+        (layout["ist_bottom"], layout["ist_top"]) if trap_name in ("pf", "overflow", "client")
         else (layout["stack_bottom"], layout["stack_top"])
     )
     flags = int(re.search(r"RFL=([0-9a-fA-F]+)", registers)[1], 16)
@@ -165,9 +244,9 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
         marker != expected or "CPL=0" not in registers or "HLT=1" not in registers
         or flags & 0x200
         or not entry <= rip < code_end or rsp != stack_top - frame_bytes
-        or not stack_bottom <= rsp < stack_top
-        or not entry <= saved_rip < code_end
-        or pixels != (48 * 24 if trap else 0)
+        or not stack_bottom <= rsp <= stack_top
+        or (saved_rip is not None and not client and trap_name != "df" and not entry <= saved_rip < code_end)
+        or pixels != (48 * 24 if trap or expected == "KM" else 0)
     ):
         raise ValueError(f"estado de arranque inesperado: {case}")
     result = {
@@ -189,18 +268,20 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
     }
     own_tables = {"GD": cpu["gdtr"], "ID": cpu["idtr"]}
     if trap:
+        result["paging"] = paging
         tr_line = next(line for line in registers.splitlines() if line.startswith("TR "))
         tr = [int(value, 16) for value in tr_line.replace("=", " ").split()[1:4]]
         cr2 = int(re.search(r"CR2=([0-9a-fA-F]+)", registers)[1], 16)
+        expected_rsp = 0x402ff0 if client else layout["stack_bottom" if trap_name == "overflow" else "stack_top"]
         if (
             live_tables != own_tables
             or tr != cpu["tr"] or tss_access != 0x8b
             or not trap["handler"] <= rip < code_end
-            or vector != trap["vector"] or saved_rip != trap["rip"] or journal_rip != saved_rip
+            or vector != trap["vector"] or (trap_name != "df" and saved_rip != trap["rip"]) or journal_rip != saved_rip
             or frame_error != trap["error"] or journal_error != (frame_error or 0)
             or journal_address != trap.get("address", 0)
-            or (trap_name == "pf" and cr2 != journal_address)
-            or frame_rsp != layout["stack_top"] or frame_cs != 0x28 or "CS =0008" not in registers
+            or (trap_name in ("pf", "overflow", "client") and cr2 != journal_address)
+            or frame_rsp != expected_rsp or frame_cs != (0x23 if client else 0x28) or "CS =0008" not in registers
         ):
             raise ValueError(f"tablas o marco de excepcion no coinciden: {case}")
         result["exception"] = {
@@ -209,9 +290,11 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
             "frame_error": None if frame_error is None else hex(frame_error),
             "journal_error": hex(journal_error), "frame_bytes": frame_bytes,
             "gdtr": live_tables["GD"], "idtr": live_tables["ID"], "tr": tr,
-            "tss_access": hex(tss_access), "stack": "ist1" if trap_name == "pf" else "bsp",
+            "tss_access": hex(tss_access), "stack": {"client": "ist1", "pf": "ist1", "overflow": "ist1", "df": "ist2"}.get(trap_name, "bsp"),
         }
-        if trap_name == "pf":
+        if client:
+            result["client"] = {"cpl": 3, "ss": hex(user_ss), "witness": hex(witness), "kernel_read_denied": True, "instances": instances}
+        if trap_name in ("pf", "overflow", "client"):
             result["exception"]["cr2"] = hex(cr2)
             result["exception"]["journal_address"] = hex(journal_address)
     else:
@@ -219,7 +302,14 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
             live_tables[label] == own_tables[label] for label in own_tables
         ):
             raise ValueError(f"la ruta temprana activo tablas o escribio el diario: {case}")
-        result["stack_return_address"] = hex(saved_rip)
+        if expected == "KM":
+            active = int(re.search(r"CR3=([0-9a-fA-F]+)", registers)[1], 16)
+            old = int(re.search(r"R12=([0-9a-fA-F]+)", registers)[1], 16)
+            if active != old:
+                raise ValueError(f"la ruta sin base de imagen cambio CR3: {case}")
+            result["original_cr3_preserved"] = True
+        else:
+            result["stack_return_address"] = hex(saved_rip)
         result["installed_early_tables"] = False
         result["journal_empty"] = True
     return result
@@ -255,8 +345,11 @@ def main():
         obj = path / f"{name}.o"
         run(args.nasm, "-Wall", "-Werror", "-w-reloc-rel-dword", "-I", "kernel/",
             "-MD", path / f"{name}.d", "-MT", name, "-f", "elf64", "-o", obj, module["source"])
+        client = path / f"{name}-client.o"
+        run("rustc", "--edition=2024", "--target", "x86_64-unknown-none", "--crate-type", "lib",
+            "--emit=obj", "-C", "opt-level=s", "-C", "panic=abort", "-o", client, module["client"]["source"])
         run(args.linker, "-T", module["linker_script"], "-z", "max-page-size=4096",
-            "--build-id=none", "--strip-all", "-o", path / f"{name}.elf", obj)
+            "--build-id=none", "--strip-all", "-o", path / f"{name}.elf", obj, client)
     run(sys.executable, "-B", "tools/verify.py", "--profile", "elf64", "--run-dir", path)
     image = (path / "entry.elf").read_bytes()
     if image != (path / "repeat.elf").read_bytes():
@@ -267,16 +360,21 @@ def main():
     positive = boot(
         path / "normal", qemu, firmware, variables, efi, config, image, layout, "KU", args.usb_input
     )
-    # Las variantes conservan el codigo y cambian solo el selector de sonda.
+    # #DF usa la sonda #GP con la puerta #GP no presente. El codigo es identico.
     probe_offset = layout["data_file_offset"] + layout["early_cpu"]["probe_data_offset"]
     traps = {}
-    for probe, name, marker in ((1, "general_protection", "KG"), (2, "page_fault", "KP")):
-        probe_image = image[:probe_offset] + bytes([probe]) + image[probe_offset + 1:]
+    for probe, name, marker in ((1, "general_protection", "KG"), (2, "page_fault", "KP"),
+                                 (3, "stack_overflow", "KP"), (4, "double_fault", "KD"), (5, "first_client", "KP")):
+        variant = bytearray(image)
+        variant[probe_offset] = 1 if probe == 4 else probe
+        if probe == 4:
+            variant[layout["data_file_offset"] + module["early_cpu"]["idt"] + 13 * 16 + 5] = 0x0e
+        probe_image = bytes(variant)
         probe_code, probe_layout = elf_payload(probe_image, module, probe=probe)
         probe_layout["code_bytes"] = len(probe_code)
         if probe_code != code or probe_layout != layout:
             raise ValueError(f"la sonda {name} cambio el codigo o el layout")
-        traps[name] = boot(path / name, qemu, firmware, variables, efi, config, probe_image, layout, marker)
+        traps[name] = boot(path / name, qemu, firmware, variables, efi, config, probe_image, layout, marker, args.usb_input)
 
     # Cambiar solo el ID de la solicitud. Limine deja la respuesta en cero.
     offset = layout["data_file_offset"] + 72
@@ -284,21 +382,28 @@ def main():
         raise ValueError("ID de framebuffer inesperado")
     negative_image = image[:offset] + b"\0" + image[offset + 1:]
     negative = boot(
-        path / "sin-framebuffer", qemu, firmware, variables, efi, config, negative_image, layout, "F"
+        path / "sin-framebuffer", qemu, firmware, variables, efi, config, negative_image, layout, "F", args.usb_input
+    )
+    image_base_id = layout["data_file_offset"] + 120
+    if image[image_base_id:image_base_id + 8] != (0x71ba76863cc55f63).to_bytes(8, "little"):
+        raise ValueError("ID de base de imagen inesperado")
+    missing_image_base = boot(
+        path / "sin-image_base", qemu, firmware, variables, efi, config,
+        image[:image_base_id] + b"\0" + image[image_base_id + 1:], layout, "KM", args.usb_input,
     )
     report = {
         "schema": 1, "state": "qemu", "nasm": nasm_version,
-        "linker": run(args.linker, "--version"), "qemu": run(qemu, "--version").splitlines()[0],
+        "rustc": run("rustc", "--version"), "linker": run(args.linker, "--version"), "qemu": run(qemu, "--version").splitlines()[0],
         "machine": "q35,accel=tcg", "cpu": "qemu64", "ram_mib": 128,
         "limine": limine, "config_sha256": digest(config),
         "firmware_sha256": digest(firmware), "vars_template_sha256": digest(variables),
         "reproducible_elf": True, "byte_verification": read_json(path / "entry.json"),
-        "normal": positive, **traps, "missing_framebuffer": negative,
+        "normal": positive, **traps, "missing_framebuffer": negative, "missing_image_base": missing_image_base,
     }
     report["byte_verification"]["binary"] = "entry.elf"
     del report["byte_verification"]["generated"]
     (path / "boot.json").write_text(json.dumps(report, indent=2) + "\n", encoding="ascii")
-    print(f"GREEN QEMU UEFI: {len(code)} bytes; pila propia; {positive['marker_pixels']} pixeles")
+    print(f"GREEN QEMU UEFI: 8 arranques, 2 clientes, 16 llamadas, {len(code)} bytes; pila propia; {positive['marker_pixels']} pixeles")
 
 
 if __name__ == "__main__":

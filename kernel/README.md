@@ -7,13 +7,12 @@ Contrato de implementacion en [Rule-RING0](../Doc/Rule-RING0.md).
 | `boot/` | Configuracion UEFI del cargador provisional | QEMU |
 | `entry/` | Entrega Limine, despertar BSP y marcador temporal | QEMU |
 | `link/` | Mapa ELF64, segmentos y entrada | Host y QEMU |
-| `memory/` | Pilas y propiedad de marcos y mapeos | Pila en QEMU, mapeo propio en diseno |
-| `cpu/` | Estado CPU, GDT, IDT y TSS | GDT, IDT y TSS con IST1 tempranas en QEMU |
-| `fault/` | Marcos y contencion de excepciones | #UD, #GP y #PF fatales en QEMU, contencion en diseno |
-| `abi/` | Puerta CPL3, capacidades y retorno | Diseno |
+| `memory/` | Pilas y propiedad de marcos y mapeos | Siete tablas propias y guardas en QEMU |
+| `cpu/` | Estado CPU, GDT, IDT y TSS | GDT, IDT y TSS con IST1 e IST2 en QEMU |
+| `fault/` | Marcos y contencion de excepciones | #UD, #GP, #PF y #DF en QEMU, relevo tras #PF CPL3 |
+| `abi/` | Puerta CPL3, capacidades y retorno | Evento revocable y WAIT inmediato en QEMU |
 | `time/` | Reloj, plazo, espera y cambio de contexto | Diseno |
 | `probes/` | Sondas independientes del banco | Host |
 
-La imagen verificada se compone de entrada, entrega Limine, pila de
-arranque, pila de emergencia y tablas y diario para #UD, #GP y #PF. El enlazador fija la
-imagen, y el banco observa su ejecucion. ABI y tiempo permanecen en diseno.
+El [mapa de memoria](memory/CONTRACT.md) y el [perfil CPL3](abi/CONTRACT.md)
+describen las reservas y los limites del banco. Tiempo sigue en diseno.

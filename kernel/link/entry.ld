@@ -3,11 +3,12 @@ ENTRY(_start)
 PHDRS {
     code PT_LOAD FLAGS(5);
     data PT_LOAD FLAGS(6);
+    client PT_LOAD FLAGS(4);
 }
 
 SECTIONS {
     . = 0xffffffff80000000;
-    .text : { *(.text) } :code
+    .text : SUBALIGN(1) { *(.text) } :code
     . = ALIGN(4096);
     .limine_requests : { KEEP(*(.limine_requests)) } :data
     .early_tables ALIGN(16) : {
@@ -38,7 +39,15 @@ SECTIONS {
         SHORT((early_ud_handler >> 16) & 0xffff)
         LONG((early_ud_handler >> 32) & 0xffffffff)
         LONG(0)
-        . += 6 * 16;
+        . += 16;
+        SHORT(early_df_handler & 0xffff)
+        SHORT(0x08)
+        BYTE(2)
+        BYTE(0x8e)
+        SHORT((early_df_handler >> 16) & 0xffff)
+        LONG((early_df_handler >> 32) & 0xffffffff)
+        LONG(0)
+        . += 4 * 16;
         SHORT(early_gp_handler & 0xffff)
         SHORT(0x08)
         BYTE(0)
@@ -58,11 +67,19 @@ SECTIONS {
     .fault_log ALIGN(16) : { *(.fault_log) } :data
     .early_tss ALIGN(16) : {
         early_tss = .;
-        . += 36;
-        QUAD(emergency_stack_top)
-        . += 58;
+        . += 4;
+        QUAD(_start + 4 * 4096)
+        . += 24;
+        QUAD(_start + 6 * 4096)
+        QUAD(_start + 8 * 4096)
+        . += 50;
         SHORT(104)
     } :data
     .bss ALIGN(4096) (NOLOAD) : { *(.bss) } :data
+    .client ALIGN(4096) : {
+        KEEP(*(.client))
+        . = ALIGN(4096);
+        . += 8192;
+    } :client =0
     /DISCARD/ : { *(.comment) *(.note*) }
 }

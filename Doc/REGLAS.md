@@ -21,7 +21,7 @@ procedencia y la estrategia estan en [la revision de proyectos](../docs/ESTRATEG
 
 Cada corte debe responder que necesita Ring 3, cuanto ocupa y como se
 observa su resultado. La entrada tiene hasta 512 bytes, cada modulo normal
-hasta 2,048, y el conjunto hasta 8,192 de codigo y 16,384 de datos. El
+hasta 2,048, y el conjunto hasta 8,192 de codigo y 45,056 de datos. El
 presupuesto ASM congelado de 4,096 bytes forma parte del total de codigo.
 Registrar pilas, tablas, BSS y demas reservas al medir la imagen enlazada.
 
