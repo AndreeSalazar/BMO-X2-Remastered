@@ -72,6 +72,10 @@ dueno, operacion, derechos y generacion en el ELF enlazado. Una tabla
 inicial con tokens duplicados o bytes reservados sucios tampoco se admite.
 El banco de usuario solo recibe imagenes que superan el verificador.
 
+El primer objeto candidato es un [canal de IPC](IPC.md). La operacion
+SEND pertenece solo a un extremo emisor concedido. Una palabra de datos
+no transfiere autoridad. Esta propuesta sigue fuera del perfil admitido.
+
 ## Criterio para ampliar la puerta
 
 | Carril | Decision |

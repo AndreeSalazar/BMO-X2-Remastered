@@ -113,6 +113,14 @@ solo para WAIT. Se deniega tanto el uso del token anterior como INVOKE
 sobre la nueva concesion. Las convenciones C, C++ y Rust
 usan sus propios adaptadores al ABI de la puerta.
 
+## Canales propuestos
+
+El [diseno de IPC](IPC.md) propone dos extremos, una palabra por envio
+y un WAIT que consume un dato solo en el extremo receptor. Requiere
+versionar el contrato de objeto, fijar la operacion y el error de
+saturacion y verificar la imagen antes de admitirlo. Los eventos
+actuales conservan sus resultados y no transportan palabras de usuario.
+
 ## WAIT del perfil USB
 
 Un solo servicio, handle 0x10003, RAX=0 y RDI=handle. El stub Rust ocupa

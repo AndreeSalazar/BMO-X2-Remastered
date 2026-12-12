@@ -157,6 +157,24 @@ acredita todos los estados de memoria, aliasing, concurrencia ni metal.
 
 [Mapa del kernel](../kernel/README.md) y [orden de construccion](../docs/RING0.md).
 
+### Admision de servicios independientes
+
+Aplicar el [orden de maduracion](../README.md#camino-al-congelado)
+y el [contrato propuesto de IPC](IPC.md) cuando se incorpore un canal.
+Estas condiciones se verifican por perfil antes de ampliar la ABI.
+
+- Declarar extremos, escritor de cada dato, capacidad, plazo, cuota,
+  ruta de cancelacion y punto de entrega. Una ruta optimizada comprueba
+  la misma autoridad que la ruta de referencia. Prohibir la transferencia
+  implicita de derechos en mensajes y el trabajo sin cota por solicitud.
+- Probar que un fallo recuperable de usuario retira solo los recursos
+  afectados y deja avanzar al resto. Revocar antes de reciclar, resolver
+  esperas una sola vez y limpiar estado antes de admitir otra instancia.
+- Medir conjuntamente marcos, IRQ, tiempo y concesiones de los servicios
+  que deban coexistir. Dos pruebas con mapas excluyentes no acreditan
+  integracion. Comparar latencia, rendimiento, progreso y coste con los
+  mismos controles activos. Registrar por separado QEMU y metal.
+
 ## 5. Criterio de congelado
 
 El objetivo es mantener estable la frontera que permite desarrollar el

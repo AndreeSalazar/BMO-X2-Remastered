@@ -5,6 +5,15 @@ UEFI con un Ring 0 pequeno escrito en NASM puro y verificado byte por byte.
 Su imagen de destino prescinde de Windows, Linux y macOS. El BMO-X2 original
 queda como referencia.
 
+**Estado actual: QEMU, un solo procesador de arranque (BSP).** La prioridad
+es que dos servicios aislados intercambien eventos y que uno pueda seguir
+trabajando si el otro falla. El perfil general de IPC esta en diseno.
+
+- [Pendientes y orden de trabajo](#camino-al-congelado)
+- [Comunicacion entre procesos](#ipc-para-el-escritorio)
+- [FAT32 y primera prueba fisica](#fat32-y-uefi)
+- [Criterios para cerrar la primera version](#cierre-del-perfil-v1)
+
 ## Por que congelar Ring 0
 
 El escritorio necesita recibir eventos, compartir memoria autorizada y
@@ -74,6 +83,7 @@ A despierta. Si B se queda en un bucle, IRQ0 interrumpe B y A recibe
 timeout. Si B falla antes de senalar, A recibe denied y puede continuar.
 QEMU verifica la retirada de las tres concesiones, la nueva generacion
 del handle local y los valores privados de XMM0.
+
 ### Que puede hacer INVOKE
 
 Ring 0 acepta solo las [operaciones declaradas](Doc/INVOKE.md). Un
@@ -157,7 +167,9 @@ python -B tools/checkpoint.py
 ```
 
 El banco comprueba el verificador, la biblioteca HID y once arranques por topologia,
-con y sin USB, mas seis casos de transporte aislado. Guarda resultados en `build/host`. Usar `--record` para renovar
+con y sin USB, mas seis casos de transporte aislado. El informe actual
+registra ademas 54 alteraciones rechazadas por el verificador en el host.
+Guarda resultados en `build/host`. Usar `--record` para renovar
 los [informes del kernel](Reports/ring0-entry.json) y de
 [entrada](Reports/ring3-input.json) y de [xHCI](Reports/ring3-xhci.json) tras validar los 28 casos.
 
@@ -179,17 +191,174 @@ python -B tools/wake.py --efi build/limine/limine-binary/BOOTX64.EFI --usb-servi
 
 ## Camino al congelado
 
-| Requisito | Evidencia actual | Pendiente |
-|---|---|---|
-| Tiempo | [PIT, IRQ0, TSC e IST3](kernel/time/CONTRACT.md) en Q35 | Validar reloj y enrutamiento en el equipo objetivo |
-| Contextos | Pilas privadas, FXSAVE64 y #PF en ambos sentidos | Fallos fuera de la sonda fija y perfiles de CPU adicionales |
-| Autoridad | Rechazo por rol y generacion, revocacion y control del estado | Delegacion acotada y reinicio de instancias |
-| Entrada | Servicio persistente xHCI, IRQ10, reconexion y reinicio del controlador | Reinicio del proceso tras fallo fatal, linea silenciosa y hardware fisico |
-| Metal | Pendiente | Captura independiente del Ryzen con huellas de cada imagen |
+**Todavia falta trabajo en Ring 0.** Hoy el banco ABI usa dos pilas y
+alterna dos contextos de prueba. El perfil USB usa la pila B como cola
+de AMD-Vi y sustituye el codigo del cliente. Arrancar ambos perfiles
+por separado prueba cada mecanismo. Queda demostrar que pueden convivir
+el driver y su consumidor sin compartir autoridad. Ver el
+[mapa de marcos](kernel/memory/CONTRACT.md).
 
-El [criterio de congelado](Doc/Rule-RING0.md#5-criterio-de-congelado)
-mantiene abierto el perfil mientras falte evidencia. El escritorio se
-construira en Ring 3 sobre los servicios ya aislados.
+La primera meta propuesta es un perfil de un BSP. Los puntos siguientes
+son trabajo pendiente. Cada fila indica que se debe observar para cerrarla.
+Las pruebas de regresion se repiten en cada cambio.
+
+| Orden y regla | Cambio previsto | Prueba de salida |
+|---|---|---|
+| 01. Fallos | Distinguir CPL3 de CPL0 y terminar solo el contexto culpable cuando sea recuperable. Preservar diagnostico y pilas de emergencia. | Provocar un fallo de B durante WAIT de A. A recibe cancelacion, conserva sus registros y completa otra operacion. Un fallo fatal del kernel queda registrado y detenido. |
+| 02. Vida de los handles | Acotar concesiones por contexto y objeto. Retirar derechos, cancelar esperas y separar instancias por generacion. | Probar propietario ajeno, cupo agotado, revocacion en curso, reutilizacion y fin de generacion. Un token viejo nunca revive tras reiniciar. |
+| 03. Memoria | Inventariar marcos, separar espacios de usuario, limitar prestamos, mantener W^X y guardas. Retirar traducciones y limpiar antes de reasignar. | Dos clientes usan la misma direccion virtual sin leer datos ajenos. Probar falta de memoria, desbordamiento, doble liberacion y pagina retirada. DMA no confirmado queda en cuarentena. |
+| 04. Tiempo y planificador | Dar a cada contexto un turno acotado. Arbitrar despertares, plazos y cancelacion. Dormir en reposo. | Incluso si B no coopera, A progresa. Probar senal antes, durante y despues del plazo, IRQ ajena y espera sin actividad. |
+| 05. IPC | Crear un canal de datos de una palabra con dos extremos de permisos separados, capacidad fija y espera acotada. | Dos clientes Rust intercambian eventos ordenados. Probar saturacion, retirada y reanudacion sin duplicados ni despertares perdidos. |
+| 06. Recuperacion | Reiniciar el proceso completo desde una imagen verificada, con estado limpio y permisos nuevos. | Hacer caer el servicio con una tecla o boton pulsado. El consumidor libera su estado, sigue activo y acepta la instancia nueva. |
+| 07. Integracion USB e IPC | Hacer coexistir xHCI y un consumidor CPL3 con pilas, tablas y plazos compatibles. Detectar interrupciones perdidas. | Probar entrada, desconexion, reconexion, linea silenciosa con trabajo pendiente, controlador averiado y proceso perdido en una misma ejecucion. |
+| 08. Plataforma | Sustituir supuestos de Q35 por inventario y comprobaciones del equipo. | Rechazar datos ausentes, solapados o incompatibles antes de conceder MMIO, IRQ o DMA. |
+| 09. Resistencia | Repetir cargas largas, errores, saturacion y reinicios con semillas registradas. | Comparar contadores iniciales y finales de marcos, handles, colas y contextos. Explicar toda reserva persistente y comprobar progreso bajo carga. |
+| 10. Metal y cierre | Repetir los casos aplicables en el Ryzen 5 5600X y conservar evidencia independiente. | Relacionar cada caso con su imagen, resultado, maquina y commit. Revisar los limites y cerrar solo el perfil demostrado. |
+
+### Reglas para fallos y contextos
+
+- Cubrir en CPL3 division por cero (#DE), instruccion invalida (#UD),
+  privilegios (#GP), paginas (#PF), pila (#SS), alineacion (#AC) y
+  excepciones numericas (#MF y #XM) cuando el perfil las habilite.
+  Comprobar el marco correcto con o sin codigo de error. #DF conserva
+  la pila IST2 y la ruta de emergencia. Registrar tambien el fallo al
+  construir un marco de retorno. El banco actual usa #UD terminal en
+  la sonda de autoridad y recupera casos concretos de #PF.
+- El planificador propuesto mueve un contexto de `CREATED` a `READY` y
+  despues a `RUNNING`. Al agotar turno vuelve a `READY`. Una espera lo
+  lleva a `WAITING` hasta evento, plazo o cancelacion. Tras un fallo,
+  `FAULTED -> REVOKED -> DESTROYED` exige retirar recursos antes de
+  reciclar la instancia. Verificar registros generales, estado FX,
+  pila, permisos y marco de retorno en cada relevo.
+- Mantener [plazos y fuente de tiempo](kernel/time/CONTRACT.md)
+  explicitos. Hoy solo B admite IRQ0 durante la espera de A. El perfil
+  USB duerme en IRQ10 sin temporizador de rescate. Una pausa sin teclas
+  es normal. La recuperacion debe distinguir reposo de trabajo atascado.
+
+### Reglas para permisos y recuperacion
+
+1. La aplicacion solicita acceso a un servicio de politica en Ring 3.
+   El HOST declara requisitos. Ring 0 impone la concesion comprobada.
+   Nadie obtiene acceso por nombre, parentesco, orden de arranque o rol.
+2. Limitar objetos, esperas y memoria por contexto. Si se admite
+   delegacion, exigir derecho explicito, destinatario y subconjunto de
+   derechos. Revocar tambien los derivados. Mantenerla desactivada hasta
+   probar el ciclo completo. El primer canal puede usar permisos fijos.
+3. Cerrar admision, invalidar la generacion anterior y resolver las
+   esperas. Al agotar generaciones retirar el slot. Antes de reutilizar
+   memoria de un dispositivo, retirar MMIO, IRQ y DMA y comprobar el
+   drenaje y la invalidacion. Si falla, aislar los marcos y denegar el
+   reinicio que dependa de ellos.
+4. El consumidor conserva el estado de cada fuente. Si desaparece el
+   emisor, genera las liberaciones pendientes aunque el driver ya no
+   pueda enviarlas. Acotar intentos de reinicio y exponer el fallo al
+   servicio supervisor de Ring 3. Probar tambien su falta de respuesta.
+
+## IPC para el escritorio
+
+IPC es comunicacion entre procesos. La primera entrega propuesta lleva
+una tecla desde el servicio Rust hasta otro proceso. Este recibe un
+evento y carece de acceso al controlador, a sus interrupciones y a su
+memoria DMA. El protocolo HID, el foco de ventana y los permisos de cada
+aplicacion pertenecen a servicios de Ring 3.
+
+```text
+Ring 3    driver Rust    INVOKE(tx, SEND, evento)
+                                |
+Ring 0    valida tx      [ una palabra de 64 bits ]    valida rx
+                                          |
+Ring 3    consumidor             WAIT(rx, plazo) -> evento
+```
+
+**[Contrato IPC propuesto](Doc/IPC.md), pendiente de implementacion.**
+Conservar `WAIT(0)` e `INVOKE(1)`. El objeto resuelto determina que
+operaciones se admiten. Los handles `tx` y `rx` se entregan por separado.
+Un mensaje nunca concede por si mismo el permiso cuyo numero contiene.
+El evento PEER actual solo permite senalar y esperar. El nuevo tipo de
+canal necesita su propia revision de ABI, manifiesto y pruebas.
+
+**Primera prueba en QEMU.** Empezar con dos clientes y una tecla
+sintetica. Si la pulsacion sigue en el buzon cuando llega la liberacion,
+el emisor conserva la liberacion y usa `WAIT(tx, plazo)` para esperar
+espacio. El receptor usa `WAIT(rx, plazo)` para obtener la pulsacion.
+El emisor reintenta una vez que hay sitio. Repetir con el emisor caido
+antes del reintento y comprobar que el consumidor no deja la tecla pulsada.
+
+| Decision | Beneficio | Condicion para mantenerla |
+|---|---|---|
+| Un emisor, un receptor y una palabra pendiente | Trabajo acotado, sin asignar memoria por mensaje ni leer punteros de usuario | Si esta lleno, devolver presion al emisor sin pisar datos. El emisor puede dormir hasta que haya sitio. |
+| Entrega por registros a un receptor ya dormido | Evitar otra llamada para recoger el dato | Comprobar permisos y vigencia en ambas rutas. El cambio inmediato de contexto respeta el turno y el plazo. |
+| Lotes en Ring 3 para flujos grandes, en una fase posterior | Amortizar notificaciones para audio o video | Medir primero. Autorizar solo paginas concretas, separar escritores y validar limites y vida de la cesion. |
+| Una respuesta usa un segundo canal si hace falta | Evitar conceder envio a quien solo necesita recibir | Aplicar cuotas, plazos y retirada independientes a ambos sentidos. |
+
+**Objetivo de rendimiento.** Minimizar latencia de entrada, CPU por
+mensaje y memoria por canal sin relajar la comprobacion de autoridad.
+Comparar entrega en cola y a receptor dormido con la misma carga. Medir
+ida y vuelta, p50, p95, p99, maximo, mensajes por segundo, cambios de
+contexto, esperas, rechazos por saturacion y progreso del cliente mas
+lento. Registrar reposo, rafagas y receptor bloqueado. Una mejora que
+pierda eventos admitidos o impida avanzar a otro cliente queda bloqueada.
+Todavia no hay medidas de IPC general ni garantia de rendimiento maximo.
+
+## FAT32 y UEFI
+
+**FAT32 sirve para alojar el arranque UEFI.** Que un volumen indique
+FAT32 no confirma su particion, que el firmware lo reconozca o que
+acepte la imagen EFI. Para un medio extraible x86-64, el banco reproduce
+la ruta predeterminada del cargador. Ver la especificacion UEFI sobre
+[sistemas de archivos](https://uefi.org/specs/UEFI/2.11/13_Protocols_Media_Access.html)
+y [arranque de medios extraibles, apartado 3.5.1.1](https://uefi.org/sites/default/files/resources/UEFI_Spec_Final_2.11.pdf#page=169).
+
+```text
+/
+|-- EFI/BOOT/BOOTX64.EFI    Limine x86-64 verificado
+|-- limine.conf             Configuracion de ORQUESTADOR
+`-- entry.elf               Imagen del caso elegido
+```
+
+[wake.py](tools/wake.py) presenta un directorio como volumen FAT virtual
+a QEMU. El firmware carga Limine y [limine.conf](kernel/boot/limine.conf)
+selecciona `boot():/entry.elf`. La lectura inicial no requiere un driver
+FAT32 en el kernel. Para acceder a archivos despues de la entrega se
+necesitaran servicios de almacenamiento y sistema de archivos en Ring 3.
+
+Antes de preparar un medio fisico, identificar la unidad y su esquema,
+preservar el contenido y comprobar la politica de arranque del firmware
+y las huellas de los tres archivos. Usar un medio de prueba separado.
+La primera sonda fisica debe limitarse a entrada y diagnostico sin DMA
+de dispositivo. La marca visible acredita solo que se alcanzo ese punto.
+La imagen normal del banco provoca #UD a proposito.
+
+**Rojo en metal para el perfil USB fijo de Q35.** Antes de entregar un
+dispositivo, identificar ACPI, MADT, IVRS, dispositivos y alias PCI/PCIe,
+rangos MMIO, grupos de aislamiento AMD-Vi y rutas de interrupcion
+APIC/IOAPIC. Validar reloj, capacidades de CPU, permisos de memoria,
+invalidaciones y drenaje DMA. Separar el analisis de tablas en el
+cargador o Ring 3 de las comprobaciones privilegiadas de Ring 0.
+Si falta evidencia de aislamiento, el dispositivo queda sin conceder.
+
+## Cierre del perfil v1
+
+- Aplicar [Rule-RING0](Doc/Rule-RING0.md#5-criterio-de-congelado),
+  [INVOKE](Doc/INVOKE.md) y [semaforos](Doc/SEMAFOROS.md). Cada cambio
+  identifica consumidor, dueno, escrituras, coste, beneficio, fallo
+  evitado y prueba adversa. Mantener modulos por responsabilidad y el
+  umbral de 1000 lineas con excepcion individual justificada.
+- El codigo dispone de 4.469 B hasta el limite global. Dentro del
+  subconjunto critico quedan 373 B. Los datos de Ring 0 en USB ocupan
+  56 de 56 KiB. Estos margenes no se suman. Medir el nuevo mapa,
+  incluyendo alineacion, antes de proponer cambios de presupuesto.
+- Registrar huellas y versiones, resultados de host y QEMU, casos
+  fisicos, recuperacion y consumo por perfil. Separar CPU del emulador
+  de CPU en metal. Medir vatios, julios y temperatura con sensores
+  cuando existan. Anotar lo desconocido y repetir las pruebas afectadas
+  si cambia el binario. Cerrar juntos commit, ABI, recursos y evidencia.
+- **Fuera del primer perfil propuesto** quedan SMP, AVX/AVX2, hubs USB
+  generales, GPU, audio, red, archivos, compatibilidad de aplicaciones y
+  escritorio completo. SMP y estado extendido requieren perfiles de CPU
+  propios. Los servicios y la interfaz se desarrollan en Ring 3. El
+  HOST Rust prepara artefactos y adaptadores para C, C++ y Rust segun
+  los [perfiles de compilacion](Doc/REGLAS.md).
 
 La [revision historica de arranque y HOST](docs/ESTRATEGIA-RING0-HOST.md)
 conserva la evidencia de los cuatro proyectos de referencia.
