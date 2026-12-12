@@ -48,7 +48,11 @@ device_setup:
     mov edx, 8
     wrmsr
     mov ecx, 0xc0000082
+%ifdef INPUT_PAIR
+    lea rax, [pair_gate]
+%else
     lea rax, [device_wait]
+%endif
     mov rdx, rax
     shr rdx, 32
     wrmsr
@@ -62,6 +66,7 @@ device_setup:
     wrmsr
     jmp domain_ready
 
+%ifndef INPUT_PAIR
 ; SYSCALL WAIT(0), RDI=handle. Sin punteros, sin argumentos opcionales.
 ; RAX, RCX y R11 volatiles. Pila BSP 40 bytes, IF=0 salvo STI/HLT.
 device_wait:
@@ -115,3 +120,4 @@ device_irq:
     add rax, 1
     mov [irq_count], rax
     iretq
+%endif

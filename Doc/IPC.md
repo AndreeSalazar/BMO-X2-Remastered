@@ -1,6 +1,12 @@
 # IPC entre dos servicios de Ring 3
 
-Estado `diseno`. Esta propuesta conserva las dos llamadas de
+El [canal de entrada Q35](ENTRADA-IPC.md) ya tiene evidencia `qemu` con
+dos instancias fijas de cliente, buzon de una palabra, retirada y un
+reinicio del emisor. Su tabla de registros y sus plazos son locales.
+La entrega directa, los canales dinamicos y los plazos elegibles que
+se describen a continuacion quedan fuera de esa prueba.
+
+Estado del contrato general `diseno`. Esta propuesta conserva las dos llamadas de
 [Remastered](ABI.md). No cambia el ELF, el perfil PEER ni el WAIT
 exclusivo del driver USB. Los nombres simbolicos de operacion y error
 no reservan numeros en la ABI vigente.

@@ -1,5 +1,9 @@
 # USB xHCI con AMD-Vi en Q35
 
+El [banco de entrada integrado](ENTRADA-IPC.md) agrega otro proceso Rust,
+IPC, rescate PIT y retirada con un reinicio. Este documento describe
+solo el perfil USB aislado.
+
 Estado `qemu`. La variante del [banco](../tools/usb_bench.py) usa un BSP,
 TCG, qemu64 y 128 MiB. El ELF normal queda sin concesion. La sonda USB
 tiene el mismo codigo. El banco selecciona un cliente Rust independiente

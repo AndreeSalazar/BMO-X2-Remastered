@@ -1,0 +1,337 @@
+"""USB e IPC entre dos procesos, solo Q35. Sin acceso a discos del anfitrion."""
+import argparse
+import json
+import random
+import re
+import shutil
+import socket
+import struct
+import subprocess
+import tempfile
+import time
+from pathlib import Path
+
+from input_contract import (analyze, assemble, dependencies, variants, H, PAGE, ROOT,
+                            LLVM, run, require, sha256)
+from resources import source_lines, process_seconds
+from usb_bench import controller_args, inject
+from wake import Monitor
+
+
+def boot(case,image,observe):
+    esp=case/"esp"
+    (esp/"EFI/BOOT").mkdir(parents=True)
+    shutil.copyfile(ROOT/"build/limine/limine-binary/BOOTX64.EFI",esp/"EFI/BOOT/BOOTX64.EFI")
+    shutil.copyfile(ROOT/"kernel/boot/limine.conf",esp/"limine.conf")
+    (esp/"entry.elf").write_bytes(image)
+    q=LLVM.parent.parent/"qemu/qemu-system-x86_64.exe"
+    for name,src in [("code","edk2-x86_64-code.fd"),("vars","edk2-i386-vars.fd")]:
+        shutil.copyfile(q.parent/"share"/src,case/(name+".fd"))
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1",0))
+        addr=sock.getsockname()
+    args=controller_args(q)+["-display","none","-no-shutdown","-trace","enable=amdvi_*,file=trace","-qmp",f"tcp:127.0.0.1:{addr[1]},server=on,wait=off"]
+    with subprocess.Popen(args,cwd=case) as proc:
+        try:
+            until=time.monotonic()+25
+            while True:
+                try:
+                    conn=socket.create_connection(addr,timeout=5)
+                    break
+                except ConnectionRefusedError:
+                    require(proc.poll() is None and time.monotonic()<until,"QMP")
+                    time.sleep(.1)
+            with conn,conn.makefile("rwb") as stream:
+                m=Monitor(stream)
+                while not (case/"debug.log").stat().st_size:
+                    require(time.monotonic()<until,"sin entrada")
+                    time.sleep(.02)
+                time.sleep(.25)
+                result=observe(m,case,proc)
+                m.command("quit")
+            proc.wait(timeout=5)
+            return result
+        finally:
+            if proc.poll() is None:
+                proc.terminate()
+
+
+def inspect(m,case,proc,name,labels):
+    def regs():
+        return m.command("human-monitor-command",**{"command-line":"info registers"})
+
+    def debug():
+        return (case/"debug.log").read_text("ascii")
+
+    base=int(re.search(r"CR3=([0-9a-fA-F]+)",regs())[1],16)-5*PAGE
+    require(0<base<=0xfffea000 and not base%PAGE,"CR3 invalido")
+
+    def page(n):
+        m.command("pmemsave",val=base+n*PAGE,size=PAGE,filename=f"frame{n}")
+        return (case/f"frame{n}").read_bytes()
+
+    def field(key,kind="g"):
+        return m.memory(H+labels[key],kind)
+
+    def wait(check,what):
+        end=time.monotonic()+8
+        while not check():
+            require(time.monotonic()<end, f"{name}: {what} en {case}, {debug()} {regs()[:458]}")
+            time.sleep(.006)
+
+    def asleep():
+        r=regs()
+        return "HLT=1" in r and f'RIP={H+labels["device_resume"]:016x}' in r
+
+    if name=="missing":
+        require(debug()=="K!" and "HLT=1" in regs(),"dominio sin token")
+        return dict(debug=debug(),authorized=False)
+    if name.startswith("reader_") or name=="driver_spin":
+        wait(lambda: debug().endswith("Z"), "retirada")
+        target={"reader_kernel":H,"reader_mmio":0x406000,"reader_dma":0x405000,"reader_spin":0,"reader_gp":0,"driver_spin":0}[name]
+        require(debug()==("KPZ" if target else "KGZ" if name=="reader_gp" else "KZ") and field("last_fault")==target,"destino")
+        require(field("expired")==int(name.endswith("_spin")) and not any(page(11)+page(17)),"paginas residuales")
+        require(not any(field(k) for k in ("tx","rx","domain_handle","mail")),"handles residuales")
+        return dict(debug=debug(),cr2=hex(target) if target else None,expired=field("expired"),
+                    dma_leaves=0,user_leaves=0,handles=0)
+
+    words=[]
+    def expect(*values):
+        words.extend(values)
+        def received():
+            raw=page(20)
+            n=struct.unpack_from("<Q",raw)[0]
+            if n<len(words):
+                return False
+            tail=struct.unpack_from("<128Q",raw,256)
+            require(n==len(words) and all(tail[i%128]==words[i] for i in range(max(n-128,0),n)),
+                    f"{name}: evento {n} en {case}, esperaba {len(words)} {words[-6:]}, obtuvo {tail[:14]}")
+            return True
+        wait(received,"diario de consumidor")
+
+    def online(mask):
+        wait(lambda: struct.unpack_from("<I",page(13),40)[0]==mask and asleep(),"puertos "+str(mask))
+
+    def tables(gen):
+        online(3)
+        dma=18 if gen==1 else 21
+        nx=1<<63
+        leaves={2:nx|base+13*PAGE|7,3:base+12*PAGE|5,4:base+15*PAGE|5,5:nx|base+dma*PAGE|7}
+        leaves.update({6+i:nx|0xc000000000+i*PAGE|31 for i in range(3)})
+        for i,pte in enumerate(struct.unpack("<512Q",page(11))):
+            require((pte & ~0x60 if i in leaves else pte)==leaves.get(i,0),f"PTE {i}")
+        expected=bytearray(PAGE)
+        struct.pack_into("<Q",expected,8,0x6000000000000001|base+dma*PAGE)
+        require(page(17)==expected,"alias DMA")
+        dte=bytearray(struct.pack("<4Q",1,0,0,0)*128)
+        struct.pack_into("<QQ",dte,40*32,0x6000000000000203|base+17*PAGE,1)
+        require(page(16)==dte,"DTE")
+        require([field(k) for k in ("domain_handle","tx","rx")]==[(gen<<16)+i for i in (3,4,5)],"tokens")
+        return base+dma*PAGE
+
+    def attach(driver,new,port):
+        m.command("device_add",driver=driver,id=new,bus="input_xhci.0",port=str(port))
+
+    first=tables(1)
+    expect(0,2**64-1,0x10003)
+    controller=int(name in ("recovery","combined"))
+    require(struct.unpack_from("<I",page(13),48)[0]==controller,"recuperacion inicial")
+    def accounting():
+        # Un tick puede entrar entre la observacion y la pausa de QMP.
+        for _ in range(8):
+            online(3)
+            m.command("stop")
+            if asleep():
+                break
+            m.command("cont")
+        else:
+            raise ValueError("fuera del reposo durante captura de recursos")
+        try:
+            meta=page(1)
+            get=lambda key: struct.unpack_from("<Q",meta,labels[key]-PAGE)[0]
+            leaves=lambda n: sum(bool(v&1) for v in struct.unpack("<512Q",page(n)))
+            return dict(usuario=leaves(11),dma=leaves(17),handles=sum(bool(get(k)) for k in ("tx","rx","domain_handle")),
+                        pendientes=get("sent")-get("received"),esperas=meta[labels["waiting"]-PAGE],
+                        propietario=meta[labels["owner"]-PAGE],buzon=meta[labels["full"]-PAGE])
+        finally:
+            m.command("cont")
+
+    initial=accounting()
+    require(initial==dict(usuario=7,dma=1,handles=3,pendientes=0,esperas=1,propietario=1,buzon=0),
+            "recursos iniciales")
+    prior=field("ticks")
+    start,cpu=time.monotonic(),process_seconds(proc)
+    time.sleep(.22)
+    end=process_seconds(proc)
+    idle=dict(wall_seconds=round(time.monotonic()-start,4),ticks=field("ticks")-prior,
+              qemu_cpu_seconds=None if cpu is None else round(end-cpu,4))
+    require(idle["ticks"]>0 and field("timeouts")>0,"reloj sin progreso")
+    down,up,press,motion,release=0x10104,0x10004,0x20100,0x3fc07,0x20000
+    frames=[first]
+    seed=0x5842
+    load=None
+    inject(m,0)
+    expect(down)
+    if name in ("restart","combined","exhaust"):
+        inject(m,2)
+        wait(lambda: debug()=="KR" and field("sent")>=9,"reinicio")
+        frames.append(tables(2))
+        expect(press,motion,up,release,0,2**64-1,0x20003)
+        require(field("cancelled")==1 and field("denied")>=12,"instancia obsoleta")
+        inject(m,1)
+        inject(m,3)
+        inject(m,0)
+        expect(down)
+        if name=="exhaust":
+            inject(m,2)
+            wait(lambda: debug()=="KRZ","cupo terminal")
+            expect(press,motion,up,release)
+            require(field("cancelled")==2 and field("generation","b")==2,"generacion reciclada")
+            require(not any(page(11)+page(17)) and not any(field(k) for k in
+                    ("tx","rx","domain_handle","mail")),"autoridad residual")
+            return dict(debug=debug(),frames=frames,reader_words=len(words),cancelled=2,
+                        dma_leaves=0,user_leaves=0,handles=0)
+        if name=="combined":
+            m.command("device_del",id="kbd")
+            expect(up)
+            online(2)
+            attach("usb-kbd","kbd2",1)
+            online(3)
+            inject(m,1)
+            inject(m,0)
+            expect(down)
+        inject(m,1)
+        expect(up)
+    elif name=="persistent":
+        m.command("device_del",id="kbd")
+        expect(up)
+        online(2)
+        inject(m,2)
+        expect(press,motion)
+        m.command("device_del",id="mouse")
+        expect(release)
+        online(0)
+        attach("usb-mouse","mouse2",2)
+        online(2)
+        attach("usb-kbd","kbd2",1)
+        online(3)
+        inject(m,1)
+        inject(m,3)
+        rng=random.Random(seed)
+        samples=[]
+        start,cpu=time.perf_counter_ns(),process_seconds(proc)
+        for _ in range(1024):
+            keyboard=rng.getrandbits(1)
+            begin=time.perf_counter_ns()
+            if keyboard:
+                inject(m,0)
+                expect(down)
+                inject(m,1)
+                expect(up)
+            else:
+                inject(m,2)
+                expect(press,motion)
+                inject(m,3)
+                expect(release)
+            samples.append(time.perf_counter_ns()-begin)
+        elapsed=(time.perf_counter_ns()-start)/1e9
+        end=process_seconds(proc)
+        samples.sort()
+        load=dict(cycles=len(samples),wall_seconds=round(elapsed,4),
+                  qemu_cpu_seconds=None if cpu is None else round(end-cpu,4),
+                  cycle_qmp_us={f"p{n}":round(samples[(n*len(samples)+99)//100-1]/1000,1)
+                                for n in (50,95,99,100)})
+    else:
+        inject(m,1)
+        expect(up)
+        inject(m,2)
+        expect(press,motion)
+        inject(m,3)
+        expect(release)
+
+    tables(len(frames))
+    final=accounting()
+    require(initial==final,"fuga de recursos")
+    expect()
+    status=struct.unpack_from("<I",page(13),48)[0]
+    require(status==controller,"recuperacion de controlador")
+    stats={k:field(k) for k in ("sent","received","blocked","denied","cancelled","timeouts","irq_count","turns","expired","spurious")}
+    require(stats["sent"]==stats["received"]==len(words)-2*(len(frames)-1)
+            and stats["blocked"]==2*stats["sent"] and not field("mail")
+            and stats["denied"]>=5 and not stats["expired"],"contabilidad IPC")
+    require((stats["irq_count"]==0)==(name in ("silent","combined")),"ruta de interrupcion")
+    return dict(debug=debug(),frames=frames,seed=seed if name=="persistent" else None,
+                before=initial,after=final,reader_words=len(words),reader_digest=sha256(struct.pack(f"<{len(words)}Q",*words)),
+                controller_recoveries=status,idle=idle,load=load,**stats)
+
+
+def verify_trace(case,name,result):
+    trace=(case/"trace").read_text("ascii")
+    faults=re.findall(r"amdvi_page_fault .*?address (0x[0-9a-f]+)",trace)
+    require(faults==(["0x2080","0x2084","0x2088","0x208c"] *({"combined":2,"recovery":1}.get(name,0))),"fallos DMA")
+    require(("amdvi_devtab_inval" in trace)==(name!="missing"),"invalidacion DTE")
+    invalid=re.findall(r"amdvi_pages_inval .*?domain (0x\w+)",trace)
+    require(invalid==["0x1"]*(3 if name=="exhaust" else 2 if name in ("restart","combined") else int(name.startswith("reader_") or name=="driver_spin")),"retiro DMA")
+    segments=trace.split("amdvi_pages_inval")
+    targets=[]
+    for part in segments:
+        addresses=set()
+        for io,phys in re.findall(r"amdvi_translation_result devid: 00:05.0 gpa (0x\w+) hpa (0x\w+)",part):
+            if io in faults:
+                require(not int(phys,16),"traduccion indebida")
+            else:
+                require(0x1000<=int(io,16)<0x2000,"IOVA")
+                addresses.add(int(phys,16))
+        if addresses:
+            require(len(addresses)==1,"mezcla de dominios")
+            targets.extend(addresses)
+    require(targets==result.get("frames",[]),f"marcos DMA {targets}")
+    result["invalidations"]=len(invalid)
+    result["rejected_dma"]=faults
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--record",action="store_true")
+    args=parser.parse_args()
+    source_lines(ROOT)
+    manifest=json.loads((ROOT/"kernel/manifest.json").read_bytes())
+    pin=manifest["input_pair"]
+    nasm=run("nasm","-v")
+    require(nasm.startswith("NASM version 3.02 "),"NASM")
+    require(sha256((ROOT/"build/limine/limine-binary/BOOTX64.EFI").read_bytes())
+            ==manifest["bootloader"]["efi_sha256"],"cargador")
+    folder=Path(tempfile.mkdtemp(prefix="pair-",dir=ROOT/"build/host"))
+    print(folder,flush=True)
+    for key in ("first","repeat"):
+        build=folder/key
+        build.mkdir()
+        image,clients,labels=assemble(build)
+        deps=dependencies(build)
+        contract,sites=analyze(image,clients,labels,deps)
+        require(contract==pin and sites==(ROOT/pin["sites"]).read_bytes(),"contrato sin autorizar")
+    for offset in (68,PAGE+labels["pair_gate"],PAGE+labels["idt"]+14*16,3*PAGE,5*PAGE+20,10*PAGE):
+        changed=bytearray(image)
+        changed[offset]^=1
+        try:
+            bad,_=analyze(bytes(changed),clients,labels,deps)
+        except ValueError:
+            continue
+        require(bad["modules"]!=pin["modules"],"mutacion aceptada")
+    report=dict(state="qemu",nasm=nasm,rustc=run("rustc","--version"),
+                qemu=run(LLVM.parent.parent/"qemu/qemu-system-x86_64.exe","--version").splitlines()[0],
+                machine="q35 TCG qemu64 128 MiB BSP xHCI 00:05.0 INTx AMD-Vi",
+                kernel_bytes=pin["bytes"],data_bytes=pin["data_bytes"],reserved_bytes=22*PAGE,
+                elf_bytes=len(image),clients=pin["clients"],cpu_w=None,cpu_c=None,repeat=True,cases={})
+    for name,blob in {"persistent":image,**variants(image,labels)}.items():
+        case=folder/name
+        result=boot(case,blob,lambda m,c,p: inspect(m,c,p,name,labels))
+        result["image_sha256"]=sha256(blob)
+        verify_trace(case,name,result)
+        report["cases"][name]=result
+        print("GREEN",name,result.get("reader_words"),result["debug"],flush=True)
+    out=ROOT/"Reports" if args.record else folder
+    (out/"input.json").write_text(json.dumps(report,indent=2)+"\n","ascii",newline="\n")
+
+
+if __name__=="__main__":
+    main()

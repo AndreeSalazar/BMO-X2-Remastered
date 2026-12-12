@@ -1,5 +1,10 @@
 # Memoria temprana
 
+El [perfil de entrada con IPC](../../Doc/ENTRADA-IPC.md) reserva 22
+paginas. El marco 14 pertenece solo a AMD-Vi. Los marcos adicionales
+19, 20 y 21 cubren codigo del lector, pila del lector y segundo DMA.
+La tabla siguiente corresponde a la imagen general y USB aislado.
+
 Estado `qemu`. Un BSP, IF=DF=0 durante la instalacion. La entrega confiable de Limine debe
 reservar diecinueve paginas contiguas bajo 4 GiB desde una base fisica
 alineada y distinta de cero. El kernel verifica la base virtual fija,

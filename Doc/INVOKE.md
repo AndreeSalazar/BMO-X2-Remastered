@@ -72,9 +72,10 @@ dueno, operacion, derechos y generacion en el ELF enlazado. Una tabla
 inicial con tokens duplicados o bytes reservados sucios tampoco se admite.
 El banco de usuario solo recibe imagenes que superan el verificador.
 
-El primer objeto candidato es un [canal de IPC](IPC.md). La operacion
-SEND pertenece solo a un extremo emisor concedido. Una palabra de datos
-no transfiere autoridad. Esta propuesta sigue fuera del perfil admitido.
+El [perfil integrado de entrada](ENTRADA-IPC.md) admite SEND mediante
+INVOKE con RSI=1 y RDX como dato solo sobre tx del driver activo. El
+lector solo puede esperar en rx. El numero del dispositivo enviado como
+dato no concede derechos. El [canal general](IPC.md) sigue en diseno.
 
 ## Criterio para ampliar la puerta
 

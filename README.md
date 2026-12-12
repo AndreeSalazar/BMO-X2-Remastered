@@ -18,9 +18,11 @@ queda como referencia.
 
 **Estado por perfil.** El [diagnostico de ocho marcas](Reports/metal-677ffd5.json)
 tiene una observacion en metal. El banco general sigue en QEMU con un solo
-procesador de arranque (BSP). Ring 0 permanece abierto. La prioridad
-es que dos servicios aislados intercambien eventos y que uno pueda seguir
-trabajando si el otro falla. El perfil general de IPC esta en diseno.
+procesador de arranque (BSP). Ring 0 permanece abierto. El [perfil de entrada Q35](Doc/ENTRADA-IPC.md)
+ya conecta el driver USB y el consumidor en dos contextos Rust aislados.
+El lector conserva su estado durante un reinicio controlado del emisor.
+El IPC general sigue en diseno.
+
 **Primero se termina y se valida Ring 0.** La contencion de fallos
 CPL3 cubre al emisor de prueba y sigue pendiente para procesos generales.
 El [planificador de plataforma](Doc/PLATAFORMA.md#planificador-minimo-con-preempcion)
@@ -213,37 +215,58 @@ el perfil interactivo. La pantalla conserva la marca UEFI. En el monitor,
 python -B tools/wake.py --efi build/limine/limine-binary/BOOTX64.EFI --usb-service
 ```
 
+## Entrada USB e IPC en Q35
+
+El [banco integrado](Doc/ENTRADA-IPC.md) ejecuta ambos clientes en un
+mismo arranque. El driver tiene xHCI y el extremo de envio. El lector
+solo recibe palabras. En el [informe de 13 casos](Reports/input.json)
+se prueban saturacion, accesos denegados, espera con IRQ10 silenciada,
+desconexion y reconexion, cierre y reinicio con una tecla y un boton
+pulsados. Los casos de bloqueo de CPU del lector y del driver comprueban
+el cierre del banco y la retirada de autoridad.
+
+| Recurso o medida | Resultado del perfil integrado |
+|---|---|
+| NASM RX y datos de Ring 0 | 3556 B de codigo y 56 KiB de datos. Quedan 540 B en la pagina de codigo y cero paginas de datos libres |
+| Rust en Ring 3 | 5314 B de driver y 650 B de lector. Reserva total de usuario de 28 KiB con pilas y dos marcos DMA |
+| ELF y reserva total | 54128 B en disco, 88 KiB en RAM incluida la pagina RX de Ring 0 |
+| 1024 ciclos de teclado o mouse, semilla 0x5842 | 2576 palabras enviadas y recibidas en el caso completo. Al inicio y al final quedan 7 hojas de usuario activas, una DMA, 3 handles, una espera y cero pendientes |
+| CPU del proceso QEMU durante la carga | 4.4843 s de CPU en 14.3968 s de reloj. Sin medicion de vatios ni temperatura |
+| Ciclo completo visto por el monitor | p50 de 13.26 ms, p95 de 20.91 ms, p99 de 25.04 ms y maximo de 51.45 ms |
+
+Los tiempos incluyen QMP, USB emulado, entrega y observacion del diario
+por el anfitrion. La latencia propia del IPC queda sin medir. En reposo
+hubo cuatro ticks en 219 ms. Un contador de CPU sin incremento en ese
+intervalo corto tampoco acredita consumo nulo.
+
+```powershell
+python -B tools/input_bench.py --record
+```
+
 ## Semaforos por carril
 
 | Carril | Estado y alcance |
 |---|---|
 | Critico | Verde en Q35 para las concesiones fijas, el dominio DMA, IRQ10, WAIT y la retirada terminal. Rojo para usar ese mapa fijo en hardware fisico. |
 | Fallos de B | Verde en WHPX para las siete excepciones por RSP0 durante WAIT. En TCG, cinco verdes y dos amarillas (#AC y #XM). El caso #PF usa IST1 y se prueba aparte en TCG. |
-| Integracion | Verde en Q35 para desconexion, reconexion y recuperacion del controlador. Amarillo para hubs y reinicio del proceso completo. |
+| Integracion | Verde en Q35 para reconexion, recuperacion de xHCI y un reinicio tras parada confirmada. Amarillo para hubs, caidas arbitrarias y supervisor general. |
 | Recursos | Verde para limites de RAM y codigo. Amarillo para CPU por modulo, potencia y temperatura. |
 
 ## Camino al congelado
 
-**Todavia falta trabajo en Ring 0.** Hoy el banco ABI usa dos pilas y
-alterna dos contextos de prueba. El perfil USB usa la pila B como cola
-de AMD-Vi y sustituye el codigo del cliente. Arrancar ambos perfiles
-por separado prueba cada mecanismo. Queda demostrar que pueden convivir
-el driver y su consumidor sin compartir autoridad. Ver el
-[mapa de marcos](kernel/memory/CONTRACT.md).
-
-**Que falta para cerrar la primera version con un BSP.** El perfil
-de plataforma ya contiene un fallo de pagina de B2 mientras A espera.
-El reloj recupera la CPU incluso si B2 no coopera. El
-[ensayo de WAIT](Doc/PLATAFORMA.md#fallo-de-b2-durante-wait-de-a)
-solo cubre dos clientes fijos y un plazo.
+**Ring 0 sigue abierto.** El perfil de entrada resuelve el conflicto de
+la pila B con la cola AMD-Vi mediante [tres marcos de usuario adicionales](kernel/memory/CONTRACT.md).
+Su reloj PIT limita el tiempo de CPU y rescata el trabajo pendiente.
+El [planificador xAPIC](Doc/PLATAFORMA.md#fallo-de-b2-durante-wait-de-a)
+tiene un ELF distinto. Las pruebas de ambos perfiles se cuentan por separado.
 
 | Orden de integracion | Evidencia disponible | Condicion que falta |
 |---|---|---|
-| 1. Contextos, permisos y memoria | Pilas separadas, preempcion, revocacion y plazo por IRQ en plataforma | Cancelar desde otro proceso. Resolver carreras con el plazo, terminar solo al culpable y probar reinicio sin handles viejos ni fugas de marcos. |
-| 2. IPC | [Contrato propuesto](Doc/IPC.md) | Entregar una palabra entre dos clientes Rust con extremos separados. Probar saturacion, revocacion y despertar unico. |
-| 3. Entrada | Teclado y mouse en el banco USB | Resolver el conflicto de memoria, ejecutar driver y consumidor juntos, retirar IRQ y DMA, reiniciar el servicio y liberar teclas y botones. |
-| 4. Plataforma y resistencia | ACPI, xAPIC y respaldo HPET en Q35 | Verificar topologia, rutas de IRQ, IVRS y dominio DMA en el equipo real. Repetir fallos y cargas largas con contadores de recursos. |
-| 5. Metal y cierre | Observacion fisica del diagnostico de ocho marcas | Probar el ELF integrado en Ryzen, registrar equipo, huellas y resultados por caso y fijar el ABI y commit exactos. |
+| 1. Contextos y plazos | Preempcion de dos clientes en plataforma. Retirada y cancelacion del lector en entrada | Unificar el relevo y los plazos. Probar cancelacion externa antes, durante y despues del vencimiento y continuidad ante fallos recuperables |
+| 2. IPC | Un emisor, un lector, una palabra, presion y tokens por generacion | Validar cuotas y plazos generales, comparar latencia de buzon y entrega directa antes de ampliar el ABI |
+| 3. Entrada | Prueba combinada de IRQ silenciosa, fallo DMA, reinicio del driver y reconexion | Acreditar drenaje ante caida no cooperativa y definir una politica de recuperacion en Ring 3 |
+| 4. Plataforma y resistencia | 1024 ciclos mixtos y contabilidad estable en Q35 | Integrar descubrimiento de topologia, rutas IRQ y dominio DMA con el servicio. Repetir cargas largas y fallos con varias semillas |
+| 5. Metal y cierre | Observacion fisica del diagnostico de ocho marcas | En una fase posterior probar el perfil integrado en Ryzen, registrar equipo y resultados y fijar ABI y commit |
 
 La tabla siguiente detalla las pruebas de salida. Repetir las regresiones
 afectadas tras cada cambio. El escritorio y la GPU quedan fuera del cierre.
@@ -282,7 +305,7 @@ afectadas tras cada cambio. El escritorio y la GPU quedan fuera del cierre.
   pila, permisos y marco de retorno en cada relevo.
 - Mantener [plazos y fuente de tiempo](kernel/time/CONTRACT.md)
   explicitos. En el banco PIT solo B admite IRQ0 durante la espera de A. El perfil
-  USB duerme en IRQ10 sin temporizador de rescate. Una pausa sin teclas
+  USB aislado duerme en IRQ10 sin temporizador de rescate. Una pausa sin teclas
   es normal. La recuperacion debe distinguir reposo de trabajo atascado.
 
 ### Reglas para permisos y recuperacion
@@ -306,7 +329,7 @@ afectadas tras cada cambio. El escritorio y la GPU quedan fuera del cierre.
 
 ## IPC para el escritorio
 
-IPC es comunicacion entre procesos. La primera entrega propuesta lleva
+IPC es comunicacion entre procesos. El banco de entrada lleva
 una tecla desde el servicio Rust hasta otro proceso. Este recibe un
 evento y carece de acceso al controlador, a sus interrupciones y a su
 memoria DMA. El protocolo HID, el foco de ventana y los permisos de cada
@@ -320,19 +343,14 @@ Ring 0    valida tx      [ una palabra de 64 bits ]    valida rx
 Ring 3    consumidor             WAIT(rx, plazo) -> evento
 ```
 
-**[Contrato IPC propuesto](Doc/IPC.md), pendiente de implementacion.**
-Conservar `WAIT(0)` e `INVOKE(1)`. El objeto resuelto determina que
-operaciones se admiten. Los handles `tx` y `rx` se entregan por separado.
-Un mensaje nunca concede por si mismo el permiso cuyo numero contiene.
-El evento PEER actual solo permite senalar y esperar. El nuevo tipo de
-canal necesita su propia revision de ABI, manifiesto y pruebas.
+**[IPC de entrada en Q35](Doc/ENTRADA-IPC.md).** El servicio envia con
+`INVOKE(1)`, comprueba que otro envio no pisa el buzon y usa `WAIT(0)`
+para esperar espacio. El lector puede consultar o esperar un tick.
+Si se retira el emisor, el lector libera el estado de entrada. Recibir
+el numero de un handle como dato deja intactos los permisos del lector.
 
-**Primera prueba en QEMU.** Empezar con dos clientes y una tecla
-sintetica. Si la pulsacion sigue en el buzon cuando llega la liberacion,
-el emisor conserva la liberacion y usa `WAIT(tx, plazo)` para esperar
-espacio. El receptor usa `WAIT(rx, plazo)` para obtener la pulsacion.
-El emisor reintenta una vez que hay sitio. Repetir con el emisor caido
-antes del reintento y comprobar que el consumidor no deja la tecla pulsada.
+El [contrato general de IPC](Doc/IPC.md) conserva las dos llamadas. Los
+plazos configurables y la entrega directa siguen como objetivos de diseno.
 
 | Decision | Beneficio | Condicion para mantenerla |
 |---|---|---|

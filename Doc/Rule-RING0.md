@@ -51,6 +51,10 @@ y caso negativo.
   entrega, copia de MADT RW/NX de entrega, IDT R/NX, segunda RX de
   NASM y arena RW/NX para la segunda PT y pila. Tras CR3 solo A obtiene una vista R/NX temporal de la copia. Los perfiles no
   se acumulan. Rechazar identidades, tamanos o permisos distintos.
+  El perfil [input_pair](ENTRADA-IPC.md) exige cinco cargas. RX y
+  RW/NX del kernel, entrega R/NX del driver, dominio RW/NX y entrega
+  R/NX del lector y reserva. Antes de cada IRETQ instalar solo las hojas
+  del dueno activo. La cola de AMD-Vi nunca se utiliza como pila.
   Solo el codigo NASM entra en los segmentos RX del kernel. El cliente Rust
   tiene su propia huella y permisos de usuario tras el cambio de CR3.
 - Cada peticion de un driver debe expresarse primero con un recurso
@@ -179,6 +183,23 @@ Estas condiciones se verifican por perfil antes de ampliar la ABI.
   que deban coexistir. Dos pruebas con mapas excluyentes no acreditan
   integracion. Comparar latencia, rendimiento, progreso y coste con los
   mismos controles activos. Registrar por separado QEMU y metal.
+
+### Canal fijo de entrada Q35
+
+- El buzon distingue ocupacion y valor. Validar selector, contexto,
+  generacion, extremo y operacion antes de acceder a los datos. Un envio
+  rechazado conserva la palabra anterior. Todo error limpia RDX.
+- Resolver una espera suspendida una sola vez. La retirada precede al
+  vencimiento y el vencimiento a la entrega. Una palabra tardia sigue
+  disponible al reintentar. El cierre invalida ambas concesiones.
+- Confirmar transporte detenido antes del reinicio. Retirar bus master,
+  IRQ, MMIO y traducciones antes de habilitar la segunda instancia.
+  Limpiar pila y FX, cambiar el marco DMA y mantener el anterior aislado.
+  Al agotar la segunda generacion cerrar sin reciclar. El consumidor
+  libera teclas y botones en Ring 3. Un fallo imprevisto detiene el banco.
+- Exigir `python -B tools/input_bench.py` ademas del banco general
+  para este perfil. Comparar recursos al volver al reposo, comprobar
+  la traza de traducciones y ensayar la retirada con IRQ silenciada.
 
 ## 5. Criterio de congelado
 

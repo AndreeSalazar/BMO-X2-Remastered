@@ -39,8 +39,8 @@
       "kernel/time/irq.inc": "1f65def4d296b3da46ee6c7d365830af89dcaa6b963dbc34018d6830b32a2908",
       "kernel/cpu/extended.inc": "88362152185e0820ab553e4b446baecba1b0011803d5892529178acd72b72c41",
       "kernel/fault/peer.inc": "c16d02367c92c357a464d25289d049d492bf77d3cbf53a8d7ceb65e6f10d6a39",
-      "kernel/memory/domain.inc": "f0b5f36fe632cabdd349ec133092750b1c4f84b465789f1f006fd6b027f1dc29",
-      "kernel/time/device_irq.inc": "de9e0f40d0bb5b8a4ddac5e5a49166a23eb4cb2bcb6e72b7e076271a7fc1d04d",
+      "kernel/memory/domain.inc": "cc1faffba5e7a3d308ff0df7de50403ce3245b9e9caec1f0a3d98c49d055f354",
+      "kernel/time/device_irq.inc": "7cd362db3a02f209abab71b11a3689f68f6ae022ba37adad24e8d57254467b90",
       "kernel/fault/sender.inc": "2b22f48a96672861630cdea1ce34e51966cf9a2733e1c8abc2050f484bf82aea",
       "kernel/memory/boot_stack.inc": "fe0e4af0dca35fe65a24b7811414debd4193c2f38fdc48ac3d958c2a642b8e78",
       "kernel/link/entry.ld": "6159534401dc3c91947835565e431bc446e275e7d6a4eb07e14b540af931f6e8",
@@ -7917,8 +7917,8 @@
     },
     "timing": {
       "unit": "TSC",
-      "expired_after": 51800,
-      "elapsed": 852406,
+      "expired_after": 49543,
+      "elapsed": 811151,
       "cause": "signal",
       "irq_count": 0,
       "irq_rip": "0x0",
@@ -8172,10 +8172,10 @@
     },
     "timing": {
       "unit": "TSC",
-      "expired_after": 47286,
-      "elapsed": 1038876270,
+      "expired_after": 47841,
+      "elapsed": 1001756167,
       "cause": "irq_timeout",
-      "irq_count": 28,
+      "irq_count": 27,
       "irq_rip": "0x4004a4",
       "timeout": 4096,
       "signal_deadline": 1000000000,
@@ -8382,7 +8382,7 @@
     },
     "timing": {
       "unit": "TSC",
-      "expired_after": 60902,
+      "expired_after": 72964,
       "elapsed": null,
       "cause": "sender_fault",
       "irq_count": 0,
@@ -8568,7 +8568,7 @@
     },
     "timing": {
       "unit": "TSC",
-      "expired_after": 48470,
+      "expired_after": 48655,
       "elapsed": null,
       "cause": "sender_fault",
       "irq_count": 0,
@@ -8767,7 +8767,7 @@
     },
     "timing": {
       "unit": "TSC",
-      "expired_after": 85359,
+      "expired_after": 49395,
       "elapsed": null,
       "cause": "sender_fault",
       "irq_count": 0,
@@ -8966,7 +8966,7 @@
     },
     "timing": {
       "unit": "TSC",
-      "expired_after": 48877,
+      "expired_after": 49395,
       "elapsed": null,
       "cause": "sender_fault",
       "irq_count": 0,
@@ -9165,7 +9165,7 @@
     },
     "timing": {
       "unit": "TSC",
-      "expired_after": 49210,
+      "expired_after": 82880,
       "elapsed": null,
       "cause": "sender_fault",
       "irq_count": 0,
@@ -9364,7 +9364,7 @@
     },
     "timing": {
       "unit": "TSC",
-      "expired_after": 61309,
+      "expired_after": 48433,
       "elapsed": null,
       "cause": "sender_fault",
       "irq_count": 0,
@@ -9563,7 +9563,7 @@
     },
     "timing": {
       "unit": "TSC",
-      "expired_after": 48470,
+      "expired_after": 51430,
       "elapsed": null,
       "cause": "sender_fault",
       "irq_count": 0,
@@ -9762,7 +9762,7 @@
     },
     "timing": {
       "unit": "TSC",
-      "expired_after": 48137,
+      "expired_after": 48174,
       "elapsed": null,
       "cause": "sender_fault",
       "irq_count": 0,
@@ -10227,7 +10227,7 @@
         },
         "timing": {
           "unit": "TSC",
-          "expired_after": 4107,
+          "expired_after": 4144,
           "elapsed": null,
           "cause": "sender_fault",
           "irq_count": 0,
@@ -10426,7 +10426,7 @@
         },
         "timing": {
           "unit": "TSC",
-          "expired_after": 4144,
+          "expired_after": 4107,
           "elapsed": null,
           "cause": "sender_fault",
           "irq_count": 0,
@@ -10824,7 +10824,7 @@
         },
         "timing": {
           "unit": "TSC",
-          "expired_after": 4107,
+          "expired_after": 4144,
           "elapsed": null,
           "cause": "sender_fault",
           "irq_count": 0,
@@ -11421,7 +11421,7 @@
         },
         "timing": {
           "unit": "TSC",
-          "expired_after": 4144,
+          "expired_after": 4107,
           "elapsed": null,
           "cause": "sender_fault",
           "irq_count": 0,

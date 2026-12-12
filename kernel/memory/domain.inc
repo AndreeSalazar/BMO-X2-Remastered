@@ -26,6 +26,16 @@ dma_frame: times 512 dq 0
 
 section .text
 domain_map:
+%ifdef INPUT_PAIR
+    ; Perfil de entrada con dos procesos. Limite de 22 marcos bajo 4 GiB.
+    mov eax, 0xfffea000
+    cmp r14, rax
+    ja domain_stop
+    mov rax, r12
+    sub rax, r14
+    cmp rax, 22*PAGE
+    jb domain_stop
+%endif
     cmp byte [spin_probe], 3
     jne .publish
     cmp qword [domain_handle], DMA_TOKEN
@@ -107,6 +117,12 @@ domain_ready:
     lea rax, [r14 + 15*PAGE + 5]
     mov [client_pt + 4*8], rax
     add rax, 3*PAGE + 2
+%ifdef INPUT_PAIR
+    cmp byte [generation], 1
+    je .first
+    add rax, 3*PAGE
+.first:
+%endif
     bts rax, 63
     mov [client_pt + 5*8], rax
     mov rax, NX | BAR_PA | 0x1f
@@ -129,6 +145,7 @@ domain_ready:
     push 0x403010
     jmp clear_client
 
+%ifndef INPUT_PAIR
 domain_route:
     cmp byte [early_fault_probe], 5
     jne early_fault_stop.marker
@@ -136,6 +153,7 @@ domain_route:
     jbe route_fault
     jmp early_fault_stop.marker
 
+%endif
 domain_fault:
     mov al, 0xff
     out 0xa1, al
@@ -156,6 +174,20 @@ domain_fault:
     mov [client_pt + 8*8], rax
     ; Con el bus parado retirar la hoja e invalidar IOVA 0x1000 en dominio 1.
     mov [_start + 14*PAGE + 8], rax
+%ifdef INPUT_PAIR
+    mov eax, 32
+    cmp byte [generation], 1
+    je .flush
+    mov eax, 64
+.flush:
+    mov [_start + 13*PAGE + 8], rax
+    cmp [_start + 13*PAGE], rax
+    jne domain_stop
+    mov qword [domain_handle], 0
+    mov rax, cr3
+    mov cr3, rax
+    jmp channel_close
+%else
     mov qword [_start + 13*PAGE + 8], 32
     cmp qword [_start + 13*PAGE], 32
     jne domain_stop
@@ -165,6 +197,7 @@ domain_fault:
     mov al, 'Z'
     out 0xe9, al
     jmp domain_stop.halt
+%endif
 domain_stop:
     mov al, '!'
     out 0xe9, al

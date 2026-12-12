@@ -953,5 +953,26 @@
       "zero_count": "0153abc0b1994a3c99eed4b89d2d293a7bdf8ca890432ec755423af0bd72a2a2",
       "late_cancel": "c374f4da9136914046e76e3618524dd658d18a4168bb3e0105891d26a4ae4a33"
     }
+  },
+  "input_pair": {
+    "image_sha256": "9432b9b9521e150daebf398bbc0ff66c9c30b4c3ff416e0fc04b6580e936005d",
+    "bytes": 3556,
+    "critical_bytes": 3556,
+    "data_bytes": 57344,
+    "clients": {"driver": {"bytes": 5314, "sha256": "70a1a2f27ceeef504cad1def46cb6bd027d4e1841567c8f42e4093ae9f6b10f0"}, "reader": {"bytes": 650, "sha256": "5be46b28b21102545a8626b49e5052e5aa6e37026b44469e150d25b834b209de"}},
+    "modules": {
+      "_start": {"source": "kernel/input/boot.asm", "binary": "entry.elf", "offset": 0, "bytes": 247, "sha256": "fec85f985a22753dfbf299d134a2260ed8c5168ce2966c854439743d2720d49c", "purpose": "Entrega, pila y marca", "negative": "missing", "evidence": "Reports/input.json", "allowed": ["add", "cld", "cli", "cmp", "dec", "imul", "ja", "jb", "je", "jmp", "jne", "lea", "mov", "out", "rep stosd", "sub", "test"]},
+      "install_paging_root": {"source": "kernel/memory/paging_root.inc", "binary": "entry.elf", "offset": 247, "bytes": 381, "sha256": "072cb0219c557fa928cd7c1cb7c2474a89375000d7acb5a62e1693b982b7ce11", "purpose": "Separar CPL y guardas", "negative": "reader_kernel", "evidence": "Reports/input.json", "allowed": ["add", "bts", "cld", "cmp", "hlt", "ja", "jb", "je", "jmp", "jne", "lea", "mov", "out", "rdmsr", "rep stosq", "sub", "test", "xor"]},
+      "install_early_tables": {"source": "kernel/cpu/early_tables.inc", "binary": "entry.elf", "offset": 628, "bytes": 23, "sha256": "bfe323aaeeb619a0bf724c848aafb1603d546b440a5478a804559651d080e1a4", "purpose": "Instalar GDT, IDT y TSS", "negative": "reader_dma", "evidence": "Reports/input.json", "allowed": ["jmp", "lgdt", "lidt", "ltr", "mov"]},
+      "wake_fault": {"source": "kernel/input/boot.asm", "binary": "entry.elf", "offset": 651, "bytes": 71, "sha256": "ce2d8d80268376e678609628efc7cb06263d88a6c4744eb9d7fb92e8258f3823", "purpose": "Validar estado FX", "negative": "reader_spin", "evidence": "Reports/input.json", "allowed": ["and", "cmp", "cpuid", "jmp", "jne", "mov", "or", "test"]},
+      "domain_map": {"source": "kernel/memory/domain.inc", "binary": "entry.elf", "offset": 722, "bytes": 767, "sha256": "26fee72b2b81530facadcb9353f03ec873accf1c4bd8a1885fccf483e71dbddc", "purpose": "Acotar DMA y retirar PCI", "negative": "recovery", "evidence": "Reports/input.json", "allowed": ["add", "and", "bts", "cmp", "hlt", "in", "ja", "jb", "je", "jmp", "jne", "lea", "mov", "movabs", "out", "push", "sub", "test", "xor"]},
+      "device_setup": {"source": "kernel/time/device_irq.inc", "binary": "entry.elf", "offset": 1489, "bytes": 169, "sha256": "5bba81a68d972a92e07348e564244865ed3286acb5e4643dbf2404d0ef7e8acd", "purpose": "Preparar PIC y puerta", "negative": "silent", "evidence": "Reports/input.json", "allowed": ["bts", "cmp", "cpuid", "in", "jb", "je", "jmp", "jne", "lea", "mov", "or", "out", "rdmsr", "shr", "test", "wrmsr", "xor"]},
+      "pair_gate": {"source": "kernel/input/gate.inc", "binary": "entry.elf", "offset": 1658, "bytes": 465, "sha256": "84b1cf83bcaad31ca2bf894fd198c8583141d85f9f3445ec16f5f5f59cc610a1", "purpose": "Resolver tokens y buzon", "negative": "persistent", "evidence": "Reports/input.json", "allowed": ["cmp", "inc", "iretq", "ja", "jb", "je", "jmp", "jne", "lea", "mov", "or", "pop", "push", "sub", "test", "xor"]},
+      "to_reader": {"source": "kernel/input/transfer.inc", "binary": "entry.elf", "offset": 2123, "bytes": 445, "sha256": "9667c4bbab8eccc3319d199e12cb84a24f453f2a559f6920db5d0e39807bac53", "purpose": "Separar PT, FX y esperas", "negative": "reader_mmio", "evidence": "Reports/input.json", "allowed": ["add", "bts", "cmp", "fxrstor64", "fxsave64", "inc", "jae", "je", "jmp", "jne", "lea", "mov", "push", "rep movsq", "rep stosq", "xchg", "xor"]},
+      "clear_client": {"source": "kernel/input/lifetime.inc", "binary": "entry.elf", "offset": 2568, "bytes": 580, "sha256": "71aae0074b2dfb59ea036415c9b2fa34dde81949e0081a175d45e3031ced00f3", "purpose": "Retirar y reiniciar una vez", "negative": "restart", "evidence": "Reports/input.json", "allowed": ["add", "bts", "cld", "cmp", "fxrstor64", "iretq", "je", "jmp", "jne", "lea", "mov", "movzx", "or", "out", "rep stosq", "test", "xor"]},
+      "sleep_input": {"source": "kernel/input/irq.inc", "binary": "entry.elf", "offset": 3148, "bytes": 408, "sha256": "59c7afae120283dfe9c284ad122833f86bc45e39ab0571a3f2cd1377d56a2cc8", "purpose": "Dormir, rescatar y limitar CPU", "negative": "reader_spin", "evidence": "Reports/input.json", "allowed": ["and", "cld", "cli", "cmp", "hlt", "in", "inc", "iretq", "jb", "je", "jmp", "jne", "lea", "mov", "out", "pop", "push", "sti", "test"]}
+    },
+    "sites": "kernel/input/sites.json",
+    "sites_sha256": "58cf4c4b215b51a298547b9be6ba0640435c3b4123b56bb8e2ee4221d53e3587"
   }
 }
