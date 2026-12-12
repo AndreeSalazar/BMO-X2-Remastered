@@ -123,8 +123,8 @@ la identidad del artefacto y el alcance de la prueba.
 | Regla aplicada hoy | Control |
 |---|---|
 | Cierre de includes | NASM emite `-MD`. El verificador compara las rutas observadas con el manifiesto y guarda las huellas de fuentes y guion de enlace. |
-| Destinos de control | Capstone verifica comienzos de instruccion y las transiciones entre entrada, memoria, CPU, excepciones y ABI. Se cotejan las ocho continuaciones de SYSCALL. |
-| Escrituras declaradas | El manifiesto enumera los sitios y anchos para pilas, marcador, tablas, marcos de excepcion y retorno, evento y diario. Las escrituras sin contrato se rechazan. |
+| Destinos de control | Capstone verifica comienzos de instruccion y las transiciones entre entrada, memoria, CPU, excepciones y ABI. Se cotejan las trece continuaciones de SYSCALL. |
+| Escrituras declaradas | El manifiesto enumera los sitios y anchos para pilas, marcador, tablas, marcos de excepcion y retorno, contextos, reloj, concesiones y diario. Las escrituras sin contrato se rechazan. |
 | Instrucciones especiales | Se cotejan sitio y encoding completo. Un cambio de puerto en `out` exige cambiar el contrato. |
 | Presupuesto y W^X | El ELF pasa por el verificador, incluido un caso RWX rechazado. |
 | Arranque y diagnostico | QEMU observa CPL0, GDTR, IDTR, selector de puerta y coincidencia entre los marcos #UD, #GP, #PF y #DF y el diario. Se observan las dos pilas de usuario por direccion fisica. Sin framebuffer, el banco observa la ruta de parada temprana. |
@@ -135,3 +135,39 @@ identidad y efectos declarados de esta imagen. La prueba de inicio no
 acredita todos los estados de memoria, aliasing, concurrencia ni metal.
 
 [Mapa del kernel](../kernel/README.md) y [orden de construccion](../docs/RING0.md).
+
+## 5. Criterio de congelado
+
+El objetivo es mantener estable la frontera que permite desarrollar el
+escritorio y sus drivers sin tener que modificar Ring 0 por cada servicio.
+Cada cambio privilegiado debe identificar al consumidor, el coste y el
+fallo que evita. Se congela un perfil reproducible y su ABI exacto.
+
+1. **Autoridad.** La puerta valida el selector completo y resuelve tokens
+   en una tabla supervisora acotada. Comprobar dueno, objeto y derecho.
+   Probar cero, propietario ajeno, operacion indebida y revocacion.
+   Antes de reciclar un slot, demostrar que la generacion anterior falla.
+   No entregar direcciones internas en registros de retorno.
+2. **Tiempo.** Declarar unidad, cota, fuente, orden y condiciones de
+   progreso. Una senal tardia no gana a un plazo vencido. Para admitir
+   servicios independientes, probar tambien el emisor que deja de cooperar
+   y el despertar mediante interrupcion sin perdida de eventos.
+3. **Contextos.** Reservar marcos de retorno disjuntos y comprobar su
+   profundidad en el ELF. Publicar la pila de usuario antes del retorno.
+   Documentar estado extendido y demostrar que un fallo de un cliente
+   deja avanzar al otro sin exponer registros o permisos anteriores.
+4. **Entrada.** Probar retirada de MMIO, IRQ y DMA antes de reutilizar
+   memoria. Exigir teclado y mouse consumidos en CPL3 y reinicio del
+   servicio con liberacion de teclas y botones. La topologia QEMU y las
+   pruebas sinteticas del decodificador son evidencias parciales.
+5. **Identidad.** Ejecutar `python -B tools/checkpoint.py` y conservar
+   las huellas del NASM, cliente, ELF y variantes. Repetir en Ryzen
+   con un registro fisico identificable por caso. Una marca inicial de
+   framebuffer solo demuestra que se alcanzo esa instruccion.
+6. **Cierre.** Revisar los resultados anteriores y registrar el commit,
+   perfil, ABI, limites y evidencia metal juntos. Si cambia una huella,
+   repetir las pruebas afectadas antes de volver a congelar.
+
+El banco actual cubre un BSP con IF=0 y dos contextos cooperativos.
+`--record` actualiza evidencia host y QEMU. La promocion a metal y el
+congelado quedan fuera de ese comando.

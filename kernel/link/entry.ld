@@ -75,6 +75,8 @@ SECTIONS {
         . += 50;
         SHORT(104)
     } :data
+    .clock ALIGN(16) : { *(.clock) } :data
+    .grants ALIGN(8) : { *(.grants) } :data
     .bss ALIGN(4096) (NOLOAD) : { *(.bss) } :data
     .client ALIGN(4096) : {
         KEEP(*(.client))

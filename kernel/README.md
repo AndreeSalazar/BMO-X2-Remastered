@@ -10,9 +10,9 @@ Contrato de implementacion en [Rule-RING0](../Doc/Rule-RING0.md).
 | `memory/` | Pilas y propiedad de marcos y mapeos | Siete tablas propias y guardas en QEMU |
 | `cpu/` | Estado CPU, GDT, IDT y TSS | GDT, IDT y TSS con IST1 e IST2 en QEMU |
 | `fault/` | Marcos y contencion de excepciones | #UD, #GP, #PF y #DF en QEMU, relevo tras #PF CPL3 |
-| `abi/` | Puerta CPL3, capacidades y retorno | Evento revocable y WAIT inmediato en QEMU |
-| `time/` | Reloj, plazo, espera y cambio de contexto | Diseno |
+| `abi/` | Puerta CPL3, capacidades y retorno | Tres concesiones, WAIT e INVOKE en QEMU |
+| `time/` | Reloj, plazo, espera y cambio de contexto | TSC y dos contextos cooperativos en QEMU |
 | `probes/` | Sondas independientes del banco | Host |
 
 El [mapa de memoria](memory/CONTRACT.md) y el [perfil CPL3](abi/CONTRACT.md)
-describen las reservas y los limites del banco. Tiempo sigue en diseno.
+describen las reservas y los limites del banco. Ver [plazos y reanudacion](time/CONTRACT.md).

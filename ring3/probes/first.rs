@@ -32,6 +32,14 @@ pub extern "C" fn client_entry() -> ! {
     probe!(5, 0, EVENT, 0);
     probe!(6, 1, EVENT, 2);
     probe!(7, 0, EVENT, 0);
+    // El segundo evento tiene derechos distintos en cada contexto.
+    const RECEIVE: u64 = 0x10002;
+    const SEND: u64 = 0x20002;
+    probe!(8, 0, RECEIVE, 4096);
+    probe!(9, 0, RECEIVE, 1_000_000_001);
+    probe!(10, 0, RECEIVE, 1_000_000_000);
+    probe!(11, 1, SEND, 1);
+    probe!(12, 0, SEND, 0);
     let selector: u16;
     unsafe {
         core::arch::asm!("mov {0:x}, cs", out(reg) selector, options(nomem, nostack));

@@ -13,7 +13,7 @@ Cada indice de H representa un desplazamiento de 4096 bytes.
 | Marco | Uso | Pagina virtual tras CR3 |
 |---|---|---|
 | 0 | NASM RX | H[0] |
-| 1 | Solicitudes inactivas, GDT, IDT, TSS, diario y evento RW/NX | H[1] |
+| 1 | Solicitudes inactivas, GDT, IDT, TSS, diario, plazos y concesiones RW/NX | H[1] |
 | 2, 3, 4 | IST1, BSP, IST2 RW/NX | H[5], H[3], H[7] |
 | 5 a 8 | PML4 y rama supervisora | Sin vista virtual |
 | 9 a 11 | Rama de usuario | Solo la PT final en H[11] RW/NX supervisor |

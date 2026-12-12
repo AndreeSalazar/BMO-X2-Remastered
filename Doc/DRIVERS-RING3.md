@@ -65,12 +65,17 @@ y cobra el coste de los mecanismos comunes dentro del presupuesto.
    prueba final exige pulsacion y liberacion, movimiento y boton, y
    desconexion de un dispositivo sin perder el otro.
 
+El estado de entrada en Rust compara informes, elimina pulsaciones
+duplicadas, conserva el ultimo estado valido tras un error y emite
+liberaciones al desconectar cada dispositivo por separado. Las cinco
+pruebas de host incluyen dos ciclos de conexion con el mismo estado.
+
 El banco actual prueba el decodificador con informes sinteticos y
 compila la biblioteca para `x86_64-unknown-none`. QEMU confirma desde el
 monitor que ambos dispositivos estan conectados al xHCI emulado y que
 los ocho casos conservan sus respectivas huellas con y sin USB. La
 [sonda CPL3](../kernel/abi/CONTRACT.md) prueba un evento sintetico y
-el relevo de instancia con ambas configuraciones. El invitado
+el cambio de contexto con ambas configuraciones. El invitado
 aun no consume informes USB.
 [Evidencia del primer corte](../Reports/ring3-input.json).
 

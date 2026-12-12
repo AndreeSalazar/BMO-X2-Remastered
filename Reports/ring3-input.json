@@ -3,8 +3,8 @@
   "decoder": {
     "state": "host",
     "source": "ring3/drivers/usb-hid-boot/src/lib.rs",
-    "source_sha256": "f6712c12e25284cd0041827cdff64245d85a10c73603f6129cbdb7cd494a99e5",
-    "tests_passed": 3,
+    "source_sha256": "23229bf40668dee678d593934472a22a2620e4d8d3794c1d1cb5ba9b253e5605",
+    "tests_passed": 5,
     "rustc": "1.99.1",
     "freestanding_target": "x86_64-unknown-none",
     "freestanding_build": "pass"
@@ -17,12 +17,12 @@
       "Device 0.1, Port 1, Speed 480 Mb/s, Product QEMU USB Keyboard, ID: input_keyboard",
       "  Device 0.2, Port 2, Speed 480 Mb/s, Product QEMU USB Mouse, ID: input_mouse"
     ],
-    "ring0_elf_sha256": "7f9f7447a4628d79f851e0154002d9a9d7e5826a19f79105a6a82755235e46e9",
-    "ring0_code_bytes": 1317,
+    "ring0_elf_sha256": "91c97d564d4cfb6da2563ad2f0b9bfbdae7c682f045f5ac66729c06a715f8ff1",
+    "ring0_code_bytes": 1968,
     "same_ring0_elf_as_without_usb": true,
     "guest_debug_marker": "KU",
     "guest_probe_vector": 6,
-    "scope": "Topologia del emulador y regresion de arranque. El invitado aun no consume informes USB.",
+    "scope": "Topologia y regresion de arranque. El invitado aun no consume informes USB.",
     "usb_boot_cases": [
       "normal",
       "general_protection",
@@ -33,7 +33,20 @@
       "missing_framebuffer",
       "missing_image_base"
     ],
-    "client_variant_sha256": "9b281cdf22fa86255476aa1c9f8d732cb1be221f32894a381a0715cd09ce8edd",
-    "guest_syscalls_verified": 16
+    "client_variant_sha256": "af7eac419408faba334ad7efc7e9e57caa774be937a4fa3976aa05ab9deee6de",
+    "guest_syscalls_verified": 26,
+    "timing": {
+      "unit": "TSC",
+      "expired_after": 52096,
+      "signal_after": 439301,
+      "timeout": 4096,
+      "signal_deadline": 1000000000,
+      "phase": 3
+    },
+    "final_rights": [
+      0,
+      0,
+      0
+    ]
   }
 }

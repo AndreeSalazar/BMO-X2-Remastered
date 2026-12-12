@@ -5,6 +5,18 @@ UEFI con un Ring 0 pequeno escrito en NASM puro y verificado byte por byte.
 Su imagen de destino prescinde de Windows, Linux y macOS. El BMO-X2 original
 queda como referencia.
 
+## Por que congelar Ring 0
+
+El escritorio necesita recibir eventos, compartir memoria autorizada y
+sobrevivir al reinicio de un servicio. Si cada driver agrega privilegios
+o cambia el ABI, una actualizacion de teclado obliga a revisar el kernel.
+Por eso Ring 0 controla aislamiento, tiempo y autoridad. Ring 3 interpreta
+los dispositivos, transforma eventos y decide el foco de las ventanas.
+
+Congelar significa fijar los bytes verificados, las dos llamadas, los
+permisos y las pruebas de un perfil demostrado en el Ryzen. Una ampliacion
+privilegiada vuelve a abrir ese perfil y exige medir y probar el cambio.
+
 ## Objetivo
 
 El [contrato Rule-RING0](Doc/Rule-RING0.md) gobierna el
@@ -56,9 +68,12 @@ El [despertar UEFI](Doc/ARRANQUE-UEFI.md) llega a CPL0 en QEMU, usa su
 pila de 4 KiB y dibuja una marca visible. Las tablas GDT e IDT propias
 entregan #UD y #GP controlados. #PF usa IST1 y guarda CR2, RIP y el
 codigo de error. #DF usa IST2. Siete tablas propias separan el kernel
-de un [cliente Rust](kernel/abi/CONTRACT.md) de 267 bytes en CPL3.
-El banco observa WAIT inmediato, INVOKE, revocacion y relevo tras #PF.
-Ring 0 suma 1,317 bytes NASM y 44 KiB de datos. El cliente ocupa
+de un [cliente Rust](kernel/abi/CONTRACT.md) de 412 bytes en CPL3.
+El banco ejecuta 26 llamadas entre dos contextos cooperativos. Una espera
+vence y otra despierta con la senal de la segunda tarea. Tras #PF de la
+primera, la segunda vuelve al punto donde estaba suspendida. QEMU verifica
+que las tres concesiones quedan sin derechos.
+Ring 0 suma 1,968 bytes NASM y 44 KiB de datos. El cliente ocupa
 12 KiB aparte, incluidas dos pilas. Estado `qemu` en un BSP.
 
 El HOST v0 construye la sonda plana, verifica su identidad y su caso
@@ -71,13 +86,31 @@ powershell -ExecutionPolicy Bypass -File tools/build.ps1
 
 Si Python esta fuera del PATH, pasar `-Python <ruta>` al script.
 
-## Siguiente corte
+## Repetir y evaluar el congelado
 
-El siguiente corte requiere un reloj y WAIT con plazo y despertar.
-Despues siguen dos tareas reanudables, retirada de recursos y reinicio
-del servicio de entrada. El escritorio pertenece a Ring 3. La promocion
-a metal requiere repetir el perfil en el Ryzen con evidencia del ELF. La [frontera de drivers](Doc/DRIVERS-RING3.md)
-fija los mecanismos compartidos que necesitara Ring 3.
+Tras [preparar Limine y las herramientas](Doc/ARRANQUE-UEFI.md), ejecutar
+desde la raiz del proyecto.
+
+```powershell
+python -B tools/checkpoint.py
+```
+
+El banco comprueba el verificador, la biblioteca HID y ocho arranques con
+y sin USB. Guarda resultados en `build/host`. Usar `--record` para renovar
+los [informes del kernel](Reports/ring0-entry.json) y de
+[entrada](Reports/ring3-input.json) tras validar las dos corridas.
+
+| Requisito | Evidencia actual | Pendiente |
+|---|---|---|
+| Tiempo | [TSC, vencimiento y despertar](kernel/time/CONTRACT.md) en QEMU | Temporizador por IRQ y vencimiento sin cooperacion del emisor |
+| Contextos | Dos pilas privadas y dos marcos de retorno en QEMU | Estado extendido y fallos fuera de la sonda fija |
+| Autoridad | Tres concesiones con dueno, objeto y derechos | Reutilizacion con generacion nueva y retirada de recursos reales |
+| Entrada | Cinco pruebas Rust en host y topologia xHCI en QEMU | Transporte USB en CPL3, aislamiento DMA y reinicio del driver |
+| Metal | Pendiente | Captura independiente del Ryzen con huellas de cada imagen |
+
+El [criterio de congelado](Doc/Rule-RING0.md#5-criterio-de-congelado)
+mantiene abierto el perfil mientras falte evidencia. El escritorio se
+construira en Ring 3 sobre los servicios ya aislados.
 
 La [revision historica de arranque y HOST](docs/ESTRATEGIA-RING0-HOST.md)
 conserva la evidencia de los cuatro proyectos de referencia.

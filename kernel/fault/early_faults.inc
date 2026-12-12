@@ -86,4 +86,5 @@ early_fault_vector: db 0
 early_fault_probe: db 0
 client_index: db 0
 event_ready: db 0
-event_revoked: db 0
+    db 0                               ; Reservado.
+peer_phase: db 0

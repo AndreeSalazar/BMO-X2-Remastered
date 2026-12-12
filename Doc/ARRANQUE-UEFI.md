@@ -9,13 +9,13 @@ mapa de Limine. La [memoria](../kernel/memory/CONTRACT.md) y la
 | Medida de la imagen enlazada | Bytes |
 |---|---:|
 | Entrada | 247 / 512 |
-| Memoria, CPU, fallos y ABI | 381 + 23 + 208 + 458 |
-| Codigo NASM, todo clasificado critico | 1,317 / 4,096 dentro de 8,192 |
-| Estado de Ring 0 con alineacion, 648 inicializados | 4,096 |
+| Memoria, CPU, fallos, ABI y tiempo | 381 + 23 + 208 + 613 + 496 |
+| Codigo NASM, todo clasificado critico | 1,968 / 4,096 dentro de 8,192 |
+| Estado de Ring 0 con alineacion, 728 inicializados | 4,096 |
 | Pilas BSP, IST1 e IST2 | 12,288 |
 | Siete tablas de paginacion | 28,672 |
 | Datos de Ring 0 | 45,056 / 45,056 |
-| Cliente Rust, codigo y reserva total con dos pilas | 267 / 12,288 |
+| Cliente Rust, codigo y reserva total con dos pilas | 412 / 12,288 |
 
 Los dos enlaces deben ser identicos. El banco arranca ocho veces.
 Identifica cada variante con su SHA-256. Cambiar el selector de prueba
@@ -30,7 +30,7 @@ alteran solo la solicitud indicada.
 | Lectura de guarda | KP, #PF en IST1, CR2 = 0xffffffff80002ff8, error 0 |
 | BSP agotada al entregar #GP | KP, #PF en IST1, misma guarda, error 2 |
 | #GP sin puerta presente | KD, #DF en IST2, error 0. RIP solo diagnostico |
-| Cliente Rust | Dos pilas fisicas con ocho respuestas cada una. KP final, #PF de CPL3, error 5 |
+| Cliente Rust | Dos pilas fisicas con trece respuestas cada una. KP final, #PF de CPL3, error 5 |
 | Sin framebuffer | F antes del marcador |
 | Sin base de imagen | KM, CR3 original y diario vacio |
 

@@ -1,0 +1,90 @@
+"""Repite el perfil host/QEMU sin promocion automatica a metal."""
+
+import argparse
+import json
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+from verify import ROOT, read_json, sha256
+
+
+def run(*args):
+    output = subprocess.check_output(args, cwd=ROOT, text=True)
+    print(output, end="", flush=True)
+    return output
+
+
+def require(condition, reason):
+    if not condition:
+        raise ValueError(reason)
+
+
+def boot(efi, *options):
+    output = run(sys.executable, "-B", "tools/wake.py", "--efi", efi, *options)
+    folder = Path(re.search(r"^Artefactos en (.+)$", output, re.M)[1]).resolve()
+    require(folder.parent == ROOT / "build/host", "directorio de arranque inesperado")
+    report = read_json(folder / "boot.json")
+    require(report["state"] == "qemu" and report["reproducible_elf"], "estado de banco invalido")
+    return folder, report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--efi", default="build/limine/limine-binary/BOOTX64.EFI")
+    parser.add_argument("--record", action="store_true", help="actualiza Reports tras validar ambos bancos")
+    args = parser.parse_args()
+    run(sys.executable, "-B", "tools/verify.py", "--self-test")
+    source = "ring3/drivers/usb-hid-boot/src/lib.rs"
+    digest = sha256((ROOT / source).read_bytes())
+    cargo = ["--offline", "--locked", "--manifest-path", "ring3/drivers/usb-hid-boot/Cargo.toml",
+             "--target-dir", "build/hid-boot"]
+    tests = run("cargo", "test", *cargo, "--lib")
+    count = int(re.search(r"test result: ok[.] (\d+) passed", tests)[1])
+    require(count >= 5, "faltan pruebas HID")
+    run("cargo", "build", *cargo, "--release", "--target", "x86_64-unknown-none")
+    folder, report = boot(args.efi)
+    _, usb = boot(args.efi, "--usb-input")
+    verification = report["byte_verification"]
+    require(verification == usb["byte_verification"], "enlaces o dependencias distintos")
+    cases = [name for name, item in report.items() if isinstance(item, dict) and "debug_marker" in item]
+    require(len(cases) == 8, "banco incompleto")
+    for name in cases:
+        require(report[name]["image_sha256"] == usb[name]["image_sha256"], f"ELF distinto en {name}")
+        require("qemu_usb_devices" not in report[name] and usb[name]["qemu_usb_devices"], name)
+    client = report["first_client"]["client"]
+    require(client == usb["first_client"]["client"], "resultados CPL3 distintos")
+    require(sha256((ROOT / source).read_bytes()) == digest, "HID cambio durante la prueba")
+    for name, expected in verification["dependency_sha256"].items():
+        require(sha256((ROOT / name).read_bytes()) == expected, f"cambio durante la prueba en {name}")
+    summary = {
+        "schema": 1,
+        "decoder": {
+            "state": "host", "source": source, "source_sha256": digest,
+            "tests_passed": count, "rustc": report["rustc"].split()[1],
+            "freestanding_target": "x86_64-unknown-none", "freestanding_build": "pass",
+        },
+        "qemu": {
+            "version": usb["qemu"], "machine": usb["machine"], "controller": "qemu-xhci",
+            "devices": usb["normal"]["qemu_usb_devices"],
+            "ring0_elf_sha256": usb["normal"]["image_sha256"], "ring0_code_bytes": verification["bytes"],
+            "same_ring0_elf_as_without_usb": True, "guest_debug_marker": usb["normal"]["debug_marker"],
+            "guest_probe_vector": usb["normal"]["exception"]["vector"],
+            "scope": "Topologia y regresion de arranque. El invitado aun no consume informes USB.",
+            "usb_boot_cases": cases, "client_variant_sha256": usb["first_client"]["image_sha256"],
+            "guest_syscalls_verified": sum(len(task["rax_rdx"]) for task in client["instances"]),
+            "timing": usb["first_client"]["timing"], "final_rights": client["final_rights"],
+        },
+    }
+    target = ROOT / "Reports" if args.record else folder
+    (target / "ring3-input.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="ascii")
+    if args.record:
+        shutil.copyfile(folder / "boot.json", target / "ring0-entry.json")
+        shutil.copyfile(folder / "normal/screen.png", target / "ring0-entry.png")
+    print("GREEN host y QEMU. Metal y congelado pendientes.")
+
+
+if __name__ == "__main__":
+    main()

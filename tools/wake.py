@@ -113,16 +113,16 @@ def observe_clients(monitor, case, paging):
     base = int(paging["image_base"], 16)
     results = []
     for frame, expected in (
-        (13, [-4, -2, -1, -3, 0, 0, 0, -2]),
-        (14, [-2, -2, -1, -2, -2, -2, -2, -2]),
+        (13, [-4, -2, -1, -3, 0, 0, 0, -2, -4, -3, 0, -2, -2]),
+        (14, [-2, -2, -1, -2, -2, -2, -2, -2, -2, -2, -2, 0, -2]),
     ):
         filename = f"client-{frame}.bin"
         monitor.command("pmemsave", val=base + frame * 4096, size=4096, filename=filename)
         stack = (case / filename).read_bytes()
-        responses = list(struct.iter_unpack("<qQ", stack[0x100:0x180]))
+        responses = list(struct.iter_unpack("<qQ", stack[0x100:0x1d0]))
         witness = struct.unpack_from("<Q", stack, 0xfe8)[0]
         if witness != 0x23424d4f32 or responses != [
-            (status, int(frame == 13 and index == 5)) for index, status in enumerate(expected)
+            (status, int(frame == 13 and index in (5, 10))) for index, status in enumerate(expected)
         ]:
             raise ValueError(f"respuestas de la pila {frame}: {responses}, CS={witness:#x}")
         results.append({"stack_frame": frame, "witness": hex(witness), "rax_rdx": responses})
@@ -224,6 +224,14 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
                         paging = observe_paging(monitor, case, registers, layout)
                         if client:
                             instances = observe_clients(monitor, case, paging)
+                            rights = [monitor.memory(cpu["journal"] + delta, "b") for delta in (178, 194, 210)]
+                            if any(rights):
+                                raise ValueError(f"derechos residuales tras el relevo: {rights}")
+                            phase = monitor.memory(cpu["journal"] + 29, "b")
+                            expired = monitor.memory(cpu["journal"] + 152)
+                            signaled = monitor.memory(cpu["journal"] + 160)
+                            if phase != 3 or not 4096 <= expired < (1 << 63) or not 0 < signaled < 1000000000:
+                                raise ValueError(f"tiempo o relevo invalido: {phase}, {expired}, {signaled}")
                 marker = debug.read_text(encoding="ascii")
                 (case / "registers.txt").write_text(registers, encoding="ascii")
                 rip = int(re.search(r"RIP=([0-9a-fA-F]+)", registers)[1], 16)
@@ -293,7 +301,9 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
             "tss_access": hex(tss_access), "stack": {"client": "ist1", "pf": "ist1", "overflow": "ist1", "df": "ist2"}.get(trap_name, "bsp"),
         }
         if client:
-            result["client"] = {"cpl": 3, "ss": hex(user_ss), "witness": hex(witness), "kernel_read_denied": True, "instances": instances}
+            result["timing"] = {"unit": "TSC", "expired_after": expired, "signal_after": signaled,
+                                "timeout": 4096, "signal_deadline": 1000000000, "phase": phase}
+            result["client"] = {"cpl": 3, "ss": hex(user_ss), "witness": hex(witness), "kernel_read_denied": True, "instances": instances, "final_rights": rights}
         if trap_name in ("pf", "overflow", "client"):
             result["exception"]["cr2"] = hex(cr2)
             result["exception"]["journal_address"] = hex(journal_address)
@@ -403,7 +413,7 @@ def main():
     report["byte_verification"]["binary"] = "entry.elf"
     del report["byte_verification"]["generated"]
     (path / "boot.json").write_text(json.dumps(report, indent=2) + "\n", encoding="ascii")
-    print(f"GREEN QEMU UEFI: 8 arranques, 2 clientes, 16 llamadas, {len(code)} bytes; pila propia; {positive['marker_pixels']} pixeles")
+    print(f"GREEN QEMU UEFI: 8 arranques, 2 clientes, 26 llamadas, {len(code)} bytes; pila propia; {positive['marker_pixels']} pixeles")
 
 
 if __name__ == "__main__":

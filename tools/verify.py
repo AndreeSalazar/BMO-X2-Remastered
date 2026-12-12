@@ -29,11 +29,11 @@ SELF_TEST_ALLOWED = ["cli", "hlt", "jmp"]
 HASH_PATTERN = re.compile(r"[0-9a-f]{64}")
 ID_PATTERN = re.compile(r"[a-z][a-z0-9_-]*")
 SOURCE_PATH = re.compile(r"kernel/(?:[a-z][a-z0-9_]*/)+[a-z][a-z0-9_]*\.(?:asm|inc|ld)")
-SPECIAL = {"cpuid", "wrmsr", "cld", "cli", "hlt", "iretq", "lgdt", "lidt", "ltr", "out", "rdmsr", "ud2"}
-REGULAR = {"bts", "add", "and", "cmp", "dec", "imul", "lea", "mov", "sar", "shr", "sub", "test", "xor"}
+SPECIAL = {"lfence", "rdtsc", "pop", "cpuid", "wrmsr", "cld", "cli", "hlt", "iretq", "lgdt", "lidt", "ltr", "out", "rdmsr", "ud2"}
+REGULAR = {"shl", "or", "bts", "add", "and", "cmp", "dec", "imul", "lea", "mov", "sar", "shr", "sub", "test", "xor"}
 EARLY_CPU_FIELDS = (
     "gdt", "idt", "journal", "tss", "paging", "install", "trigger", "ud_trigger", "ud_handler",
-    "gp_trigger", "gp_handler", "pf_trigger", "pf_handler", "df_handler", "client_entry", "replace", "launch", "dispatch",
+    "gp_trigger", "gp_handler", "pf_trigger", "pf_handler", "df_handler", "client_entry", "replace", "launch", "dispatch", "time",
 )
 SEGMENT_REGS = {X86_REG_CS, X86_REG_DS, X86_REG_ES, X86_REG_FS, X86_REG_GS, X86_REG_SS}
 PAGE_SIZE = 4096
@@ -191,7 +191,7 @@ def validate_manifest(manifest):
                 if type(module.get(field)) is not int or module[field] <= 0:
                     errors.append(f"reserva invalida: {module_id}: {field}")
             client = module.get("client", {})
-            if (client.get("source") != "ring3/probes/first.rs" or client.get("bytes") != 267
+            if (client.get("source") != "ring3/probes/first.rs" or client.get("bytes") != 412
                     or client.get("stack_bytes") != 2 * PAGE_SIZE
                     or not HASH_PATTERN.fullmatch(client.get("binary_sha256", ""))):
                 errors.append("cliente Rust fuera de contrato")
@@ -243,7 +243,10 @@ def audit_contract(instructions, module):
         {(journal, 8): "fault_rip", (journal + 8, 8): "fault_error",
          (journal + 16, 8): "fault_address", (journal + 24, 1): "fault_vector",
          (journal + 26, 1): "client_index", (journal + 27, 1): "event_ready",
-         (journal + 28, 1): "event_revoked"} if cpu else {}
+         (journal + 178, 1): "local_rights", (journal + 194, 1): "receive_rights",
+         (journal + 210, 1): "send_rights", (journal + 29, 1): "peer_phase",
+         (journal + 144, 8): "started", (journal + 152, 8): "expired_ticks",
+         (journal + 160, 8): "signal_ticks"} if cpu else {}
     )
     paging = cpu.get("paging") if cpu else None
     table_slots = {
@@ -283,6 +286,8 @@ def audit_contract(instructions, module):
                 cpu and offset == cpu.get("pf_handler") and item.bytes == b"\x0f\x20\xd6"
                 or cpu and offset == cpu.get("replace", -100) + 14 and item.bytes == bytes.fromhex("0f20d8")
                 or cpu and offset == cpu.get("replace", -100) + 36 and item.bytes == bytes.fromhex("0f22d8")
+                or cpu and offset - cpu.get("time", -10000) in (168, 321) and item.bytes == bytes.fromhex("0f20d8")
+                or cpu and offset - cpu.get("time", -10000) in (190, 343) and item.bytes == bytes.fromhex("0f22d8")
                 or paging is not None and item.bytes == paging_cr.get(offset - paging)
             ):
                 special.append(exact)
@@ -302,7 +307,7 @@ def audit_contract(instructions, module):
         elif paging is not None and offset == paging + 166 and item.bytes == b"\xf3\x48\xab":
             writes.append(exact | {"width": 8, "count": 3584, "region": "page_tables"})
         elif item.mnemonic == "push" and cpu and offset >= cpu["launch"] and not memory:
-            writes.append(exact | {"width": 8, "region": "iret_frame"})
+            writes.append(exact | {"width": 8, "region": "iret_frame" if offset < cpu["time"] else "peer_stack"})
         elif item.mnemonic not in REGULAR:
             errors.append(f"semantica aun no auditada en {offset:#x}: {item.mnemonic}")
         elif item.mnemonic != "lea":
@@ -314,7 +319,8 @@ def audit_contract(instructions, module):
                 target = item.address + item.size + operand.mem.disp
                 region = journal_writes.get((target, operand.size))
                 in_paging = paging is not None and paging <= offset < cpu["install"]
-                if cpu and offset == cpu.get("replace", -100) + 29 and table_slots.get(target) == "user_pt_2":
+                if (cpu and table_slots.get(target) == "user_pt_2" and
+                        (offset == cpu.get("replace", -100) + 29 or offset - cpu.get("time", -10000) in (183, 336))):
                     region = "user_pt_2" if operand.size == 8 else None
                 if in_paging:
                     region = table_slots.get(target) if operand.size == 8 else None
@@ -345,6 +351,13 @@ def early_control_edge(source, target, mnemonic, cpu):
         return install <= target < trigger or (target == trigger and mnemonic == "jmp")
     client = cpu.get("client_entry", 1 << 32)
     if source >= client:
+        timing = cpu["time"]
+        if source < timing <= target:
+            return (source, mnemonic, target) in {
+                (1006, "jmp", 1841), (1319, "je", timing), (1337, "je", 1684)
+            }
+        if target < timing <= source:
+            return target in (1422, 1431, 1440, 1465) or (source, mnemonic, target) == (1679, "jmp", cpu["launch"])
         return target >= client
     return (trigger <= target < client or
             (source == trigger + 7 and mnemonic == "je" and target == client) or
@@ -362,15 +375,15 @@ def check_binary(data, module):
 
 
 def verify_early_cpu(code, data, entry, data_va, cpu, probe, ist_top):
-    gdt, idt, journal, tss, paging, install, trigger, ud, ud_handler, gp, gp_handler, pf, pf_handler, df_handler, client_entry, replace, launch, dispatch = (
+    gdt, idt, journal, tss, paging, install, trigger, ud, ud_handler, gp, gp_handler, pf, pf_handler, df_handler, client_entry, replace, launch, dispatch, timing = (
         cpu[field] for field in EARLY_CPU_FIELDS
     )
     gdt_size, idt_size = 9 * 8, 15 * 16
     if (
         not 168 <= gdt < gdt + gdt_size + 20 <= idt < idt + idt_size <= journal < tss
-        or journal + 29 > tss or tss + 104 > len(data) or (gdt | idt | journal | tss) & 15
-        or not 0 < paging < install < trigger < ud < ud_handler < gp < gp_handler < pf < pf_handler < df_handler < client_entry < replace < launch < dispatch < len(code)
-        or paging > 512 or max(install - paging, trigger - install, client_entry - trigger, len(code) - client_entry) > 2048
+        or journal + 30 > tss or tss + 104 > len(data) or (gdt | idt | journal | tss) & 15
+        or not 0 < paging < install < trigger < ud < ud_handler < gp < gp_handler < pf < pf_handler < df_handler < client_entry < replace < launch < dispatch < timing < len(code)
+        or paging > 512 or max(install - paging, trigger - install, client_entry - trigger, timing - client_entry, len(code) - timing) > 2048
         or code[paging + 44:paging + 51] != b"\xb9\x80\x00\x00\xc0\x0f\x32"
         or code[paging + 152:paging + 169] != bytes.fromhex("488d3d6a4e000031c0b9000e0000f348ab")
         or code[paging + 227:paging + 232] != bytes.fromhex("480fbae83f")
@@ -378,11 +391,24 @@ def verify_early_cpu(code, data, entry, data_va, cpu, probe, ist_top):
             "6a1b68f82f40006a026a23680000400031c031db31c931d231f631ff31ed"
             "4531c04531c94531d24531db4531e44531ed4531f64531ff48cf")
         or code[client_entry + 37:replace] != bytes.fromhex(
-            "b9810000c031c0ba080000000f30b9820000c0488d05930000004889c248c1ea20"
-            "0f30b9840000c0b80047040031d20f30b9800000c00f320fbae8000f30eb35")
+            "b9810000c031c0ba080000000f30b9820000c0488d05910000004889c248c1ea20"
+            "0f30b9840000c0b80047040031d20f30b9800000c00f320fbae8000f30eb33")
         or client_entry + 63 + struct.unpack_from("<i", code, client_entry + 59)[0] != dispatch
-        or code[dispatch:dispatch + 17] != bytes.fromhex("4989e3488d25c93b00004981fbf02f4000")
-        or code[dispatch + 99:dispatch + 108] != bytes.fromhex("6a1b41536a026a2351")
+        or code[dispatch:dispatch + 17] != bytes.fromhex("4989e3488d25cb3b00004981fbf02f4000")
+        or code[dispatch + 144:dispatch + 169] != bytes.fromhex("803d580d00000074074881ec000200006a1b41536a026a2351")
+        or any(code[timing + n:timing + n + 18] != bytes.fromhex("535556574150415141524154415541564157")
+               for n in (143, 267))
+        or code[timing + 414:timing + 432] != bytes.fromhex("415f415e415d415c415a415941585f5e5d5b")
+        or code[timing + 353:timing + 360] != bytes.fromhex("488d2558380000")
+        or code[timing + 403:timing + 410] != bytes.fromhex("488d2526360000")
+        or code[timing + 90:timing + 95] != bytes.fromhex("b900000100")
+        or any(code[timing + n:timing + n + 15] != bytes.fromhex("0faee80f310faee848c1e2204809d0")
+               for n in (59, 95, 285))
+        or len(data) != 728 or any(data[656:680])
+        or data[680:] != b"".join(struct.pack("<QBBB5x", *grant) for grant in (
+            (0x10001, 0, 1, 7), (0x10002, 0, 2, 1), (0x20002, 1, 2, 2)))
+        or code[1255:1283] != bytes.fromhex("488d0dba0d00004c8d1de30d0000483b39740e4883c1104c39d972f2")
+        or any(code[end - 5:end + 2] != bytes.fromhex("31c94531db48cf") for end in (1420, 1463, 1945, 1966))
         or code[install:install + 3] != b"\x0f\x01\x15"
         or code[install + 14:install + 21] != b"\x66\xb8\x38\x00\x0f\x00\xd8"
         or code[ud:ud_handler] != b"\x0f\x0b"
@@ -418,7 +444,7 @@ def verify_early_cpu(code, data, entry, data_va, cpu, probe, ist_top):
         attr = 0x0e if probe == 4 and vector == 13 else 0x8e
         if (selector, ist, attributes, reserved) != (8, {8: 2, 14: 1}.get(vector, 0), attr, 0) or target != entry + handlers[vector]:
             raise ValueError(f"puerta de vector {vector} distinta del contrato DPL0")
-    if any(data[journal + 26:journal + 29]) or any(data[journal:journal + 25]) or data[journal + 25] != (1 if probe == 4 else probe):
+    if any(data[journal + 26:journal + 30]) or any(data[journal:journal + 25]) or data[journal + 25] != (1 if probe == 4 else probe):
         raise ValueError("diario o selector de sonda distinto del contrato")
     return {
         "gdtr": [data_va + gdt, gdt_size - 1], "idtr": [data_va + idt, idt_size - 1],
@@ -429,14 +455,14 @@ def verify_early_cpu(code, data, entry, data_va, cpu, probe, ist_top):
             "gp": {"rip": entry + gp, "handler": entry + gp_handler, "vector": 13, "error": 0x48},
             "pf": {"rip": entry + pf, "handler": entry + pf_handler, "vector": 14,
                    "error": 0, "address": entry + 3 * PAGE_SIZE - 8},
-            "client": {"rip": 0x4000ff, "handler": entry + pf_handler, "vector": 14,
+            "client": {"rip": 0x400190, "handler": entry + pf_handler, "vector": 14,
                        "error": 5, "address": entry},
             "overflow": {"rip": entry + gp, "handler": entry + pf_handler, "vector": 14,
                          "error": 2, "address": entry + 3 * PAGE_SIZE - 8},
             "df": {"handler": entry + df_handler, "vector": 8, "error": 0},
         },
         "code_bytes": {"entry": paging, "memory": install - paging,
-                       "cpu": trigger - install, "fault": client_entry - trigger, "abi": len(code) - client_entry},
+                       "cpu": trigger - install, "fault": client_entry - trigger, "abi": timing - client_entry, "time": len(code) - timing},
     }
 
 
@@ -488,14 +514,14 @@ def elf_payload(image, module, *, probe=0):
     # Perfil cerrado del cliente Rust. La pila y el resto de la pagina RX llegan a cero.
     if (user_va != data_va + data_mem or user_off < data_off + data_size
             or user_size != 3 * page or user_mem != user_size
-            or sha256(client[:267]) != module["client"]["binary_sha256"] or any(client[267:])):
+            or sha256(client[:412]) != module["client"]["binary_sha256"] or any(client[412:])):
         raise ValueError("cliente Rust o pila inicial fuera de contrato")
     continuations = []
-    for item in Cs(CS_ARCH_X86, CS_MODE_64).disasm(client[:267], 0x400000):
+    for item in Cs(CS_ARCH_X86, CS_MODE_64).disasm(client[:412], 0x400000):
         if item.mnemonic == "syscall":
             continuations.append(item.address + item.size)
     dispatch = module["early_cpu"]["dispatch"]
-    if len(continuations) != 8:
+    if len(continuations) != 13:
         raise ValueError("cantidad de llamadas de usuario fuera de contrato")
     for index, address in enumerate(continuations):
         pos = dispatch + 23 + 9 * index
@@ -526,7 +552,7 @@ def elf_payload(image, module, *, probe=0):
         "ist_top": ist_top,
         "df_bottom": entry + 7 * page,
         "df_top": entry + 8 * page,
-        "page_table_bytes": 7 * page, "client_bytes": 267, "syscall_returns": continuations, "client_reserved_bytes": user_mem,
+        "page_table_bytes": 7 * page, "client_bytes": 412, "syscall_returns": continuations, "client_reserved_bytes": user_mem,
         "early_cpu": cpu,
     }
 
@@ -579,9 +605,21 @@ def verify_module(module, run_dir):
         negatives = {"rwx": rwx_error}
         for field, delta, name in (("dispatch", 26, "wrong_syscall_return"),
                                    ("launch", 1, "wrong_user_ss"),
+                                   ("time", 403, "wrong_sender_stack"),
+                                   ("time", 90, "unbounded_poll"),
+                                   ("time", 143, "wrong_saved_register"),
                                    ("paging", 157, "wrong_table_base")):
             malformed = bytearray(image)
             malformed[layout["code_file_offset"] + module["early_cpu"][field] + delta] ^= 1
+            try:
+                elf_payload(malformed, module)
+            except ValueError as error:
+                negatives[name] = str(error)
+            else:
+                return [f"el verificador acepto {name}"], None
+        for delta, name in ((690, "local_rights"), (704, "wrong_owner"), (722, "sender_can_wait")):
+            malformed = bytearray(image)
+            malformed[layout["data_file_offset"] + delta] ^= 1
             try:
                 elf_payload(malformed, module)
             except ValueError as error:

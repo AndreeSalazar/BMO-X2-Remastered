@@ -81,7 +81,10 @@ antes de volver a CPL3. Un retorno invalido termina el contexto.
 | -3 | `invalid_argument` | Operacion o argumento fuera del contrato |
 | -4 | `timeout` | Evento pendiente al consultar o al vencer el plazo |
 
-WAIT consulta el estado de un evento sin consumirlo en este primer perfil.
+WAIT consulta el evento local con plazo cero. En el evento compartido,
+el receptor puede esperar hasta mil millones de ticks TSC. El emisor
+solo tiene derecho a senalar. El perfil de [tiempo](../kernel/time/CONTRACT.md)
+define el sondeo corto, el cambio de contexto y el limite cooperativo.
 Al integrar el bloqueo, comprobar el evento antes y durante el registro de
 la espera para evitar perder una senal. INVOKE verifica que la capacidad
 pertenece al contexto llamante y autoriza la operacion solicitada.
@@ -94,6 +97,5 @@ El banco de arranque actual prueba esa tercera ruta desde CPL0.
 
 El banco CPL3 demuestra la operacion concedida, la denegada,
 el rechazo de un selector distinto de 0 y 1, una consulta WAIT lista y
-otra pendiente, y un relevo tras #PF del cliente. La prueba de plazo
-y despertar pertenece al corte de tiempo. Las convenciones C, C++ y Rust
+otra pendiente, vencimiento, despertar y reanudacion tras #PF. Las convenciones C, C++ y Rust
 usan sus propios adaptadores al ABI de la puerta.

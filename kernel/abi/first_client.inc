@@ -32,7 +32,7 @@ prepare_client:
 ; Primer #PF de usuario. Solo la PT de usuario tiene ventana supervisora.
 ; La segunda pila ya viene limpia del ELF. Recargar CR3 antes de publicar.
 replace_client:
-    mov byte [event_revoked], 1
+    mov byte [local_grant + Grant.rights], 0
     mov byte [event_ready], 0
     mov rax, cr3
     lea rdx, [rax + 9 * 4096 + 7]
@@ -40,7 +40,7 @@ replace_client:
     mov [client_pt + 16], rdx
     mov cr3, rax
     mov byte [client_index], 1
-    lea rsp, [stack_top]
+    jmp resume_sender
 enter_client:
     push 0x1b
     push 0x402ff8
@@ -65,7 +65,7 @@ enter_client:
     iretq
 
 ; SYSCALL entrega RCX=retorno y R11=flags. No tocar la pila del cliente.
-; Perfil cerrado con ocho continuaciones y RSP fijo. IF=DF=0.
+; Perfil cerrado con trece continuaciones y RSP fijo. IF=DF=0.
 ; Solo se alteran RAX/RDX (resultado) y RCX/R11 (ABI).
 dispatch:
     mov r11, rsp
@@ -87,8 +87,22 @@ dispatch:
     cmp rcx, 0x4000c3
     je .valid
     cmp rcx, 0x4000db
+    je .valid
+    cmp rcx, 0x4000fb
+    je .valid
+    cmp rcx, 0x400116
+    je .valid
+    cmp rcx, 0x400131
+    je .valid
+    cmp rcx, 0x400154
+    je .valid
+    cmp rcx, 0x40016c
     jne stop_client
 .valid:
+    cmp byte [client_index], 0
+    je .frame
+    sub rsp, 512
+.frame:
     push 0x1b
     push r11
     push 2
@@ -96,12 +110,36 @@ dispatch:
     push rcx
     cmp rax, 1
     ja .unknown
-    ; Un evento, slot 1, generacion 1. Sin delegacion ni reutilizacion.
-    cmp rdi, 0x10001
+    ; La tabla es privada y acotada. RDI nunca se usa como puntero.
+    test rdi, rdi
+    jz .denied
+    lea rcx, [grants]
+    lea r11, [grants_end]
+.lookup:
+    cmp rdi, [rcx + Grant.token]
+    je .found
+    add rcx, Grant_size
+    cmp rcx, r11
+    jb .lookup
+    jmp .denied
+.found:
+    mov r11b, [client_index]
+    cmp r11b, [rcx + Grant.owner]
     jne .denied
-    cmp byte [client_index], 0
-    jne .denied
-    cmp byte [event_revoked], 0
+    test eax, eax
+    jnz .invoke
+    test byte [rcx + Grant.rights], RIGHT_WAIT
+    jz .denied
+    cmp byte [rcx + Grant.object], PEER
+    je wait_peer
+    jmp .local
+.invoke:
+    test byte [rcx + Grant.rights], RIGHT_SIGNAL
+    jz .denied
+    cmp byte [rcx + Grant.object], PEER
+    je signal_peer
+.local:
+    cmp byte [rcx + Grant.object], LOCAL
     jne .denied
     test rdx, rdx
     jnz .invalid
@@ -111,7 +149,9 @@ dispatch:
     je .signal
     cmp rsi, 2
     jne .invalid
-    mov byte [event_revoked], 1
+    test byte [rcx + Grant.rights], RIGHT_REVOKE
+    jz .denied
+    mov byte [local_grant + Grant.rights], 0
     jmp .ok
 .signal:
     mov byte [event_ready], 1
@@ -124,6 +164,8 @@ dispatch:
     mov edx, 1
 .ok:
     xor eax, eax
+    xor ecx, ecx
+    xor r11d, r11d
     iretq
 .pending:
     mov rax, -4
@@ -138,6 +180,8 @@ dispatch:
     mov rax, -1
 .error:
     xor edx, edx
+    xor ecx, ecx
+    xor r11d, r11d
     iretq
 stop_client:
     mov al, 'X'

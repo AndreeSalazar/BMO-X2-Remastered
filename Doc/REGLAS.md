@@ -16,8 +16,11 @@ procedencia y la estrategia estan en [la revision de proyectos](../docs/ESTRATEG
 4. **Primer Ring 3.** Ejecutar un cliente nuevo desde CPL3. Exponer dos
    servicios sobre `SYSCALL`: **`WAIT = 0`** e **`INVOKE = 1`**.
    [Contrato de ABI](ABI.md).
-5. **Tiempo.** Un evento, una espera observable y un plazo. Agregar el segundo
-   contexto y otros nucleos cuando exista un caso que los necesite.
+5. **Tiempo.** El banco usa un segundo contexto para despertar al primero.
+   Exigir tambien vencimiento por IRQ cuando el emisor no coopera.
+6. **Congelado.** Aplicar el [criterio de cierre](Rule-RING0.md#5-criterio-de-congelado).
+   Conservar los mecanismos comunes en NASM permite que la interfaz grafica
+   y los servicios evolucionen en Ring 3 con permisos revocables.
 
 Cada corte debe responder que necesita Ring 3, cuanto ocupa y como se
 observa su resultado. La entrada tiene hasta 512 bytes, cada modulo normal

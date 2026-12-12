@@ -46,6 +46,8 @@ _start:
 %include "memory/paging_root.inc"
 %include "cpu/early_tables.inc"
 %include "fault/early_faults.inc"
+%include "abi/grants.inc"
 %include "abi/first_client.inc"
+%include "time/peer.inc"
 limine_requests
 %include "memory/boot_stack.inc"
