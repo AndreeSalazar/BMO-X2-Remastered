@@ -23,7 +23,7 @@ lapic_pa: dq 0
 madt_size: dq 0
 ; Token de 64 bits, propietario 1, objeto 4/5, derecho exclusivo y reservados.
 snapshot_grant: dq 0x10004, 0x40401
-timer_grant: dq 0x10005, 0x10501
+timer_grant: dq 0x10005, 0x20501
 owner: dq 1
 ticks: dq 0
 saved_svr: dd 0
@@ -32,6 +32,13 @@ saved_div: dd 0
 armed: dd 0
 saved_lint: dd 0
 delivered: dd 0
+pm_port: dd 0
+pm_start: dd 0
+samples: times 8 dd 0
+period: dd 0
+cancel_left: dd 0
+wakeups: dd 0
+attempts: dd 0
 
 section .snapshot nobits alloc write align=4096
 copy: resb 4096

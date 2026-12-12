@@ -61,21 +61,16 @@ arm_local:
     mov dword [rbx+0x320], 0x100e0
     mov dword [rbx+0x380], 0
     mov dword [rbx+0x3e0], 3
-    mov dword [rbx+0x320], 0xe0
-    mov dword [armed], 1
-    mov dword [rbx+0x380], 65536
-    mov ecx, 0x100000
-    sti
-.poll:
-    pause
-    cmp dword [delivered], 0
-    jne .end
-    loop .poll
-.end:
-    cli
+    jmp calibrate
+stop_local:
+    mov qword [timer_grant+8], 0
     mov dword [rbx+0x320], 0x100e0
     mov dword [rbx+0x380], 0
     mov dword [armed], 0
+    cmp qword [ticks], 1
+    je .restore
+    mov dword [delivered], 0
+.restore:
     mov eax, [saved_div]
     mov [rbx+0x3e0], eax
     mov eax, [saved_timer]
@@ -91,7 +86,7 @@ arm_local:
 unmap_clock:
     mov qword [paging_pt+12*8], 0
     invlpg [abs APIC]
-    cmp dword [delivered], 1
+    cmp qword [ticks], 1
     jne reject_clock
     mov al, 4
     call draw
@@ -117,10 +112,8 @@ on_tick:
     jz fatal
     cmp qword [rsp+24], H+4*4096-64
     jne fatal
-    cmp qword [rsp], arm_local.poll
-    jb fatal
-    cmp qword [rsp], arm_local.end
-    ja fatal
+    cmp qword [rsp], resumed
+    jne fatal
     cmp dword [armed], 1
     jne fatal
     cmp dword [abs APIC+0x170], 1
@@ -128,7 +121,7 @@ on_tick:
     cmp dword [abs APIC+0x390], 0
     jne fatal
     mov dword [armed], 0
-    inc qword [ticks]
+    inc dword [wakeups]
     mov dword [abs APIC+0x320], 0x100e0
     mov dword [abs APIC+0xb0], 0
     mov dword [delivered], 1

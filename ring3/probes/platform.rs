@@ -3,7 +3,7 @@
 #[allow(unused_attributes)]
 mod madt;
 
-// El ASM de la sonda CPL3 fija tres continuaciones SYSCALL y el acceso retirado.
+// El ASM de la sonda CPL3 fija las continuaciones SYSCALL y el acceso retirado.
 // Pila inicial 0x402ff0, alineada antes de llamar a Rust.
 #[unsafe(naked)]
 #[unsafe(no_mangle)]
@@ -25,10 +25,31 @@ pub unsafe extern "C" fn start() -> ! {
         "syscall",
         "cmp rax,-2",
         "jne 2f",
-        "xor eax,eax",
+        // Armar, cancelar y recoger la cancelacion exactamente una vez.
         "mov edi,0x10005",
+        "mov eax,1",
+        "mov esi,1",
+        "syscall",
+        "test rax,rax",
+        "jnz 2f",
+        "mov eax,1",
+        "mov esi,2",
+        "syscall",
+        "test rax,rax",
+        "jnz 2f",
+        "xor eax,eax",
         "xor esi,esi",
-        "xor edx,edx",
+        "syscall",
+        "mov [0x402008],rax",
+        "cmp rax,-5",
+        "jne 2f",
+        "xor eax,eax",
+        "syscall",
+        "mov [0x402010],rax",
+        "cmp rax,-2",
+        "jne 2f",
+        "mov edi,0x20005",
+        "xor eax,eax",
         "syscall",
         "test rax,rax",
         "jnz 2f",

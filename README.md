@@ -1,5 +1,16 @@
 # ORQUESTADOR
 
+<p align="center">
+  <img src="Avatar%20ciberpunk%20de%20monitor%20ne%C3%B3n.png" width="320" alt="Avatar de BMO-X2_R con rostro de monitor, ojos cian y contorno violeta">
+  <br>
+  <strong>BMO-X2_R</strong>
+</p>
+
+El monitor representa la idea de que el sistema pueda observar su propio
+estado y explicar sus decisiones. El negro, el cian y el violeta del avatar
+guiaran la futura presentacion en Ring 3. El PNG pertenece al README y
+no ocupa memoria en el arranque.
+
 Secuela independiente de BMO-X en el arbol BMO-X2 Remastered. Arranca desde
 UEFI con un Ring 0 pequeno escrito en NASM puro y verificado byte por byte.
 Su imagen de destino prescinde de Windows, Linux y macOS. El BMO-X2 original
@@ -381,10 +392,23 @@ de la primera corrida de wake.py que imprime el checkpoint. Ver
 ### Perfil de plataforma ACPI y xAPIC
 
 **Verde en QEMU, pendiente en metal.** Este ELF independiente descubre
-RSDP y XSDT al arrancar. Un cliente Rust CPL3 analiza una copia de MADT,
-la devuelve y prueba un handle retirado. WAIT consume un permiso de reloj
-local. Se recibe una sola interrupcion y se comprueba el rechazo de la
-lectura tras retirar la copia. No se habilitan USB ni DMA.
+RSDP, XSDT, MADT y FADT al arrancar. El cliente Rust devuelve la copia
+de MADT y solicita una alarma. El BSP duerme con `STI / HLT / CLI`
+durante tres muestras de calibracion contra el reloj PM de ACPI.
+El cliente cancela la alarma, recoge una sola cancelacion y comprueba
+que el token antiguo ya no sirve. El nuevo WAIT entrega un solo evento al
+alcanzar 100 ms. Si llega antes la IRQ, el BSP rearma y vuelve a dormir.
+No se habilitan USB ni DMA.
+
+| Escenario en QEMU | Espera observada | Rearmes | Eventos entregados |
+|---|---:|---:|---:|
+| Una CPU | 100,806 ms | 1 | 1 |
+| Dos CPU anunciadas | 100,234 ms | 1 | 1 |
+| Primera IRQ adelantada a proposito | 103,305 ms | 2 | 1 |
+
+Valores de una corrida del [banco](Reports/platform.json) medidos con
+el contador PM del invitado. El monitor observo HLT con IF activo.
+Si se pierde la unica IRQ, falta otra fuente para despertar en metal.
 
 ![Seis marcas del perfil de plataforma en QEMU](Reports/platform.png)
 
@@ -392,7 +416,7 @@ Una marca turquesa y cinco verdes identifican este perfil. Las ocho
 marcas de `677ffd5` pertenecen al diagnostico anterior y se conservan
 en la instalacion fisica. La [prueba](Reports/platform.json) verifica el
 mismo ELF con una y dos CPU anunciadas. Solo ejecuta un BSP. El codigo
-NASM ocupa 2925 B, el cliente Rust 1912 B y la reserva de la imagen
+NASM ocupa 3817 B, el cliente Rust 1992 B y la reserva de la imagen
 64 KiB. No sumar reservas de perfiles excluyentes.
 
 Para reproducir y preparar solo la carpeta local, ejecutar

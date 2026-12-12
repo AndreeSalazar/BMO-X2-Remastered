@@ -21,7 +21,8 @@ MODULES = [
     ("map_platform", "kernel/platform/map.inc", "Restringir las ventanas y la pantalla"),
     ("install_early_tables", "kernel/cpu/early_tables.inc", "Cargar GDT IDT y TSS"),
     ("wake_fault", "kernel/platform/gate.inc", "Retirar prestamo y proteger la puerta"),
-    ("arm_local", "kernel/platform/tick.inc", "Entregar una interrupcion local y apagar la fuente"),
+    ("arm_local", "kernel/platform/tick.inc", "Validar y retirar xAPIC, comprobar la IRQ en IST3"),
+    ("calibrate", "kernel/platform/sleep.inc", "Calibrar con PM Timer, cancelar y dormir hasta el plazo"),
 ]
 
 
@@ -73,7 +74,7 @@ def analyze(image, client, labels, deps):
     length = segments[0][5]
     require(0 < length <= PAGE and 0 < len(client) <= PAGE, "exceso RX")
     for seg,(flags,off,va,n,b) in zip(segments,[
-            (5,1,0,length,length),(6,2,1,1144,45056),(4,3,12,8192,8192),
+            (5,1,0,length,length),(6,2,1,1200,45056),(4,3,12,8192,8192),
             (6,5,14,0,PAGE),(4,5,15,PAGE,PAGE)]):
         require(seg == (1, flags, off*PAGE, H+va*PAGE, H+va*PAGE, n, b, PAGE), "mapa ELF")
     require(image[3*PAGE:5*PAGE] == client.ljust(2*PAGE,b"\0"), "cliente o pila distintos")
@@ -89,8 +90,8 @@ def analyze(image, client, labels, deps):
                     255:("spurious",0)}.get(n,("fatal",0))
         gate = struct.pack("<HHBBHII", labels[name],8,ist,0x8e,0x8000,0xffffffff,0)
         require(labels[name] in starts and image[5*PAGE+16*n:5*PAGE+16*n+16] == gate, "puerta IDT")
-    require([i.address+2 for i in cpu.disasm(client[:89],0x400000) if i.mnemonic=="syscall"]
-            == [0x400025,0x400031,0x400044], "continuaciones")
+    require([i.address+2 for i in cpu.disasm(client[:166],0x400000) if i.mnemonic=="syscall"]
+            == [0x400029,0x400035,0x40004c,0x40005d,0x400068,0x40007a,0x400091], "continuaciones")
     writes, special, edges = [], [], []
     for i in ops:
         op, pos = i.mnemonic,i.address
@@ -101,12 +102,19 @@ def analyze(image, client, labels, deps):
         if op in ("push","call","rep movsb","rep stosq","rep stosd","stosq") or any(
                 a.type == cs.CS_OP_MEM and a.access & cs.CS_AC_WRITE for a in i.operands):
             writes.append(f"{pos} {op} {i.op_str}".strip())
-        if op in ("out","cli","sti","hlt","cpuid","invlpg","lgdt","lidt","ltr","rdmsr","wrmsr",
+        if op in ("in","out","cli","sti","hlt","div","cpuid","invlpg","lgdt","lidt","ltr","rdmsr","wrmsr",
                   "fxrstor64","iretq","ret","pause") or "cr" in i.op_str:
             special.append(f"{pos} {op} {i.op_str}".strip())
+        if op == "in":
+            require(i.bytes == b"\xed" and code[pos-5:pos] == bytes.fromhex("ba08060000")
+                    and pos>=labels["calibrate"], "lectura fuera del PM Timer")
         if op == "out":
             require(i.bytes == bytes.fromhex("e6e9"), "puerto externo")
     require(sum(i.mnemonic=="sti" for i in ops)==1 and labels["_start"]==0, "ventana IRQ")
+    idle = labels["idle_local"]
+    require(code[idle:idle+3]==bytes.fromhex("fbf4fa") and labels["resumed"]==idle+2
+            and sum(i.mnemonic=="in" for i in ops)==2 and not any(i.mnemonic=="pause" for i in ops),
+            "reposo o referencia de calibracion incorrectos")
     modules = {}
     limits = [labels[key] for key,_,_ in MODULES]+[length]
     for (key, source, purpose), start, end in zip(MODULES, limits, limits[1:]):
@@ -114,7 +122,7 @@ def analyze(image, client, labels, deps):
         modules[key] = dict(source=source, offset=start, bytes=end-start, sha256=sha256(code[start:end]),
                             purpose=purpose, allowed=sorted({i.mnemonic for i in ops if start<=i.address<end}))
     return dict(profile="platform", base_revision=4, source=ASM, binary="entry.elf",
-                evidence="Reports/platform.json", negative="RSDP ausente, MADT corrupta, token ajeno, plazo",
+                evidence="Reports/platform.json", negative="RSDP ausente, MADT corrupta, token ajeno, PM invalido, cuenta nula y cancelacion tardia",
                 image_sha256=sha256(image), bytes=length, data_bytes=13*PAGE, client_bytes=len(client),
                 client_sha256=sha256(client), dependencies=deps, modules=modules,
                 writes=writes, special=special, edges=edges)
@@ -129,10 +137,18 @@ def variants(image, labels):
     off = PAGE+labels["domain_map"]
     end = PAGE+labels["map_platform"]
     movsb = image.index(bytes.fromhex("f3a4"),off,end)
-    timer = image.index(bytes.fromhex("c7838003000000000100"),PAGE+labels["arm_local"])
+    timer = PAGE + labels["calibrate"]
+    short = image.index(bytes.fromhex("c1e802"),timer)
+    wait = PAGE+labels["dispatch.next"]
+    load = image.index(bytes.fromhex("8b05"),wait,PAGE+labels["on_page"])
+    port = image.index(bytes.fromhex("08060000"),off,end)
+    # Reducir la cuenta a uno en Q35 antes de cancelar. El vector distinto no puede acreditar WAIT.
     return {
+        "early": patch(load, image[load:load+6], bytes.fromhex("b80000100090")),
         "no_rsdp": patch(PAGE+labels["rsdp_response"]-24,b"\x43",b"\x42"),
         "bad_copy": patch(movsb,b"\xf3\xa4",b"\x90\x90"),
-        "wrong_token": patch(3*PAGE+0x3a,b"\x05",b"\x06"),
-        "timeout": patch(timer+6,struct.pack("<I",65536),bytes(4)),
+        "wrong_token": patch(3*PAGE+0x3c,b"\x05",b"\x06"),
+        "no_pm": patch(port,struct.pack("<I",0x608),bytes(4)),
+        "zero_count": patch(timer+1,struct.pack("<I",2097152),bytes(4)),
+        "late_cancel": patch(short,bytes.fromhex("c1e802"),bytes.fromhex("c1e816")),
     }

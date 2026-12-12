@@ -43,7 +43,7 @@ como direcciones fijas ni conceder autoridad.
 
 ## Perfil de arranque independiente
 
-Verde para [seis ensayos en QEMU](../Reports/platform.json). Amarillo
+Verde para [nueve ensayos en QEMU](../Reports/platform.json). Amarillo
 para entrega en hardware fisico. La [imagen de plataforma](../kernel/platform/boot.asm)
 no sustituye al diagnostico de ocho marcas. Tampoco incluye el servicio
 USB del banco Q35 ni necesita archivos ACPI del anfitrion.
@@ -51,10 +51,10 @@ USB del banco Q35 ni necesita archivos ACPI del anfitrion.
 | Marca | Condicion alcanzada |
 |---|---|
 | 1 turquesa | Entrada UEFI, pila BSP y primera escritura de pantalla |
-| 2 verde | MADT localizada y copiada, nuevo CR3 publicado |
+| 2 verde | FADT validada y MADT copiada, nuevo CR3 publicado |
 | 3 verde | GDT, IDT, TSS, FX y puerta SYSCALL preparados |
 | 4 verde | El cliente Rust llego a INVOKE y la copia ya no esta mapeada |
-| 5 verde | Una IRQ local atendida, fuente parada y ventana MMIO retirada |
+| 5 verde | Plazo cumplido tras la cancelacion, fuente parada y ventana MMIO retirada |
 | 6 verde | Rust reanudo tras WAIT y la lectura retirada provoco #PF 4 en IST1 |
 
 Las marcas son acumulativas. Los fallos antes del siguiente dibujo
@@ -70,7 +70,7 @@ CR3, [tables.inc](../kernel/platform/tables.inc) comprueba limites, sumas
 y contencion unica en memoria ACPI recuperable, NVS o reservada mapeada.
 Se esperan RSDP de 36 B, revision 2 o mayor, direccion alineada a 4 B,
 XSDT con hasta 128 enlaces y una MADT de 44 a 4096 B. Se verifican las
-dos sumas RSDP, XSDT y MADT, incluida la copia. Las cabeceras ajenas
+dos sumas RSDP, XSDT, FADT y MADT, incluida la copia de MADT. Las cabeceras ajenas
 solo se leen para reconocer la firma. No se interpreta AML ni se sigue
 RSDT. El mapa admite hasta 1024 entradas. No se considera autenticado
 por el checksum. El cargador y el firmware siguen en la base de confianza.
@@ -94,31 +94,67 @@ ni en servicio. Se usa una ventana supervisora RW/NX con tipo UC. No se
 habilita x2APIC. El temporizador local evita depender de IRQ0 externa.
 La referencia de registros es el [manual de sistema AMD64](https://docs.amd.com/v/u/en-US/24593_3.44_APM_Vol2).
 
-WAIT consume el handle antes de armar una cuenta de 65536 con divisor
-16. Se limita la espera a 1048576 iteraciones PAUSE con IF activo.
-La entrega entra por el vector 224 en IST3. Se comprueban marco CPL0,
-RIP en la ventana, ISR y cuenta vencida antes del EOI. Se borra IF
-en el marco de vuelta. Se detiene la cuenta, se restauran divisor,
-LVT, SVR y la configuracion de LINT0 si era ExtINT, y se retira el
-mapeo local. No se reanuda la cuenta enmascarada previa del firmware.
-Es una sonda terminal. Una excepcion inesperada termina en HLT. La
-limpieza se prueba para entrega normal y agotamiento de la espera.
+La [FADT de ACPI](https://uefi.org/specs/ACPI/6.5/05_ACPI_Software_Programming_Model.html)
+debe ser unica, tener entre 220 y 4096 B y anunciar el contador PM de
+cuatro bytes de Q35 en el puerto 0x608. Se rechaza hardware reducido
+y una direccion extendida incompatible. El verificador admite dos
+sitios IN EAX, DX precedidos por carga de este puerto fijo. El banco
+no acepta una direccion arbitraria del firmware.
 
-El plazo es de iteraciones, sin calibrar a segundos. Se usa espera
-activa limitada para no colgar el ensayo si falta la IRQ. No es el
-reposo del planificador definitivo. No se programa PIC, PIT ni IOAPIC.
-El segundo procesador anunciado en el caso dual no ejecuta el kernel.
+La [calibracion](../kernel/platform/sleep.inc) arma tres veces el APIC con
+2097152 cuentas y divisor 16. Mide desde la programacion hasta el
+despertar con el [contador PM a 3579545 Hz](https://uefi.org/specs/ACPI/6.5/04_ACPI_Hardware_Specification.html).
+La resta usa los 24 bits bajos. Admite un cruce del contador dentro del
+intervalo y presupone menos de una vuelta completa. Solo acepta de
+3580 a 1789772 ticks PM por muestra. Para 100 ms se programa
+`ceil(2097152 * 357956 / mediana)`, con la mediana de las tres muestras
+en ticks PM. El objetivo
+incluye un tick para la fase del reloj. La estimacion incluye latencia
+de interrupcion y costes del emulador.
+
+El [cliente Rust](../ring3/probes/platform.rs) cancela una alarma de un
+cuarto de la cuenta calculada. Con IF a cero, Ring 0 retira derechos,
+enmascara el vector 225, captura el remanente y detiene la cuenta.
+Exige remanente positivo, ausencia de peticiones pendientes 224 y 225,
+y contador detenido. El vector 225 no tiene ruta de entrega de exito.
+La [puerta](INVOKE.md#perfil-aislado-de-plataforma) entrega una unica
+cancelacion y deniega el token anterior antes de aceptar el nuevo WAIT.
+
+Cada espera usa STI, HLT y CLI contiguos. El vector 224 entra por IST3.
+Se comprueban el marco CPL0, RIP justo tras HLT, IF, ISR y vencimiento
+antes del EOI. Se borra IF en el marco de vuelta. Se admiten hasta ocho
+despertares espurios por disparo. Si la IRQ se recibe antes de 357956
+ticks PM, el BSP vuelve a dormir por la fraccion pendiente. Conserva
+el instante original y permite cuatro rearmes con progreso estricto.
+Desde la segunda correccion se suma un milisegundo nominal al intervalo
+restante si el primer ajuste no basto. El reloj PM determina cuando
+se puede entregar el evento. Por encima de 447443 ticks PM o sin progreso se detiene el ensayo.
+Solo se entrega un evento aunque hagan falta varias IRQ. Los 125 ms
+son un umbral de rechazo de este banco, sin garantia de tiempo real.
+
+Al salir se detiene la cuenta, se restauran divisor, LVT, SVR y LINT0
+si era ExtINT, y se retira el mapeo. No se reanuda la cuenta previa
+del firmware. No se programa PIC, PIT ni IOAPIC. El segundo procesador
+anunciado en dual no ejecuta el kernel.
+
+**Limite de reposo.** Se rechaza una cuenta nula antes de HLT. Si el
+hardware acepta la cuenta y pierde la unica IRQ, HLT puede continuar
+dormido. El banco externo limita a cinco segundos la observacion tras
+la entrada. Aun falta una fuente de despertar independiente en metal.
+QMP distingue el reposo con IF=1 de la parada terminal con IF=0.
 
 ### Coste y verificacion
 
-- 2925 B NASM en una pagina RX. El [manifiesto](../kernel/manifest.json)
-  asigna cada intervalo a un modulo. El mayor ocupa 724 B y la entrada
+- 3817 B NASM en una pagina RX. Quedan 279 B hasta el limite critico.
+  El modulo de calibracion y reposo ocupa 494 B. El [manifiesto](../kernel/manifest.json)
+  asigna cada intervalo a un modulo. El mayor ocupa 911 B y la entrada
   239 B. El [verificador](../tools/platform_contract.py) exige dos enlaces
   iguales, control de dependencias, cinco segmentos, las 256 puertas IDT,
   instrucciones, destinos, escrituras, sitios especiales y hashes.
 - 52 KiB de datos presupuestados en 13 paginas. Estado, tres pilas,
-  siete paginas de tablas, IDT y copia MADT. El codigo Rust de 1912 B y
-  su pila ocupan otras dos paginas. Total reservado de 16 paginas o
+  siete paginas de tablas, IDT y copia MADT. El codigo Rust de 1992 B y
+  su pila ocupan otras dos paginas. La calibracion y su registro usan
+  56 B de la pagina de estado existente. Total reservado de 16 paginas o
   64 KiB. El archivo ocupa 25368 B. Las ventanas prestadas de pantalla
   y APIC no son RAM privada. La pantalla usa 19 paginas del banco y
   27648 B de escrituras si se dibujan las seis marcas.
@@ -126,7 +162,7 @@ El segundo procesador anunciado en el caso dual no ejecuta el kernel.
   guarda 40 B de marco y 24 B de registros antes de llamar al dibujo,
   72 B con CALL. IST3 comienza 1024 B por debajo del extremo BSP y
   recibe 40 B. IST1 recibe 48 B y usa otros 8 B en el dibujo.
-- El tiempo comunicado incluye el arranque virtual y el sondeo del
+- El tiempo hasta HLT comunicado por QEMU incluye el arranque y el sondeo del
   anfitrion. Sin medidas de potencia, temperatura ni latencia fisica.
 
 El [banco](../tools/platform_bench.py) verifica 3584 entradas tras
@@ -136,19 +172,22 @@ como la huella de MADT. Los controles negativos no se distribuyen.
 
 | Caso | Evidencia |
 |---|---|
-| native y dual | KARTP, seis marcas, una IRQ, reloj parado, retorno y #PF esperado |
+| native y dual | KARTP, seis marcas, tres muestras, un evento, reloj parado, retorno y #PF esperado |
+| early | KARTP, primer disparo adelantado, rearme y entrega tras el plazo |
 | no_rsdp | K!, sin respuesta RSDP, CR3 anterior |
 | bad_copy | K!, copia omitida, rechazo antes de publicar el mapa |
-| wrong_token | KAX, WAIT denegado, permiso correcto intacto y cero IRQ |
-| timeout | KARC, cuenta inicial cero, salida acotada y sin ventana MMIO |
+| wrong_token | KAX, armado denegado, permiso correcto intacto y cero IRQ |
+| no_pm | K!, el puerto PM no coincide, sin acceso de E/S |
+| zero_count | KARC, cuenta inicial cero, sin IRQ ni ventana MMIO |
+| late_cancel | KARC, la alarma corta ya vencio, tres IRQ de calibracion y cero eventos |
 
 ## Siguiente prueba de plataforma
 
 1. Contrastar en el mismo equipo el inventario y las marcas del nuevo
    ELF. El arranque fisico conservado corresponde al perfil anterior.
    Una diferencia de firmware se registra antes de ampliar el contrato.
-2. Calibrar plazos y ensayar cancelacion, entrega tardia, reposo sin
-   espera activa, rutas NMI y fallos durante la retirada. Para IRQ
+2. Probar recuperacion ante IRQ perdida, cancelacion entre procesos,
+   rutas NMI y fallos durante la retirada. Para IRQ
    externas faltan los rangos de pines, polaridad, disparo y reservas.
 3. Antes de USB en metal validar IVRS, grupos, alias y retirada de DMA.
    Integrar IPC, reinicio con handles nuevos y pruebas de resistencia.

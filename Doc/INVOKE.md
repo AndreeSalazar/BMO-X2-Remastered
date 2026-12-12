@@ -100,17 +100,25 @@ a ejercer todos sus permisos en nombre del cliente.
 ## Perfil aislado de plataforma
 
 [Puerta NASM](../kernel/platform/gate.inc). Un unico contexto supervisor
-identificado como 1, dos slots, sin delegacion ni reciclaje. El selector
-completo, el punto de retorno, RSP, propietario, token, derechos, objeto y
-argumentos se validan antes del efecto. El cliente nunca elige una PA.
+identificado como 1 y dos slots, sin delegacion. Se comprueban
+continuacion, RSP, selector, token de 64 bits, propietario, objeto,
+derecho y argumentos. El cliente no indica direcciones ni puertos.
+Todas las operaciones exigen RDX=0 al entrar.
 
-| Recurso | Llamada admitida | Efecto |
+| Token | Llamada admitida | Efecto |
 |---|---|---|
-| Copia MADT, token 0x10004 | INVOKE, RSI=2 y RDX=0 | Retirar primero derechos, borrar PTE y ejecutar INVLPG. Repetir devuelve -2. |
-| Un evento de reloj, token 0x10005 | WAIT, RSI=0 y RDX=0 tras devolver la copia | Consumir concesion antes de armar, entregar RAX=0 y RDX=1 una sola vez. |
+| 0x10004 | INVOKE, RSI=2 | Retirar la copia MADT y ejecutar INVLPG. Repetir devuelve -2. |
+| 0x10005 | INVOKE, RSI=1 | Calibrar y armar la alarma corta. Ceder solo el derecho a cancelarla. |
+| 0x10005 | INVOKE, RSI=2 | Cancelar si queda cuenta y no hay IRQ pendiente. Publicar solo WAIT. |
+| 0x10005 | WAIT, RSI=0 | Recoger -5 una vez. El slot pasa a la segunda generacion. |
+| 0x10005 | WAIT tras el cambio | Denegar con -2 sin consumir el permiso nuevo. |
+| 0x20005 | WAIT, RSI=0 | Consumir el derecho antes de dormir. Entregar RAX=0 y RDX=1 una sola vez tras el plazo. |
 
 La concesion inicial expone una copia fija en 0x404000. Un token ajeno
-se deniega antes de tocar el reloj. Fuera de las tres continuaciones de
-esta sonda o con argumentos incompatibles se detiene el perfil. El plazo
-sin IRQ termina tambien en parada controlada. Es un contrato de prueba
-de un solo uso. No ampliar las operaciones del ABI general por esta via.
+se deniega antes de tocar el reloj. Siete continuaciones fijas permiten
+examinar todas las transiciones en esta imagen. Una cancelacion tardia
+se trata como fallo terminal de la sonda. No se acredita como retirada
+exitosa ni se reactiva el slot. El cliente cancela su propia alarma antes
+de WAIT. Cancelar desde otro proceso durante una espera sigue pendiente.
+El [contrato de tiempo](PLATAFORMA.md#temporizador-local) es exclusivo del
+banco de plataforma y no amplia la lista de syscalls.

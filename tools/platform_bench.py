@@ -11,8 +11,9 @@ from platform_contract import H, PAGE, LLVM, ROOT, analyze, compile_one, variant
 from resources import source_lines
 from wake import boot, digest
 
-CASES = {"native": ("KARTP", 6), "dual": ("KARTP", 6), "no_rsdp": ("K!", 1), "bad_copy": ("K!", 1),
-         "wrong_token": ("KAX", 4), "timeout": ("KARC", 4)}
+CASES = {"native": ("KARTP", 6), "dual": ("KARTP", 6), "early": ("KARTP", 6), "no_rsdp": ("K!", 1), "bad_copy": ("K!", 1),
+         "wrong_token": ("KAX", 4), "no_pm": ("K!", 1), "zero_count": ("KARC", 4),
+         "late_cancel": ("KARC", 4)}
 
 
 def paging(monitor, folder, root):
@@ -64,9 +65,14 @@ def observe(name, labels, monitor, folder, regs, debug, elapsed):
         blocks.append(hits)
     require(blocks==[1152]*count + [0]*(6-count), f"{name} marcas {blocks}")
     ticks = field("ticks")
+    wakeups = field("wakeups","w")
+    if count==6:
+        require(4<=wakeups<=8, "numero de IRQ de plazo")
+    else:
+        require(wakeups==(3 if name=="late_cancel" else 0), "IRQ no esperada")
     require(ticks==int(count==6) and field("armed","w")==0 and field("delivered","w")==ticks,
             "IRQ repetida o estado incompleto")
-    result = dict(debug=expected, blocks=count, ticks=ticks, hlt=True, interrupts=False,
+    result = dict(debug=expected, irq_count=wakeups, blocks=count, ticks=ticks, hlt=True, interrupts=False,
                   screenshot_sha256=digest(folder/"screen.png"), qemu_until_halt_ms=round(elapsed/1e6,2))
     if count==1:
         require(reg("R12")==reg("CR3") and field("snapshot_grant")==0x10004,"publicacion prematura")
@@ -78,21 +84,44 @@ def observe(name, labels, monitor, folder, regs, debug, elapsed):
     require(witness == (2 << 16 | 1 << 8 | cpus), f"inventario Rust {witness:#x}")
     result.update(enabled=witness&255, ioapics=witness>>8&255, irq0_gsi=witness>>16)
     require(monitor.memory(H+labels["snapshot_grant"]+8)==0 and
-            monitor.memory(H+labels["timer_grant"]+8)==(0x10501 if name=="wrong_token" else 0),
+            monitor.memory(H+labels["timer_grant"]+8)==(0x20501 if name=="wrong_token" else 0),
             "derechos finales")
-    if name in ("native","dual","timeout"):
+    if name in ("native","dual","early","zero_count","late_cancel"):
         lapic = monitor.command("human-monitor-command",**{"command-line":"info lapic"})
         require("initial_count = 0 current_count = 0" in lapic and "masked" in
                 next(line for line in lapic.splitlines() if line.startswith("LVTT")), "reloj activo")
         result["timer_stopped"] = True
+    remaining = field("cancel_left","w")
+    require(bool(remaining)==(count==6), "cancelacion tardia acreditada")
+    if wakeups:
+        raw = [monitor.memory(H+labels["samples"]+4*i,"w") for i in range(8)]
+        median = sorted(raw[:3])[1]
+        require(all(3580<=val<=1789772 for val in raw[:3]), "calibracion fuera de rango")
+        period = ((1<<21)*357956+median-1)//median
+        require(field("pm_port","w")==0x608 and period==field("period","w"), "cuenta sin calibrar")
+        result.update(reference_pm_ticks=raw[:3], programmed_count=period,
+                      estimated_apic_hz_after_divider=round((1<<21)*3579545/median))
+        if name=="late_cancel":
+            require(period>>22==1 and raw[3]==0, "control de vencimiento no concluyente")
     if count==6:
+        elapsed = raw[3:wakeups]
+        if name=="early":
+            require(len(elapsed)>=2, "sin rearme tras el disparo temprano")
+        require(0 < remaining <= period//4 and 357956<=elapsed[-1]<=447443, "plazo o retirada")
+        require(all(0<a<357956 and a<b for a,b in zip(elapsed,elapsed[1:]))
+                and not any(raw[wakeups:]), "rearme sin avance o tardio")
+        require(monitor.memory(0x402008)==2**64-5 and monitor.memory(0x402010)==2**64-2 and
+                field("timer_grant")==0x20005, "cancelacion o generacion")
+        result.update(target_ms=100, measured_pm_ticks=elapsed, observed_ms=round(elapsed[-1]*1000/3579545,3),
+                      rearmed=len(elapsed)-1,
+                      cancelled_count_left=remaining, cancelled_wait=-5, stale_wait=-2)
         frame = H+4*PAGE-1024-40
         ip = monitor.memory(frame)
-        require(H+labels["arm_local.poll"] <= ip <= H+labels["arm_local.end"] and
+        require(ip == H+labels["resumed"] and
                 monitor.memory(frame+8)==8 and monitor.memory(frame+24)==H+4*PAGE-64, "marco IRQ")
         rsp = reg("RSP")
         require(rsp==H+6*PAGE-48 and reg("CR2")==0x404000 and
-                [monitor.memory(rsp+k) for k in (0,8,16,32,40)]==[4,0x40004f,0x23,0x402ff0,0x1b],
+                [monitor.memory(rsp+k) for k in (0,8,16,32,40)]==[4,0x40009c,0x23,0x402ff0,0x1b],
                 "marco #PF tras revocacion")
         result.update(irq_vector=224, irq_stack="IST3", fault="CPL3 #PF 4, CR2=0x404000, IST1")
     return result
@@ -118,7 +147,7 @@ def main():
     probes = variants(image,labels)
     contract["controls"] = {k:sha256(b) for k,b in probes.items()}
     require(contract==pinned, "bytes, dependencias o controles no autorizados")
-    for offset in (68, PAGE+labels["dispatch"], 3*PAGE+0x23, 5*PAGE+224*16+4):
+    for offset in (68, PAGE+labels["dispatch"], 3*PAGE+0x27, 5*PAGE+224*16+4, PAGE+labels["idle_local"]+1):
         changed = bytearray(image)
         changed[offset] ^= 1
         try:
@@ -143,8 +172,13 @@ def main():
                   modules={k:m["bytes"] for k,m in pinned["modules"].items()}, cases={})
     for name,blob in {"native":image,"dual":image,**probes}.items():
         case = folder/name/"isolated"
+        idle = []
         result = boot(case,qemu,firmware,variables,efi,config,blob,{"early_cpu":{}}, "platform",
-                      cpus=2 if name=="dual" else 1, observer=lambda *args: observe(name,labels,*args))
+                      cpus=2 if name=="dual" else 1, idle=idle, observer=lambda *args: observe(name,labels,*args))
+        require(all(ip == H+labels["resumed"] for ip in idle), "HLT con IF activo fuera de reposo")
+        if name in ("native", "dual", "early"):
+            require(idle, "reposo sin observacion de QMP")
+        result["idle_samples_if_set"] = len(idle)
         report["cases"][name] = result
         print(name,result["debug"],result["blocks"],flush=True)
     results = report["cases"]

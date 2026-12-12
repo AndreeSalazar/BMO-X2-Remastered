@@ -151,7 +151,7 @@ def observe_clients(monitor, case, paging):
     return results
 
 
-def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, usb_input=False, accelerator="tcg", observer=None, cpus=1):
+def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, usb_input=False, accelerator="tcg", observer=None, cpus=1, idle=None):
     if cpus != 1 and (cpus != 2 or observer is None or case.name != "isolated"):
         raise ValueError("topologia experimental fuera del banco de plataforma")
     whpx = accelerator == "whpx"
@@ -237,10 +237,13 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
                         if whpx and f"RIP={layout['entry']+864:016x} " in registers and debug.read_bytes() == b"KP":
                             break
                         if not whpx and "HLT=1" in registers:
-                            break
+                            if idle is None or not int(re.search(r"RFL=([0-9a-fA-F]+)", registers)[1], 16) & 512:
+                                break
+                            # Reposo interrumpible, no confundirlo con la parada terminal.
+                            idle.append(int(re.search(r"RIP=([0-9a-fA-F]+)", registers)[1], 16))
                         if time.monotonic() >= deadline:
                             raise ValueError(f"QEMU no alcanzo HLT: {case}")
-                        time.sleep(0.05)
+                        time.sleep(0.005 if idle is not None else 0.05)
                     elapsed = time.monotonic_ns() - launched
                     monitor.command("stop")
                     if usb_input:

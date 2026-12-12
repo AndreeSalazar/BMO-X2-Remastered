@@ -262,3 +262,24 @@ de prueba y se contabiliza aunque su ruta nunca se ejecute.
    compatibilidad de PROTON-X permanecen en Ring 3. Necesitar una API
    nueva en una aplicacion no otorga derechos al HOST. Mantener WAIT e
    INVOKE con handles por objeto, propietario, generacion y derechos.
+
+
+## Regla de reloj para el perfil de plataforma
+
+- Las unidades de referencia, el divisor, el ancho del contador y la
+  ventana admitida se declaran en el [contrato de plataforma](PLATAFORMA.md#temporizador-local).
+  No deducir ciclos de CPU, vatios ni tiempo de hardware fisico del
+  proceso de QEMU. Rechazar muestras fuera de rango antes de dividir.
+- Una IRQ comunica un despertar. Solo el reloj de referencia acredita
+  el vencimiento. Conservar el inicio, comprobar avance y limitar los
+  rearmes. Separar el contador de entregas al cliente del contador de
+  interrupciones. Una alarma solo se resuelve una vez.
+- Cancelar exige un derecho vigente. Retirarlo antes de detener la fuente
+  y comprobar remanente, pendientes y parada antes de publicar exito.
+  Una cancelacion tardia bloquea la reutilizacion en esta sonda. Una
+  generacion anterior no puede consumir la espera siguiente.
+- En el BSP, comprobar el estado con IF=0 y exigir STI, HLT, CLI
+  contiguos en el ELF. Validar IST3 y el RIP exacto de reanudacion.
+  Distinguir reposo interrumpible de parada terminal. Probar cuenta
+  cero, interrupcion temprana, cancelacion tardia y token equivocado.
+  El limite del monitor externo no cubre una IRQ perdida en metal.

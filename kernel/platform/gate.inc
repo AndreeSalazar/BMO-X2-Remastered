@@ -59,7 +59,7 @@ wake_fault:
     xor r15d, r15d
     iretq
 
-; Marco fijo, 40 B. Solo INVOKE RELEASE y WAIT de un disparo.
+; Marco fijo, 40 B. INVOKE y WAIT. El estado del slot limita cada transicion.
 dispatch:
     mov r11, rsp
     lea rsp, [stack_top]
@@ -74,12 +74,10 @@ dispatch:
     push 2
     push 0x23
     push rcx
-    cmp rcx, 0x400044
-    je .wait
-    cmp rcx, 0x400025
+    cmp rcx, 0x400029
     je .release
-    cmp rcx, 0x400031
-    jne fatal
+    cmp rcx, 0x400035
+    jne .clock
 .release:
     cmp rax, 1
     jne fatal
@@ -110,20 +108,37 @@ dispatch:
     xor ecx, ecx
     xor r11d, r11d
     iretq
-.wait:
-    test rax, rax
-    jnz fatal
-    test rsi, rsi
-    jnz fatal
+.clock:
     cmp qword [snapshot_grant+8], 0
     jne fatal
     cmp qword [client_pt+32], 0
     jne fatal
-    cmp rdi, 0x10005
-    jne .deny
+    cmp rcx, 0x40004c
+    je .valid
+    cmp rcx, 0x40005d
+    je .valid
+    cmp rcx, 0x400068
+    je .valid
+    cmp rcx, 0x40007a
+    je .valid
+    cmp rcx, 0x400091
+    jne fatal
+.valid:
     cmp [timer_grant], rdi
     jne .deny
-    cmp qword [timer_grant+8], 0x10501
+    test rax, rax
+    jz .wait
+    cmp rax, 1
+    jne fatal
+    cmp rdi, 0x10005
+    jne .deny
+    cmp rcx, 0x40005d
+    je .cancel
+    cmp rcx, 0x40004c
+    jne fatal
+    cmp rsi, 1
+    jne fatal
+    cmp qword [timer_grant+8], 0x20501
     jne .deny
     mov qword [timer_grant+8], 0
     mov al, 'R'
@@ -132,6 +147,40 @@ dispatch:
     push rsi
     push rdi
     jmp arm_local
+.cancel:
+    cmp rsi, 2
+    jne fatal
+    cmp qword [timer_grant+8], 0x40501
+    jne .deny
+    push rbx
+    push rsi
+    push rdi
+    mov rbx, APIC
+    jmp cancel_local
+.wait:
+    test rsi, rsi
+    jnz fatal
+    cmp qword [timer_grant+8], 0x10501
+    jne .deny
+    cmp rdi, 0x20005
+    je .next
+    cmp rdi, 0x10005
+    jne .deny
+    cmp rcx, 0x400068
+    jne fatal
+    mov qword [timer_grant], 0x20005
+    mov rax, -5
+    jmp .return
+.next:
+    cmp rcx, 0x400091
+    jne fatal
+    mov qword [timer_grant+8], 0
+    push rbx
+    push rsi
+    push rdi
+    mov rbx, APIC
+    mov eax, [period]
+    jmp sleep_local
 
 ; #PF de lectura CPL3 tras la retirada, 48 B en IST1. No reanudar.
 on_page:
@@ -139,7 +188,7 @@ on_page:
     jne fatal
     cmp qword [rsp], 4
     jne fatal
-    cmp qword [rsp+8], 0x40004f
+    cmp qword [rsp+8], 0x40009c
     jne fatal
     cmp qword [rsp+16], 0x23
     jne fatal
