@@ -24,9 +24,11 @@ procedencia y la estrategia estan en [la revision de proyectos](../docs/ESTRATEG
 
 Cada corte debe responder que necesita Ring 3, cuanto ocupa y como se
 observa su resultado. La entrada tiene hasta 512 bytes, cada modulo normal
-hasta 2,048, y el conjunto hasta 8,192 de codigo y 45,056 de datos. El
+hasta 2,048, y el conjunto hasta 8,192 de codigo y 57,344 de datos. El
 presupuesto ASM congelado de 4,096 bytes forma parte del total de codigo.
 Registrar pilas, tablas, BSS y demas reservas al medir la imagen enlazada.
+Aplicar [semaforos y coste](SEMAFOROS.md). El verificador rechaza archivos
+de codigo que superen 1000 lineas.
 
 NASM 3.02 ensambla todo el kernel. [Rule-RING0](Rule-RING0.md) fija el
 contrato de escrituras, dependencias y control de flujo. Cada entrega registra

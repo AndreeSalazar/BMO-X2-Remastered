@@ -11,12 +11,16 @@ mapa de Limine. La [memoria](../kernel/memory/CONTRACT.md) y la
 | Entrada | 247 / 512 |
 | Memoria, CPU, fallos, ABI y tiempo | 381 + 23 + 215 + 710 + 503 |
 | IRQ, estado extendido y recuperacion | 293 + 130 + 149 |
-| Codigo NASM, todo clasificado critico | 2,651 / 4,096 dentro de 8,192 |
-| Estado de Ring 0 con alineacion, 2,344 inicializados | 4,096 |
+| Codigo NASM, todo clasificado critico | 3,365 / 4,096 dentro de 8,192 |
+| Estado de Ring 0 con alineacion, 2,352 inicializados | 4,096 |
 | Pilas BSP, IST1 e IST2 | 12,288 |
 | Siete tablas de paginacion | 28,672 |
-| Datos de Ring 0 | 45,056 / 45,056 |
-| Cliente Rust, codigo y reserva total con dos pilas | 2,041 / 12,288 |
+| Dominio AMD-Vi, codigo ya incluido arriba | 714 |
+| DTE, hoja y cola en la variante USB | 12,288 |
+| Datos de Ring 0, maximo en perfil USB | 57,344 / 57,344 |
+| Cliente Rust, codigo y reserva total con dos pilas en perfil ABI | 2,041 / 12,288 |
+| Driver Rust con pila y DMA en perfil USB | 2,497 / 12,288 |
+| Imagen total en RAM en ambos perfiles | 77,824 |
 
 Los dos enlaces deben ser identicos. El banco arranca diez veces.
 Identifica cada variante con su SHA-256. Cambiar el selector de prueba
@@ -42,7 +46,9 @@ con error ocupan 48 bytes. El monitor QMP compara las 3584 entradas de
 paginacion en los ocho casos con tablas activas. La imagen normal termina
 en #UD intencional. El banco usa un BSP. Solo el emisor B entra con IF=1
 durante la espera. Los casos de interrupcion y fallo usan el selector 5
-y un segundo byte de prueba que el verificador acota a 0, 1 o 2.
+y un segundo byte de prueba con valores 0, 1 o 2. El valor 3 corresponde
+al [perfil USB](USB-Q35.md) separado que ejecuta el checkpoint. La pila B
+cambia de propietario antes del arranque de ese perfil.
 [Informe](../Reports/ring0-entry.json) y [captura](../Reports/ring0-entry.png).
 
 ## Repetir

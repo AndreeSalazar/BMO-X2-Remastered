@@ -15,7 +15,7 @@
 - Drivers, archivos, red, audio y UI viven en Ring 3.
 - Toda autoridad de Ring 3 sobre recursos pasa por handles acotados y
   revocables. El ABI carece de root, permiso global y bypass por identidad.
-- Presupuesto: codigo <= 8192 bytes y datos <= 45056 bytes. Un modulo <= 2048
+- Presupuesto: codigo <= 8192 bytes y datos <= 57344 bytes. Un modulo <= 2048
   bytes salvo la entrada, <= 512. Crecer exige decision del propietario y medida.
 - NASM 3.02 ensambla. Python y Capstone verifican el binario. El verificador no
   confia en la fuente: lee los bytes y rechaza instrucciones fuera del contrato.
@@ -24,4 +24,8 @@
 - Estados: diseno < host < qemu < metal < congelado. Solo metal o congelado
   cuentan como funciona; QEMU nunca se llama metal.
 - Fuentes ASCII. Prosa en castellano sin acentos. Identificadores en ingles.
+- Maximo 1000 lineas por archivo de codigo. Separar responsabilidades,
+  declarar utilidad, coste y caso negativo. Ver Doc/SEMAFOROS.md.
+- Verde exige evidencia del perfil. Amarillo declara incertidumbre y
+  rojo bloquea el uso afectado. No deducir vatios ni grados de CPU o TDP.
 - No se publica un byte sin verificador, manifiesto y evidencia reproducible.

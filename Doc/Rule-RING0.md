@@ -42,7 +42,8 @@ y caso negativo.
   son relativas a la raiz, sin espacios y con nombres en minuscula.
 - Nada llega a la imagen por arrastre. Revisar simbolos, secciones,
   relocaciones, permisos y destinos en el binario enlazado. El perfil
-  actual acepta RX y RW/NX de Ring 0 y una carga R/NX separada de Ring 3.
+  actual exige cuatro cargas. RX y RW/NX de Ring 0, una R/NX para Rust
+  y otra RW/NX para tablas de E/S y un marco de transferencia.
   Solo el codigo NASM entra en el segmento RX del kernel. El cliente Rust
   tiene su propia huella y permisos de usuario tras el cambio de CR3.
 - Cada peticion de un driver debe expresarse primero con un recurso
@@ -109,10 +110,17 @@ Capstone por si solos no prueban esos invariantes.
 | Recurso | Tope |
 |---|---:|
 | Codigo total Ring 0 | 8,192 B |
-| Datos mapeados de Ring 0, incluidas pilas, tablas y BSS | 45,056 B |
+| Datos mapeados de Ring 0, incluidas pilas, tablas y BSS | 57,344 B |
 | Modulo normal | 2,048 B |
 | Entrada | 512 B |
 | Subconjunto critico al congelar entrada, tablas, CR/MSR y transiciones | 4,096 B dentro del total |
+
+El [semaforo y coste por modulo](SEMAFOROS.md) es obligatorio. El limite
+de 1000 lineas se aplica a cada archivo de codigo, incluidas herramientas.
+La reserva maxima incluye los 12 KiB bajo autoridad de AMD-Vi en Q35.
+La cola de comandos ocupa el marco de la segunda pila solo cuando no
+existe el segundo cliente. No sumar ese marco dos veces. El driver Rust
+y la pagina que el dispositivo puede escribir se cobran a Ring 3.
 
 La prueba de herramienta plana `halt` queda fuera de la imagen UEFI.
 El ensamblado y el enlace deben reproducir bytes. El verificador comprueba
@@ -128,6 +136,12 @@ la identidad del artefacto y el alcance de la prueba.
 | Instrucciones especiales | Se cotejan sitio y encoding completo. Un cambio de puerto en `out` exige cambiar el contrato. |
 | Presupuesto y W^X | El ELF pasa por el verificador, incluido un caso RWX rechazado. |
 | Arranque y diagnostico | QEMU observa CPL0, GDTR, IDTR, selector de puerta y coincidencia entre los marcos #UD, #GP, #PF y #DF y el diario. Se observan las dos pilas de usuario por direccion fisica. Sin framebuffer, el banco observa la ruta de parada temprana. |
+
+En el perfil de entrada se comprueba ademas el ELF de cuatro segmentos,
+el driver Rust, las tablas iniciales, la secuencia AMD-Vi, los MMIO y el
+handle de arranque. Una concesion de prueba es exclusiva y terminal.
+Sin inventario de plataforma e invalidacion demostrada queda prohibido
+dar acceso DMA en hardware fisico o reutilizar el marco.
 
 La siguiente ampliacion del verificador debe modelar la semantica nueva
 antes de autorizar mas instrucciones. El contrato actual verifica forma,

@@ -1,0 +1,173 @@
+; Sonda Q35 cerrada. BSP, IF=DF=0. R14=base PA, R13=PML4.
+; El token se entrega por el banco antes de publicar la ventana de usuario.
+; RAX, RCX, RDX, RDI y flags volatiles. No hay pila adicional salvo IRETQ.
+%define PCI_SELECT 0xcf8
+%define PCI_DATA 0xcfc
+%define DEVICE 0x80002800
+%define DEVID 40
+%define DMA_TOKEN 0x10003
+%define AMD_BASE 0xfed80000
+%define BAR_PA 0xc000000000
+%define NX (1 << 63)
+%macro cfg_select 1
+    mov dx, PCI_SELECT
+    mov eax, %1
+    out dx, eax
+    mov dx, PCI_DATA
+%endmacro
+
+section .domain progbits alloc write align=4096
+devices:
+%rep 128
+    dq 1,0,0,0
+%endrep
+io_pt: times 512 dq 0
+dma_frame: times 512 dq 0
+
+section .text
+domain_map:
+    cmp byte [spin_probe], 3
+    jne .publish
+    cmp qword [domain_handle], DMA_TOKEN
+    jne domain_stop
+    ; PCI Q35 fijo. Comprobar AMD-Vi, funcion y BAR antes de usar MMIO.
+    cfg_select 0x80001000
+    in eax, dx
+    cmp eax, 0x14191022
+    jne domain_stop
+    cfg_select DEVICE
+    in eax, dx
+    cmp eax, 0x000d1b36
+    jne domain_stop
+    cfg_select DEVICE + 4
+    mov ax, 0x402
+    out dx, ax
+    in ax, dx
+    test ax, 4
+    jnz domain_stop
+    cfg_select DEVICE + 0x10
+    in eax, dx
+    and eax, -16
+    jnz domain_stop
+    cfg_select DEVICE + 0x14
+    in eax, dx
+    cmp eax, BAR_PA >> 32
+    jne domain_stop
+
+    ; Dominio 1. Nivel 1, unica hoja IOVA 0x1000, lectura y escritura.
+    lea rax, [r14 + 17*PAGE + 0x203]
+    bts rax, 61
+    bts rax, 62
+    mov [devices + DEVID*32], rax
+    mov qword [devices + DEVID*32 + 8], 1
+    add rax, PAGE - 0x202
+    mov [io_pt + 8], rax
+    ; Ventana AMD-Vi exclusiva de supervisor, PCD/PWT, NX.
+    mov rax, NX | AMD_BASE | 0x1b
+    mov [paging_pt + 12*8], rax
+    add rax, 0x2000
+    mov [paging_pt + 13*8], rax
+    ; Alias exclusivo de supervisor para retirar la hoja en el cierre.
+    lea rax, [r14 + 17*PAGE + 3]
+    bts rax, 63
+    mov [paging_pt + 14*8], rax
+
+.publish:
+    mov cr3, r13
+    jmp install_early_tables
+
+domain_launch:
+    cmp byte [spin_probe], 3
+    jne prepare_client
+    cmp qword [domain_handle], DMA_TOKEN
+    jne domain_stop
+    cmp qword [_start + 12*PAGE + 0x18], 0
+    jne domain_stop
+    lea rax, [r14 + 16*PAGE]
+    mov [_start + 12*PAGE], rax
+    cmp [_start + 12*PAGE], rax
+    jne domain_stop
+    ; La pagina del segundo cliente no entra en CPL3 en este perfil.
+    lea rax, [r14 + 14*PAGE]
+    bts rax, 59
+    mov [_start + 12*PAGE + 8], rax
+    mov qword [_start + 12*PAGE + 0x18], 0x1001
+    mov qword [_start + 13*PAGE + 8], 16
+    cmp qword [_start + 13*PAGE], 16
+    jne domain_stop
+    cmp qword [_start + 12*PAGE + 0x18], 0x1001
+    jne domain_stop
+
+    ; Solo este driver. No heredar SCE ni exponer el otro cliente.
+    mov ecx, 0xc0000080
+    rdmsr
+    and eax, -2
+    wrmsr
+    mov qword [client_pt], 0
+    ; Publicar solo codigo RX, DMA RW/NX y tres paginas del BAR sin MSI-X.
+    lea rax, [r14 + 15*PAGE + 5]
+    mov [client_pt + 4*8], rax
+    add rax, 3*PAGE + 2
+    bts rax, 63
+    mov [client_pt + 5*8], rax
+    mov rax, NX | BAR_PA | 0x1f
+    mov [client_pt + 6*8], rax
+    add rax, PAGE
+    mov [client_pt + 7*8], rax
+    add rax, PAGE
+    mov [client_pt + 8*8], rax
+    mov cr3, r13
+    cfg_select DEVICE + 4
+    mov ax, 0x406
+    out dx, ax
+    in ax, dx
+    cmp ax, 0x406
+    jne domain_fault
+    push 0x1b
+    push 0x402ff8
+    push 2
+    push 0x23
+    push 0x404000
+    jmp clear_client
+
+domain_route:
+    cmp byte [early_fault_probe], 5
+    jne early_fault_stop.marker
+    cmp byte [client_index], 1
+    jbe route_fault
+    jmp early_fault_stop.marker
+
+domain_fault:
+    ; Retirar bus master y decodificacion MMIO antes de soltar el token.
+    cfg_select DEVICE + 4
+    mov ax, 0x400
+    out dx, ax
+    in ax, dx
+    test ax, 6
+    jnz domain_stop
+    xor eax, eax
+    mov [client_pt + 4*8], rax
+    mov [client_pt + 5*8], rax
+    mov [client_pt + 6*8], rax
+    mov [client_pt + 7*8], rax
+    mov [client_pt + 8*8], rax
+    ; Con el bus parado retirar la hoja e invalidar IOVA 0x1000 en dominio 1.
+    mov [_start + 14*PAGE + 8], rax
+    mov qword [_start + 13*PAGE + 8], 32
+    cmp qword [_start + 13*PAGE], 32
+    jne domain_stop
+    mov [domain_handle], rax
+    mov rax, cr3
+    mov cr3, rax
+    mov al, 'Z'
+    out 0xe9, al
+    jmp domain_stop.halt
+domain_stop:
+    mov al, '!'
+    out 0xe9, al
+.halt:
+    hlt
+    jmp .halt
+
+section .peer_log
+domain_handle: dq 0

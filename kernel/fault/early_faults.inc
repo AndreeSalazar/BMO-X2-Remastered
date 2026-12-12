@@ -62,14 +62,13 @@ early_fault_stop:
     mov [early_fault_error], rcx
     mov [early_fault_address], rsi
     mov [early_fault_vector], dl
-    cmp byte [early_fault_probe], 5
-    jne .marker
+    cmp byte [spin_probe], 3
+    je near domain_fault
     cmp dl, 14
-    jne .marker
+    jne near .marker
     cmp qword [rsp + 16], 0x23
     jne .marker
-    cmp byte [client_index], 1
-    jbe route_fault
+    jmp near domain_route
 .marker:
     mov al, dh
 .emit:

@@ -8,6 +8,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from resources import inventory, source_lines
+from usb_bench import bench
 from verify import ROOT, read_json, sha256
 
 
@@ -36,6 +38,7 @@ def main():
     parser.add_argument("--efi", default="build/limine/limine-binary/BOOTX64.EFI")
     parser.add_argument("--record", action="store_true", help="actualiza Reports tras validar ambos bancos")
     args = parser.parse_args()
+    source_lines(ROOT)
     run(sys.executable, "-B", "tools/verify.py", "--self-test")
     source = "ring3/drivers/usb-hid-boot/src/lib.rs"
     digest = sha256((ROOT / source).read_bytes())
@@ -61,6 +64,8 @@ def main():
     require(sha256((ROOT / source).read_bytes()) == digest, "HID cambio durante la prueba")
     for name, expected in verification["dependency_sha256"].items():
         require(sha256((ROOT / name).read_bytes()) == expected, f"cambio durante la prueba en {name}")
+    transport = bench(folder)
+    resources = inventory(ROOT, verification, transport)
     summary = {
         "schema": 1,
         "decoder": {
@@ -74,7 +79,7 @@ def main():
             "ring0_elf_sha256": usb["normal"]["image_sha256"], "ring0_code_bytes": verification["bytes"],
             "same_ring0_elf_as_without_usb": True, "guest_debug_marker": usb["normal"]["debug_marker"],
             "guest_probe_vector": usb["normal"]["exception"]["vector"],
-            "scope": "Topologia y regresion de arranque. El invitado aun no consume informes USB.",
+            "scope": "Topologia y regresion de arranque. El transporte CPL3 se verifica en ring3-xhci.json.",
             "usb_boot_cases": cases, "client_variant_sha256": usb["first_client"]["image_sha256"],
             "guest_syscalls_verified": sum(len(task["rax_rdx"]) for name in ("first_client", "irq_timeout", "sender_fault")
                                           for task in report[name]["client"]["instances"]),
@@ -88,6 +93,8 @@ def main():
     }
     target = ROOT / "Reports" if args.record else folder
     (target / "ring3-input.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="ascii")
+    for name, content in (("ring3-xhci", transport), ("resources", resources)):
+        (target / f"{name}.json").write_text(json.dumps(content, indent=2) + "\n", "ascii", newline="\n")
     if args.record:
         shutil.copyfile(folder / "boot.json", target / "ring0-entry.json")
         shutil.copyfile(folder / "normal/screen.png", target / "ring0-entry.png")

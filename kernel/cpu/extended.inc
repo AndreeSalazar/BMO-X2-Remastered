@@ -17,7 +17,7 @@ init_fx:
     or rax, 1 << 9
     mov cr4, rax
     fxrstor64 [fx_receiver]
-    jmp prepare_client
+    jmp domain_launch
 
 start_sender_fx:
     fxsave64 [fx_receiver]

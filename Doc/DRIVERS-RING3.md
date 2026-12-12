@@ -79,9 +79,9 @@ la carga de usuario. B procesa dos ciclos de informes sinteticos.
 Cada ciclo registra modificador, tecla, boton, desplazamiento, dos
 liberaciones de teclado, otro desplazamiento y liberacion del boton.
 El monitor coteja los 16 eventos a partir de 0x402300 en la pila de B
-despues del vencimiento por IRQ. El invitado aun no recibe informes del
-controlador xHCI. Falta demostrar aislamiento de DMA antes de habilitar
-transferencias y probar retirada, reconexion y reinicio del servicio.
+despues del vencimiento por IRQ. El [banco USB de Q35](USB-Q35.md)
+comprueba ademas las transferencias xHCI, el rechazo fuera del dominio y
+la retirada terminal. Quedan abiertos reconexion, reinicio y equipo fisico.
 [Evidencia del primer corte](../Reports/ring3-input.json).
 
 ```powershell

@@ -1,0 +1,162 @@
+{
+  "state": "qemu",
+  "image_sha256": "f3aec1d46aa9d15a09a95e05a2ff8f29d0cdcb48b39620dd99c58a257fe05572",
+  "green": [
+    "contrato de bytes",
+    "Q35 AMD-Vi 00:05.0",
+    "4 transferencias HID",
+    "retirada terminal"
+  ],
+  "yellow": [
+    "CPU por modulo",
+    "IRQ USB y servicio continuo",
+    "potencia y temperatura atribuibles"
+  ],
+  "red": [
+    "activar este mapa fijo en hardware fisico",
+    "reciclar el buffer sin demostrar drenaje"
+  ],
+  "source_lines": {
+    "kernel/abi/first_client.inc": 208,
+    "kernel/abi/grants.inc": 30,
+    "kernel/cpu/early_tables.inc": 21,
+    "kernel/cpu/extended.inc": 44,
+    "kernel/entry/entry.asm": 57,
+    "kernel/entry/limine.inc": 36,
+    "kernel/entry/marker.inc": 50,
+    "kernel/fault/early_faults.inc": 89,
+    "kernel/fault/peer.inc": 44,
+    "kernel/link/entry.ld": 108,
+    "kernel/manifest.json": 441,
+    "kernel/memory/boot_stack.inc": 13,
+    "kernel/memory/domain.inc": 173,
+    "kernel/memory/paging_root.inc": 88,
+    "kernel/probes/halt.asm": 9,
+    "kernel/time/irq.inc": 98,
+    "kernel/time/peer.inc": 146,
+    "ring3/drivers/usb-hid-boot/src/lib.rs": 278,
+    "ring3/drivers/xhci/driver.ld": 7,
+    "ring3/drivers/xhci/main.rs": 61,
+    "ring3/drivers/xhci/rings.rs": 215,
+    "ring3/probes/first.rs": 114,
+    "tools/build.ps1": 28,
+    "tools/checkpoint.py": 105,
+    "tools/domain_contract.py": 59,
+    "tools/host/src/main.rs": 115,
+    "tools/resources.py": 113,
+    "tools/usb_bench.py": 191,
+    "tools/verify.py": 883,
+    "tools/wake.py": 467
+  },
+  "modules": {
+    "entry": {
+      "purpose": "Verificar entrega y tomar la pila BSP",
+      "evidence": "normal",
+      "rx_bytes": 247,
+      "static_instructions": 66
+    },
+    "memory": {
+      "purpose": "Aislar privilegios y dejar guardas ausentes",
+      "evidence": "stack_overflow",
+      "rx_bytes": 381,
+      "static_instructions": 72
+    },
+    "cpu": {
+      "purpose": "Activar GDT, TSS e IDT antes de entrar a usuario",
+      "evidence": "general_protection",
+      "rx_bytes": 23,
+      "static_instructions": 5
+    },
+    "fault": {
+      "purpose": "Conservar vector y contexto aun al agotar la pila",
+      "evidence": "double_fault",
+      "rx_bytes": 215,
+      "static_instructions": 53
+    },
+    "abi": {
+      "purpose": "Validar permisos y retornos de WAIT e INVOKE",
+      "evidence": "first_client",
+      "rx_bytes": 710,
+      "static_instructions": 174
+    },
+    "time": {
+      "purpose": "Suspender A y reanudarlo al llegar un evento",
+      "evidence": "first_client",
+      "rx_bytes": 503,
+      "static_instructions": 134
+    },
+    "irq": {
+      "purpose": "Recuperar CPU aunque B no coopere",
+      "evidence": "irq_timeout",
+      "rx_bytes": 293,
+      "static_instructions": 82
+    },
+    "fx": {
+      "purpose": "Separar estado x87 y SSE2 entre clientes",
+      "evidence": "first_client",
+      "rx_bytes": 130,
+      "static_instructions": 23
+    },
+    "recovery": {
+      "purpose": "Cancelar la espera si el emisor falla",
+      "evidence": "sender_fault",
+      "rx_bytes": 149,
+      "static_instructions": 27
+    },
+    "domain": {
+      "purpose": "Restringir xHCI a una pagina y retirar la concesion",
+      "evidence": "outside_dma",
+      "rx_bytes": 714,
+      "static_instructions": 142
+    },
+    "client": {
+      "purpose": "Probar el aislamiento de A y B",
+      "evidence": "first_client",
+      "rx_bytes": 2041
+    },
+    "xhci": {
+      "purpose": "Enumerar el perfil HID y recibir teclado y mouse en CPL3",
+      "evidence": "hid",
+      "rx_bytes": 2497
+    }
+  },
+  "usb_profile_ram_bytes": {
+    "kernel_rx": 4096,
+    "state": 4096,
+    "stacks": 12288,
+    "cpu_tables": 28672,
+    "device_table": 4096,
+    "io_pt": 4096,
+    "command_queue_instead_of_stack_b": 4096,
+    "inactive_client_rx": 4096,
+    "driver_rx": 4096,
+    "driver_stack": 4096,
+    "driver_dma": 4096
+  },
+  "image_ram_bytes": 77824,
+  "mmio_mapped_bytes": {
+    "kernel": 8192,
+    "driver": 12288
+  },
+  "qemu_host": {
+    "scope": "Proceso completo desde lanzamiento hasta inspeccion, incluye UEFI y TCG",
+    "cpu_seconds": 4.0781,
+    "wall_seconds": 2.9663,
+    "before": {
+      "provider": null,
+      "cpu_package_w": null,
+      "cpu_package_c": null
+    },
+    "after": {
+      "provider": null,
+      "cpu_package_w": null,
+      "cpu_package_c": null
+    }
+  },
+  "guest_per_module": {
+    "cpu_seconds": null,
+    "cpu_w": null,
+    "cpu_temperature_c": null,
+    "reason": "Sin contadores o sensores atribuibles al modulo. null significa sin medida."
+  }
+}

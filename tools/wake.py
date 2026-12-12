@@ -13,6 +13,7 @@ import tempfile
 import time
 from pathlib import Path
 
+from domain_contract import build_driver
 from verify import ROOT, elf_payload, read_json, sha256
 
 MARKER = bytes.fromhex("24e8ce")
@@ -75,7 +76,7 @@ def observe_paging(monitor, case, registers, layout):
         old, base = None, root - 5 * 4096
     elif old == root or root != reg("R13"):
         raise ValueError(f"CR3 no cambio segun el contrato: {case}")
-    if root != base + 5 * 4096 or base & 4095 or not 0 < base <= 0xffff1000:
+    if root != base + 5 * 4096 or base & 4095 or not 0 < base <= 0xfffed000:
         raise ValueError(f"CR3 fuera de la reserva: {case}")
     # Comparar las 3584 entradas, ignorando solo A/D en entradas presentes.
     nx = 1 << 63
@@ -400,8 +401,9 @@ def main():
         client = path / f"{name}-client.o"
         run("rustc", "--edition=2024", "--target", "x86_64-unknown-none", "--crate-type", "lib",
             "--emit=obj", "-C", "opt-level=s", "-C", "panic=abort", "-o", client, module["client"]["source"])
+        blob = build_driver(run, args.linker, path, name)
         run(args.linker, "-T", module["linker_script"], "-z", "max-page-size=4096",
-            "--build-id=none", "--strip-all", "-o", path / f"{name}.elf", obj, client)
+            "--build-id=none", "--strip-all", "-o", path / f"{name}.elf", obj, client, blob)
     run(sys.executable, "-B", "tools/verify.py", "--profile", "elf64", "--run-dir", path)
     image = (path / "entry.elf").read_bytes()
     if image != (path / "repeat.elf").read_bytes():

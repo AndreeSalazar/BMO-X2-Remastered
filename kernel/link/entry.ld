@@ -4,6 +4,7 @@ PHDRS {
     code PT_LOAD FLAGS(5);
     data PT_LOAD FLAGS(6);
     client PT_LOAD FLAGS(4);
+    domain PT_LOAD FLAGS(6);
 }
 
 SECTIONS {
@@ -99,6 +100,9 @@ SECTIONS {
         *(.rodata .rodata.*)
         . = ALIGN(4096);
         . += 8192;
+        KEEP(*(.data))
+        . = ALIGN(4096);
     } :client =0
+    .domain ALIGN(4096) : { KEEP(*(.domain)) } :domain
     /DISCARD/ : { *(.comment) *(.note*) }
 }

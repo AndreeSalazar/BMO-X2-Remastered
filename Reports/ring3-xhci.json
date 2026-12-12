@@ -1,0 +1,136 @@
+{
+  "state": "qemu",
+  "machine": "Q35 TCG qemu64 1 BSP",
+  "controller": "00:05.0",
+  "driver": {
+    "sources": [
+      "ring3/drivers/xhci/main.rs",
+      "ring3/drivers/xhci/rings.rs",
+      "ring3/drivers/xhci/driver.ld"
+    ],
+    "bytes": 2497,
+    "binary_sha256": "d811893f47efdd6d886f2a438db8612f273b6cf0eacf4d2ccdd54f1bcb8220ce",
+    "evidence": "Reports/ring3-xhci.json",
+    "negative": "DMA fuera de la hoja y sin handle"
+  },
+  "host_before": {
+    "provider": null,
+    "cpu_package_w": null,
+    "cpu_package_c": null
+  },
+  "hid": {
+    "descriptors": [
+      "09022200010108a032090400000103010100092111010001223f0007058103080007",
+      "09022200010106a03209040000010301020009210100000122340007058103040007"
+    ],
+    "marker": "KZ",
+    "frame": 98668544,
+    "driver_status": "0x80",
+    "packets": [
+      "0000040000000000",
+      "0000000000000000",
+      "0107fc00",
+      "00000000"
+    ],
+    "decoded": [
+      1,
+      0,
+      16516865,
+      0
+    ],
+    "events_injected_at_cpl3": 4,
+    "handle_after": 0,
+    "dma_leaves_after": 0,
+    "driver_pages_after": 0,
+    "pci_command_mask_6_after": 0,
+    "dma_frame": "quarantine",
+    "qemu_cpu_seconds": 4.0781,
+    "wall_seconds": 2.9663,
+    "image_sha256": "ae0957c030c82a2aaa7024a2442a69026283dd3328edb277bd3781d4a0fa15d4",
+    "translations": 139,
+    "faults": []
+  },
+  "outside_dma": {
+    "descriptors": [
+      "00000000000000000000000000000000000000000000000000000000000000000000",
+      "00000000000000000000000000000000000000000000000000000000000000000000"
+    ],
+    "marker": "KZ",
+    "frame": 98668544,
+    "driver_status": "0xe0000031",
+    "packets": [
+      "0000000000000000",
+      "0000000000000000",
+      "00000000",
+      "00000000"
+    ],
+    "decoded": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "events_injected_at_cpl3": 0,
+    "handle_after": 0,
+    "dma_leaves_after": 0,
+    "driver_pages_after": 0,
+    "pci_command_mask_6_after": 0,
+    "dma_frame": "quarantine",
+    "qemu_cpu_seconds": 5.5938,
+    "wall_seconds": 4.6109,
+    "image_sha256": "74b73c3a5b7b3ea9aeeb1a4421825d9f741e0147fcacb0fd905610f79db65ca0",
+    "translations": 6,
+    "faults": [
+      "0x2080",
+      "0x2084",
+      "0x2088",
+      "0x208c"
+    ]
+  },
+  "missing_handle": {
+    "marker": "K!",
+    "grant": "denied",
+    "qemu_cpu_seconds": 3.5938,
+    "wall_seconds": 2.7011,
+    "image_sha256": "74f1197266d3f09fae452454002a9bc24f10bc3ad08c403f170e073175329035",
+    "translations": 0,
+    "faults": []
+  },
+  "wrong_device": {
+    "descriptors": [
+      "09022200010106a03209040000010301020009210100000122340007058103040007",
+      "00000000000000000000000000000000000000000000000000000000000000000000"
+    ],
+    "marker": "KZ",
+    "frame": 98668544,
+    "driver_status": "0xe0000038",
+    "packets": [
+      "0000000000000000",
+      "0000000000000000",
+      "00000000",
+      "00000000"
+    ],
+    "decoded": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "events_injected_at_cpl3": 0,
+    "handle_after": 0,
+    "dma_leaves_after": 0,
+    "driver_pages_after": 0,
+    "pci_command_mask_6_after": 0,
+    "dma_frame": "quarantine",
+    "qemu_cpu_seconds": 3.625,
+    "wall_seconds": 2.6971,
+    "image_sha256": "ae0957c030c82a2aaa7024a2442a69026283dd3328edb277bd3781d4a0fa15d4",
+    "translations": 27,
+    "faults": []
+  },
+  "host_after": {
+    "provider": null,
+    "cpu_package_w": null,
+    "cpu_package_c": null
+  }
+}

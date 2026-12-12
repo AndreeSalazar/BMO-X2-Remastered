@@ -52,5 +52,6 @@ _start:
 %include "time/irq.inc"
 %include "cpu/extended.inc"
 %include "fault/peer.inc"
+%include "memory/domain.inc"
 limine_requests
 %include "memory/boot_stack.inc"

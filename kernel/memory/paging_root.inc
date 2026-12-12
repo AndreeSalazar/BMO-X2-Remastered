@@ -1,6 +1,6 @@
 ; BSP, IF=DF=0, sin llamadas. Conserva RSP. Destruye RAX, RCX, RDX,
 ; RDI, R8, R12-R14 y flags aritmeticos. R12=CR3 previo, R14=base fisica.
-; Perfil fijo Limine, imagen contigua de quince paginas bajo 4 GiB.
+; Perfil fijo Limine, imagen contigua de diecinueve paginas bajo 4 GiB.
 %define IMAGE_PA 8
 %define IMAGE_VA 16
 %define PAGE 4096
@@ -31,12 +31,12 @@ install_paging_root:
     jnz .bad_map
     test r14, r14
     jz .bad_map
-    mov eax, 0xffff1000
+    mov eax, 0xfffed000
     cmp r14, rax
     ja .bad_map
     mov rax, r12
     sub rax, r14
-    cmp rax, 15 * PAGE
+    cmp rax, 19 * PAGE
     jb .bad_map
 
     lea rdi, [paging_root]
@@ -78,8 +78,8 @@ install_paging_root:
     ; Ventana supervisora RW/NX solo sobre la PT de usuario.
     sub rax, 2 * PAGE + 4
     mov [paging_pt + 11 * 8], rax
-    mov cr3, r13
-    jmp install_early_tables
+    cld
+    jmp near domain_map
 .bad_map:
     mov al, 'M'
     out 0xe9, al

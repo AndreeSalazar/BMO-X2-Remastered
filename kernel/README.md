@@ -7,7 +7,7 @@ Contrato de implementacion en [Rule-RING0](../Doc/Rule-RING0.md).
 | `boot/` | Configuracion UEFI del cargador provisional | QEMU |
 | `entry/` | Entrega Limine, despertar BSP y marcador temporal | QEMU |
 | `link/` | Mapa ELF64, segmentos y entrada | Host y QEMU |
-| `memory/` | Pilas y propiedad de marcos y mapeos | Siete tablas propias y guardas en QEMU |
+| `memory/` | Pilas y propiedad de marcos y mapeos | Siete tablas CPU, guardas y [dominio AMD-Vi](../Doc/USB-Q35.md) en QEMU |
 | `cpu/` | Estado CPU, GDT, IDT y TSS | GDT, IDT y TSS con IST1, IST2, IST3 y estado FX en QEMU |
 | `fault/` | Marcos y contencion de excepciones | #UD, #GP, #PF y #DF en QEMU, relevo tras #PF CPL3 |
 | `abi/` | Puerta CPL3, capacidades y retorno | Tres concesiones, WAIT e INVOKE en QEMU |

@@ -43,7 +43,7 @@ Ring 0.
 | Recurso | Limite |
 |---|---:|
 | Codigo Ring 0 | 8192 bytes |
-| Datos Ring 0 | 45056 bytes |
+| Datos Ring 0 | 57344 bytes |
 | Modulo normal | 2048 bytes |
 | Entrada | 512 bytes |
 
@@ -74,8 +74,17 @@ A despierta. Si B se queda en un bucle, IRQ0 interrumpe B y A recibe
 timeout. Si B falla antes de senalar, A recibe denied y puede continuar.
 QEMU verifica la retirada de las tres concesiones, la nueva generacion
 del handle local y los valores privados de XMM0.
-Ring 0 suma 2,651 bytes NASM y 44 KiB de datos. El cliente ocupa
-12 KiB aparte, incluidas dos pilas. Estado `qemu` en un BSP.
+Ring 0 suma 3,365 bytes NASM. Quedan 731 bytes de codigo critico.
+El [perfil xHCI y AMD-Vi](Doc/USB-Q35.md) recibe teclado y mouse USB
+en Rust CPL3 dentro de QEMU. Usa 56 KiB de datos privilegiados, 8 KiB
+nuevos de tablas y 4 KiB de cola que sustituyen a la pila B. El ELF
+reserva 76 KiB de RAM en total. Estado `qemu` en un BSP.
+
+El [semaforo](Doc/SEMAFOROS.md) distingue pruebas superadas, incertidumbre
+y usos bloqueados. El [inventario](Reports/resources.json) justifica cada
+modulo y mide lineas, bytes y CPU del banco. El maximo es de 1000 lineas
+por archivo de codigo. Los campos de potencia y temperatura sin sensor
+se conservan como `null`.
 
 El HOST v0 construye la sonda plana, verifica su identidad y su caso
 negativo y guarda los resultados por corrida en `build/host/`.
@@ -97,16 +106,16 @@ python -B tools/checkpoint.py
 ```
 
 El banco comprueba el verificador, la biblioteca HID y diez arranques con
-y sin USB. Guarda resultados en `build/host`. Usar `--record` para renovar
+y sin USB, mas cuatro casos de transporte aislado. Guarda resultados en `build/host`. Usar `--record` para renovar
 los [informes del kernel](Reports/ring0-entry.json) y de
-[entrada](Reports/ring3-input.json) tras validar las dos corridas.
+[entrada](Reports/ring3-input.json) y de [xHCI](Reports/ring3-xhci.json) tras validar los 24 casos.
 
 | Requisito | Evidencia actual | Pendiente |
 |---|---|---|
 | Tiempo | [PIT, IRQ0, TSC e IST3](kernel/time/CONTRACT.md) en Q35 | Validar reloj y enrutamiento en el equipo objetivo |
 | Contextos | Pilas privadas, FXSAVE64 y #PF en ambos sentidos | Fallos fuera de la sonda fija y perfiles de CPU adicionales |
 | Autoridad | Reciclaje del slot local con menos derechos y rechazo del token viejo | Retirada de recursos reales |
-| Entrada | Cinco pruebas de host y 16 eventos HID sinteticos en CPL3 | Transporte USB en CPL3, aislamiento DMA y reinicio del driver |
+| Entrada | HID sintetico y cuatro informes USB por xHCI en CPL3 con aislamiento DMA | IRQ USB, reconexion, reinicio y hardware fisico |
 | Metal | Pendiente | Captura independiente del Ryzen con huellas de cada imagen |
 
 El [criterio de congelado](Doc/Rule-RING0.md#5-criterio-de-congelado)

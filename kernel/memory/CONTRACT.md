@@ -1,7 +1,7 @@
 # Memoria temprana
 
 Estado `qemu`. Un BSP, IF=DF=0 durante la instalacion. La entrega confiable de Limine debe
-reservar quince paginas contiguas bajo 4 GiB desde una base fisica
+reservar diecinueve paginas contiguas bajo 4 GiB desde una base fisica
 alineada y distinta de cero. El kernel verifica la base virtual fija,
 WP y NXE activos, y PCIDE, PGE y LA57 inactivos. Ante un perfil rechazado
 emite M y para antes del cambio de CR3. El framebuffer deja de estar
@@ -18,16 +18,22 @@ Cada indice de H representa un desplazamiento de 4096 bytes.
 | 5 a 8 | PML4 y rama supervisora | Sin vista virtual |
 | 9 a 11 | Rama de usuario | Solo la PT final en H[11] RW/NX supervisor |
 | 12 | Cliente Rust RX | 0x400000 |
-| 13 o 14 | Pila privada RW/NX | 0x402000 |
+| 13 | Pila A o del driver RW/NX | 0x402000 |
+| 14 | Pila B en perfil ABI o cola de comandos AMD-Vi | 0x402000 solo en B |
+| 15 | Driver Rust RX | 0x404000 solo en USB |
+| 16, 17 | Tabla de dispositivos y tabla de E/S | Solo la segunda en H[14] supervisor en USB |
+| 18 | Transferencias del driver RW/NX | 0x405000 e IOVA 0x1000 solo en USB |
 
 Las guardas H[2], H[4], H[6] y 0x401000 quedan ausentes. Antes del
 cambio, RDI recorre exactamente 3584 qwords desde el marco 5, con
-DF limpio. Tras el cambio, Ring 0 solo modifica la entrada 2 de la
+DF limpio. En el perfil ABI, Ring 0 solo modifica la entrada 2 de la
 ultima PT para sustituir la pila, con recarga de CR3 antes de IRETQ.
 El BSP es el unico escritor de software. La CPU puede marcar acceso
 y suciedad. El banco verifica todos los demas bits y las entradas vacias.
 
 El limite autorizado de 32 KiB cubrio estado, tres pilas y cuatro tablas.
-La rama baja suma 12 KiB para un total autorizado de 44 KiB. Las tres
-paginas exclusivas del cliente se cobran aparte. Pendientes el inventario
+La rama baja suma 12 KiB hasta 44 KiB. En USB el limite sube a 56 KiB
+con dos tablas nuevas y la cola sobre el marco 14. El cliente del marco
+12 queda ausente en CPL3. Las cinco paginas MMIO de [USB](../../Doc/USB-Q35.md)
+usan direcciones virtuales adicionales, sin sumar RAM de la imagen. Pendientes el inventario
 general de marcos, su reciclaje y la concurrencia.
