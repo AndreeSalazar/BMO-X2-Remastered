@@ -1,0 +1,4 @@
+build/
+tools/host/target/
+__pycache__/
+*.pyc

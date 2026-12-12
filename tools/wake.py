@@ -1,0 +1,212 @@
+"""Construye y comprueba el despertar UEFI experimental en QEMU."""
+
+import argparse
+import json
+import os
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+from verify import ROOT, elf_payload, read_json, sha256
+
+MARKER = bytes.fromhex("24e8ce")
+
+
+def run(*args):
+    return subprocess.check_output(args, cwd=ROOT, text=True).strip()
+
+
+def digest(path):
+    return sha256(path.read_bytes())
+
+
+class Monitor:
+    def __init__(self, stream):
+        self.stream = stream
+        if "QMP" not in json.loads(self.stream.readline()):
+            raise ValueError("QEMU no inicio QMP")
+        self.command("qmp_capabilities")
+
+    def command(self, name, **arguments):
+        request = json.dumps({"execute": name, "arguments": arguments})
+        self.stream.write(request.encode("ascii") + b"\n")
+        self.stream.flush()
+        while True:
+            reply = json.loads(self.stream.readline())
+            if "error" in reply:
+                raise ValueError(str(reply["error"]))
+            if "return" in reply:
+                return reply["return"]
+
+
+def pixel_count(path):
+    magic, dimensions, maximum, pixels = path.read_bytes().split(b"\n", 3)
+    width, height = map(int, dimensions.split())
+    if (magic, maximum) != (b"P6", b"255") or len(pixels) != width * height * 3:
+        raise ValueError("captura PPM invalida")
+    if width < 64 or height < 40:
+        return 0
+    return sum(
+        pixels[(row * width + col) * 3:(row * width + col) * 3 + 3] == MARKER
+        for row in range(16, 40)
+        for col in range(16, 64)
+    )
+
+
+def boot(case, qemu, code, vars_template, efi, config, image, layout, expected):
+    boot_dir = case / "esp/EFI/BOOT"
+    boot_dir.mkdir(parents=True)
+    shutil.copyfile(efi, boot_dir / "BOOTX64.EFI")
+    shutil.copyfile(config, case / "esp/limine.conf")
+    shutil.copyfile(vars_template, case / "vars.fd")
+    (case / "esp/entry.elf").write_bytes(image)
+    shutil.copyfile(code, case / "code.fd")
+    debug = case / "debug.log"
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        address = probe.getsockname()
+    args = [
+        qemu, "-machine", "q35,accel=tcg", "-cpu", "qemu64", "-m", "128M",
+        "-smp", "1", "-nodefaults", "-device", "VGA", "-display", "none",
+        "-no-reboot", "-no-shutdown",
+        "-qmp", f"tcp:{address[0]}:{address[1]},server=on,wait=off",
+        "-debugcon", "file:debug.log",
+        "-drive", "if=pflash,format=raw,readonly=on,file=code.fd",
+        "-drive", "if=pflash,format=raw,file=vars.fd",
+        "-drive", "if=none,id=esp,format=raw,file=fat:rw:esp",
+        "-device", "ide-hd,drive=esp,bootindex=1",
+    ]
+    with (case / "qemu.log").open("w") as log:
+        with subprocess.Popen(
+            args, cwd=case, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
+        ) as process:
+            try:
+                deadline = time.monotonic() + 5
+                while True:
+                    try:
+                        connection = socket.create_connection(address, timeout=5)
+                        break
+                    except ConnectionRefusedError:
+                        if process.poll() is not None or time.monotonic() > deadline:
+                            raise ValueError(f"QEMU no abrio QMP: {case}") from None
+                        time.sleep(0.1)
+                with connection, connection.makefile("rwb") as stream:
+                    monitor = Monitor(stream)
+                    deadline = time.monotonic() + 30
+                    while not debug.exists() or not debug.stat().st_size:
+                        if process.poll() is not None or time.monotonic() >= deadline:
+                            raise ValueError(f"QEMU no alcanzo la entrada: {case}")
+                        time.sleep(0.1)
+                    deadline = time.monotonic() + 5
+                    while True:
+                        registers = monitor.command(
+                            "human-monitor-command", **{"command-line": "info registers"}
+                        )
+                        if "HLT=1" in registers:
+                            break
+                        if time.monotonic() >= deadline:
+                            raise ValueError(f"QEMU no alcanzo HLT: {case}")
+                        time.sleep(0.05)
+                    monitor.command("stop")
+                    monitor.command("screendump", filename="screen.ppm")
+                    monitor.command("screendump", filename="screen.png", format="png")
+                    rsp = int(re.search(r"RSP=([0-9a-fA-F]+)", registers)[1], 16)
+                    stack = monitor.command(
+                        "human-monitor-command", **{"command-line": f"x /1gx {rsp:#x}"}
+                    )
+                marker = debug.read_text(encoding="ascii")
+                (case / "registers.txt").write_text(registers, encoding="ascii")
+                rip = int(re.search(r"RIP=([0-9a-fA-F]+)", registers)[1], 16)
+                return_address = int(re.search(r":\s+0x([0-9a-fA-F]+)", stack)[1], 16)
+            finally:
+                if process.poll() is None:
+                    process.terminate()
+    pixels = pixel_count(case / "screen.ppm")
+    entry = layout["entry"]
+    code_end = entry + layout["code_bytes"]
+    if (
+        marker != expected or "CPL=0" not in registers or "HLT=1" not in registers
+        or not entry <= rip < code_end or rsp != layout["stack_top"] - 8
+        or not layout["stack_bottom"] <= rsp < layout["stack_top"]
+        or not entry <= return_address < code_end
+        or pixels != (48 * 24 if expected == "K" else 0)
+    ):
+        raise ValueError(f"estado de arranque inesperado: {case}")
+    return {
+        "image_sha256": sha256(image), "debug_marker": marker, "marker_pixels": pixels,
+        "screenshot_sha256": digest(case / "screen.png"),
+        "cpl": 0, "hlt": True, "rip": hex(rip), "rsp": hex(rsp),
+        "stack_return_address": hex(return_address),
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    programs = Path(os.environ.get("ProgramFiles", "C:/Program Files"))
+    parser.add_argument("--nasm", default=shutil.which("nasm") or programs / "NASM/nasm.exe")
+    parser.add_argument("--linker", default=programs / "LLVM/bin/ld.lld.exe", type=Path)
+    parser.add_argument("--qemu", default=programs / "qemu/qemu-system-x86_64.exe", type=Path)
+    parser.add_argument("--efi", type=Path, required=True)
+    args = parser.parse_args()
+    efi = args.efi.resolve()
+    qemu = args.qemu.resolve()
+    firmware = qemu.parent / "share/edk2-x86_64-code.fd"
+    variables = qemu.parent / "share/edk2-i386-vars.fd"
+    manifest = read_json(ROOT / "kernel/manifest.json")
+    module = next(item for item in manifest["modules"] if item["id"] == "entry")
+    limine = manifest["bootloader"]
+    if digest(efi) != limine["efi_sha256"]:
+        raise ValueError("BOOTX64.EFI distinto del manifiesto")
+    nasm_version = run(args.nasm, "-v")
+    if nasm_version.split()[:3] != ["NASM", "version", "3.02"]:
+        raise ValueError(f"se requiere NASM 3.02: {nasm_version}")
+
+    scratch = ROOT / "build/host"
+    scratch.mkdir(parents=True, exist_ok=True)
+    path = Path(tempfile.mkdtemp(prefix="uefi-", dir=scratch))
+    print(f"Artefactos en {path}", flush=True)
+    for name in ("entry", "repeat"):
+        obj = path / f"{name}.o"
+        run(args.nasm, "-Wall", "-Werror", "-w-reloc-rel-dword",
+            "-f", "elf64", "-o", obj, module["source"])
+        run(args.linker, "-T", "kernel/boot/entry.ld", "-z", "max-page-size=4096",
+            "--build-id=none", "--strip-all", "-o", path / f"{name}.elf", obj)
+    run(sys.executable, "-B", "tools/verify.py", "--profile", "elf64", "--run-dir", path)
+    image = (path / "entry.elf").read_bytes()
+    if image != (path / "repeat.elf").read_bytes():
+        raise ValueError("dos enlaces de entrada produjeron ELF distintos")
+    code, layout = elf_payload(image, module)
+    layout["code_bytes"] = len(code)
+    config = ROOT / "kernel/boot/limine.conf"
+    positive = boot(path / "normal", qemu, firmware, variables, efi, config, image, layout, "K")
+
+    # Cambiar solo el ID de la solicitud. Limine deja la respuesta en cero.
+    offset = layout["data_file_offset"] + 72
+    if image[offset:offset + 8] != (0x9d5827dcd881dd75).to_bytes(8, "little"):
+        raise ValueError("ID de framebuffer inesperado")
+    negative_image = image[:offset] + b"\0" + image[offset + 1:]
+    negative = boot(
+        path / "sin-framebuffer", qemu, firmware, variables, efi, config, negative_image, layout, "F"
+    )
+    report = {
+        "schema": 1, "state": "qemu", "nasm": nasm_version,
+        "linker": run(args.linker, "--version"), "qemu": run(qemu, "--version").splitlines()[0],
+        "machine": "q35,accel=tcg", "cpu": "qemu64", "ram_mib": 128,
+        "limine": limine, "config_sha256": digest(config),
+        "firmware_sha256": digest(firmware), "vars_template_sha256": digest(variables),
+        "reproducible_elf": True, "byte_verification": read_json(path / "entry.json"),
+        "normal": positive, "missing_framebuffer": negative,
+    }
+    report["byte_verification"]["binary"] = "entry.elf"
+    del report["byte_verification"]["generated"]
+    (path / "boot.json").write_text(json.dumps(report, indent=2) + "\n", encoding="ascii")
+    print(f"GREEN QEMU UEFI: {len(code)} bytes; pila propia; {positive['marker_pixels']} pixeles")
+
+
+if __name__ == "__main__":
+    main()

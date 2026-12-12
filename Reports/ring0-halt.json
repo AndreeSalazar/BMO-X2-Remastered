@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "module": "halt",
+  "result": "GREEN",
+  "generated": "2026-12-11T23:29:43+00:00",
+  "source": "kernel/boot/halt.asm",
+  "binary": "build/ring0/halt.bin",
+  "source_sha256": "8554d472b372e9bca92bf17c37f5dedb74b4259983e8309149f8a18177f3c963",
+  "binary_sha256": "9a545e0ea6252ff15db95ea87d4f4cb060402fe28277a6ca39448cab6a88af85",
+  "bytes": 4,
+  "max_bytes": 64,
+  "allowed": [
+    "cli",
+    "hlt",
+    "jmp"
+  ],
+  "instructions": [
+    {
+      "offset": 0,
+      "bytes": "FA",
+      "mnemonic": "cli",
+      "operands": ""
+    },
+    {
+      "offset": 1,
+      "bytes": "F4",
+      "mnemonic": "hlt",
+      "operands": ""
+    },
+    {
+      "offset": 2,
+      "bytes": "EBFE",
+      "mnemonic": "jmp",
+      "operands": "0x1002"
+    }
+  ],
+  "limits": "Prueba de herramienta. No arranca, no inicializa CPU y no es producto.",
+  "errors": []
+}

@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "architecture": "x86-64",
+  "assembler": "NASM 3.02",
+  "max_code_bytes": 8192,
+  "max_data_bytes": 16384,
+  "bootloader": {
+    "version": "12.11.3",
+    "base_revision": 3,
+    "archive_sha256": "1bd3116e73f58024abd4b288e6045aa5b2b74a3be5326820c7b06a0a9a6d30e6",
+    "efi_sha256": "fd626947031dda41f0c2f972c17d0efa8d703a4ca8098dbf10b9af55da564c68"
+  },
+  "modules": [
+    {
+      "id": "halt",
+      "profile": "flat",
+      "source": "kernel/boot/halt.asm",
+      "binary": "build/ring0/halt.bin",
+      "bytes": 4,
+      "binary_sha256": "9a545e0ea6252ff15db95ea87d4f4cb060402fe28277a6ca39448cab6a88af85",
+      "max_bytes": 64,
+      "allowed": ["cli", "hlt", "jmp"],
+      "negative_hex": "FAF4EB00",
+      "evidence": "Reports/ring0-halt.json",
+      "limits": "Prueba de herramienta. No arranca, no inicializa CPU y no es producto."
+    },
+    {
+      "id": "entry",
+      "profile": "elf64",
+      "source": "kernel/boot/entry.asm",
+      "binary": "build/uefi/entry.elf",
+      "bytes": 212,
+      "binary_sha256": "c43a0d0aac2934cccbebbdfade26bdfbfa2a9d4a72e7b4d9cba80258e18d4aaf",
+      "image_sha256": "91ecb98ae8f06c817d079fea4bba88d0eba80152bea746e677c9ca1384e3a764",
+      "data_bytes": 4224,
+      "stack_bytes": 4096,
+      "max_bytes": 512,
+      "allowed": ["add", "call", "cld", "cli", "cmp", "dec", "hlt", "ja", "jb", "je", "jmp", "jne", "lea", "mov", "out", "rep stosd", "shl", "sub", "test", "ud2", "xor"],
+      "negative": "cabecera PT_LOAD de codigo cambiada a RWX y solicitud framebuffer anulada en pruebas separadas",
+      "evidence": "Reports/ring0-entry.json",
+      "limits": "Prototipo ASM UEFI. Usa las tablas de Limine y el framebuffer entregado. Sin evidencia metal."
+    }
+  ]
+}
