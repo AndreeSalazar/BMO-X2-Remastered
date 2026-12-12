@@ -26,6 +26,44 @@ def journal(seed, restarted):
     return len(words), sha256(struct.pack(f"<{len(words)}Q", *words))
 
 
+def review_ipc(cases):
+    # Reconstruir la secuencia de Rust y verificar la conservacion de cada slot.
+    first = [0, (1 << 64) - 1]
+    events = [0x10104, 0x10004, 0x20100, 0x3fc07, 0x20000]
+    for name, row in cases.items():
+        if name in REJECT or name == "no_msi":
+            continue
+        ipc = row["ipc"]
+        require(ipc["space_due"] == 0 and ipc["space_waits"] ==
+                sum(ipc[k] for k in ("space_ok", "space_late", "space_cancel")), name + " TX")
+        if "sent" in row:
+            require(row["sent"] == row["received"] + ipc["discarded"] and
+                    0 < ipc["overlap"] <= ipc["space_waits"] and not ipc["rx_abort"]
+                    and not ipc["space_cancel"], name + " balance")
+    for name, prefix in (("virgin", []), ("queued", [0]), ("paused", first)):
+        row = cases[name]
+        words = prefix + first + [0x20003] + events
+        require(row["debug"] == "KFQR" and row["invalidations"] == 2
+                and row["before"] == row["after"] and row["after"]["pendientes"] == 0
+                and row["ipc"]["resumed"] == int(name == "paused")
+                and row["cancelled"] == row["ipc"]["discarded"] == int(name == "queued")
+                and row["received"] == row["reader_words"] == len(words)
+                and row["reader_digest"] == sha256(struct.pack(f"<{len(words)}Q", *words)),
+                name + " recuperacion")
+    quota = cases["quota"]
+    words = first + [0x10003] + list(range(0x80000000, 0x80000000 + 61)) + events
+    require(quota["ipc"]["quota_denied"] == 2 and quota["sent"] == quota["received"] == 69
+            and quota["reader_digest"] == sha256(struct.pack("<69Q", *words)), "cuota TX")
+    for name in ("space_equal", "space_after", "space_tick"):
+        row = cases[name]
+        ipc = row["ipc"]
+        require(ipc["space_late"] == ipc["rust_timeouts"] > 0 and row["received"] == 8
+                and (row["timing"]["preempt_reader"] > 0 if name == "space_tick" else not ipc["space_ok"]),
+                name + " plazo")
+    require(cases["reader_gp"]["ipc"]["space_cancel"] == 1 and
+            cases["reset_dma"]["ipc"]["rx_abort"] == 1, "retirada de esperas")
+
+
 def review(report, pin, controls):
     cases = report["cases"]
     expected = dict.fromkeys(("persistent", "no_msi", *TOPOLOGIES), pin["image_sha256"])
@@ -36,6 +74,7 @@ def review(report, pin, controls):
             and report["critical_bytes"] == pin["critical_bytes"] <= PAGE
             and report["data_bytes"] == pin["data_bytes"] == 14*PAGE
             and report["reserved_bytes"] == 23*PAGE, "coste o cliente")
+    review_ipc(cases)
     for name, marker in {**REJECT, "no_msi": "KC!"}.items():
         row = cases[name]
         require(row["debug"] == marker and not row["invalidations"] and not row["rejected_dma"], name)
@@ -76,7 +115,7 @@ def main():
     require(report["elf_bytes"] == len(image) and report["state_page_free"] == 2*PAGE-labels["state_end"],
             "imagen o reserva de estado")
     review(report, contract, json.loads(sites)["controls"])
-    print(f"QEMU entrada, {len(report['cases'])} casos y tres diarios cotejados.")
+    print(f"QEMU entrada, {len(report['cases'])} casos, cuotas y diarios cotejados.")
     print("Congelado pendiente. Faltan topologia, drenaje y evidencia en metal del perfil integrado.")
 
 

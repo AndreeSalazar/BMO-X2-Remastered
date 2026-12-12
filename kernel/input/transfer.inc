@@ -26,7 +26,7 @@ map_reader:
     jc restore_slice
     cmp byte [waiting], 0
     jne .resume
-    cmp byte [closed], 0
+    cmp qword [ticket], 0
     jne domain_stop
     lea rsp, [stack_top-512]
     push 0x1b
@@ -60,6 +60,8 @@ map_reader:
     jne domain_stop
     inc qword [wait_words]
 consume:
+    jmp resolve_space
+take_word:
     xor edx, edx
     xchg rdx, [mail]
     mov byte [full], 0
@@ -96,6 +98,8 @@ to_driver:
     lea rsp, [stack_top-128]
     cmp qword [rsp+88], 0x403005
     jne domain_stop
+    cmp byte [space_reply], 0
+    jne space_timeout
     cmp byte [full], 0
     jne domain_stop
     cmp byte [late_reply], 0

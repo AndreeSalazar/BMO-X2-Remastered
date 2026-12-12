@@ -32,6 +32,8 @@ SECTIONS {
         idt_pointer = .;
         SHORT(64 * 16 - 1)
         QUAD(idt)
+        . = ALIGN(8);
+        *(.ipc)
     } :data
     . = _start + 4096 + 512;
     .fault_log ALIGN(16) : { *(.fault_log) } :data

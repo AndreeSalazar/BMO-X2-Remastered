@@ -1,6 +1,7 @@
 ; Contrato cerrado de prueba. Un reinicio, dos generaciones, sin vuelta a cero.
 ; El cliente solo recibe la generacion inicial en su propia pila.
 clear_client:
+    mov byte [credits], 64
     mov qword [driver_budget], 0
     movzx eax, byte [generation]
     mov [abs 0x402008], eax
@@ -71,17 +72,27 @@ client_loss:
     mov al, 'F'
     out 0xe9, al
 retire_driver:
-    ; No reconstruir un marco del lector a partir de una cesion parcial.
+    ; El lector solo puede estar sin iniciar, en WAIT o suspendido.
+    cmp byte [paused], 2
+    je .resume
     cmp byte [paused], 0
     jne domain_fault
-    cmp byte [full], 0
-    jne domain_fault
     cmp byte [waiting], 1
+    je .ready
+    cmp qword [ticket], 0
     jne domain_fault
+    jmp .ready
+.resume:
+    cmp byte [waiting], 0
+    jne domain_fault
+    inc qword [resumed]
+.ready:
     mov byte [closed], 1
     jmp domain_fault
 
 channel_close:
+    jmp ledger_close
+clear_channel:
     xor eax, eax
     mov [tx], rax
     mov [rx], rax
@@ -157,7 +168,11 @@ reset_enter:
     jmp clear_client
 terminal:
     mov qword [rx], 0
+    cmp byte [waiting], 0
+    je .empty
+    inc qword [rx_abort]
     mov byte [waiting], 0
+.empty:
     lea rdi, [client_pt]
     xor eax, eax
     mov ecx, 9

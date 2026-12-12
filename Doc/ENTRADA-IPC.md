@@ -12,24 +12,26 @@ El ensayo usa discos virtuales.
 
 | Marcos desde la imagen | Propiedad y acceso |
 |---|---|
-| 0 | NASM supervisor RX. 3960 B de entrada, proteccion y cambios de contexto |
+| 0 | NASM supervisor RX. 3974 B de entrada, proteccion y cambios de contexto |
 | 1 a 11 | Estado, tres pilas de kernel y siete tablas. 44 KiB |
-| 12 y 14 | Driver Rust RX en 0x403000 y 0x404000. 6219 B |
+| 12 y 14 | Driver Rust RX en 0x403000 y 0x404000. 6440 B |
 | 13 | Pila del driver RW/NX, VA 0x402000 |
 | 15 | Cola AMD-Vi RW/NX. El inventario escribe el RID en la primera orden |
 | 16 y 17 | DTE y PT de E/S. Junto a la cola suman 12 KiB |
 | 18 | DMA RW/NX de la primera instancia. Cuarentena tras retirada |
 | 19 y 20 | Consumidor Rust RX de 912 B en 0x400000 y pila privada RW/NX en 0x402000 |
 | 21 | DMA RW/NX de reserva para una sola instancia nueva |
-| 22 | NASM supervisor RX. 3446 B de inventario, calibracion, reloj, IRQ y reset |
+| 22 | NASM supervisor RX. 3861 B de inventario, reloj, IRQ, reset y contabilidad IPC |
 
 La reserva total es de 23 paginas o 92 KiB. Se cobran 56 KiB de datos
 a Ring 0 y 28 KiB a Ring 3, incluidos los dos buffers DMA. Las dos paginas RX del
-kernel suman 7406 B de codigo. Frente a 5579cdf la recuperacion cuesta
-480 B netos de NASM, incluidos 275 B del modulo de reset, y 325 B del
-driver. El estado ocupa 4008 B, con 904 B de limites y mapas de retorno
-de los clientes. Quedan 88 B libres. El coste adicional en RAM reservada
-es cero paginas.
+kernel suman 7835 B de codigo. Frente a 573b4d6 el coste neto es
+429 B de NASM, incluidos 408 B del modulo de cola, y 221 B de Rust.
+Se consumen 14 B adicionales de la pagina critica. Quedan 122 B en esa
+pagina y 235 B en la auxiliar. El nuevo registro IPC usa 82 B del
+hueco de 96 B entre el descriptor de IDT y la TSS. El estado alcanza
+4032 B, con 928 B para limites y mapas de retorno. Quedan 64 B al
+final de la pagina. Se conserva la reserva previa de RAM.
 Las ventanas MMIO de supervisor y usuario no son RAM privada.
 
 La [puerta](../kernel/input/gate.inc) usa dos zonas disjuntas de la pila
@@ -50,9 +52,9 @@ de trabajo. No hay asignaciones por evento. Los formatos HID viven en
 
 | Llamada | Entrada y resultado |
 |---|---|
-| INVOKE, RAX=1 | RDI=tx, RSI=1, RDX=palabra de 64 bits. Devuelve cero al aceptar o -4 si el buzon esta lleno |
+| INVOKE, RAX=1 | RDI=tx, RSI=1, RDX=palabra de 64 bits. Devuelve 0 al aceptar, -4 con buzon lleno o -7 al agotar la cuota |
 | WAIT, RAX=0 | RDI=rx, RSI=0 consulta o 1 espera. RDX=0 al entrar. Devuelve la palabra solo en exito |
-| WAIT, RAX=0 | RDI=tx, RSI=0 consulta espacio o 1 cede al lector si hay palabra o relevo pendiente. RDX=0 |
+| WAIT, RAX=0 | RDI=tx, RSI=0 consulta espacio o 1 espera hasta 50 ms si hay palabra. Si hay relevo pendiente, 1 tambien permite completarlo. RDX=0 |
 | WAIT, RAX=0 | RDI=dispositivo, RSI=RDX=0. Dormir con la IRQ de xHCI, xAPIC y respaldo HPET |
 | WAIT, RAX=0 | RDI=control, RSI=2, RDX=0. Devuelve la epoca activa en RDX o -4 si no existe |
 | INVOKE, RAX=1 | RDI=control, RSI=2, RDX=epoca. Solo cancela el WAIT del lector de su propio canal |
@@ -64,8 +66,51 @@ completo en el contexto activo. El cliente no proporciona direcciones de
 retorno ni identificadores de proceso como autoridad. Una palabra de igual
 valor que el token USB se entrega sin transferir derechos. Los errores
 limpian RDX. -1 selector, -2 permiso o cierre, -3 argumentos, -4 ocupado
-o vacio, -5 plazo del receptor y -6 espera cancelada por el otro proceso. El registro de presencia es independiente
+o vacio, -5 plazo vencido, -6 cancelacion externa y -7 cuota de envio
+agotada. El registro de presencia es independiente
 del valor. La prueba transporta cero y todos los bits a uno.
+
+## Dos esperas y cuotas
+
+El [modulo de cola](../kernel/input/queue.inc) recibe el control
+despues de las comprobaciones de identidad, handle, operacion y datos
+en la puerta. El BSP modifica la cola con IF=0 y sin pila adicional.
+Dos registros independientes cubren el unico canal del perfil.
+
+| Extremo | Alta | Resolucion |
+|---|---|---|
+| rx | WAIT con buzon vacio. Epoca y plazo HPET de 50 ms | Entrega, plazo, cancelacion externa o retirada |
+| tx | WAIT de espacio con buzon lleno. Plazo HPET propio de 50 ms | Consumo antes del limite, vencimiento o retirada |
+
+Cuando el driver publica y pide espacio antes de despachar al lector,
+ambas esperas coexisten. El contador `overlap` lo registra antes del
+relevo. No se asignan colas por proceso. El bit de presencia distingue
+el valor cero de un buzon vacio. La consulta sin bloqueo no arma plazo.
+
+Se comprueba el plazo tx inmediatamente antes de consumir. La igualdad
+vence aunque el lector pueda tomar la palabra en ese instante. Si el
+lector sigue ejecutando sin consumir, el primer turno que detecta el
+vencimiento guarda su marco y devuelve -5 al emisor. El resultado se
+fija una vez. El plazo determina el resultado y la entrega depende del
+siguiente relevo. Rust intenta WAIT hasta ocho veces por palabra aceptada.
+Nunca repite SEND por un vencimiento. Un fallo del lector cancela la
+espera pendiente y cierra el servicio.
+
+Cada instancia admite hasta 64 envios entre despertares del dispositivo.
+Cada SEND aceptado cuesta un credito. Lleno tiene prioridad sobre cuota.
+Un rechazo conserva buzon y creditos. Consultas, errores, entregas, IRQ
+espurias y cambios de contexto no recargan el saldo. Un despertar real
+de WAIT del dispositivo por IRQ o reloj lo repone a 64. El driver puede
+dormir y reintentar una vez un envio rechazado por cuota. Es un limite
+por tanda, sin garantia de tasa por segundo. La cuota del lector es
+una espera activa y 16 turnos hasta bloquearse. La de CPU del driver
+sigue siendo independiente del credito de envio.
+
+En reposo o tras cierre se exige que `space_waits` sea la suma de
+`space_ok`, `space_late` y `space_cancel`, y que `sent` sea igual a
+`received + discarded`. El cierre terminal cuenta por separado en
+`rx_abort` las esperas rx que quedan sin contexto para devolverlas.
+El monitor comprueba tambien saldo, buzon, marco pendiente y plazos.
 
 ## Cancelacion entre procesos
 
@@ -111,7 +156,8 @@ de reutilizar IST3. Se alternan PT, CR3 y FX. Los presupuestos de
 512 interrupciones de turno para el driver y 16 para el lector se
 renuevan al dormir en el dispositivo o registrar WAIT del lector,
 respectivamente. Son cotas de turnos observados, no de tiempo de pared.
-Un bucle que las agota termina la prueba.
+Agotar la cuota del lector termina el servicio. La del driver admite
+un unico reinicio.
 
 Los [vectores espurios del PIC](https://wiki.osdev.org/8259_PIC#Spurious_IRQs)
 39 y 47 se verifican contra ISR. Para el segundo se reconoce la cascada
@@ -122,10 +168,20 @@ en el maestro. No se acreditan como entrada.
 Un solo BSP y dos generaciones. La salida cooperativa del
 [driver Rust](../ring3/input/driver.rs) detiene xHCI antes de la trampa
 en 0x403008. Para la perdida del driver con xHCI activo se admite una
-excepcion de cliente o agotar 512 turnos sin dormir. Se exige lector en
-WAIT, buzon vacio y ningun marco suspendido por preempcion. Un fallo
-del lector, un marco invalido o perder al driver antes del primer WAIT
-termina el servicio. Un fallo supervisor se detiene.
+excepcion de cliente o agotar 512 turnos sin dormir. El cierre descarta
+y cuenta la palabra que aun no se consumio. Nunca se repite una entrega
+ya comprometida. Un fallo del lector o un marco invalido termina el
+servicio. Un fallo supervisor detiene el BSP.
+
+| Lector al perder el driver | Accion tras revocar |
+|---|---|
+| Sin primer turno, sin marco y epoca cero | Entrar por la direccion inicial con registros limpios. El primer uso del handle viejo encuentra el canal cerrado |
+| Suspendido en WAIT | Resolver la espera con -2 en su marco supervisor de 128 B |
+| Interrumpido en CPL3 y sin WAIT | Restaurar su marco de 160 B y su estado FX. El lector termina el trabajo iniciado y observa la revocacion al volver a usar el handle |
+
+No se inventa una espera al restaurar un marco de IRQ. En ese caso la
+cuota de CPU del lector no se renueva. El permiso nuevo solo se utiliza
+al rearmar la recepcion. El lector conserva su propio diario.
 
 1. [Retirada](../kernel/memory/domain.inc). Con IF=0 se enmascara el PIC,
    se desactiva bus master y decodificacion PCI y se retiran hojas
@@ -153,11 +209,21 @@ termina el servicio. Un fallo supervisor se detiene.
 ### Controles del anfitrion
 
 El banco localiza la funcion de retirada de Rust en el mapa de enlace.
-En los controles de perdida sustituye su inicio antes del primer acceso
-al BAR. El kernel conserva los mismos bytes.
+En los controles de perdida con USB activo sustituye el inicio de esa
+funcion antes del primer acceso al BAR. En los tres controles tempranos
+provoca #UD durante el protocolo inicial de Rust, antes de activar USB.
+La sonda de lector interrumpido acorta el trabajo del emisor y exige
+que el lector compruebe R10 y XMM0 al continuar. Estos casos de perdida
+conservan el NASM del kernel.
 
 | Caso | Propiedad observada |
 |---|---|
+| virgin | Perdida antes del primer envio. Entrada limpia del lector y USB en segunda generacion |
+| queued | Perdida con palabra aceptada y pendiente. Un descarte y una cancelacion |
+| paused | Perdida con lector interrumpido. Una restauracion, sin cancelacion ficticia ni descarte |
+| quota | Tres envios de arranque y 61 adicionales. Dos rechazos -7 y entrada posterior tras dormir |
+| space_equal, space_after | Inyectar igualdad y lectura posterior en la decision de consumo. Contar -5 en Rust sin repetir la palabra |
+| space_tick | Solo en esta sonda reducir el plazo tx a 12,5 ms y demorar el primer consumo. Exigir desalojo por temporizador y reintento de WAIT |
 | active_fault, moved_fault | #GP por CLI con tecla y boton activos. Recuperacion en dos topologias |
 | active_page | #PF al intentar leer el texto del lector en 0x400000 |
 | active_spin | Bucle sin cesion hasta agotar la cuota. Continuan los ticks y el lector |
@@ -203,7 +269,7 @@ el presupuesto de CPU de cada cliente.
   el diario circular del consumidor con los eventos inyectados, los
   contadores de presion y entrega, los mapas y la traza de AMD-Vi.
 - Amarillo para el rendimiento de IPC aislado, multiples productores,
-  cancelacion arbitraria, recuperacion sin WAIT del lector, topologias
+  cancelacion arbitraria, reinicio del propio lector, topologias
   distintas, potencia y temperatura. Los tiempos de CPU corresponden
   al proceso QEMU en el anfitrion.
 - Rojo para instalar este mapa en hardware fisico. Queda contrastar

@@ -221,11 +221,28 @@ Estas condiciones se verifican por perfil antes de ampliar la ABI.
   15 registros, marco y FX al ceder. Rechazar bit de retorno ausente.
   Un relevo por IRQ conserva la cuota. Probar ambas direcciones con el
   reloj local y tambien con el vector local silenciado.
-- Recuperar solo al emisor con lector en WAIT, buzon vacio y sin
-  interrupcion suspendida. Exigir CPL3 o cuota agotada en el contexto
-  identificado. Un marco de retorno invalido bloquea el reinicio.
+- En el canal de entrada se admiten dos esperas concurrentes, una de
+  recepcion y otra de espacio. Cada una dispone de 50 ms HPET. Comprobar
+  el limite de espacio al consumir y al interrumpir al lector. Resolver
+  una sola vez. El vencimiento de tx conserva la palabra aceptada.
+  Probar solapamiento, igualdad, vencimiento, reintento y cierre.
+- Cobrar al emisor hasta 64 envios aceptados por tanda. Reponer solo
+  al entrar una instancia o tras despertar del dispositivo por reloj o
+  IRQ. Consultar o ceder no renueva credito. Probar rechazos consecutivos
+  sin modificar datos y entrega tras reposicion. No asignar por mensaje.
+- Recuperar al emisor si el lector espera, si tiene un marco de IRQ
+  validado o si aun no se inicio. Comprobar dueno y tipo de marco antes
+  del retorno. Nunca convertir una IRQ en WAIT. Conservar pila, FX y
+  cuota al restaurar el lector. Exigir CPL3 o cuota agotada en el
+  contexto identificado. Un marco invalido bloquea el reinicio.
   Cortar IRQ, bus master, MMIO y traducciones. Confirmar la retirada
-  antes de despertar al lector para liberar teclas y botones en Rust.
+  antes de reanudar al lector. El buzon sin consumir se descarta y
+  contabiliza una vez. El lector libera las entradas en Rust.
+- Verificar en [el informe de entrada](../Reports/input.json) la suma
+  de entregas y descartes frente a envios, y la suma de resultados
+  frente a esperas armadas. Contar por separado un cierre terminal
+  sin instancia a la que devolver el resultado. Rechazar saldo residual
+  tras la retirada. Repetir `python -B tools/input_review.py` con el ELF.
 - Para el [reset del perfil de entrada](ENTRADA-IPC.md#retirada-y-recuperacion)
   conceder solo BAR[0] con PCI Command 0x402, pila y texto limpios
   de estado anterior. Prohibir DMA, envio, cancelacion y cesion de

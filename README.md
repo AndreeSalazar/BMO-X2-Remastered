@@ -23,8 +23,10 @@ descubre [ACPI y PCI](Doc/INVENTARIO-ACPI.md) y ejecuta xAPIC, USB e IPC
 en el mismo arranque. El driver y el lector
 Rust se alternan por interrupcion. El driver puede cancelar una espera
 del lector con un permiso independiente y el numero de esa espera.
-El lector conserva su estado si el driver cae durante WAIT. Rust puede
-recuperar el controlador una vez con un permiso temporal sin DMA.
+Si se pierde el driver, el lector puede estar en WAIT, interrumpido o
+pendiente de su primer turno. Rust puede recuperar el controlador una
+vez con un permiso temporal sin DMA. El canal admite dos esperas
+simultaneas, una por extremo, y una cuota de envio por tanda.
 El IPC general sigue en diseno.
 
 **Primero se termina y se valida Ring 0.** La contencion de fallos
@@ -224,7 +226,7 @@ python -B tools/wake.py --efi build/limine/limine-binary/BOOTX64.EFI --usb-servi
 
 El [banco integrado](Doc/ENTRADA-IPC.md) ejecuta ambos clientes en un
 mismo arranque. El driver tiene xHCI, envio y control de cancelacion.
-El lector solo recibe palabras. En el [informe de 39 casos](Reports/input.json)
+El lector solo recibe palabras. En el [informe de 46 casos](Reports/input.json)
 se prueban saturacion, accesos denegados, espera con INTx silenciada,
 desconexion y reconexion, cierre y reinicio con una tecla y un boton
 pulsados. Si el driver cae con xHCI activo, el lector en WAIT libera
@@ -234,6 +236,17 @@ comprueba la parada antes de activar otro marco y otros handles.
 Un segundo fallo agota el cupo. Si falla la recuperacion, tampoco se
 publica el segundo marco. El bloqueo del lector sigue siendo terminal.
 
+Las [esperas de recepcion y espacio](Doc/ENTRADA-IPC.md#dos-esperas-y-cuotas)
+tienen plazos HPET independientes de 50 ms. Vencer la espera de espacio
+devuelve -5. El driver vuelve a esperar sin duplicar el envio. Una
+tanda admite 64 palabras aceptadas. La sonda de cuota comprobo dos
+rechazos -7 consecutivos y otros cinco mensajes despues de dormir.
+
+Si el lector estaba interrumpido, se restauran sus registros, pila y FX.
+Si la palabra seguia pendiente, se descarta una sola vez al revocar.
+El banco comprueba por separado el inicio del lector despues de perder
+al primer emisor, el descarte con buzon lleno y el regreso desde IRQ.
+
 El mismo ELF arranco sin recompilar al cambiar xHCI de 00:05.0 a
 00:06.0, la linea de IRQ10 a IRQ11, el BAR de 0xc000000000 a 0x800000000
 y AMD-Vi de 00:02.0 a 00:03.0. El [inventario](Doc/INVENTARIO-ACPI.md)
@@ -242,7 +255,7 @@ La sonda USB aislada conserva su configuracion original para regresion.
 
 El [planificador](kernel/input/schedule.inc) usa turnos xAPIC nominales
 de 6,25 ms y HPET como referencia y respaldo. En la prueba de carga de
-CPU se observaron cuatro interrupciones con relevo del driver y dos del
+CPU se observaron cinco interrupciones con relevo del driver y tres del
 lector. Con la alarma local enmascarada, HPET sostuvo el relevo en las
 dos direcciones. Se comprobo que solo se puede cancelar el WAIT vigente
 con el permiso de control. En los dos controles de frontera se inyecto
@@ -251,10 +264,10 @@ El permiso de envio por si solo no permite cancelar.
 
 | Recurso o medida | Resultado del perfil integrado |
 |---|---|
-| NASM RX y datos de Ring 0 | 7406 de 8192 B de codigo. El bloque critico usa 3960 de 4096 B. Datos de 56 KiB con 88 B libres en la pagina de estado |
-| Rust en Ring 3 | 6219 B de driver y 912 B de lector. Reserva total de usuario de 28 KiB con pilas y dos marcos DMA |
-| ELF y reserva total | 57712 B en disco, 92 KiB en RAM incluidas las dos paginas RX de Ring 0 |
-| Margen del kernel | 786 B de codigo, incluidos 136 B criticos. Se mantienen las dos llamadas WAIT e INVOKE |
+| NASM RX y datos de Ring 0 | 7835 de 8192 B de codigo. El bloque critico usa 3974 de 4096 B. Datos de 56 KiB. El registro IPC ocupa 82 B antes de la TSS y quedan 64 B al final de la pagina de estado |
+| Rust en Ring 3 | 6440 B de driver y 912 B de lector. Reserva total de usuario de 28 KiB con pilas y dos marcos DMA |
+| ELF y reserva total | 58128 B en disco, 92 KiB en RAM incluidas las dos paginas RX de Ring 0 |
+| Margen del kernel | 357 B de codigo, incluidos 122 B criticos. Se mantienen las dos llamadas WAIT e INVOKE |
 
 Cada prueba de resistencia mezcla 1024 ciclos de teclado y mouse.
 Las columnas de IPC incluyen el arranque y las maniobras previas a la
@@ -262,17 +275,19 @@ carga. CPU y reloj corresponden solo al tramo de carga.
 
 | Prueba y semilla | Palabras IPC recibidas de las enviadas | CPU de QEMU / reloj | p50 / p99 del ciclo |
 |---|---:|---:|---:|
-| Persistente 0x5842 | 2576 de 2576 | 5,0000 / 15,4069 s | 12,61 / 22,73 ms |
-| Tras agotar la cuota del driver 0x5843 | 2559 de 2559 | 4,6406 / 15,4213 s | 12,68 / 21,94 ms |
-| Tras #GP con xHCI reubicado 0x5844 | 2592 de 2592 | 5,2031 / 15,5721 s | 12,57 / 23,45 ms |
+| Persistente 0x5842 | 2576 de 2576 | 4,6719 / 15,7389 s | 13,31 / 23,40 ms |
+| Tras agotar la cuota de CPU del driver 0x5843 | 2559 de 2559 | 4,7656 / 16,1334 s | 14,27 / 24,65 ms |
+| Tras #GP con xHCI reubicado 0x5844 | 2592 de 2592 | 4,6406 / 16,6769 s | 15,31 / 25,17 ms |
 
 Al inicio y al final de cada prueba se contaron 7 hojas de usuario, una
 DMA, 4 handles, una espera y cero pendientes. El lector genero dos
 liberaciones locales en cada reinicio. Las 7727 palabras IPC y esas
-cuatro liberaciones dan 7731 registros verificados. El ciclo incluye
+cuatro liberaciones dan 7731 registros verificados. En los tres casos
+coincidieron las esperas de recepcion y espacio 7722 veces. En dos
+envios el lector ya habia consumido al consultar espacio. El ciclo incluye
 QMP, USB emulado y observacion del diario. La latencia propia del IPC
-queda sin medir. En reposo el primer caso registro 36 ticks y 0,0156 s
-de CPU de QEMU en 219 ms. Vatios y temperatura sin medicion.
+queda sin medir. En reposo el primer caso registro 35 ticks y 0,0156 s
+de CPU de QEMU en 218 ms. Vatios y temperatura sin medicion.
 
 El [revisor](tools/input_review.py) recompila, coteja huellas y reconstruye
 los tres diarios desde las semillas. Repetir el banco para obtener
@@ -289,7 +304,7 @@ python -B tools/input_review.py
 |---|---|
 | Critico | Verde en Q35 para las dos configuraciones de ACPI, PCI, INTx y DMA, WAIT y retirada terminal. Rojo para entregar hardware fisico. |
 | Fallos de B | Verde en WHPX para las siete excepciones por RSP0 durante WAIT. En TCG, cinco verdes y dos amarillas (#AC y #XM). El caso #PF usa IST1 y se prueba aparte en TCG. |
-| Integracion | Verde en Q35 para reconexion, recuperacion de xHCI y un reinicio tras perder el driver con el lector en WAIT. Amarillo para hubs, fallos fuera de esa ventana y supervisor general. |
+| Integracion | Verde en Q35 para reconexion, recuperacion de xHCI y un reinicio con lector en WAIT, interrumpido o sin iniciar. Amarillo para hubs, reinicio del lector y supervisor general. |
 | Recursos | Verde para limites de RAM y codigo. Amarillo para CPU por modulo, potencia y temperatura. |
 
 ## Camino al congelado
@@ -303,8 +318,8 @@ bus PCI raiz y una sola unidad AMD-Vi con seleccion explicita de xHCI.
 
 | Orden de integracion | Evidencia disponible | Condicion que falta |
 |---|---|---|
-| 1. Contextos y plazos | Preempcion entre driver y lector, respaldo HPET, cancelacion por permiso y epoca antes del plazo y rechazo al vencer | Probar continuidad fuera del WAIT del lector y varias esperas concurrentes |
-| 2. IPC | Un emisor, un lector, una palabra, presion y tokens por generacion | Validar cuotas y plazos generales, comparar latencia de buzon y entrega directa antes de ampliar el ABI |
+| 1. Contextos y plazos | Preempcion entre driver y lector, respaldo HPET, cancelacion por permiso y epoca antes del plazo y rechazo al vencer | Ampliar la recuperacion al propio lector si el supervisor de Ring 3 puede reconstruir su estado |
+| 2. IPC | Un emisor, un lector, una palabra, dos esperas concurrentes y credito de 64 envios | Comparar buzon y entrega directa antes de proponer mas canales o plazos configurables |
 | 3. Entrada | Recuperacion tras #GP, #PF o bloqueo con xHCI activo. Cierre al fallar el reset o agotar la segunda instancia | Acreditar drenaje fisico y definir la politica general del supervisor Rust |
 | 4. Plataforma y resistencia | Dos configuraciones Q35 y 3072 ciclos con tres semillas y recursos estables | Validar puentes, alias, grupos de aislamiento y rutas de interrupcion del destino |
 | 5. Metal y cierre | Observacion fisica del diagnostico de ocho marcas | En una fase posterior probar el perfil integrado en Ryzen, registrar equipo y resultados y fijar ABI y commit |
@@ -386,7 +401,7 @@ Ring 3    consumidor             WAIT(rx, plazo) -> evento
 
 **[IPC de entrada en Q35](Doc/ENTRADA-IPC.md).** El servicio envia con
 `INVOKE(1)`, comprueba que otro envio no pisa el buzon y usa `WAIT(0)`
-para esperar espacio. El lector puede consultar o esperar 50 ms.
+para esperar espacio. Ambos extremos pueden consultar o esperar 50 ms.
 Si se retira el emisor, el lector libera el estado de entrada. Recibir
 el numero de un handle como dato deja intactos los permisos del lector.
 
@@ -583,7 +598,7 @@ Si falta evidencia de aislamiento, el dispositivo queda sin conceder.
   umbral de 1000 lineas con excepcion individual justificada.
 - El banco general de 3900 B deja 4292 B de codigo y 196 B criticos.
   En plataforma quedan 1723 B de codigo, incluidos 249 B criticos.
-  En entrada integrada quedan 786 B de codigo, incluidos 136 B criticos.
+  En entrada integrada quedan 357 B de codigo, incluidos 122 B criticos.
   Tanto plataforma como USB ocupan 56 de 56 KiB de datos de Ring 0.
   Estos margenes no se suman. Medir el nuevo mapa,
   incluyendo alineacion, antes de proponer cambios de presupuesto.

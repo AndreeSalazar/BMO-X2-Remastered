@@ -24,6 +24,7 @@ MODULES = [
     ("check_ivrs","input/pci.inc","Exigir cobertura y cotejar IOMMU con PCI","bad_rid"),
     ("check_windows","input/pci.inc","Separar MMIO de RAM y publicar DTE por RID","alias_mmio"),
     ("reset_only","input/reset.inc","Acotar reset Rust sin DMA antes de renovar","reset_dma"),
+    ("enqueue","input/queue.inc","Acotar credito y resolver WAIT de espacio","quota"),
 ]
 
 
@@ -167,7 +168,33 @@ def variants(image,labels):
     ud=bytes.fromhex("0f0b")
     repeated=bytearray(exhaust)
     repeated[retire:retire+2]=ud
-    return dict(active_twice=bytes(repeated),active_spin=crash(spin),active_fault=crash(bytes.fromhex("fa")),
+    # Interrumpir el emisor cuando el lector aun no inicio, cuando
+    # la palabra esta pendiente y cuando el lector tiene un marco de IRQ.
+    first=bytes.fromhex("6a01594889df4889ce31d2e8")
+    tag=bytes.fromhex("41ba7856341241b9")+struct.pack("<I",450_000_000)
+    tail=bytes.fromhex("483d78563412")
+    require(all(driver.count(b)==1 for b in (first,tag,tail)),"sondas de entrega")
+    virgin=3*PAGE+driver.index(first)
+    work=3*PAGE+driver.index(tag)
+    end=3*PAGE+driver.index(tail)
+    require(virgin<work<end,"orden de trabajo")
+    queued=bytearray(pressure)
+    queued[work:work+2]=ud
+    paused=bytearray(pressure)
+    paused[work+8:work+12]=struct.pack("<I",60_000_000)
+    paused[end:end+2]=ud
+    # El mismo HPET que en CANCEL. Igualdad y lectura posterior.
+    decision=aux("resolve_space.compare")-8
+    due=bytes.fromhex("488b05")+struct.pack("<i",labels["space_due"]-labels["resolve_space.compare"]+1)+b"\x90"
+    slow=bytearray(image)
+    slow[11*PAGE+80]=2
+    stamp=aux("wait_space.busy")
+    limit=image.index(struct.pack("<I",5_000_000),stamp,aux("resolve_space"))
+    slow[limit:limit+4]=struct.pack("<I",1_250_000)
+    return dict(virgin=patch(virgin,first[:2],ud),queued=bytes(queued),paused=bytes(paused),
+                quota=patch(4*PAGE+84,b"\0",b"\1"),space_tick=bytes(slow),
+                space_equal=patch(decision,read,due),space_after=patch(decision,read,after),
+                active_twice=bytes(repeated),active_spin=crash(spin),active_fault=crash(bytes.fromhex("fa")),
                 active_page=crash(bytes.fromhex("488b042500004000")),
                 reset_dma=crash(ud,fault),reset_spin=crash(ud,spin),
                 reset_live=crash(ud,b"\xe9"+struct.pack("<i",finish-before-5)),
@@ -214,6 +241,13 @@ def analyze(image,clients,labels,deps):
             [labels["lapic_pa"]+8*i for i in range(5)],"orden de ventanas")
     require(not any(image[PAGE+labels["lapic_pa"]:PAGE+labels["spin_probe"]]),"inventario inicial")
     require(struct.unpack_from("<HQ",image,PAGE+labels["idt_pointer"])==(1023,H+labels["idt"]),"IDTR")
+    fields=("space_due","space_waits","space_ok","space_late","space_cancel","overlap",
+            "discarded","quota_denied","resumed","rx_abort","space_reply")
+    ledger=labels["space_due"]
+    require(ledger==PAGE+416 and labels["idt_pointer"]+10<=ledger and
+            all(labels[k]==ledger+8*n for n,k in enumerate(fields)) and
+            labels["credits"]==ledger+81 and labels["ledger_end"]==ledger+82<=labels["early_tss"]
+            and not any(image[PAGE+ledger:PAGE+labels["early_tss"]]),"estado inicial de IPC")
     tss=PAGE+labels["early_tss"]
     require(struct.unpack_from("<Q",image,tss+4)[0]==H+4*PAGE-1536 and
             struct.unpack_from("<3Q",image,tss+36)==(H+6*PAGE,H+8*PAGE,H+4*PAGE-1024)
@@ -318,6 +352,30 @@ def analyze(image,clients,labels,deps):
     require(len(outputs)==1 and setup[outputs[0]-1].bytes==bytes.fromhex("66b80204")
             and setup[outputs[0]+1].op_str=="ax, dx" and setup[outputs[0]+2].op_str=="ax, 0x402",
             "bus master durante reset")
+    # El contrato de los dos plazos se verifica sobre el ELF, no el listado.
+    def touches(op, field):
+        return any(a.type==cs.CS_OP_MEM and a.mem.base==cs.x86.X86_REG_RIP and
+                   op.address+op.size+a.mem.disp==labels[field] for a in op.operands)
+
+    credit=[i for i in ops if touches(i,"credits")]
+    require([i.mnemonic for i in credit]==["mov","mov","cmp","dec","mov"]
+            and [i.operands[1].imm for i in credit if i.mnemonic=="mov"]==[64,64,0]
+            and credit[0].address==labels["clear_client"]
+            and labels["device_resume"]<credit[1].address<labels["device_irq"]
+            and credit[2].address==labels["enqueue"] and credit[2].operands[1].imm==0,
+            "cobro de cuota")
+    tests=[(i,ops[n+1]) for n,i in enumerate(ops) if i.mnemonic=="cmp" and
+           i.operands[0].type==cs.CS_OP_REG and touches(i,"space_due")]
+    require([(j.mnemonic,j.operands[0].imm) for _,j in tests]==[
+            ("jae",labels["resolve_space.late"]),("jb",labels["schedule.same"])]
+            and tests[0][0].address==labels["resolve_space.compare"],"limite de espera TX")
+    require([i.op_str for i in ops if labels["wait_space.busy"]<=i.address<labels["resolve_space"]
+             and i.mnemonic=="add"]==["rax, 0x4c4b40"],"plazo HPET de TX")
+    restore=[i for i in ops if labels["retire_driver"]<=i.address<labels["channel_close"]
+             and i.mnemonic=="cmp"]
+    require(len(restore)==5 and all(touches(op,key) and op.operands[1].imm==value
+            for op,(key,value) in zip(restore,(("paused",2),("paused",0),("waiting",1),
+                                               ("ticket",0),("waiting",0)))),"origen del lector")
     windows={labels[k] for k in ("device_resume","sample_resume")}
     require({i.address+2 for i in ops if i.mnemonic=="sti"}==windows,"ventana IF")
     for addr in windows:

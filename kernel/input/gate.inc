@@ -57,10 +57,7 @@ pair_gate:
     jne .invalid
     cmp byte [full], 0
     jne would_block
-    mov [mail], rdx
-    mov byte [full], 1
-    inc qword [sent]
-    jmp success
+    jmp enqueue
 .control:
     cmp rsi, 2
     jne .invalid
@@ -108,16 +105,7 @@ pair_gate:
     jnz .invalid
     cmp rsi, 1
     ja .invalid
-    test rsi, rsi
-    jz .space_now
-    cmp byte [paused], 2
-    je to_reader
-.space_now:
-    cmp byte [full], 0
-    je success
-    test rsi, rsi
-    jz would_block
-    jmp to_reader
+    jmp wait_space
 .reader:
     test rdi, rdi
     jz refuse

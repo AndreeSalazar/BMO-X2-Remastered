@@ -84,7 +84,8 @@ comprueba ademas las transferencias xHCI, el rechazo fuera del dominio y
 la retirada terminal. El servicio persistente ademas espera IRQ10, retira
 cada slot de forma independiente y reconstruye el controlador tras fallo
 de comando. El [perfil integrado](ENTRADA-IPC.md#retirada-y-recuperacion)
-permite ademas un reinicio con un lector esperando tras perder al driver.
+permite un reinicio si el lector espera, esta interrumpido o todavia
+no ha arrancado.
 Siguen abiertos el supervisor general y la entrega de hardware fisico.
 [Evidencia del primer corte](../Reports/ring3-input.json).
 

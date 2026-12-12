@@ -16,6 +16,7 @@ device_resume:
     out 0xa1, al
     cmp byte [reason], 0
     je sleep_input
+    mov byte [credits], 64
     cmp byte [waiting], 1
     jne success
     mov rax, [abs HPET+0xf0]

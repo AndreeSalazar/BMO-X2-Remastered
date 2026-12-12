@@ -2,7 +2,11 @@
 
 El [canal de entrada Q35](ENTRADA-IPC.md) ya tiene evidencia `qemu` con
 dos clientes fijos, buzon de una palabra, turnos xAPIC, cancelacion
-entre procesos por handle, retirada y un reinicio del emisor. Su tabla de registros y sus plazos son locales.
+entre procesos por handle, retirada y un reinicio del emisor. Admite
+[una espera por extremo y 64 envios por tanda](ENTRADA-IPC.md#dos-esperas-y-cuotas).
+Los dos plazos HPET son independientes. El emisor puede agotar su
+espera sin que el mensaje se duplique. La tabla de registros y los
+limites de la sonda son locales.
 La entrega directa, los canales dinamicos y los plazos elegibles que
 se describen a continuacion quedan fuera de esa prueba.
 

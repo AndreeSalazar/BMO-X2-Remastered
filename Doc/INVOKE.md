@@ -53,6 +53,12 @@ la delegacion dinamica siguen en diseno.
 | Entrada integrada, emisor | INVOKE sobre tx o control | [Envio y cancelacion](ENTRADA-IPC.md#contrato-cerrado-de-la-sonda), derechos separados |
 | Entrada integrada, reset | INVOKE(0x20007, 3, 0) | Solo driver en fase de reset de la segunda generacion, un uso |
 
+En entrada integrada cada SEND aceptado consume un credito de los 64
+de la tanda. Se valida el permiso antes de consultar ocupacion o saldo.
+La presion devuelve -4 y la cuota agotada -7 con RDX a cero. Ningun
+rechazo cobra credito. [WAIT de espacio](ENTRADA-IPC.md#dos-esperas-y-cuotas)
+puede vencer despues de aceptar una palabra. No repetir el envio.
+
 El [permiso de reset](ENTRADA-IPC.md#retirada-y-recuperacion) se
 entrega en la pila limpia. Se coteja con la concesion supervisora. Solo
 confirma el fin del reset del controlador ya asociado a esa instancia.

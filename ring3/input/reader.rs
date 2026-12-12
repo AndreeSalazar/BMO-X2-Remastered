@@ -21,7 +21,15 @@ pub extern "C" fn start() -> ! {
     let mut buttons = 0u8;
     expect(request(0x10004, 1, 0, 1), -2);
     expect(request(0x10003, 0, 0, 0), -2);
-    expect(request(handle, 1, 0, 1), -3);
+    // Si se perdio el emisor antes del primer turno, el token ya caduco.
+    match request(handle, 1, 0, 1) {
+        Reply(-2 | -3, 0) => {}
+        _ => unsafe { core::arch::asm!("ud2", options(noreturn)) },
+    }
+    // El control de plazo demora el primer consumo con registros testigo.
+    if unsafe { core::ptr::read_volatile(0x402050 as *const u8) } == 2 {
+        work(0xcafef00d, 115_000_000);
+    }
     expect(request(0x10006, 2, 1, 1), -2);
     loop {
         let Reply(status, word) = request(handle, 1, 0, 0);

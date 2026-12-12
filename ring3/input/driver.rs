@@ -14,10 +14,28 @@ fn token() -> u64 {
     (read(0x402008) as u64) << 16
 }
 
+// Vencer WAIT_SPACE no revierte el envio. Reintentar solo la espera.
+fn space(tx: u64) {
+    for _ in 0..8 {
+        match request(tx, 1, 0, 0) {
+            Reply(0, 0) => return,
+            Reply(-5, 0) => log(92, read(0x40205c).wrapping_add(1)),
+            _ => break,
+        }
+    }
+    retire()
+}
+
 fn send(word: u64) {
     let tx = token() | 4;
-    expect(request(tx, 1, word, 1), 0);
-    expect(request(tx, 1, 0, 0), 0);
+    match request(tx, 1, word, 1) {
+        Reply(-7, 0) => {
+            expect(request(token() | 3, 0, 0, 0), 0);
+            expect(request(tx, 1, word, 1), 0);
+        }
+        result => expect(result, 0),
+    }
+    space(tx);
     expect(request(tx, 0, 0, 0), 0);
 }
 
@@ -96,7 +114,7 @@ pub extern "C" fn start() -> ! {
         expect(request(tx, 1, 0, 1), 0);
         expect(request(tx, 1, u64::MAX, 1), -4);
         expect(request(tx, 0, 0, 0), -4);
-        expect(request(tx, 1, 0, 0), 0);
+        space(tx);
     } else {
         expect(request(0x10006, 2, 1, 1), -2);
         send(0);
@@ -116,8 +134,16 @@ pub extern "C" fn start() -> ! {
     expect(request(grant, 2, ticket, 1), -2);
     expect(request(tx, 1, u64::MAX, 1), 0);
     work(0x12345678, 450_000_000);
-    expect(request(tx, 1, 0, 0), 0);
+    space(tx);
     send(base | 3);
+    if read(0x402054) != 0 {
+        // Sonda de cuota. Tres envios iniciales y 61 palabras opacas.
+        for n in 0..61 {
+            send(0x80000000 + n);
+        }
+        expect(request(tx, 1, 42, 1), -7);
+        expect(request(tx, 1, 43, 1), -7);
+    }
     if let Err(code) = service::run() {
         log(0, 0xe0000000 | code);
     }

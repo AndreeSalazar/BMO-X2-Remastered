@@ -58,7 +58,8 @@ schedule:
     cmp qword [reader_budget], 16
     jae .expired
     cmp byte [paused], 1
-    jne .same
+    jne check_space_tick
+.yield_reader:
     inc qword [preempt_reader]
     mov eax, 2
 .save:

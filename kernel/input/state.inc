@@ -1,4 +1,19 @@
 ; Solo supervisor. La direccion del contexto no se acepta como argumento.
+; Hueco tras IDTR y antes de TSS. Escribe solo el BSP con IF=0.
+section .ipc progbits alloc write align=8
+space_due: dq 0
+space_waits: dq 0
+space_ok: dq 0
+space_late: dq 0
+space_cancel: dq 0
+overlap: dq 0
+discarded: dq 0
+quota_denied: dq 0
+resumed: dq 0
+rx_abort: dq 0
+space_reply: db 0
+credits: db 0
+ledger_end:
 section .pair progbits alloc write align=16
 ; Inventario privado. VA fijas, PA descubiertas antes de publicar CR3.
 lapic_pa: dq 0
