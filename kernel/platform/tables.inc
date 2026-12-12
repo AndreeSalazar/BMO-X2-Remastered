@@ -34,6 +34,15 @@ domain_map:
     jz bad_acpi
     add rdx, rax
     jc bad_acpi
+    mov ecx, 0xfed00000
+    cmp rdx, rcx
+    jbe .advance
+    add ecx, PAGE
+    cmp rax, rcx
+    jae .lapic
+    cmp qword [rbx+16], 1
+    jne bad_acpi
+.lapic:
     mov ecx, 0xfee00000
     cmp rdx, rcx
     jbe .advance
@@ -90,6 +99,24 @@ domain_map:
     mov rax, [rbx]
     mov ecx, 36
     call acpi_span
+    cmp dword [rsi], 'HPET'
+    jne .fadt
+    cmp dword [hpet_found], 0
+    jne bad_acpi
+    cmp dword [rsi+4], 56
+    jne bad_acpi
+    mov rax, [rbx]
+    mov ecx, 56
+    call acpi_span
+    call checksum
+    cmp byte [rsi+40], 0
+    jne bad_acpi
+    mov eax, 0xfed00000
+    cmp [rsi+44], rax
+    jne bad_acpi
+    mov dword [hpet_found], 1
+    jmp .next
+.fadt:
     cmp dword [rsi], 'FACP'
     jne .madt
     ; Perfil ACPI de Q35. No aceptar puertos arbitrarios del firmware.
@@ -153,6 +180,8 @@ domain_map:
     cmp qword [madt_size], 0
     je bad_acpi
     cmp dword [pm_port], 0x608
+    jne bad_acpi
+    cmp dword [hpet_found], 1
     jne bad_acpi
     mov al, 'A'
     out 0xe9, al

@@ -151,7 +151,7 @@ def observe_clients(monitor, case, paging):
     return results
 
 
-def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, usb_input=False, accelerator="tcg", observer=None, cpus=1, idle=None):
+def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, usb_input=False, accelerator="tcg", observer=None, cpus=1, idle=None, hpet_msi=False):
     if cpus != 1 and (cpus != 2 or observer is None or case.name != "isolated"):
         raise ValueError("topologia experimental fuera del banco de plataforma")
     whpx = accelerator == "whpx"
@@ -200,6 +200,10 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
         "-drive", "if=none,id=esp,format=raw,file=fat:rw:esp",
         "-device", "ide-hd,drive=esp,bootindex=1",
     ]
+    if hpet_msi:
+        if observer is None or not isolated:
+            raise ValueError("HPET MSI solo en plataforma aislada")
+        args += ["-global", "hpet.msi=on"]
     if usb_input:
         args += [
             "-device", "qemu-xhci,id=input_xhci",

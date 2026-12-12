@@ -46,12 +46,12 @@ y caso negativo.
   relocaciones, permisos y destinos en el binario enlazado. El perfil
   general exige cuatro cargas. RX y RW/NX de Ring 0, una R/NX para Rust
   y otra RW/NX para tablas de E/S y un marco de transferencia.
-  El perfil independiente [ACPI](PLATAFORMA.md) exige cinco cargas
+  El perfil independiente [ACPI](PLATAFORMA.md) exige siete cargas
   verificadas. RX del kernel, estado y tablas RW/NX, cliente R/NX de
-  entrega, copia de MADT RW/NX de entrega e IDT R/NX. Tras CR3 solo el
-  cliente obtiene una vista R/NX temporal de la copia. Los perfiles no
+  entrega, copia de MADT RW/NX de entrega, IDT R/NX, segunda RX de
+  NASM y arena RW/NX para la segunda PT y pila. Tras CR3 solo A obtiene una vista R/NX temporal de la copia. Los perfiles no
   se acumulan. Rechazar identidades, tamanos o permisos distintos.
-  Solo el codigo NASM entra en el segmento RX del kernel. El cliente Rust
+  Solo el codigo NASM entra en los segmentos RX del kernel. El cliente Rust
   tiene su propia huella y permisos de usuario tras el cambio de CR3.
 - Cada peticion de un driver debe expresarse primero con un recurso
   compartido por clase de privilegio. El codigo de control del dispositivo
@@ -283,3 +283,22 @@ de prueba y se contabiliza aunque su ruta nunca se ejecute.
   Distinguir reposo interrumpible de parada terminal. Probar cuenta
   cero, interrupcion temprana, cancelacion tardia y token equivocado.
   El limite del monitor externo no cubre una IRQ perdida en metal.
+- Antes de dormir exigir otra fuente de tiempo armada, con vector distinto
+  y plazo que no se prolongue en cada rearme. Un rescate en calibracion
+  descarta la muestra y permite un reintento. Si tambien falla, cerrar
+  ambas fuentes sin publicar frecuencia. Verificar en QEMU la perdida
+  de la IRQ inicial, del reintento y de la espera. Denegar sin MSI.
+
+## Regla de dos espacios fijos en plataforma
+
+- BSP unico, IF=0 y sin PCID ni paginas globales. Cambiar la PT de usuario
+  bajo un PD supervisor, recargar CR3 antes de ceder y repetir al volver.
+  Solo RX es comun. Prohibir alias de pilas y prestamos entre clientes.
+- Guardar el marco, registros y FX de A. Limpiar registros y FX antes de B.
+  Validar al dueno con el token todavia vivo. Nunca elegirlo desde CPL3.
+- Solo el fallo previsto de B en IST1 permite retirarlo y restaurar A.
+  Verificar propietario, marco, direccion, error y derecho intacto.
+  Otro fallo detiene la sonda. No reciclar marcos sin limpieza ni prometer
+  continuidad general, preempcion o SMP a partir de esta prueba.
+- Exigir en QEMU ambas PT fisicas, denegacion de un token vivo, proteccion
+  de RX y del kernel, pila y XMM0 restaurados, y progreso de A tras B.

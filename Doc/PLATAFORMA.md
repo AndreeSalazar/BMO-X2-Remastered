@@ -43,7 +43,7 @@ como direcciones fijas ni conceder autoridad.
 
 ## Perfil de arranque independiente
 
-Verde para [nueve ensayos en QEMU](../Reports/platform.json). Amarillo
+Verde para [quince ensayos en QEMU](../Reports/platform.json). Amarillo
 para entrega en hardware fisico. La [imagen de plataforma](../kernel/platform/boot.asm)
 no sustituye al diagnostico de ocho marcas. Tampoco incluye el servicio
 USB del banco Q35 ni necesita archivos ACPI del anfitrion.
@@ -51,9 +51,9 @@ USB del banco Q35 ni necesita archivos ACPI del anfitrion.
 | Marca | Condicion alcanzada |
 |---|---|
 | 1 turquesa | Entrada UEFI, pila BSP y primera escritura de pantalla |
-| 2 verde | FADT validada y MADT copiada, nuevo CR3 publicado |
+| 2 verde | FADT y HPET validadas y MADT copiada, nuevo CR3 publicado |
 | 3 verde | GDT, IDT, TSS, FX y puerta SYSCALL preparados |
-| 4 verde | El cliente Rust llego a INVOKE y la copia ya no esta mapeada |
+| 4 verde | B fue retirado y A revoco la copia por INVOKE |
 | 5 verde | Plazo cumplido tras la cancelacion, fuente parada y ventana MMIO retirada |
 | 6 verde | Rust reanudo tras WAIT y la lectura retirada provoco #PF 4 en IST1 |
 
@@ -70,7 +70,7 @@ CR3, [tables.inc](../kernel/platform/tables.inc) comprueba limites, sumas
 y contencion unica en memoria ACPI recuperable, NVS o reservada mapeada.
 Se esperan RSDP de 36 B, revision 2 o mayor, direccion alineada a 4 B,
 XSDT con hasta 128 enlaces y una MADT de 44 a 4096 B. Se verifican las
-dos sumas RSDP, XSDT, FADT y MADT, incluida la copia de MADT. Las cabeceras ajenas
+dos sumas RSDP, XSDT, FADT, HPET y MADT, incluida la copia de MADT. Las cabeceras ajenas
 solo se leen para reconocer la firma. No se interpreta AML ni se sigue
 RSDT. El mapa admite hasta 1024 entradas. No se considera autenticado
 por el checksum. El cargador y el firmware siguen en la base de confianza.
@@ -84,6 +84,33 @@ los derechos antes de invalidar la traduccion. Se reutiliza el lector
 interpretar o la base local es incompatible, la sonda Rust se detiene
 antes de solicitar WAIT. El kernel valida por separado la base local.
 La identificacion de la plataforma completa sigue pendiente.
+
+### Dos espacios fijos
+
+El [cambio de espacio](../kernel/platform/peer.inc) ocurre durante el primer
+INVOKE valido de A, antes de retirar el prestamo. IF sigue a cero. El BSP
+conserva los niveles superiores y sustituye la entrada 2 del directorio
+de usuario. Recarga CR3 en ambas direcciones con PCIDE y PGE apagados.
+La raiz por si sola no identifica al cliente.
+
+| VA de usuario | A | B |
+|---|---|---|
+| 0x400000 | Marco 12 RX | Mismo codigo Rust RX |
+| 0x401000 | Guarda ausente | Guarda ausente |
+| 0x402000 | Marco 13 RW/NX | Marco 18 RW/NX, inicialmente a cero |
+| 0x404000 | Marco 14 R/NX hasta retirar | Ausente |
+
+Los marcos se numeran desde la base fisica del ELF. A deja su inventario
+en pila y en XMM0. B registra el XMM0 inicial, lo sobrescribe, escribe
+0xb002 en su pila e intenta retirar el token vigente de A. Comprueba -2 y
+lee la direccion ausente. Solo el #PF 4 en 0x400845 con CR2=0x404000 y
+marco CPL3 valido permite volver a A. Quedan desconectadas la PT de B y su
+pila, sin reasignacion. A completa la retirada, prueba su reloj y deja en
+pila el XMM0 restaurado antes del #PF final. El banco compara ambos testigos.
+
+El cambio es cooperativo y cerrado. No existe un planificador general ni
+se ha demostrado progreso ante un B que nunca entre al kernel. Los
+controles de lectura supervisora y escritura RX detienen el ensayo.
 
 ### Temporizador local
 
@@ -137,42 +164,67 @@ si era ExtINT, y se retira el mapeo. No se reanuda la cuenta previa
 del firmware. No se programa PIC, PIT ni IOAPIC. El segundo procesador
 anunciado en dual no ejecuta el kernel.
 
-**Limite de reposo.** Se rechaza una cuenta nula antes de HLT. Si el
-hardware acepta la cuenta y pierde la unica IRQ, HLT puede continuar
-dormido. El banco externo limita a cinco segundos la observacion tras
-la entrada. Aun falta una fuente de despertar independiente en metal.
+### Rescate de una IRQ perdida
+
+El [comparador 2](../kernel/platform/watch.inc) requiere una unica tabla
+HPET de 56 B, GAS de memoria en 0xfed00000 y la configuracion de
+[HPET de QEMU](https://github.com/qemu/qemu/blob/master/hw/timer/hpet.c)
+con tres comparadores, contador de 64 bits, periodo de 10 ns y
+`-global hpet.msi=on`. Solo BSP con APIC ID 0. El comparador debe estar
+libre, en modo de 64 bits y admitir FSB. Se rechaza el modo legado.
+Se conserva su configuracion, ruta, comparacion y control global. El
+contador puede avanzar. No se restablece el tiempo anterior.
+
+Cada muestra arma el vector 208 para 180 ms. Si llega, la muestra se
+descarta y se admite un unico reintento con el APIC. Para WAIT se fija
+un limite de respaldo a 110 ms sin extenderlo en los rearmes. El vector
+208 entra por IST3, exige ISR, alarma viva y contador vencido. Ambas
+rutas desarman las fuentes y comprueban que no haya solicitudes tardias
+antes de procesar la muestra o el plazo. Solo el reloj PM acredita el
+evento. Se retiran ambas ventanas al cerrar el reloj.
+
+**Limite de reposo.** HPET aporta un segundo temporizador. Los dos
+vectores dependen del mismo APIC para llegar al BSP. Si se pierde tambien
+la entrega MSI o falla el controlador comun, HLT puede seguir dormido.
+El limite externo de cinco segundos de QEMU no protege al equipo fisico.
 QMP distingue el reposo con IF=1 de la parada terminal con IF=0.
 
 ### Coste y verificacion
 
-- 3817 B NASM en una pagina RX. Quedan 279 B hasta el limite critico.
-  El modulo de calibracion y reposo ocupa 494 B. El [manifiesto](../kernel/manifest.json)
-  asigna cada intervalo a un modulo. El mayor ocupa 911 B y la entrada
-  239 B. El [verificador](../tools/platform_contract.py) exige dos enlaces
-  iguales, control de dependencias, cinco segmentos, las 256 puertas IDT,
-  instrucciones, destinos, escrituras, sitios especiales y hashes.
-- 52 KiB de datos presupuestados en 13 paginas. Estado, tres pilas,
-  siete paginas de tablas, IDT y copia MADT. El codigo Rust de 1992 B y
-  su pila ocupan otras dos paginas. La calibracion y su registro usan
-  56 B de la pagina de estado existente. Total reservado de 16 paginas o
-  64 KiB. El archivo ocupa 25368 B. Las ventanas prestadas de pantalla
-  y APIC no son RAM privada. La pantalla usa 19 paginas del banco y
-  27648 B de escrituras si se dibujan las seis marcas.
-- La pila inicial usa hasta 16 B en el recorrido de tablas. La puerta
-  guarda 40 B de marco y 24 B de registros antes de llamar al dibujo,
-  72 B con CALL. IST3 comienza 1024 B por debajo del extremo BSP y
-  recibe 40 B. IST1 recibe 48 B y usa otros 8 B en el dibujo.
-- El tiempo hasta HLT comunicado por QEMU incluye el arranque y el sondeo del
-  anfitrion. Sin medidas de potencia, temperatura ni latencia fisica.
+- 5029 B NASM en dos paginas RX. La primera contiene 3523 B criticos
+  y deja 573 B. La segunda contiene 1049 B de tablas ACPI y 457 B de
+  respaldo. El cambio de espacio ocupa 230 B y la entrada 239 B.
+  El [manifiesto](../kernel/manifest.json) fija los intervalos. El
+  [verificador](../tools/platform_contract.py) coteja dos enlaces,
+  dependencias, siete segmentos, las 256 puertas IDT, instrucciones,
+  destinos, escrituras, sitios especiales, controles y huellas.
+- Datos de Ring 0 al limite de 56 KiB. Una pagina de estado, tres pilas,
+  ocho tablas, IDT y copia MADT. Rust ocupa 2127 B en una pagina RX y
+  dos pilas privadas de una pagina. Total de 19 paginas o 76 KiB.
+  Archivo de 29600 B. Las ventanas de APIC, HPET y pantalla son prestadas.
+  La pantalla usa 19 paginas y 27648 B de escrituras en seis marcas.
+- La pila inicial usa hasta 16 B en el recorrido de tablas. A guarda
+  128 B con sus registros y marco. B usa 40 B desde un desplazamiento
+  de 512 B. El reloj alcanza 72 B con CALL. IST3 comienza a 1024 B del
+  extremo BSP y usa 48 B con el registro temporal. IST1 recibe 48 B y
+  usa otros 8 B en el dibujo. FX de A usa 512 B de la pagina de estado.
+- Tiempo hasta HLT incluye arranque y sondeo del anfitrion. Potencia,
+  temperatura, porcentaje de CPU y latencia fisica sin medir.
 
-El [banco](../tools/platform_bench.py) verifica 3584 entradas tras
-retirar la copia y la ventana APIC. Con el mismo ELF se prueban una y
-dos CPU anunciadas. Se exige que cambie tanto el testigo en la pila Rust
-como la huella de MADT. Los controles negativos no se distribuyen.
+El [banco](../tools/platform_bench.py) verifica 4096 entradas fisicas
+cuando se alcanza la fase de clientes. Exige que el mismo ELF con una
+y dos CPU anunciadas cambie el testigo Rust y la huella MADT.
+Los controles negativos no se distribuyen.
 
 | Caso | Evidencia |
 |---|---|
 | native y dual | KARTP, seis marcas, tres muestras, un evento, reloj parado, retorno y #PF esperado |
+| lost_wait | KARTP, APIC enmascarado durante WAIT, rescate por 208 y un evento |
+| lost_sample | KARTP, tres muestras perdidas, tres reintentos validos |
+| lost_repeat | KARC, APIC enmascarado tambien al reintentar, sin frecuencia ni evento |
+| no_msi | KARC, mismo ELF sin capacidad MSI, sin dormir ni conceder alarma |
+| peer_kernel | KAX, lectura de la base supervisora desde B, #PF 5 |
+| peer_rx | KAX, escritura en la pagina de codigo desde B, #PF 7 |
 | early | KARTP, primer disparo adelantado, rearme y entrega tras el plazo |
 | no_rsdp | K!, sin respuesta RSDP, CR3 anterior |
 | bad_copy | K!, copia omitida, rechazo antes de publicar el mapa |
@@ -186,7 +238,7 @@ como la huella de MADT. Los controles negativos no se distribuyen.
 1. Contrastar en el mismo equipo el inventario y las marcas del nuevo
    ELF. El arranque fisico conservado corresponde al perfil anterior.
    Una diferencia de firmware se registra antes de ampliar el contrato.
-2. Probar recuperacion ante IRQ perdida, cancelacion entre procesos,
+2. Probar la perdida de ambas fuentes, cancelacion entre procesos,
    rutas NMI y fallos durante la retirada. Para IRQ
    externas faltan los rangos de pines, polaridad, disparo y reservas.
 3. Antes de USB en metal validar IVRS, grupos, alias y retirada de DMA.
@@ -207,8 +259,8 @@ python -B tools/platform_bench.py --record
 ```
 
 Sustituir el directorio de ejemplo por la primera corrida que muestra el
-checkpoint. El cuarto comando es de lectura y tambien acepta el directorio
-EFI/BMO-X2 de la prueba positiva. Contrasta las huellas con los informes
+checkpoint. El cuarto comando verifica solo el diagnostico visual de ocho
+marcas en modo de lectura. Contrasta las huellas con los informes
 registrados y ejecuta nueve mutaciones en memoria. La comprobacion de
 la foto conserva la revision humana original. Para renovar informes usar
 `--record` en los tres primeros comandos segun corresponda. Conservar la

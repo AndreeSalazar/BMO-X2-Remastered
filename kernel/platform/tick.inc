@@ -26,7 +26,7 @@ arm_local:
     jb unmap_clock
     ; Nada pendiente ni en servicio. El TPR permite el vector reservado.
     mov eax, [rbx+0x80]
-    cmp al, 0xe0
+    cmp al, 0xd0
     jae unmap_clock
     mov ecx, 0x100
 .check:
@@ -46,6 +46,8 @@ arm_local:
     mov [saved_div], eax
     mov eax, [rbx+0x350]
     mov [saved_lint], eax
+    call watch_open
+    mov eax, [saved_lint]
     ; Conservar LINT0 salvo ExtINT, que se enmascara temporalmente.
     and eax, 0x700
     cmp eax, 0x700
@@ -63,6 +65,7 @@ arm_local:
     mov dword [rbx+0x3e0], 3
     jmp calibrate
 stop_local:
+    call watch_close
     mov qword [timer_grant+8], 0
     mov dword [rbx+0x320], 0x100e0
     mov dword [rbx+0x380], 0
@@ -103,7 +106,24 @@ reject_clock:
     jmp stop
 
 ; IST3. Comprobar origen, vector en servicio y vencimiento antes de EOI.
+on_watch:
+    cmp dword [abs APIC+0x160], 0x10000
+    jne fatal
+    cmp dword [watch_live], 1
+    jne fatal
+    push rax
+    mov rax, [abs HPET+0xf0]
+    cmp rax, [watch_deadline]
+    pop rax
+    jb fatal
+    inc dword [rescues]
+    jmp tick_frame
 on_tick:
+    cmp dword [abs APIC+0x170], 1
+    jne fatal
+    cmp dword [abs APIC+0x390], 0
+    jne fatal
+tick_frame:
     cmp rsp, H+4*4096-1024-40
     jne fatal
     cmp qword [rsp+8], 8
@@ -116,10 +136,8 @@ on_tick:
     jne fatal
     cmp dword [armed], 1
     jne fatal
-    cmp dword [abs APIC+0x170], 1
-    jne fatal
-    cmp dword [abs APIC+0x390], 0
-    jne fatal
+    mov dword [abs HPET+0x140], 0
+    mov dword [watch_live], 0
     mov dword [armed], 0
     inc dword [wakeups]
     mov dword [abs APIC+0x320], 0x100e0

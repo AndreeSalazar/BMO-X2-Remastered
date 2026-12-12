@@ -30,14 +30,14 @@ map_platform:
     mov r8d, 7
     call span
     shr ecx, 12
-    lea rdi, [paging_pt+16*8]
+    lea rdi, [paging_pt+32*8]
     or rax, 0x1b
     bts rax, 63
 .pages:
     stosq
     add rax, PAGE
     loop .pages
-    add rbx, H+16*PAGE
+    add rbx, H+32*PAGE
     mov [row], rbx
     ; Alias de la PT supervisora y pagina IDT de solo lectura.
     lea rax, [r14+8*PAGE+3]
@@ -48,6 +48,22 @@ map_platform:
     ; Concesion inicial RO/NX de la copia, nunca el HHDM ni la pagina original.
     sub rax, PAGE-4
     mov [client_pt+4*8], rax
+    ; Segunda pagina NASM RX, separada del subconjunto critico.
+    lea rax, [r14+16*PAGE+1]
+    mov [paging_pt+16*8], rax
+    ; PD solo supervisora. B comparte RX, pero ni la pila ni la copia de A.
+    lea rax, [r14+10*PAGE+3]
+    bts rax, 63
+    mov [paging_pt+10*8], rax
+    lea rdi, [other_pt]
+    xor eax, eax
+    mov ecx, 1024
+    rep stosq
+    lea rax, [r14+12*PAGE+5]
+    mov [other_pt], rax
+    lea rax, [r14+18*PAGE+7]
+    bts rax, 63
+    mov [other_pt+16], rax
     mov cr3, r13
     mov al, 1
     call draw

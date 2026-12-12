@@ -99,8 +99,8 @@ a ejercer todos sus permisos en nombre del cliente.
 
 ## Perfil aislado de plataforma
 
-[Puerta NASM](../kernel/platform/gate.inc). Un unico contexto supervisor
-identificado como 1 y dos slots, sin delegacion. Se comprueban
+[Puerta NASM](../kernel/platform/gate.inc). Dos clientes fijos sobre un BSP.
+A tiene los dos slots. B carece de concesiones y no hay delegacion. Se comprueban
 continuacion, RSP, selector, token de 64 bits, propietario, objeto,
 derecho y argumentos. El cliente no indica direcciones ni puertos.
 Todas las operaciones exigen RDX=0 al entrar.
@@ -115,8 +115,13 @@ Todas las operaciones exigen RDX=0 al entrar.
 | 0x20005 | WAIT, RSI=0 | Consumir el derecho antes de dormir. Entregar RAX=0 y RDX=1 una sola vez tras el plazo. |
 
 La concesion inicial expone una copia fija en 0x404000. Un token ajeno
-se deniega antes de tocar el reloj. Siete continuaciones fijas permiten
-examinar todas las transiciones en esta imagen. Una cancelacion tardia
+se deniega antes de tocar el reloj. Hay siete continuaciones de A y una de B.
+Al entrar A para retirar la copia, el kernel suspende la operacion antes
+de modificar el slot. B presenta ese mismo token vigente con RSI=2.
+La puerta comun compara el propietario activo con el del slot y devuelve
+-2. La lectura de B sobre 0x404000 provoca un fallo de pagina. Tras
+[retirar B](PLATAFORMA.md#dos-espacios-fijos), A completa la retirada.
+Si B pudiera consumir el slot, el ensayo no llegaria al reloj. Una cancelacion tardia
 se trata como fallo terminal de la sonda. No se acredita como retirada
 exitosa ni se reactiva el slot. El cliente cancela su propia alarma antes
 de WAIT. Cancelar desde otro proceso durante una espera sigue pendiente.

@@ -2,8 +2,12 @@
 ; PM Timer Q35 a 3579545 Hz. Cada lectura usa los 24 bits bajos.
 %define REFERENCE_COUNT 2097152
 %define TARGET_PM 357956        ; Redondeo superior y un tick de fase.
+arm_wait:
+    mov dword [rbx+0x320], 0xe0
+    jmp sleep_local
 calibrate:
     mov eax, REFERENCE_COUNT
+    mov dword [rbx+0x320], 0xe0
 sleep_local:
     ; No dormir con cuenta cero. El vector 225 solo pertenece a la cancelacion.
     test eax, eax
@@ -12,7 +16,7 @@ sleep_local:
     mov dword [delivered], 0
     mov dword [attempts], 8
     mov dword [armed], 1
-    mov dword [rbx+0x320], 0xe0
+    call watch_arm
     mov edx, 0x608
     in eax, dx
     cmp dword [wakeups], 4
@@ -34,6 +38,26 @@ resumed:
     jnz idle_local
     jmp stop_local
 .measure:
+    ; No reutilizar un vector aun pendiente. Un rescate durante una muestra
+    ; solo autoriza repetirla una vez. El tiempo de HPET no entra en la mediana.
+    test dword [rbx+0x270], 1
+    jnz stop_local
+    test dword [rbx+0x260], 0x10000
+    jnz stop_local
+    mov eax, [rescues]
+    cmp eax, [retries]
+    je .read
+    mov edx, [wakeups]
+    cmp edx, 4
+    jae .read
+    cmp edx, [last_retry]
+    je stop_local
+    mov [last_retry], edx
+    inc dword [retries]
+    dec dword [wakeups]
+    mov eax, REFERENCE_COUNT
+    jmp arm_wait
+.read:
     mov edx, 0x608
     in eax, dx
     sub eax, [pm_start]
@@ -105,7 +129,7 @@ resumed:
     xor edx, edx
     mov ecx, TARGET_PM
     div rcx
-    jmp sleep_local
+    jmp arm_wait
 .credit:
     inc qword [ticks]
     jmp stop_local

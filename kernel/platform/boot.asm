@@ -2,6 +2,7 @@ bits 64
 default rel
 %include "entry/limine.inc"
 %define H 0xffffffff80000000
+%define HPET (H+0xd000)
 %define APIC (H+0xc000)
 %define SNAP 0x404000
 
@@ -34,11 +35,15 @@ _start:
     mov al, 'F'
     jmp stop
 %include "memory/paging_root.inc"
+section .aux progbits alloc exec nowrite align=4096
 %include "platform/tables.inc"
+%include "platform/watch.inc"
+section .text
 %include "platform/map.inc"
 %include "cpu/early_tables.inc"
 section .text
 %include "platform/gate.inc"
+%include "platform/peer.inc"
 %include "platform/tick.inc"
 %include "platform/sleep.inc"
 %include "platform/state.inc"

@@ -392,23 +392,41 @@ de la primera corrida de wake.py que imprime el checkpoint. Ver
 ### Perfil de plataforma ACPI y xAPIC
 
 **Verde en QEMU, pendiente en metal.** Este ELF independiente descubre
-RSDP, XSDT, MADT y FADT al arrancar. El cliente Rust devuelve la copia
-de MADT y solicita una alarma. El BSP duerme con `STI / HLT / CLI`
+RSDP, XSDT, MADT, FADT y HPET al arrancar. Los dos clientes Rust comparten
+codigo RX. Usan tablas finales y pilas distintas para las mismas direcciones
+virtuales. B recibe -2 al presentar el handle vigente de A. Su lectura de la
+copia privada de A provoca #PF. Ring 0 retira B y restaura el contexto de A.
+El banco comprueba ambas pilas, XMM0 y 4096 entradas de paginacion.
+El cambio de proceso ocurre en un punto fijo de INVOKE.
+
+A devuelve la copia de MADT y solicita una alarma. El BSP duerme con
+`STI / HLT / CLI`
 durante tres muestras de calibracion contra el reloj PM de ACPI.
 El cliente cancela la alarma, recoge una sola cancelacion y comprueba
 que el token antiguo ya no sirve. El nuevo WAIT entrega un solo evento al
 alcanzar 100 ms. Si llega antes la IRQ, el BSP rearma y vuelve a dormir.
-No se habilitan USB ni DMA.
+El segundo temporizador HPET puede despertarlo si la IRQ del APIC se
+pierde. Se descarta cada muestra perdida y se reintenta una vez. Si falla
+de nuevo, se para sin entregar eventos. No se habilitan USB ni DMA.
 
 | Escenario en QEMU | Espera observada | Rearmes | Eventos entregados |
 |---|---:|---:|---:|
-| Una CPU | 100,806 ms | 1 | 1 |
-| Dos CPU anunciadas | 100,234 ms | 1 | 1 |
-| Primera IRQ adelantada a proposito | 103,305 ms | 2 | 1 |
+| Una CPU | 100,811 ms | 1 | 1 |
+| Dos CPU anunciadas | 100,449 ms | 1 | 1 |
+| Primera IRQ adelantada a proposito | 101,573 ms | 1 | 1 |
+| IRQ local de WAIT suprimida | 111,080 ms | 0 | 1 |
+| Primer intento perdido en cada muestra | 100,704 ms | 1 | 1 |
 
-Valores de una corrida del [banco](Reports/platform.json) medidos con
-el contador PM del invitado. El monitor observo HLT con IF activo.
-Si se pierde la unica IRQ, falta otra fuente para despertar en metal.
+Tiempos de WAIT de una corrida de [15 casos](Reports/platform.json).
+El contador PM mide desde el inicio de la espera, sin la calibracion.
+El monitor observo HLT con IF activo. En Q35 se exige HPET con MSI.
+Sin esa capacidad se rechaza la alarma. Los dos temporizadores dependen
+de la entrega del APIC. Perder ambas rutas sigue sin cobertura.
+
+**Pendiente para congelar.** Probar progreso ante un B que no coopera,
+fallo durante WAIT, cancelacion entre procesos y reciclaje limpio de
+marcos y handles. La recuperacion medida cubre el reloj del BSP.
+Las interrupciones de USB requieren pruebas propias.
 
 ![Seis marcas del perfil de plataforma en QEMU](Reports/platform.png)
 
@@ -416,8 +434,10 @@ Una marca turquesa y cinco verdes identifican este perfil. Las ocho
 marcas de `677ffd5` pertenecen al diagnostico anterior y se conservan
 en la instalacion fisica. La [prueba](Reports/platform.json) verifica el
 mismo ELF con una y dos CPU anunciadas. Solo ejecuta un BSP. El codigo
-NASM ocupa 3817 B, el cliente Rust 1992 B y la reserva de la imagen
-64 KiB. No sumar reservas de perfiles excluyentes.
+NASM ocupa 5029 B, con 3523 B en la pagina critica. Ring 0 usa los
+56 KiB de datos autorizados. Rust ocupa 2127 B y dos pilas de 4 KiB.
+La reserva de la imagen es de 76 KiB. No se midieron vatios ni grados.
+No sumar reservas de perfiles excluyentes.
 
 Para reproducir y preparar solo la carpeta local, ejecutar
 `python -B tools/platform_bench.py --record`. Ver [leyenda, costes,

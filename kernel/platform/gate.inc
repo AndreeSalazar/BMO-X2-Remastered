@@ -1,4 +1,4 @@
-; Un solo cliente cerrado. BSP. IF=DF=0. Sin FX heredado ni pila de usuario en CPL0.
+; Dos clientes cerrados. BSP. IF=DF=0. Sin FX heredado ni pila de usuario en CPL0.
 wake_fault:
     mov eax, 1
     cpuid
@@ -42,6 +42,7 @@ wake_fault:
     push 2
     push 0x23
     push 0x400000
+clear_user:
     xor eax, eax
     xor ebx, ebx
     xor ecx, ecx
@@ -65,6 +66,8 @@ dispatch:
     lea rsp, [stack_top]
     cmp r11, 0x402ff0
     jne fatal
+    cmp qword [owner], 2
+    je peer_call
     cmp qword [owner], 1
     jne fatal
     test rdx, rdx
@@ -74,9 +77,9 @@ dispatch:
     push 2
     push 0x23
     push rcx
-    cmp rcx, 0x400029
+    cmp rcx, 0x40002e
     je .release
-    cmp rcx, 0x400035
+    cmp rcx, 0x40003a
     jne .clock
 .release:
     cmp rax, 1
@@ -87,8 +90,14 @@ dispatch:
     jne .deny
     cmp [snapshot_grant], rdi
     jne .deny
+    mov rax, [owner]
+    cmp [snapshot_grant+8], al
+    jne .deny
     cmp qword [snapshot_grant+8], 0x40401
     jne .deny
+    cmp dword [peer_done], 0
+    je start_peer
+.resume_release:
     mov qword [snapshot_grant+8], 0
     mov qword [client_pt+32], 0
     invlpg [abs SNAP]
@@ -113,15 +122,15 @@ dispatch:
     jne fatal
     cmp qword [client_pt+32], 0
     jne fatal
-    cmp rcx, 0x40004c
+    cmp rcx, 0x400051
     je .valid
-    cmp rcx, 0x40005d
+    cmp rcx, 0x400062
     je .valid
-    cmp rcx, 0x400068
+    cmp rcx, 0x40006d
     je .valid
-    cmp rcx, 0x40007a
+    cmp rcx, 0x40007f
     je .valid
-    cmp rcx, 0x400091
+    cmp rcx, 0x400096
     jne fatal
 .valid:
     cmp [timer_grant], rdi
@@ -132,9 +141,9 @@ dispatch:
     jne fatal
     cmp rdi, 0x10005
     jne .deny
-    cmp rcx, 0x40005d
+    cmp rcx, 0x400062
     je .cancel
-    cmp rcx, 0x40004c
+    cmp rcx, 0x400051
     jne fatal
     cmp rsi, 1
     jne fatal
@@ -166,13 +175,13 @@ dispatch:
     je .next
     cmp rdi, 0x10005
     jne .deny
-    cmp rcx, 0x400068
+    cmp rcx, 0x40006d
     jne fatal
     mov qword [timer_grant], 0x20005
     mov rax, -5
     jmp .return
 .next:
-    cmp rcx, 0x400091
+    cmp rcx, 0x400096
     jne fatal
     mov qword [timer_grant+8], 0
     push rbx
@@ -180,15 +189,13 @@ dispatch:
     push rdi
     mov rbx, APIC
     mov eax, [period]
-    jmp sleep_local
+    jmp arm_wait
 
 ; #PF de lectura CPL3 tras la retirada, 48 B en IST1. No reanudar.
 on_page:
     cmp rsp, H+6*4096-48
     jne fatal
     cmp qword [rsp], 4
-    jne fatal
-    cmp qword [rsp+8], 0x40009c
     jne fatal
     cmp qword [rsp+16], 0x23
     jne fatal
@@ -198,6 +205,10 @@ on_page:
     jne fatal
     mov rax, cr2
     cmp rax, SNAP
+    jne fatal
+    cmp qword [owner], 2
+    je peer_fault
+    cmp qword [rsp+8], 0x4000aa
     jne fatal
     cmp qword [ticks], 1
     jne fatal

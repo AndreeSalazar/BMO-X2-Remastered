@@ -39,6 +39,25 @@ period: dd 0
 cancel_left: dd 0
 wakeups: dd 0
 attempts: dd 0
+hpet_found: dd 0
+watch_ready: dd 0
+rescues: dd 0
+watch_live: dd 0
+old_config: dq 0
+old_route: dq 0
+old_compare: dq 0
+old_control: dq 0
+watch_deadline: dq 0
+
+retries: dd 0
+last_retry: dd 0
+peer_done: dd 0
+align 16, db 0
+peer_fx: times 512 db 0
+
+section .arena nobits alloc write align=4096
+other_pt: resb 4096
+other_stack: resb 4096
 
 section .snapshot nobits alloc write align=4096
 copy: resb 4096
@@ -54,6 +73,8 @@ section .gates progbits alloc noexec align=4096
 %rep 256
 %if vector == 0xe0
     gate on_tick, 3
+%elif vector == 0xd0
+    gate on_watch, 3
 %elif vector == 14
     gate on_page, 1
 %elif vector == 8

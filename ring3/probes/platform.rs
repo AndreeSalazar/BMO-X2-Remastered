@@ -14,6 +14,7 @@ pub unsafe extern "C" fn start() -> ! {
         "test rax,rax",
         "jz 2f",
         "mov [0x402000],rax",
+        "movq xmm0,rax",
         "mov eax,1",
         "mov edi,0x10004",
         "mov esi,2",
@@ -53,11 +54,36 @@ pub unsafe extern "C" fn start() -> ! {
         "syscall",
         "test rax,rax",
         "jnz 2f",
+        "movq [0x402018],xmm0",
         "cmp rdx,1",
         "jne 2f",
         "mov rax,[0x404000]",
         "2: ud2",
         inventory = sym inventory,
+    )
+}
+
+// B recibe la misma VA con otra pila. Prueba el token aun vivo de A.
+#[unsafe(naked)]
+#[unsafe(no_mangle)]
+#[unsafe(link_section = ".peer")]
+pub unsafe extern "C" fn peer() -> ! {
+    core::arch::naked_asm!(
+        "movq [0x402010],xmm0",
+        "pcmpeqd xmm0,xmm0",
+        "cmp qword ptr [0x402000],0",
+        "jne 2f",
+        "mov qword ptr [0x402000],0xb002",
+        "mov eax,1",
+        "mov edi,0x10004",
+        "mov esi,2",
+        "xor edx,edx",
+        "syscall",
+        "mov [0x402008],rax",
+        "cmp rax,-2",
+        "jne 2f",
+        "mov rax,[0x404000]",
+        "2: ud2",
     )
 }
 

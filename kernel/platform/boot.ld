@@ -5,6 +5,8 @@ PHDRS {
     client PT_LOAD FLAGS(4);
     snapshot PT_LOAD FLAGS(6);
     idt PT_LOAD FLAGS(4);
+    aux PT_LOAD FLAGS(5);
+    arena PT_LOAD FLAGS(6);
 }
 SECTIONS {
     . = 0xffffffff80000000;
@@ -47,6 +49,8 @@ SECTIONS {
     } :client =0
     .snapshot (NOLOAD) : { *(.snapshot) } :snapshot
     .gates ALIGN(4096) : { *(.gates) } :idt
+    .aux ALIGN(4096) : { *(.aux) } :aux
+    .arena ALIGN(4096) (NOLOAD) : { *(.arena) } :arena
     /DISCARD/ : { *(.comment) *(.note*) }
     ASSERT(ADDR(.gates) == _start + 15*4096, "mapa incorrecto")
 }
