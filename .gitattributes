@@ -1,0 +1,3 @@
+kernel/boot/*.asm text eol=lf
+kernel/boot/*.ld text eol=lf
+kernel/boot/limine.conf text eol=lf
