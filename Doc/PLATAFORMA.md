@@ -43,7 +43,7 @@ como direcciones fijas ni conceder autoridad.
 
 ## Perfil de arranque independiente
 
-Verde para [quince ensayos en QEMU](../Reports/platform.json). Amarillo
+Verde para [diecisiete ensayos en QEMU](../Reports/platform.json). Amarillo
 para entrega en hardware fisico. La [imagen de plataforma](../kernel/platform/boot.asm)
 no sustituye al diagnostico de ocho marcas. Tampoco incluye el servicio
 USB del banco Q35 ni necesita archivos ACPI del anfitrion.
@@ -105,12 +105,49 @@ en pila y en XMM0. B registra el XMM0 inicial, lo sobrescribe, escribe
 0xb002 en su pila e intenta retirar el token vigente de A. Comprueba -2 y
 lee la direccion ausente. Solo el #PF 4 en 0x400845 con CR2=0x404000 y
 marco CPL3 valido permite volver a A. Quedan desconectadas la PT de B y su
-pila, sin reasignacion. A completa la retirada, prueba su reloj y deja en
+pila hasta la siguiente instancia. A completa la retirada y deja en
 pila el XMM0 restaurado antes del #PF final. El banco compara ambos testigos.
 
-El cambio es cooperativo y cerrado. No existe un planificador general ni
-se ha demostrado progreso ante un B que nunca entre al kernel. Los
-controles de lectura supervisora y escritura RX detienen el ensayo.
+Los controles de lectura supervisora y escritura RX detienen el ensayo.
+Esta primera transferencia sigue siendo cooperativa.
+
+### Planificador minimo con preempcion
+
+El [planificador NASM](../kernel/platform/schedule.inc) alterna dos
+contextos en el BSP. Empieza despues de la cancelacion valida y acaba
+cuando A entra en WAIT para recogerla. Esta ventana separa el tiempo
+de reparto de CPU del plazo posterior de 100 ms. No hay una tercera
+syscall, un token de planificador ni una concesion de hardware.
+
+1. El primer B ya fallo y nunca tuvo derechos. Con IF=0 y su PT fuera del
+   directorio activo, Ring 0 abre un alias supervisor RW/NX del marco 18.
+   Conserva 24 B de evidencia en estado privado, limpia los 4096 B,
+   retira el alias y ejecuta INVLPG. La nueva instancia B2 usa la misma
+   PT con una pila limpia, registros a cero, FX inicial y sin handles.
+2. Al retornar a A, IRETQ activa IF en CPL3. La puerta SYSCALL lo borra
+   con FMASK. El xAPIC en modo de un disparo usa el vector 226 y una
+   cuenta de `period >> 4`, unos 6,25 ms nominales. El comparador HPET
+   cubre cada turno a 50 ms por el vector 208. Ninguno concede un evento.
+3. IST3 exige reloj activo, origen, marco CPL3, IF y selectores validos.
+   El kernel limpia DF, guarda 15 registros de 64 bits y los cinco campos
+   de IRETQ, desarma ambas fuentes, comprueba pendientes y envia EOI.
+   Cada RIP debe pertenecer a una instruccion de su ventana Rust con el
+   RSP correspondiente. El verificador reconstruye las mascaras del
+   binario de usuario. El cambio guarda FX, selecciona la otra PT,
+   recarga CR3, cambia el propietario, rearma y restaura registros.
+4. A calcula 16777216 pasos de una recurrencia de 32 bits. El anfitrion
+   comprueba el resultado por composicion en 24 pasos. B2 incrementa
+   R12 en un bucle sin salidas ni llamadas. El banco exige al menos dos
+   turnos de cada uno, compara R12 con la pila y revisa XMM0, RIP y RSP.
+   El numero de turnos varia con la velocidad de emulacion.
+5. Al volver a WAIT de A se desarman las fuentes, con IF=0. B2 queda
+   desconectado y no se reanuda. Si llega otra IRQ de turno tras 128
+   cambios, se cierra el reloj y se detiene el ensayo sin acreditar WAIT.
+
+Verde en QEMU para esta ventana cerrada. Quedan en amarillo la
+preempcion de otros programas, el coste por cambio en metal y el paso
+de bloqueado a listo cuando compiten eventos. Rojo para habilitar este
+perfil en un equipo sin validar las dos fuentes de interrupcion.
 
 ### Temporizador local
 
@@ -191,22 +228,29 @@ QMP distingue el reposo con IF=1 de la parada terminal con IF=0.
 
 ### Coste y verificacion
 
-- 5029 B NASM en dos paginas RX. La primera contiene 3523 B criticos
-  y deja 573 B. La segunda contiene 1049 B de tablas ACPI y 457 B de
-  respaldo. El cambio de espacio ocupa 230 B y la entrada 239 B.
+- 5924 B NASM en dos paginas RX. La primera contiene 3775 B criticos
+  y deja 321 B. Incluye el planificador de 811 B, la entrada de 239 B y
+  las transiciones de privilegio. La segunda contiene 1049 B de tablas
+  ACPI, 487 B de respaldo y 613 B de calibracion, reposo y cancelacion.
   El [manifiesto](../kernel/manifest.json) fija los intervalos. El
   [verificador](../tools/platform_contract.py) coteja dos enlaces,
   dependencias, siete segmentos, las 256 puertas IDT, instrucciones,
   destinos, escrituras, sitios especiales, controles y huellas.
 - Datos de Ring 0 al limite de 56 KiB. Una pagina de estado, tres pilas,
-  ocho tablas, IDT y copia MADT. Rust ocupa 2127 B en una pagina RX y
+  ocho tablas, IDT y copia MADT. Rust ocupa 2339 B en una pagina RX y
   dos pilas privadas de una pagina. Total de 19 paginas o 76 KiB.
-  Archivo de 29600 B. Las ventanas de APIC, HPET y pantalla son prestadas.
+  Archivo de 29672 B. Las ventanas de APIC, HPET y pantalla son prestadas.
   La pantalla usa 19 paginas y 27648 B de escrituras en seis marcas.
+- En c887d71 la pagina de estado ocupaba 1792 B. Se usan otros 868 B
+  sin carga en el ELF. Dos marcos de 160 B, 512 B de FX para B2, 24 B
+  del testigo y tres campos de 4 B. Se reutilizan los 512 B de FX de A.
+  Quedan 1436 B dentro de la pagina. El enlazador y el banco rechazan
+  desbordamientos. No hay paginas nuevas.
 - La pila inicial usa hasta 16 B en el recorrido de tablas. A guarda
   128 B con sus registros y marco. B usa 40 B desde un desplazamiento
-  de 512 B. El reloj alcanza 72 B con CALL. IST3 comienza a 1024 B del
-  extremo BSP y usa 48 B con el registro temporal. IST1 recibe 48 B y
+  de 512 B. Armar el primer turno alcanza 80 B con las dos llamadas.
+  IST3 comienza a 1024 B del extremo BSP y usa hasta 176 B con el marco,
+  registros y dos retornos. IST1 recibe 48 B y
   usa otros 8 B en el dibujo. FX de A usa 512 B de la pagina de estado.
 - Tiempo hasta HLT incluye arranque y sondeo del anfitrion. Potencia,
   temperatura, porcentaje de CPU y latencia fisica sin medir.
@@ -219,6 +263,8 @@ Los controles negativos no se distribuyen.
 | Caso | Evidencia |
 |---|---|
 | native y dual | KARTP, seis marcas, tres muestras, un evento, reloj parado, retorno y #PF esperado |
+| lost_slice | KARTP, vector 226 enmascarado y respaldo reducido a 5 ms para forzar la alternancia por 208 |
+| slice_limit | KARC, limite reducido a dos cambios, parada en el tercer disparo sin acreditar WAIT |
 | lost_wait | KARTP, APIC enmascarado durante WAIT, rescate por 208 y un evento |
 | lost_sample | KARTP, tres muestras perdidas, tres reintentos validos |
 | lost_repeat | KARC, APIC enmascarado tambien al reintentar, sin frecuencia ni evento |

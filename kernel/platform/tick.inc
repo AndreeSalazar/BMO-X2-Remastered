@@ -116,6 +116,8 @@ on_watch:
     cmp rax, [watch_deadline]
     pop rax
     jb fatal
+    cmp byte [running], 1
+    je slice_watch
     inc dword [rescues]
     jmp tick_frame
 on_tick:

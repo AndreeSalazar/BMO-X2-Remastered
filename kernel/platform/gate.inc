@@ -77,9 +77,15 @@ dispatch:
     push 2
     push 0x23
     push rcx
+    cmp byte [running], 0
+    je .route
+    cmp rcx, 0x400072
+    jne fatal
+    call end_slices
+.route:
     cmp rcx, 0x40002e
     je .release
-    cmp rcx, 0x40003a
+    cmp rcx, 0x40003e
     jne .clock
 .release:
     cmp rax, 1
@@ -122,15 +128,15 @@ dispatch:
     jne fatal
     cmp qword [client_pt+32], 0
     jne fatal
-    cmp rcx, 0x400051
+    cmp rcx, 0x400055
     je .valid
-    cmp rcx, 0x400062
+    cmp rcx, 0x400066
     je .valid
-    cmp rcx, 0x40006d
+    cmp rcx, 0x400072
     je .valid
-    cmp rcx, 0x40007f
+    cmp rcx, 0x400084
     je .valid
-    cmp rcx, 0x400096
+    cmp rcx, 0x40009b
     jne fatal
 .valid:
     cmp [timer_grant], rdi
@@ -141,9 +147,9 @@ dispatch:
     jne fatal
     cmp rdi, 0x10005
     jne .deny
-    cmp rcx, 0x400062
+    cmp rcx, 0x400066
     je .cancel
-    cmp rcx, 0x400051
+    cmp rcx, 0x400055
     jne fatal
     cmp rsi, 1
     jne fatal
@@ -175,13 +181,13 @@ dispatch:
     je .next
     cmp rdi, 0x10005
     jne .deny
-    cmp rcx, 0x40006d
+    cmp rcx, 0x400072
     jne fatal
     mov qword [timer_grant], 0x20005
     mov rax, -5
     jmp .return
 .next:
-    cmp rcx, 0x400096
+    cmp rcx, 0x40009b
     jne fatal
     mov qword [timer_grant+8], 0
     push rbx
@@ -208,7 +214,7 @@ on_page:
     jne fatal
     cmp qword [owner], 2
     je peer_fault
-    cmp qword [rsp+8], 0x4000aa
+    cmp qword [rsp+8], 0x4000af
     jne fatal
     cmp qword [ticks], 1
     jne fatal

@@ -45,6 +45,8 @@ section .text
 %include "platform/gate.inc"
 %include "platform/peer.inc"
 %include "platform/tick.inc"
+%include "platform/schedule.inc"
+section .aux
 %include "platform/sleep.inc"
 %include "platform/state.inc"
 %include "memory/boot_stack.inc"

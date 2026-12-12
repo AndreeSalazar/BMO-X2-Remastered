@@ -28,6 +28,8 @@ start_peer:
     jmp clear_user
 
 peer_call:
+    cmp byte [running], 0
+    jne fatal
     cmp rcx, 0x400837
     jne fatal
     test rdx, rdx

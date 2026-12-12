@@ -148,6 +148,7 @@ cancel_local:
     jne stop_local
     mov [cancel_left], eax
     mov qword [timer_grant+8], 0x10501
+    jmp start_slices
 return_clock:
     pop rdi
     pop rsi

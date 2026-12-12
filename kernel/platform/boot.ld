@@ -41,6 +41,8 @@ SECTIONS {
         SHORT(104)
     } :rw
     .state ALIGN(16) : { *(.state) } :rw
+    .scratch ALIGN(16) (NOLOAD) : { *(.scratch) } :rw
+    ASSERT(. <= _start + 8192, "estado supera una pagina")
     .bss ALIGN(4096) (NOLOAD) : { *(.bss) } :rw
     .client ALIGN(4096) : {
         *(.data)

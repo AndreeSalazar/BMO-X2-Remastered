@@ -38,8 +38,7 @@ pub unsafe extern "C" fn start() -> ! {
         "syscall",
         "test rax,rax",
         "jnz 2f",
-        "xor eax,eax",
-        "xor esi,esi",
+        "call {work}",
         "syscall",
         "mov [0x402008],rax",
         "cmp rax,-5",
@@ -60,6 +59,7 @@ pub unsafe extern "C" fn start() -> ! {
         "mov rax,[0x404000]",
         "2: ud2",
         inventory = sym inventory,
+        work = sym work,
     )
 }
 
@@ -84,6 +84,39 @@ pub unsafe extern "C" fn peer() -> ! {
         "jne 2f",
         "mov rax,[0x404000]",
         "2: ud2",
+    )
+}
+
+// A calcula una secuencia acotada sin ceder. El banco recalcula su resultado.
+#[unsafe(naked)]
+#[unsafe(link_section = ".work")]
+unsafe extern "C" fn work() {
+    core::arch::naked_asm!(
+        "mov ecx,0x1000000",
+        "mov eax,7",
+        "2: imul eax,eax,1664525",
+        "add eax,1013904223",
+        "dec ecx",
+        "jnz 2b",
+        "mov [0x402020],rax",
+        "xor eax,eax",
+        "xor esi,esi",
+        "ret",
+    )
+}
+
+// Nueva instancia sin handles. Solo el reloj puede quitarle la CPU.
+#[unsafe(naked)]
+#[unsafe(no_mangle)]
+#[unsafe(link_section = ".worker")]
+pub unsafe extern "C" fn worker() -> ! {
+    core::arch::naked_asm!(
+        "movq [0x402008],xmm0",
+        "pcmpeqd xmm0,xmm0",
+        "2: inc r12",
+        "mov [0x402018],r12",
+        "movq [0x402020],xmm0",
+        "jmp 2b",
     )
 }
 

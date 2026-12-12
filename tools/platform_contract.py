@@ -22,9 +22,10 @@ MODULES = [
     ("wake_fault", "kernel/platform/gate.inc", "Retirar prestamo y proteger la puerta"),
     ("start_peer", "kernel/platform/peer.inc", "Separar dos pilas, contexto FX y concesiones"),
     ("arm_local", "kernel/platform/tick.inc", "Validar y retirar xAPIC, comprobar la IRQ en IST3"),
-    ("arm_wait", "kernel/platform/sleep.inc", "Calibrar con PM Timer, cancelar y dormir hasta el plazo"),
+    ("start_slices", "kernel/platform/schedule.inc", "Alternar dos contextos CPL3 por IRQ y acotar el trabajo"),
     ("domain_map", "kernel/platform/tables.inc", "Validar mapa y copiar solo MADT"),
     ("watch_open", "kernel/platform/watch.inc", "Recuperar el plazo si falta la IRQ local"),
+    ("arm_wait", "kernel/platform/sleep.inc", "Calibrar con PM Timer, cancelar y dormir hasta el plazo"),
 ]
 
 
@@ -34,7 +35,7 @@ NEGATIVE = {
     "map_platform": "peer_rx", "install_early_tables": "peer_kernel",
     "wake_fault": "wrong_token", "start_peer": "peer_rx",
     "arm_local": "late_cancel", "arm_wait": "lost_repeat",
-    "domain_map": "bad_copy", "watch_open": "no_msi",
+    "start_slices": "slice_limit", "domain_map": "bad_copy", "watch_open": "no_msi",
 }
 
 
@@ -79,6 +80,30 @@ def compile_one(directory):
     return (directory/"entry.elf").read_bytes(), raw.read_bytes(), labels, deps
 
 
+def file_offset(address):
+    if 0 <= address < PAGE:
+        return PAGE + address
+    require(16*PAGE <= address < 17*PAGE, "direccion fuera de RX")
+    return address - 10*PAGE
+
+
+def check_slices(cpu, client, labels, code):
+    require(labels["worker_fx"]==PAGE+1792 and labels["frame_a"]==labels["worker_fx"]+512
+            and labels["frame_b"]==labels["frame_a"]+160
+            and labels["prior_peer"]==labels["frame_b"]+160
+            and labels["scratch_end"]==labels["prior_peer"]+36 <= 2*PAGE, "reserva de contextos")
+    switch = code[labels["switch_task"]:labels["check_resume"]]
+    for start,end,opcode,fmt in ((0x66,0x72,b"\xb9","<I"),(0x880,0x8a6,b"\x48\xb9","<Q"),
+                                 (0x900,0x923,b"\x48\xb9","<Q")):
+        ops = list(cpu.disasm(client[start:end],start))
+        require(sum(i.size for i in ops)==end-start, "ventana CPL3 truncada")
+        mask = sum(1 << (i.address-start) for i in ops)
+        require(switch.count(opcode+struct.pack(fmt,mask))==1, "mascara de retorno CPL3")
+    require(len(client)==0x923 and ops[-1].mnemonic=="jmp" and ops[-1].operands[0].imm==0x90d
+            and all(i.mnemonic in ("movq","pcmpeqd","inc","mov") for i in ops[:-1]),
+            "el trabajador debe continuar sin llamadas")
+
+
 def analyze(image, client, labels, deps):
     require(image[:7] == b"\x7fELF\x02\x01\x01" and struct.unpack_from("<HHIQQ",image,16)
             == (2,62,1,H,64) and struct.unpack_from("<HHH", image,52) == (64,56,7), "ELF64")
@@ -103,16 +128,17 @@ def analyze(image, client, labels, deps):
             and labels["other_stack"]==18*PAGE, "limites de plataforma")
     starts = {i.address for i in ops}
     require(sum(i.size for i in ops)==length+aux, "codigo no decodificable")
+    check_slices(cpu, client, labels, code)
     for n in range(256):
         name,ist = {8:("fatal",2), 14:("on_page",1), 208:("on_watch",3), 224:("on_tick",3),
-                    255:("spurious",0)}.get(n,("fatal",0))
+                    226:("on_slice",3), 255:("spurious",0)}.get(n,("fatal",0))
         gate = struct.pack("<HHBBHII", labels[name],8,ist,0x8e,0x8000,0xffffffff,0)
         require(labels[name] in starts and image[5*PAGE+16*n:5*PAGE+16*n+16] == gate, "puerta IDT")
-    require([i.address+2 for i in cpu.disasm(client[:180],0x400000) if i.mnemonic=="syscall"]
-            == [0x40002e,0x40003a,0x400051,0x400062,0x40006d,0x40007f,0x400096], "continuaciones")
-    peer = list(cpu.disasm(client[2048:],0x400800))
+    require([i.address+2 for i in cpu.disasm(client[:185],0x400000) if i.mnemonic=="syscall"]
+            == [0x40002e,0x40003e,0x400055,0x400066,0x400072,0x400084,0x40009b], "continuaciones")
+    peer = list(cpu.disasm(client[2048:0x84f],0x400800))
     require([i.address+2 for i in peer if i.mnemonic=="syscall"] == [0x400837]
-            and client[0x845:]==bytes.fromhex("488b0425004040000f0b"), "continuacion de B")
+            and client[0x845:0x84f]==bytes.fromhex("488b0425004040000f0b"), "continuacion de B")
     writes, special, edges = [], [], []
     for i in ops:
         op, pos = i.mnemonic,i.address
@@ -120,7 +146,7 @@ def analyze(image, client, labels, deps):
             a = i.operands[0]
             require(a.type == cs.CS_OP_IMM and a.imm in starts, "destino indirecto o interior")
             edges.append(f"{pos}>{a.imm}")
-        if op in ("push","call","fxsave64","rep movsb","rep stosq","rep stosd","stosq") or any(
+        if op in ("push","call","fxsave64","rep movsb","rep movsq","rep stosq","rep stosd","stosq") or any(
                 a.type == cs.CS_OP_MEM and a.access & cs.CS_AC_WRITE for a in i.operands):
             writes.append(f"{pos} {op} {i.op_str}".strip())
         if op in ("in","out","cli","sti","hlt","div","cpuid","invlpg","lgdt","lidt","ltr","rdmsr","wrmsr",
@@ -136,8 +162,8 @@ def analyze(image, client, labels, deps):
     require(code[idle:idle+3]==bytes.fromhex("fbf4fa") and labels["resumed"]==idle+2
             and sum(i.mnemonic=="in" for i in ops)==2 and not any(i.mnemonic=="pause" for i in ops),
             "reposo o referencia de calibracion incorrectos")
-    require(sum(i.op_str=="cr3, rax" for i in ops)==2 and
-            sum(i.mnemonic=="fxsave64" for i in ops)==1, "cambio de espacio incompleto")
+    require(sum(i.op_str=="cr3, rax" for i in ops)==3 and
+            sum(i.mnemonic=="fxsave64" for i in ops)==3, "cambio de espacio incompleto")
     modules = {}
     limits = [labels[key] for key,_,_ in MODULES]+[len(code)]
     for (key, source, purpose), start, end in zip(MODULES, limits, limits[1:]):
@@ -148,7 +174,7 @@ def analyze(image, client, labels, deps):
                             binary="entry.elf", evidence="Reports/platform.json", negative=NEGATIVE[key],
                             purpose=purpose, allowed=sorted({i.mnemonic for i in ops if start<=i.address<end}))
     return dict(profile="platform", base_revision=4, source=ASM, binary="entry.elf",
-                evidence="Reports/platform.json", negative="RSDP ausente, MADT corrupta, token ajeno, PM invalido, cuenta nula, cancelacion tardia, IRQ ausente, HPET sin MSI y acceso cruzado",
+                evidence="Reports/platform.json", negative="RSDP ausente, MADT corrupta, token ajeno, PM invalido, cuenta nula, cancelacion tardia, IRQ ausente, HPET sin MSI, acceso cruzado y limite de turnos",
                 image_sha256=sha256(image), bytes=length+aux, critical_bytes=length, data_bytes=14*PAGE, client_bytes=len(client),
                 client_sha256=sha256(client), dependencies=deps, modules=modules,
                 writes=writes, special=special, edges=edges)
@@ -159,21 +185,39 @@ def variants(image, labels):
         require(image[at:at+len(expected)]==expected and len(expected)==len(value), "control incompatible")
         return image[:at]+value+image[at+len(value):]
 
+    def immediate(first, last, mnemonic, value):
+        start, stop = file_offset(labels[first]), file_offset(labels[last])
+        cpu = cs.Cs(cs.CS_ARCH_X86, cs.CS_MODE_64)
+        cpu.detail = True
+        hits = [i.address+i.imm_offset for i in cpu.disasm(image[start:stop],start)
+                if i.mnemonic==mnemonic and i.imm_size==4 and i.operands[-1].type==cs.CS_OP_IMM
+                and i.operands[-1].imm==value]
+        require(len(hits)==1, "control sin operando unico")
+        return hits[0]
+
     # Corrupcion de la copia antes de la suma final, por mutacion del REP MOVSB a dos NOP.
     off = 6*PAGE
     end = off+labels["watch_open"]-16*PAGE
     movsb = image.index(bytes.fromhex("f3a4"),off,end)
-    timer = PAGE + labels["calibrate"]
+    timer = file_offset(labels["calibrate"])
     short = image.index(bytes.fromhex("c1e802"),timer)
     wait = PAGE+labels["dispatch.next"]
     load = image.index(bytes.fromhex("8b05"),wait,PAGE+labels["on_page"])
     port = image.index(bytes.fromhex("08060000"),off,end)
     # Enmascarar solo la LVT del temporizador, sin alterar el comparador de respaldo.
-    event = PAGE+labels["arm_wait"]+6
+    event = file_offset(labels["arm_wait"])+6
     mask = (struct.pack("<I",224),struct.pack("<I",0x100e0))
     lost_wait = patch(event,*mask)
     lost_sample = patch(timer+11,*mask)
+    # Forzar la via HPET con 5 ms de respaldo para interrumpir incluso trabajos cortos.
+    lvt = immediate("arm_slice","end_slices","mov",226)
+    guard = immediate("watch_arm","watch_close","add",5000000)
+    masked = patch(lvt,struct.pack("<I",226),struct.pack("<I",0x100e2))
+    backup = patch(guard,struct.pack("<I",5000000),struct.pack("<I",500000))
+    limit = immediate("switch_task","check_resume","cmp",128)
     return {
+        "lost_slice": masked[:guard]+backup[guard:],
+        "slice_limit": patch(limit,struct.pack("<I",128),struct.pack("<I",2)),
         "lost_wait": lost_wait,
         "lost_sample": lost_sample,
         "lost_repeat": lost_wait[:timer]+lost_sample[timer:],
@@ -182,7 +226,7 @@ def variants(image, labels):
         "early": patch(load, image[load:load+6], bytes.fromhex("b80000100090")),
         "no_rsdp": patch(PAGE+labels["rsdp_response"]-24,b"\x43",b"\x42"),
         "bad_copy": patch(movsb,b"\xf3\xa4",b"\x90\x90"),
-        "wrong_token": patch(3*PAGE+0x41,b"\x05",b"\x06"),
+        "wrong_token": patch(3*PAGE+0x45,b"\x05",b"\x06"),
         "no_pm": patch(port,struct.pack("<I",0x608),bytes(4)),
         "zero_count": patch(timer+1,struct.pack("<I",2097152),bytes(4)),
         "late_cancel": patch(short,bytes.fromhex("c1e802"),bytes.fromhex("c1e816")),

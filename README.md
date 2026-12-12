@@ -22,7 +22,9 @@ procesador de arranque (BSP). Ring 0 permanece abierto. La prioridad
 es que dos servicios aislados intercambien eventos y que uno pueda seguir
 trabajando si el otro falla. El perfil general de IPC esta en diseno.
 **Primero se termina y se valida Ring 0.** La contencion de fallos
-CPL3 cubre al emisor de prueba y sigue pendiente para procesos generales. La ampliacion del HOST para aplicaciones y
+CPL3 cubre al emisor de prueba y sigue pendiente para procesos generales.
+El [planificador de plataforma](Doc/PLATAFORMA.md#planificador-minimo-con-preempcion)
+ya alterna dos contextos Rust por interrupcion en QEMU. La ampliacion del HOST para aplicaciones y
 los servicios de compatibilidad quedan para despues del cierre del perfil.
 
 - [Pendientes y orden de trabajo](#camino-al-congelado)
@@ -397,11 +399,19 @@ codigo RX. Usan tablas finales y pilas distintas para las mismas direcciones
 virtuales. B recibe -2 al presentar el handle vigente de A. Su lectura de la
 copia privada de A provoca #PF. Ring 0 retira B y restaura el contexto de A.
 El banco comprueba ambas pilas, XMM0 y 4096 entradas de paginacion.
-El cambio de proceso ocurre en un punto fijo de INVOKE.
+El primer cambio ocurre en INVOKE.
 
-A devuelve la copia de MADT y solicita una alarma. El BSP duerme con
-`STI / HLT / CLI`
-durante tres muestras de calibracion contra el reloj PM de ACPI.
+**Preempcion en QEMU.** Tras cancelar la alarma, Ring 0 limpia la pila
+del segundo espacio y arranca B2 sin handles. A realiza un calculo de
+16777216 pasos. B2 nunca llama al kernel. El temporizador local interrumpe
+a cada uno con un turno nominal de 6,25 ms. El planificador alterna los
+dos espacios hasta que A vuelve a WAIT. Comprobamos el resultado de A,
+el progreso de B2, los marcos de interrupcion y la separacion de XMM0.
+La prueba de limite corta el ensayo sin entregar eventos. Una variante
+enmascara la IRQ de turno y usa el HPET para recuperar la CPU.
+
+Antes de repartir turnos, A devuelve la copia de MADT y solicita una alarma.
+El BSP duerme con `STI / HLT / CLI` durante tres muestras de calibracion contra el reloj PM de ACPI.
 El cliente cancela la alarma, recoge una sola cancelacion y comprueba
 que el token antiguo ya no sirve. El nuevo WAIT entrega un solo evento al
 alcanzar 100 ms. Si llega antes la IRQ, el BSP rearma y vuelve a dormir.
@@ -409,23 +419,25 @@ El segundo temporizador HPET puede despertarlo si la IRQ del APIC se
 pierde. Se descarta cada muestra perdida y se reintenta una vez. Si falla
 de nuevo, se para sin entregar eventos. No se habilitan USB ni DMA.
 
-| Escenario en QEMU | Espera observada | Rearmes | Eventos entregados |
-|---|---:|---:|---:|
-| Una CPU | 100,811 ms | 1 | 1 |
-| Dos CPU anunciadas | 100,449 ms | 1 | 1 |
-| Primera IRQ adelantada a proposito | 101,573 ms | 1 | 1 |
-| IRQ local de WAIT suprimida | 111,080 ms | 0 | 1 |
-| Primer intento perdido en cada muestra | 100,704 ms | 1 | 1 |
+| Escenario en QEMU | Cambios de contexto | Espera observada | Rearmes | Eventos entregados |
+|---|---:|---:|---:|---:|
+| Una CPU | 10 | 103,173 ms | 1 | 1 |
+| Dos CPU anunciadas | 8 | 103,321 ms | 1 | 1 |
+| Turnos por HPET sin la IRQ local | 12 | 102,899 ms | 1 | 1 |
+| Primera IRQ de espera adelantada | 12 | 103,283 ms | 2 | 1 |
+| IRQ local de WAIT suprimida | 8 | 112,369 ms | 0 | 1 |
+| Primer intento perdido en cada muestra | 8 | 106,122 ms | 1 | 1 |
 
-Tiempos de WAIT de una corrida de [15 casos](Reports/platform.json).
+Tiempos de WAIT de una corrida de [17 casos](Reports/platform.json).
 El contador PM mide desde el inicio de la espera, sin la calibracion.
 El monitor observo HLT con IF activo. En Q35 se exige HPET con MSI.
 Sin esa capacidad se rechaza la alarma. Los dos temporizadores dependen
 de la entrega del APIC. Perder ambas rutas sigue sin cobertura.
 
-**Pendiente para congelar.** Probar progreso ante un B que no coopera,
-fallo durante WAIT, cancelacion entre procesos y reciclaje limpio de
-marcos y handles. La recuperacion medida cubre el reloj del BSP.
+**Pendiente para congelar.** Ampliar la preempcion fuera de la ventana
+entre cancelacion y WAIT. Probar fallo durante WAIT, despertar de procesos
+bloqueados, cancelacion entre procesos y reciclaje de handles.
+La recuperacion medida cubre el reloj del BSP.
 Las interrupciones de USB requieren pruebas propias.
 
 ![Seis marcas del perfil de plataforma en QEMU](Reports/platform.png)
@@ -434,8 +446,11 @@ Una marca turquesa y cinco verdes identifican este perfil. Las ocho
 marcas de `677ffd5` pertenecen al diagnostico anterior y se conservan
 en la instalacion fisica. La [prueba](Reports/platform.json) verifica el
 mismo ELF con una y dos CPU anunciadas. Solo ejecuta un BSP. El codigo
-NASM ocupa 5029 B, con 3523 B en la pagina critica. Ring 0 usa los
-56 KiB de datos autorizados. Rust ocupa 2127 B y dos pilas de 4 KiB.
+NASM ocupa 5924 B, con 3775 B en la pagina critica. Ring 0 conserva los
+56 KiB de datos autorizados. Rust ocupa 2339 B y dos pilas de 4 KiB.
+El [planificador](kernel/platform/schedule.inc) ocupa 811 B de codigo.
+En la pagina de estado quedaban 2304 B libres. Se aprovechan 868 B
+para los turnos y quedan 1436 B libres, sin reservar mas paginas.
 La reserva de la imagen es de 76 KiB. No se midieron vatios ni grados.
 No sumar reservas de perfiles excluyentes.
 

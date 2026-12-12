@@ -7,17 +7,51 @@ import struct
 import tempfile
 from pathlib import Path
 
-from platform_contract import H, PAGE, LLVM, ROOT, analyze, compile_one, variants, require, run, sha256
+from platform_contract import H, PAGE, LLVM, ROOT, analyze, compile_one, file_offset, variants, require, run, sha256
 from resources import source_lines
 from wake import boot, digest
 
-CASES = {"native": ("KARTP", 6), "dual": ("KARTP", 6), "early": ("KARTP", 6), "no_rsdp": ("K!", 1), "bad_copy": ("K!", 1),
+CASES = {"lost_slice": ("KARTP", 6), "slice_limit": ("KARC", 4),
+         "native": ("KARTP", 6), "dual": ("KARTP", 6), "early": ("KARTP", 6), "no_rsdp": ("K!", 1), "bad_copy": ("K!", 1),
          "wrong_token": ("KAX", 4), "no_pm": ("K!", 1), "zero_count": ("KARC", 4),
          "late_cancel": ("KARC", 4), "lost_repeat": ("KARC", 4), "lost_sample": ("KARTP", 6), "no_msi": ("KARC", 4),
          "lost_wait": ("KARTP", 6), "peer_kernel": ("KAX", 3), "peer_rx": ("KAX", 3)}
 
 
-def paging(monitor, folder, root, peer):
+def verify_slices(monitor, labels, name, stack, state):
+    def word(label, offset=0):
+        return monitor.memory(H+labels[label]+offset)
+
+    require([word("prior_peer",i) for i in (0,8,16)]==[0xb002,2**64-2,0], "instancia de B")
+    switches = monitor.memory(H+labels["switches"],"w")
+    rescued = monitor.memory(H+labels["slice_rescues"],"w")
+    limited = name=="slice_limit"
+    require((switches==2 if limited else 4<=switches<=128 and switches%2==0)
+            and rescued==(switches if name=="lost_slice" else 0), f"turnos {switches}, rescates {rescued}")
+    a = struct.unpack_from("<20Q",state,labels["frame_a"]-PAGE)
+    b = struct.unpack_from("<20Q",state,labels["frame_b"]-PAGE)
+    for frame in (a,b):
+        require(frame[16]==0x23 and frame[17]&512 and frame[19]==0x1b, "marco sin CPL3 o IF")
+    require(0x400880<=a[15]<=0x4008a5 and a[18]==0x402fe8 and
+            b[15] in (0x40090d,0x400910,0x400918,0x400921) and b[18]==0x402ff0, "RIP/RSP interrumpidos")
+    steps,fx = struct.unpack_from("<QQ",stack,24)
+    require(not any(stack[:24]+stack[40:]) and fx==2**64-1 and steps>0
+            and b[3]==steps+int(b[15]==0x400910), "pila de B2, R12 o XMM0")
+    require(word("peer_fx",160)==monitor.memory(0x402000) and word("worker_fx",160)==fx,
+            "estado SIMD de los dos clientes")
+    # Componer 2^24 pasos de la recurrencia de A en 24 cuadrados.
+    mul,add = 1664525,1013904223
+    for _ in range(24):
+        mul,add = mul*mul % 2**32, (mul+1)*add % 2**32
+    checksum = monitor.memory(0x402020)
+    if not limited:
+        require(checksum==(7*mul+add)%2**32, "calculo de A interrumpido")
+    return dict(switches=switches, slice_irqs=switches+int(limited), slice_rescues=rescued,
+                worker_steps=steps, work_result=None if limited else checksum, limit_hit=limited,
+                saved_rip_a=hex(a[15]), saved_rip_b=hex(b[15]), stack_scrubbed=True)
+
+
+def paging(monitor, folder, root, peer, labels, name_case, scheduled):
     base = root-5*PAGE
     require(0 < base < 2**32 and not base % PAGE, "CR3 inesperado")
     nx = 1 << 63
@@ -45,8 +79,13 @@ def paging(monitor, folder, root, peer):
             and not any(raw[length:]), "copia MADT o cola incorrecta")
     monitor.command("pmemsave",val=base+18*PAGE,size=PAGE,filename="peer.bin")
     stack = (folder/"peer.bin").read_bytes()
-    require(stack==struct.pack("<Qq",0xb002,-2).ljust(PAGE,b"\0"), "pila, FX o denegacion de B")
-    return dict(entries_checked=4096, snapshot_present_in_a=peer, lapic_present=False, hpet_present=False,
+    slices = {}
+    if scheduled:
+        monitor.command("pmemsave",val=base+PAGE,size=PAGE,filename="state.bin")
+        slices = verify_slices(monitor,labels,name_case,stack,(folder/"state.bin").read_bytes())
+    else:
+        require(stack==struct.pack("<Qq",0xb002,-2).ljust(PAGE,b"\0"), "pila, FX o denegacion de B")
+    return dict(**slices, entries_checked=4096, snapshot_present_in_a=peer, lapic_present=False, hpet_present=False,
                 peer_denied=-2, peer_initial_xmm0=0,
                 madt_bytes=length, madt_sha256=sha256(raw[:length]))
 
@@ -77,7 +116,7 @@ def observe(name, labels, monitor, folder, regs, debug, elapsed):
     if count==6:
         require(4<=wakeups<=8, "numero de IRQ de plazo")
     else:
-        require(wakeups=={"late_cancel":3,"lost_repeat":1}.get(name,0), "IRQ no esperada")
+        require(wakeups=={"late_cancel":3,"lost_repeat":1,"slice_limit":3}.get(name,0), "IRQ no esperada")
     require(ticks==int(count==6) and field("armed","w")==0 and field("delivered","w")==ticks,
             "IRQ repetida o estado incompleto")
     rescues = field("rescues","w")
@@ -92,7 +131,10 @@ def observe(name, labels, monitor, folder, regs, debug, elapsed):
         require(reg("R12")==reg("CR3") and field("snapshot_grant")==0x10004,"publicacion prematura")
         return result
     peer = name in ("peer_kernel","peer_rx")
-    result.update(paging(monitor,folder,reg("CR3"),peer))
+    scheduled = count==6 or name=="slice_limit"
+    require(not field("running","w") and (scheduled or not field("switches","w")), "planificador activo")
+    result.update(paging(monitor,folder,reg("CR3"),peer,labels,name,scheduled))
+    result["irq_count"] += result.get("slice_irqs",0)
     require(field("owner")==1+int(peer) and field("peer_done","w")==int(not peer), "contexto erroneo")
     if peer:
         address, error = (H,5) if name=="peer_kernel" else (0x400000,7)
@@ -117,7 +159,7 @@ def observe(name, labels, monitor, folder, regs, debug, elapsed):
                 next(line for line in lapic.splitlines() if line.startswith("LVTT")), "reloj activo")
         result["timer_stopped"] = True
     remaining = field("cancel_left","w")
-    require(bool(remaining)==(count==6), "cancelacion tardia acreditada")
+    require(bool(remaining)==scheduled, "cancelacion tardia acreditada")
     if name=="lost_repeat":
         require(not field("period","w") and not field("samples","w"), "muestra perdida acreditada")
         return result
@@ -131,6 +173,10 @@ def observe(name, labels, monitor, folder, regs, debug, elapsed):
         require(field("pm_port","w")==0x608 and period==field("period","w"), "cuenta sin calibrar")
         result.update(reference_pm_ticks=raw[:3], programmed_count=period,
                       estimated_apic_hz_after_divider=round((1<<21)*3579545/median))
+        if scheduled:
+            result.update(slice_apic_count=period>>4, slice_nominal_ms=6.25)
+        if name=="slice_limit":
+            require(not raw[3] and field("timer_grant")==0x10005, "WAIT tras agotar turnos")
         if name=="late_cancel":
             require(period>>22==1 and raw[3]==0, "control de vencimiento no concluyente")
     if count==6:
@@ -151,7 +197,7 @@ def observe(name, labels, monitor, folder, regs, debug, elapsed):
                 monitor.memory(frame+8)==8 and monitor.memory(frame+24)==H+4*PAGE-64, "marco IRQ")
         rsp = reg("RSP")
         require(rsp==H+6*PAGE-48 and reg("CR2")==0x404000 and
-                [monitor.memory(rsp+k) for k in (0,8,16,32,40)]==[4,0x4000aa,0x23,0x402ff0,0x1b],
+                [monitor.memory(rsp+k) for k in (0,8,16,32,40)]==[4,0x4000af,0x23,0x402ff0,0x1b],
                 "marco #PF tras revocacion")
         require(monitor.memory(0x402018)==witness, "FX de A contaminado")
         result.update(restored_xmm0=witness, irq_vector=208 if rescues>retries else 224, irq_stack="IST3", fault="CPL3 #PF 4, CR2=0x404000, IST1")
@@ -178,7 +224,9 @@ def main():
     probes = variants(image,labels)
     contract["controls"] = {k:sha256(b) for k,b in probes.items()}
     require(contract==pinned, "bytes, dependencias o controles no autorizados")
-    for offset in (68, PAGE+labels["dispatch"], 3*PAGE+0x2c, 6*PAGE, 5*PAGE+208*16+4, PAGE+labels["start_peer"], 5*PAGE+224*16+4, PAGE+labels["idle_local"]+1):
+    for offset in (68, PAGE+labels["dispatch"], 3*PAGE+0x2c, 6*PAGE, 5*PAGE+208*16+4,
+                   PAGE+labels["start_peer"], 5*PAGE+224*16+4, file_offset(labels["idle_local"])+1,
+                   PAGE+labels["switch_task"], 5*PAGE+226*16+4, 3*PAGE+0x921):
         changed = bytearray(image)
         changed[offset] ^= 1
         try:
@@ -200,7 +248,8 @@ def main():
                   firmware_sha256=digest(firmware), variables_sha256=digest(variables),
                   kernel_bytes=pinned["bytes"], data_bytes=pinned["data_bytes"], elf_bytes=len(image),
                   client_bytes=len(client), critical_bytes=pinned["critical_bytes"], reserved_bytes=19*PAGE, cpu_w=None, cpu_c=None,
-                  modules={k:m["bytes"] for k,m in pinned["modules"].items()}, cases={})
+                  state_bytes=labels["scratch_end"]-PAGE, scheduler_state_bytes=labels["scratch_end"]-labels["worker_fx"],
+                  state_free_bytes=2*PAGE-labels["scratch_end"], modules={k:m["bytes"] for k,m in pinned["modules"].items()}, cases={})
     for name,blob in {"native":image,"dual":image,"no_msi":image,**probes}.items():
         case = folder/name/"isolated"
         idle = []

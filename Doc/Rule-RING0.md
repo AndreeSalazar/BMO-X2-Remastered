@@ -291,7 +291,7 @@ de prueba y se contabiliza aunque su ruta nunca se ejecute.
 
 ## Regla de dos espacios fijos en plataforma
 
-- BSP unico, IF=0 y sin PCID ni paginas globales. Cambiar la PT de usuario
+- BSP unico, IF=0 durante el cambio y sin PCID ni paginas globales. Cambiar la PT de usuario
   bajo un PD supervisor, recargar CR3 antes de ceder y repetir al volver.
   Solo RX es comun. Prohibir alias de pilas y prestamos entre clientes.
 - Guardar el marco, registros y FX de A. Limpiar registros y FX antes de B.
@@ -299,6 +299,30 @@ de prueba y se contabiliza aunque su ruta nunca se ejecute.
 - Solo el fallo previsto de B en IST1 permite retirarlo y restaurar A.
   Verificar propietario, marco, direccion, error y derecho intacto.
   Otro fallo detiene la sonda. No reciclar marcos sin limpieza ni prometer
-  continuidad general, preempcion o SMP a partir de esta prueba.
+  continuidad general o SMP a partir de esta prueba.
 - Exigir en QEMU ambas PT fisicas, denegacion de un token vivo, proteccion
   de RX y del kernel, pila y XMM0 restaurados, y progreso de A tras B.
+
+## Regla de preempcion en plataforma
+
+- IF=1 en CPL3 solo durante la ventana de trabajo verificada. En CPL0
+  mantener IF=0 salvo el reposo declarado. Comprobar que FMASK retire
+  IF y DF y que una puerta de interrupcion apunte a IST3. No cambiar
+  de contexto dentro de una operacion del kernel.
+- El turno consume la cuenta calibrada dividida por 16. Usar el vector
+  226, respaldo 208 y contadores separados de los de WAIT. Desarmar y
+  comprobar pendientes antes del EOI. No conceder tiempo por identidad.
+- Aceptar solo marcos CPL3 con selectores, flags, RSP y RIP de su ventana.
+  Contrastar los inicios de instruccion con el binario Rust. Guardar los
+  quince registros, el marco completo y FX. Estado de usuario fuera de
+  la pila del kernel al volver. La PT activa debe coincidir con el dueno.
+- Solo reutilizar el segundo espacio desconectado, sin concesiones,
+  limpiando la pila completa y retirando el alias temporal antes de
+  publicar la PT. No llevar datos de prueba a una instancia nueva.
+- Sin nuevas paginas. Medir estado cargado y sin carga, verificar el
+  extremo contra la pagina y comprobar el limite de 128 cambios. Agotar
+  el cupo detiene el perfil sin credito de WAIT. Probar tambien la perdida
+  del vector 226 y el progreso de A frente a un bucle sin syscalls.
+- Las mutaciones de los turnos se aplican a un operando inmediato
+  identificado por instruccion y modulo en el ELF. Rechazar coincidencias
+  ambiguas. Nunca distribuir las variantes de control.

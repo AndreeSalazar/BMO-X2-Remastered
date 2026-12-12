@@ -55,6 +55,17 @@ peer_done: dd 0
 align 16, db 0
 peer_fx: times 512 db 0
 
+; Bloque sin carga en el hueco de estado. peer_fx queda libre al retirar B.
+section .scratch nobits alloc write align=16
+worker_fx: resb 512
+frame_a: resq 20
+frame_b: resq 20
+prior_peer: resq 3
+switches: resd 1
+slice_rescues: resd 1
+running: resd 1
+scratch_end:
+
 section .arena nobits alloc write align=4096
 other_pt: resb 4096
 other_stack: resb 4096
@@ -71,7 +82,9 @@ section .gates progbits alloc noexec align=4096
 %endmacro
 %assign vector 0
 %rep 256
-%if vector == 0xe0
+%if vector == 0xe2
+    gate on_slice, 3
+%elif vector == 0xe0
     gate on_tick, 3
 %elif vector == 0xd0
     gate on_watch, 3

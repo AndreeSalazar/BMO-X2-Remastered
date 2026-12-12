@@ -125,5 +125,11 @@ Si B pudiera consumir el slot, el ensayo no llegaria al reloj. Una cancelacion t
 se trata como fallo terminal de la sonda. No se acredita como retirada
 exitosa ni se reactiva el slot. El cliente cancela su propia alarma antes
 de WAIT. Cancelar desde otro proceso durante una espera sigue pendiente.
+La cancelacion aceptada abre una [ventana de preempcion](PLATAFORMA.md#planificador-minimo-con-preempcion)
+antes del primer WAIT. B2 carece de handles y no tiene una continuacion
+SYSCALL valida. Solo A puede cerrar la ventana al volver por 0x400072.
+El despachador apaga los turnos antes de comprobar la operacion y el token.
+La interrupcion de turno no publica derechos ni consume la cancelacion.
+
 El [contrato de tiempo](PLATAFORMA.md#temporizador-local) es exclusivo del
 banco de plataforma y no amplia la lista de syscalls.

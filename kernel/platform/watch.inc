@@ -48,6 +48,11 @@ watch_open:
 watch_arm:
     mov rsi, HPET
     mov rax, [rsi+0xf0]
+    cmp byte [running], 1
+    jne .sleep
+    add rax, 5000000
+    jmp .save
+.sleep:
     cmp dword [wakeups], 3
     ja .again
     je .event
@@ -72,6 +77,8 @@ watch_arm:
     jae .late
     ret
 .late:
+    cmp byte [running], 0
+    jne fatal
     add rsp, 8
     jmp stop_local
 
