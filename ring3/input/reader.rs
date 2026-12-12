@@ -16,15 +16,20 @@ fn record(n: &mut u64, value: u64) {
 pub extern "C" fn start() -> ! {
     let mut handle = 0x10005;
     let mut count = 0;
+    let mut cancelled = 0u64;
     let mut keys = [0u64; 4];
     let mut buttons = 0u8;
     expect(request(0x10004, 1, 0, 1), -2);
     expect(request(0x10003, 0, 0, 0), -2);
     expect(request(handle, 1, 0, 1), -3);
+    expect(request(0x10006, 2, 1, 1), -2);
     loop {
         let Reply(status, word) = request(handle, 1, 0, 0);
         match status {
             0 => {
+                if word == u64::MAX {
+                    work(0xcafef00d, 115_000_000);
+                }
                 // Una palabra con aspecto de token no concede autoridad.
                 if word == 0x10003 || word == 0x20003 {
                     expect(request(word, 0, 0, 0), -2);
@@ -53,7 +58,15 @@ pub extern "C" fn start() -> ! {
                 }
                 record(&mut count, word);
             }
-            -5 if word == 0 => continue,
+            -6 if word == 0 => {
+                cancelled += 1;
+                // Testigo privado en la pila del lector, fuera del diario.
+                unsafe { core::ptr::write_volatile(0x402010 as *mut u64, cancelled) };
+            }
+            -5 if word == 0 => {
+                // Primer testigo de plazo. No comparte pagina con el emisor.
+                unsafe { core::ptr::write_volatile(0x402018 as *mut u64, 1) };
+            }
             -2 if word == 0 => {
                 expect(request(handle, 0, 0, 0), -2);
                 for index in 0..256 {

@@ -45,6 +45,8 @@ pair_gate:
     jz refuse
     cmp rdi, [domain_handle]
     je .irq
+    cmp rdi, [cancel_grant]
+    je .control
     cmp rdi, [tx]
     jne refuse
     test rax, rax
@@ -57,6 +59,41 @@ pair_gate:
     mov byte [full], 1
     inc qword [sent]
     jmp success
+.control:
+    cmp rsi, 2
+    jne .invalid
+    test rax, rax
+    jnz .cancel
+    test rdx, rdx
+    jnz .invalid
+    cmp byte [waiting], 1
+    jne would_block
+    mov rdx, [ticket]
+    jmp return_pair
+.cancel:
+    test rdx, rdx
+    jz .invalid
+    cmp byte [waiting], 1
+    jne .obsolete
+    cmp rdx, [ticket]
+    jne .obsolete
+    cmp byte [full], 0
+    jne would_block
+    ; Punto de decision con IF=0. La igualdad ya pertenece al plazo.
+    mov rax, [abs HPET+0xf0]
+.cancel_compare:
+    cmp rax, [due]
+    jae .expired
+    mov byte [waiting], 2
+    inc qword [external]
+    jmp to_reader
+.expired:
+    inc qword [late]
+    mov byte [waiting], 3
+    jmp to_reader
+.obsolete:
+    inc qword [stale]
+    jmp refuse
 .irq:
     or rax, rsi
     or rax, rdx
@@ -69,6 +106,11 @@ pair_gate:
     jnz .invalid
     cmp rsi, 1
     ja .invalid
+    test rsi, rsi
+    jz .space_now
+    cmp byte [paused], 2
+    je to_reader
+.space_now:
     cmp byte [full], 0
     je success
     test rsi, rsi
@@ -87,10 +129,13 @@ pair_gate:
     je consume
     test rsi, rsi
     jz would_block
-    mov rax, [ticks]
-    inc rax
+    inc qword [ticket]
     jz domain_stop
+    mov rax, [abs HPET+0xf0]
+    add rax, DEADLINE
+    jc domain_stop
     mov [due], rax
+    mov qword [reader_budget], 0
     mov byte [waiting], 1
     jmp to_driver
 .unknown:

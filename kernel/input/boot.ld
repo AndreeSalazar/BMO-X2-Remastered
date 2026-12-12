@@ -6,11 +6,13 @@ PHDRS {
     client PT_LOAD FLAGS(4);
     domain PT_LOAD FLAGS(6);
     reader PT_LOAD FLAGS(4);
+    aux PT_LOAD FLAGS(5);
 }
 
 SECTIONS {
     . = 0xffffffff80000000;
     .text : SUBALIGN(1) { *(.text) } :code
+    ASSERT(SIZEOF(.text) <= 4096, "critico")
     . = ALIGN(4096);
     .limine_requests : { KEEP(*(.limine_requests)) } :data
     .early_tables ALIGN(16) : {
@@ -28,7 +30,7 @@ SECTIONS {
         SHORT(gdt_pointer - early_gdt - 1)
         QUAD(early_gdt)
         idt_pointer = .;
-        SHORT(48 * 16 - 1)
+        SHORT(64 * 16 - 1)
         QUAD(idt)
     } :data
     . = _start + 4096 + 512;
@@ -53,5 +55,7 @@ SECTIONS {
     .domain ALIGN(4096) : { *(.domain) } :domain
     .reader ALIGN(4096) : { *(.reader) } :reader
     ASSERT(. == _start + 22 * 4096, "reserva")
+    .aux ALIGN(4096) : SUBALIGN(1) { *(.aux) } :aux
+    ASSERT(SIZEOF(.aux) <= 4096, "auxiliar")
     /DISCARD/ : { *(.comment) *(.note*) }
 }

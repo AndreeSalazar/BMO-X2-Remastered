@@ -1,8 +1,8 @@
 # IPC entre dos servicios de Ring 3
 
 El [canal de entrada Q35](ENTRADA-IPC.md) ya tiene evidencia `qemu` con
-dos instancias fijas de cliente, buzon de una palabra, retirada y un
-reinicio del emisor. Su tabla de registros y sus plazos son locales.
+dos clientes fijos, buzon de una palabra, turnos xAPIC, cancelacion
+entre procesos por handle, retirada y un reinicio del emisor. Su tabla de registros y sus plazos son locales.
 La entrega directa, los canales dinamicos y los plazos elegibles que
 se describen a continuacion quedan fuera de esa prueba.
 

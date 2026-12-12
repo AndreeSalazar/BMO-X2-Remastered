@@ -51,9 +51,9 @@ y caso negativo.
   entrega, copia de MADT RW/NX de entrega, IDT R/NX, segunda RX de
   NASM y arena RW/NX para la segunda PT y pila. Tras CR3 solo A obtiene una vista R/NX temporal de la copia. Los perfiles no
   se acumulan. Rechazar identidades, tamanos o permisos distintos.
-  El perfil [input_pair](ENTRADA-IPC.md) exige cinco cargas. RX y
+  El perfil [input_pair](ENTRADA-IPC.md) exige seis cargas. RX y
   RW/NX del kernel, entrega R/NX del driver, dominio RW/NX y entrega
-  R/NX del lector y reserva. Antes de cada IRETQ instalar solo las hojas
+  R/NX del lector y reserva, mas RX auxiliar del reloj. Antes de cada IRETQ instalar solo las hojas
   del dueno activo. La cola de AMD-Vi nunca se utiliza como pila.
   Solo el codigo NASM entra en los segmentos RX del kernel. El cliente Rust
   tiene su propia huella y permisos de usuario tras el cambio de CR3.
@@ -191,7 +191,20 @@ Estas condiciones se verifican por perfil antes de ampliar la ABI.
   rechazado conserva la palabra anterior. Todo error limpia RDX.
 - Resolver una espera suspendida una sola vez. La retirada precede al
   vencimiento y el vencimiento a la entrega. Una palabra tardia sigue
-  disponible al reintentar. El cierre invalida ambas concesiones.
+  disponible al reintentar. El cierre invalida los dos extremos y el permiso
+  de cancelar. Exigir handle propio de control y numero de espera vigente.
+  La consulta no consume el numero. Rechazar repeticion, permiso de envio
+  solo y generacion anterior. En el limite exacto gana el plazo.
+- En el BSP de entrada usar la mediana de tres muestras y comprobar
+  la hora HPET al resolver. El vector local 49 reparte turnos. El 48
+  rescata la perdida de la alarma. El 42 queda reservado a IRQ10.
+  Permitir IF en CPL0 solo en las dos ventanas STI, HLT, CLI verificadas.
+  Comprobar TSS, IST3, ISR, propietarios y las dos trayectorias de retorno.
+- Cada interrupcion de turno desde CPL3 comprueba selector, flags, pila
+  e inicio de instruccion en el texto enlazado del dueno. Conservar
+  15 registros, marco y FX al ceder. Rechazar bit de retorno ausente.
+  Un relevo por IRQ conserva la cuota. Probar ambas direcciones con el
+  reloj local y tambien con el vector local silenciado.
 - Confirmar transporte detenido antes del reinicio. Retirar bus master,
   IRQ, MMIO y traducciones antes de habilitar la segunda instancia.
   Limpiar pila y FX, cambiar el marco DMA y mantener el anterior aislado.

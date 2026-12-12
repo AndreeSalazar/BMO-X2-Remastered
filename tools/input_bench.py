@@ -31,6 +31,8 @@ def boot(case,image,observe):
         sock.bind(("127.0.0.1",0))
         addr=sock.getsockname()
     args=controller_args(q)+["-display","none","-no-shutdown","-trace","enable=amdvi_*,file=trace","-qmp",f"tcp:127.0.0.1:{addr[1]},server=on,wait=off"]
+    if case.name != "no_msi":
+        args += ["-global", "hpet.msi=on"]
     with subprocess.Popen(args,cwd=case) as proc:
         try:
             until=time.monotonic()+25
@@ -64,7 +66,7 @@ def inspect(m,case,proc,name,labels):
         return (case/"debug.log").read_text("ascii")
 
     base=int(re.search(r"CR3=([0-9a-fA-F]+)",regs())[1],16)-5*PAGE
-    require(0<base<=0xfffea000 and not base%PAGE,"CR3 invalido")
+    require(0<base<=0xfffe9000 and not base%PAGE,"CR3 invalido")
 
     def page(n):
         m.command("pmemsave",val=base+n*PAGE,size=PAGE,filename=f"frame{n}")
@@ -83,15 +85,18 @@ def inspect(m,case,proc,name,labels):
         r=regs()
         return "HLT=1" in r and f'RIP={H+labels["device_resume"]:016x}' in r
 
+    if name=="no_msi":
+        require(debug()=="KC!" and "HLT=1" in regs() and not field("period"),"HPET sin MSI")
+        return dict(debug=debug(),clock=False)
     if name=="missing":
         require(debug()=="K!" and "HLT=1" in regs(),"dominio sin token")
         return dict(debug=debug(),authorized=False)
-    if name.startswith("reader_") or name=="driver_spin":
+    if name.startswith("reader_") or name in ("driver_spin","bad_resume"):
         wait(lambda: debug().endswith("Z"), "retirada")
-        target={"reader_kernel":H,"reader_mmio":0x406000,"reader_dma":0x405000,"reader_spin":0,"reader_gp":0,"driver_spin":0}[name]
-        require(debug()==("KPZ" if target else "KGZ" if name=="reader_gp" else "KZ") and field("last_fault")==target,"destino")
+        target={"reader_kernel":H,"reader_mmio":0x406000,"reader_dma":0x405000,"reader_spin":0,"reader_gp":0,"driver_spin":0,"bad_resume":0}[name]
+        require(debug()==("KPZ" if target else "KGZ" if name=="reader_gp" else "KVZ" if name=="bad_resume" else "KZ") and field("last_fault")==target,"destino")
         require(field("expired")==int(name.endswith("_spin")) and not any(page(11)+page(17)),"paginas residuales")
-        require(not any(field(k) for k in ("tx","rx","domain_handle","mail")),"handles residuales")
+        require(not any(field(k) for k in ("tx","rx","cancel_grant","domain_handle","mail")),"handles residuales")
         return dict(debug=debug(),cr2=hex(target) if target else None,expired=field("expired"),
                     dma_leaves=0,user_leaves=0,handles=0)
 
@@ -126,7 +131,7 @@ def inspect(m,case,proc,name,labels):
         dte=bytearray(struct.pack("<4Q",1,0,0,0)*128)
         struct.pack_into("<QQ",dte,40*32,0x6000000000000203|base+17*PAGE,1)
         require(page(16)==dte,"DTE")
-        require([field(k) for k in ("domain_handle","tx","rx")]==[(gen<<16)+i for i in (3,4,5)],"tokens")
+        require([field(k) for k in ("domain_handle","tx","rx","cancel_grant")]==[(gen<<16)+i for i in (3,4,5,6)],"tokens")
         return base+dma*PAGE
 
     def attach(driver,new,port):
@@ -150,14 +155,17 @@ def inspect(m,case,proc,name,labels):
             meta=page(1)
             get=lambda key: struct.unpack_from("<Q",meta,labels[key]-PAGE)[0]
             leaves=lambda n: sum(bool(v&1) for v in struct.unpack("<512Q",page(n)))
-            return dict(usuario=leaves(11),dma=leaves(17),handles=sum(bool(get(k)) for k in ("tx","rx","domain_handle")),
+            require(meta[labels["paused"]-PAGE]==meta[labels["late_reply"]-PAGE]==0,"contexto pendiente")
+            require(get("ticket")==1+sum(get(k) for k in ("wait_words","timeouts","cancelled","external")),
+                    "espera perdida o doble resultado")
+            return dict(usuario=leaves(11),dma=leaves(17),handles=sum(bool(get(k)) for k in ("tx","rx","cancel_grant","domain_handle")),
                         pendientes=get("sent")-get("received"),esperas=meta[labels["waiting"]-PAGE],
                         propietario=meta[labels["owner"]-PAGE],buzon=meta[labels["full"]-PAGE])
         finally:
             m.command("cont")
 
     initial=accounting()
-    require(initial==dict(usuario=7,dma=1,handles=3,pendientes=0,esperas=1,propietario=1,buzon=0),
+    require(initial==dict(usuario=7,dma=1,handles=4,pendientes=0,esperas=1,propietario=1,buzon=0),
             "recursos iniciales")
     prior=field("ticks")
     start,cpu=time.monotonic(),process_seconds(proc)
@@ -188,7 +196,7 @@ def inspect(m,case,proc,name,labels):
             expect(press,motion,up,release)
             require(field("cancelled")==2 and field("generation","b")==2,"generacion reciclada")
             require(not any(page(11)+page(17)) and not any(field(k) for k in
-                    ("tx","rx","domain_handle","mail")),"autoridad residual")
+                    ("tx","rx","cancel_grant","domain_handle","mail")),"autoridad residual")
             return dict(debug=debug(),frames=frames,reader_words=len(words),cancelled=2,
                         dma_leaves=0,user_leaves=0,handles=0)
         if name=="combined":
@@ -257,10 +265,30 @@ def inspect(m,case,proc,name,labels):
     require(status==controller,"recuperacion de controlador")
     stats={k:field(k) for k in ("sent","received","blocked","denied","cancelled","timeouts","irq_count","turns","expired","spurious")}
     require(stats["sent"]==stats["received"]==len(words)-2*(len(frames)-1)
-            and stats["blocked"]==2*stats["sent"] and not field("mail")
+            and stats["blocked"]==2 and not field("mail")
             and stats["denied"]>=5 and not stats["expired"],"contabilidad IPC")
     require((stats["irq_count"]==0)==(name in ("silent","combined")),"ruta de interrupcion")
-    return dict(debug=debug(),frames=frames,seed=seed if name=="persistent" else None,
+    m.command("stop")
+    meta=page(1)
+    timing={k:struct.unpack_from("<Q",meta,labels[k]-PAGE)[0] for k in
+            ("period","rescues","slices","preempt_driver","preempt_reader","ticket","external",
+             "late","stale","wait_words","timeouts","cancelled","ticks")}
+    timing["samples"]=struct.unpack_from("<3I",meta,labels["samples"]-PAGE)
+    m.command("cont")
+    timing["reply"]=struct.unpack_from("<i",page(13),88)[0]
+    timing["receiver"]=struct.unpack_from("<Q",page(20),16)[0]
+    require(300000<=min(timing["samples"])<=max(timing["samples"])<=500000
+            and timing["period"]==sorted(timing["samples"])[1],"mediana HPET")
+    require(timing["ticks"]==timing["slices"]+timing["rescues"],"doble tick")
+    overdue=int(name in ("cancel_equal","cancel_after"))
+    require(timing["late"]==overdue and timing["reply"]==-5*overdue and
+            timing["external"]==timing["receiver"]==len(frames)-overdue and
+            timing["stale"]==1+2*len(frames),"cancelacion obsoleta o duplicada")
+    require(struct.unpack_from("<Q",page(20),24)[0]==1,"sin timeout del receptor")
+    if name in ("preempt","lost_slice"):
+        require(min(timing["preempt_driver"],timing["preempt_reader"])>0,"falta relevo bidireccional")
+    require((timing["slices"]==0)==(name=="lost_slice") and timing["ticks"]>0,"fuente de turno")
+    return dict(timing=timing,debug=debug(),frames=frames,seed=seed if name=="persistent" else None,
                 before=initial,after=final,reader_words=len(words),reader_digest=sha256(struct.pack(f"<{len(words)}Q",*words)),
                 controller_recoveries=status,idle=idle,load=load,**stats)
 
@@ -269,9 +297,9 @@ def verify_trace(case,name,result):
     trace=(case/"trace").read_text("ascii")
     faults=re.findall(r"amdvi_page_fault .*?address (0x[0-9a-f]+)",trace)
     require(faults==(["0x2080","0x2084","0x2088","0x208c"] *({"combined":2,"recovery":1}.get(name,0))),"fallos DMA")
-    require(("amdvi_devtab_inval" in trace)==(name!="missing"),"invalidacion DTE")
+    require(("amdvi_devtab_inval" in trace)==(name not in ("missing","no_msi")),"invalidacion DTE")
     invalid=re.findall(r"amdvi_pages_inval .*?domain (0x\w+)",trace)
-    require(invalid==["0x1"]*(3 if name=="exhaust" else 2 if name in ("restart","combined") else int(name.startswith("reader_") or name=="driver_spin")),"retiro DMA")
+    require(invalid==["0x1"]*(3 if name=="exhaust" else 2 if name in ("restart","combined") else int(name.startswith("reader_") or name in ("driver_spin","bad_resume"))),"retiro DMA")
     segments=trace.split("amdvi_pages_inval")
     targets=[]
     for part in segments:
@@ -309,7 +337,9 @@ def main():
         deps=dependencies(build)
         contract,sites=analyze(image,clients,labels,deps)
         require(contract==pin and sites==(ROOT/pin["sites"]).read_bytes(),"contrato sin autorizar")
-    for offset in (68,PAGE+labels["pair_gate"],PAGE+labels["idt"]+14*16,3*PAGE,5*PAGE+20,10*PAGE):
+    for offset in (68,PAGE+labels["pair_gate"],PAGE+labels["idt"]+14*16,
+                   PAGE+labels["idt"]+49*16,13*PAGE,13*PAGE+labels["sample_resume"]-22*PAGE-2,
+                   PAGE+labels["early_tss"]+36,PAGE+labels["reader_limit"]+6,3*PAGE,5*PAGE+20,10*PAGE):
         changed=bytearray(image)
         changed[offset]^=1
         try:
@@ -317,12 +347,13 @@ def main():
         except ValueError:
             continue
         require(bad["modules"]!=pin["modules"],"mutacion aceptada")
-    report=dict(state="qemu",nasm=nasm,rustc=run("rustc","--version"),
+    report=dict(state="qemu",state_page_used=labels["state_end"]-PAGE,
+                state_page_free=2*PAGE-labels["state_end"],resume_map_bytes=labels["state_end"]-labels["driver_limit"],nasm=nasm,rustc=run("rustc","--version"),
                 qemu=run(LLVM.parent.parent/"qemu/qemu-system-x86_64.exe","--version").splitlines()[0],
-                machine="q35 TCG qemu64 128 MiB BSP xHCI 00:05.0 INTx AMD-Vi",
-                kernel_bytes=pin["bytes"],data_bytes=pin["data_bytes"],reserved_bytes=22*PAGE,
+                machine="q35 TCG qemu64 128 MiB BSP xHCI 00:05.0 INTx AMD-Vi xAPIC HPET MSI salvo no_msi",
+                kernel_bytes=pin["bytes"],data_bytes=pin["data_bytes"],critical_bytes=pin["critical_bytes"],reserved_bytes=23*PAGE,
                 elf_bytes=len(image),clients=pin["clients"],cpu_w=None,cpu_c=None,repeat=True,cases={})
-    for name,blob in {"persistent":image,**variants(image,labels)}.items():
+    for name,blob in {"persistent":image,"no_msi":image,**variants(image,labels)}.items():
         case=folder/name
         result=boot(case,blob,lambda m,c,p: inspect(m,c,p,name,labels))
         result["image_sha256"]=sha256(blob)

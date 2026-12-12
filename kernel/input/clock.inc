@@ -1,0 +1,121 @@
+; Q35 BSP 0, IF=0. APIC y HPET UC/RW/NX. Preserva R13/R14 y pila.
+; RAX/RBX/RCX/RDX/RSI/RDI y flags volatiles. Tres intervalos de HPET.
+clock_open:
+    mov rbx, APIC
+    mov rsi, HPET
+    cmp dword [rbx+0x20], 0
+    jne .fail
+    cmp dword [rbx+0x80], 0
+    jne .fail
+    mov ecx, 0x100
+.scan:
+    mov eax, [rbx+rcx]
+    or eax, [rbx+rcx+0x100]
+    jnz .fail
+    add ecx, 16
+    cmp ecx, 0x180
+    jb .scan
+    test dword [rbx+0x320], 0x10000
+    jz .fail
+    cmp dword [rsi+4], 10000000
+    jne .fail
+    mov eax, [rsi]
+    and eax, 0x3f00
+    cmp eax, 0x2200
+    jne .fail
+    test dword [rsi+0x10], 2
+    jnz .fail
+    mov eax, [rsi+0x100]
+    or eax, [rsi+0x120]
+    test al, 4
+    jnz .fail
+    mov eax, [rsi+0x140]
+    and eax, 0x812c
+    cmp eax, 0x8020
+    jne .fail
+    mov al, 0xff
+    out 0xa1, al
+    out 0x21, al
+    mov dword [rbx+0xf0], 0x13f
+    mov dword [rbx+0x350], 0x700
+    mov dword [rbx+0x3e0], 3
+    mov rax, 0xfee0000000000030
+    mov [rsi+0x150], rax
+    mov dword [rsi+0x10], 1
+    xor edi, edi
+.sample:
+    ; El vencimiento local a 100 ms limita una muestra sin MSI.
+    mov dword [rbx+0x320], 49
+    mov dword [rbx+0x380], 6250000
+    mov rax, [rsi+0xf0]
+    mov [last_tick], rax
+    add rax, 2*QUANTUM
+    mov [watch_due], rax
+    mov [rsi+0x148], rax
+    mov dword [rsi+0x140], 0x4004
+    cmp [rsi+0xf0], rax
+    jae .fail
+    sti
+    hlt
+sample_resume:
+    cli
+    mov eax, 6250000
+    sub eax, [rbx+0x390]
+    jbe clock_open.fail
+    mov dword [rbx+0x380], 0
+    mov rcx, [rsi+0xf0]
+    sub rcx, [last_tick]
+    cmp rcx, 2*QUANTUM
+    jb clock_open.fail
+    cmp rcx, 8*QUANTUM
+    ja clock_open.fail
+    imul rax, QUANTUM
+    xor edx, edx
+    div rcx
+    cmp eax, 300000
+    jb clock_open.fail
+    cmp eax, 500000
+    ja clock_open.fail
+    lea rdx, [samples]
+    mov [rdx+rdi*4], eax
+    inc edi
+    cmp edi, 3
+    jb clock_open.sample
+    ; Mediana de las tres cuentas, quantum nominal 100 ms / 16.
+    mov ecx, [samples]
+    mov edx, [samples+4]
+    cmp ecx, edx
+    jbe .sorted
+    xchg ecx, edx
+.sorted:
+    cmp eax, ecx
+    cmovb eax, ecx
+    cmp eax, edx
+    cmova eax, edx
+    mov [period], eax
+    mov edx, 0x20031
+    cmp byte [lost], 0
+    je .arm
+    or edx, 0x10000
+.arm:
+    mov [rbx+0x320], edx
+    mov [rbx+0x380], eax
+    cmp [rbx+0x380], eax
+    jne clock_open.fail
+    mov byte [calibrating], 0
+    mov rax, [rsi+0xf0]
+    mov [last_tick], rax
+    add rax, 4*QUANTUM
+    mov [watch_due], rax
+    mov [rsi+0x148], rax
+    mov dword [rsi+0x140], 0x4004
+    cmp [rsi+0xf0], rax
+    jae clock_open.fail
+    jmp domain_launch
+clock_open.fail:
+    ; Ninguna ruta a CPL3 tras rechazo. Enmascarar antes de parar.
+    mov dword [abs APIC+0x320], 0x10031
+    mov dword [abs APIC+0x380], 0
+    mov al, 'C'
+    out 0xe9, al
+    jmp domain_stop

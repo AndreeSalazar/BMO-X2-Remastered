@@ -7,7 +7,6 @@ to_reader:
     mov ecx, 6
     rep movsq
 map_reader:
-    mov qword [budget], 0
     lea rdi, [client_pt+24]
     xor eax, eax
     mov ecx, 6
@@ -22,8 +21,11 @@ map_reader:
     mov byte [owner], 2
     inc qword [turns]
     fxrstor64 [reader_fx]
-    cmp byte [waiting], 1
-    je .resume
+    lea rsp, [stack_top-512-160]
+    btr dword [paused], 1
+    jc restore_slice
+    cmp byte [waiting], 0
+    jne .resume
     cmp byte [closed], 0
     jne domain_stop
     lea rsp, [stack_top-512]
@@ -34,17 +36,29 @@ map_reader:
     push 0x400010
     jmp zero_regs
 .resume:
-    mov byte [waiting], 0
+    xor eax, eax
+    xchg al, [waiting]
     lea rsp, [stack_top-512-128]
     cmp qword [rsp+88], 0x400005
     jne domain_stop
     cmp byte [closed], 0
     jne cancel_rx
-    mov rax, [ticks]
+    cmp al, 3
+    jne .check_cancel
+    mov byte [late_reply], 1
+    jmp late_rx
+.check_cancel:
+    cmp al, 2
+    jne .time
+    mov rax, -6
+    jmp empty_result
+.time:
+    mov rax, [abs HPET+0xf0]
     cmp rax, [due]
     jae late_rx
     cmp byte [full], 1
     jne domain_stop
+    inc qword [wait_words]
 consume:
     xor edx, edx
     xchg rdx, [mail]
@@ -61,7 +75,6 @@ late_rx:
     jmp empty_result
 
 to_driver:
-    mov qword [budget], 0
     fxsave64 [reader_fx]
     mov rax, cr3
     mov qword [client_pt], 0
@@ -77,9 +90,16 @@ to_driver:
     rep movsq
     mov cr3, rax
     fxrstor64 [driver_fx]
+    lea rsp, [stack_top-160]
+    btr dword [paused], 0
+    jc restore_slice
     lea rsp, [stack_top-128]
     cmp qword [rsp+88], 0x403005
     jne domain_stop
     cmp byte [full], 0
     jne domain_stop
-    jmp success
+    cmp byte [late_reply], 0
+    je success
+    mov byte [late_reply], 0
+    mov rax, -5
+    jmp empty_result

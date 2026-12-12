@@ -1,20 +1,13 @@
 ; Contrato cerrado de prueba. Un reinicio, dos generaciones, sin vuelta a cero.
 ; El cliente solo recibe la generacion inicial en su propia pila.
 clear_client:
-    mov qword [budget], 0
+    mov qword [driver_budget], 0
     movzx eax, byte [generation]
     mov [abs 0x402008], eax
     mov dword [abs 0x402020], 2
     or word [rsp+16], 512
     fxrstor64 [driver_fx]
-    ; Periodico, divisor 65536, IRQ0 y cascada del PIC.
-    mov al, 0x34
-    out 0x43, al
-    xor eax, eax
-    out 0x40, al
-    out 0x40, al
-    mov al, 0xfa
-    out 0x21, al
+    ; Solo cascada del PIC para IRQ10. El PIT queda enmascarado.
 zero_regs:
     xor eax, eax
     xor ebx, ebx
@@ -78,6 +71,7 @@ channel_close:
     xor eax, eax
     mov [tx], rax
     mov [rx], rax
+    mov [cancel_grant], rax
     mov [mail], rax
     mov [full], al
     lea rdi, [saved_pt]
@@ -122,6 +116,7 @@ restart:
     jne domain_stop
     mov qword [domain_handle], 0x20003
     mov qword [tx], 0x20004
+    mov qword [cancel_grant], 0x20006
     mov byte [closed], 0
     lea rsp, [stack_top]
     mov al, 'R'
@@ -136,6 +131,10 @@ terminal:
     rep stosq
     mov rax, cr3
     mov cr3, rax
+    mov byte [paused], 0
+    mov dword [abs APIC+0x320], 0x10031
+    mov dword [abs APIC+0x380], 0
+    mov dword [abs HPET+0x140], 0
     mov al, 'Z'
     out 0xe9, al
     jmp domain_stop.halt

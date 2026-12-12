@@ -1,8 +1,11 @@
 # Memoria temprana
 
-El [perfil de entrada con IPC](../../Doc/ENTRADA-IPC.md) reserva 22
+El [perfil de entrada con IPC](../../Doc/ENTRADA-IPC.md) reserva 23
 paginas. El marco 14 pertenece solo a AMD-Vi. Los marcos adicionales
 19, 20 y 21 cubren codigo del lector, pila del lector y segundo DMA.
+El marco 22 es RX supervisor para el reloj y las IRQ. Las ventanas
+virtuales supervisoras H+15 y H+16 paginas apuntan a xAPIC y HPET
+con UC y NX. No confundir esos alias con los marcos fisicos 15 y 16.
 La tabla siguiente corresponde a la imagen general y USB aislado.
 
 Estado `qemu`. Un BSP, IF=DF=0 durante la instalacion. La entrega confiable de Limine debe

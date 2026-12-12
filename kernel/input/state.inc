@@ -10,6 +10,7 @@ reason: db 0
 silent: db 0
 tx: dq 0x10004
 rx: dq 0x10005
+cancel_grant: dq 0x10006
 mail: dq 0
 sent: dq 0
 received: dq 0
@@ -22,9 +23,29 @@ ticks: dq 0
 due: dq 0
 turns: dq 0
 spurious: dq 0
-budget: dq 0
 expired: dq 0
 last_fault: dq 0
+; Una epoca por WAIT y una sola resolucion bajo IF=0.
+ticket: dq 0
+wait_words: dq 0
+external: dq 0
+stale: dq 0
+late: dq 0
+slices: dq 0
+rescues: dq 0
+last_tick: dq 0
+watch_due: dq 0
+period: dq 0
+preempt_driver: dq 0
+preempt_reader: dq 0
+driver_budget: dq 0
+reader_budget: dq 0
+paused: dd 0
+samples: times 3 dd 0
+calibrating: db 1
+lost: db 0
+late_reply: db 0
+align 8, db 0
 saved_pt: times 6 dq 0
 align 16, db 0
 %macro clean 0
@@ -39,18 +60,28 @@ align 16, db 0
 idt:
 %assign n 0
 %macro gate 2
+%if n == 39 || n == 42 || n == 47 || n == 48 || n == 49 || n == 63
+    dw %1-aux_begin+0x6000,8
+    db %2,0x8e
+    dw 0x8001
+%else
     dw %1-_start,8
     db %2,0x8e
     dw 0x8000
+%endif
     dd 0xffffffff,0
 %endmacro
-%rep 48
+%rep 64
 %if n == 47
     gate ghost_slave,3
 %elif n == 39
     gate ghost_master,3
-%elif n == 32
+%elif n == 49
     gate timer_irq,3
+%elif n == 48
+    gate watch_irq,3
+%elif n == 63
+    gate ghost_apic,3
 %elif n == 42
     gate device_irq,3
 %elif n == 6
@@ -68,6 +99,10 @@ idt:
 %endif
 %assign n n+1
 %endrep
+driver_limit:
+    incbin "driver.bits"
+reader_limit:
+    incbin "reader.bits"
 state_end:
 global idt
 section .payload progbits alloc noexec align=4096

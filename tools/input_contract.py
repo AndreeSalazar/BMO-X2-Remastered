@@ -16,23 +16,49 @@ MODULES = [
     ("pair_gate","input/gate.inc","Resolver tokens y buzon","persistent"),
     ("to_reader","input/transfer.inc","Separar PT, FX y esperas","reader_mmio"),
     ("clear_client","input/lifetime.inc","Retirar y reiniciar una vez","restart"),
+    ("schedule","input/schedule.inc","Conservar y alternar marcos CPL3","driver_spin"),
+    ("clock_open","input/clock.inc","Calibrar xAPIC con HPET y armar rescate","no_msi"),
     ("sleep_input","input/irq.inc","Dormir, rescatar y limitar CPU","reader_spin"),
 ]
+
+
+def resume_map(role,blob,end):
+    # CALL y EXIT son secciones fijas. Descartar huecos y datos de solo lectura.
+    require(16<end<=len(blob),"rango RX de usuario")
+    bits=bytearray(((end+63)//64)*8)
+    cpu=cs.Cs(cs.CS_ARCH_X86,cs.CS_MODE_64)
+    chunks=[(0,6),(16,end)]
+    if role=="driver":
+        chunks.append((8,10))
+    for a,b in chunks:
+        ops=list(cpu.disasm(blob[a:b],a))
+        require(sum(op.size for op in ops)==b-a,"hueco en texto de cliente")
+        for op in ops:
+            bits[op.address//8] |= 1<<(op.address%8)
+    return struct.pack("<I",end)+bits
 
 
 def assemble(folder):
     ld=LLVM/"ld.lld.exe"
     clients={}
+    limits=[]
     for role,base in (("driver",0x403000),("reader",0x400000)):
         raw=folder/(role+".bin")
         run("rustc","--crate-type=lib","--edition=2024","--target","x86_64-unknown-none","-Dwarnings",
             "-Copt-level=z","-Cpanic=abort","-Crelocation-model=static",
             f"--emit=dep-info={folder/(role+'.d')},obj={folder/(role+'.o')}",f"ring3/input/{role}.rs")
-        run(ld,"-m","elf_x86_64",f"--defsym=base={base}","-T","ring3/input/client.ld","--oformat=binary",
+        layout=folder/(role+".map")
+        run(ld,"-m","elf_x86_64","-Map="+str(layout),f"--defsym=base={base}","-T","ring3/input/client.ld","--oformat=binary",
             "--gc-sections",folder/(role+".o"),"-o",raw)
         clients[role]=raw.read_bytes()
+        rows=[line.split() for line in layout.read_text().splitlines()]
+        text=[r for r in rows if len(r)==5 and r[4]==".text"]
+        require(len(text)==1 and int(text[0][0],16)==base+16,"texto del cliente")
+        end=16+int(text[0][2],16)
+        limits.append(f"-D{role.upper()}_BYTES={end}")
+        (folder/(role+".bits")).write_bytes(resume_map(role,clients[role],end))
     obj=folder/"kernel.o"
-    run("nasm","-Wall","-w-reloc-rel-dword","-w-reloc-abs-dword","-Werror","-f","elf64","-I","kernel/",
+    run("nasm",*limits,"-Wall","-w-reloc-rel-dword","-w-reloc-abs-dword","-Werror","-f","elf64","-I","kernel/",
         "-I",folder.as_posix()+"/","-MD",folder/"asm.d","-MT","kernel.o","-o",obj,"kernel/input/boot.asm")
     args=["-T","kernel/input/boot.ld","-z","max-page-size=4096","--build-id=none",obj]
     run(ld,*args,"-o",folder/"symbols.elf")
@@ -47,8 +73,8 @@ def assemble(folder):
 def dependencies(folder):
     raw = (folder/"asm.d").read_text().replace("\\\n"," ").replace("\\ ","|")
     names = [n.replace("|"," ") for n in raw.split()[2:]]
-    require(names[-2:]==[(folder/n).as_posix() for n in ("driver.bin","reader.bin")], "incbin externo")
-    files = set(names[:-2]) | {"kernel/input/boot.ld","ring3/input/client.ld"}
+    require(names[-4:]==[(folder/n).as_posix() for n in ("driver.bits","reader.bits","driver.bin","reader.bin")], "incbin externo")
+    files = set(names[:-4]) | {"kernel/input/boot.ld","ring3/input/client.ld"}
     for role in ("driver","reader"):
         line = (folder/(role+".d")).read_text().splitlines()[0].rsplit(": ",1)[1]
         files.update((ROOT/path).resolve().relative_to(ROOT).as_posix() for path in line.split())
@@ -62,7 +88,7 @@ def variants(image,labels):
         return image[:pos]+after+image[pos+len(before):]
 
     def one(data):
-        code=image[PAGE:PAGE+labels["timer_irq"]]
+        code=image[PAGE:PAGE+labels["critical_end"]]
         require(code.count(data)==1,"control ambiguo")
         return PAGE+code.index(data)+len(data)-4
 
@@ -87,7 +113,24 @@ def variants(image,labels):
     mixed=bytearray(patch(mode,b"\2",b"\3"))
     mixed[PAGE+labels["silent"]]=1
     mixed[4*PAGE+68]=1
-    return dict(restart=patch(4*PAGE+68,b"\0",b"\1"), combined=bytes(mixed), exhaust=exhaust,
+    # Sustituir solo la lectura de tiempo en CANCEL. La comparacion y
+    # todas las decisiones de la puerta permanecen intactas.
+    at=labels["pair_gate.cancel_compare"]-8
+    read=bytes.fromhex("488b0425f0000180")
+    boundary=bytes.fromhex("488b05")+struct.pack("<i",labels["due"]-at-7)+b"\x90"
+    after=bytes.fromhex("48c7c0ffffffff90")
+    pressure=bytearray(image)
+    for frame in (4,11):
+        require(pressure[frame*PAGE+80]==0,"testigo de carga sucio")
+        pressure[frame*PAGE+80]=1
+    rescue=bytearray(pressure)
+    rescue[PAGE+labels["lost"]]=1
+    bad=bytearray(patch(3*PAGE+16,image[3*PAGE+16:3*PAGE+18],bytes.fromhex("ebfe")))
+    bad[PAGE+labels["driver_limit"]+6] &= 0xfe
+    return dict(bad_resume=bytes(bad),preempt=bytes(pressure),lost_slice=bytes(rescue),
+                cancel_equal=patch(PAGE+at,read,boundary),
+                cancel_after=patch(PAGE+at,read,after),
+                restart=patch(4*PAGE+68,b"\0",b"\1"), combined=bytes(mixed), exhaust=exhaust,
                 silent=patch(PAGE+labels["silent"],b"\0",b"\1"),
                 recovery=patch(mode,b"\2",b"\3"),
                 missing=patch(token,b"\3",b"\0"),
@@ -99,14 +142,24 @@ def variants(image,labels):
 
 def analyze(image,clients,labels,deps):
     require(image[:7]==b"\x7fELF\x02\x01\x01" and struct.unpack_from("<HHIQQ",image,16)==(2,62,1,H,64)
-            and struct.unpack_from("<HHH",image,52)==(64,56,5),"cabecera ELF")
+            and struct.unpack_from("<HHH",image,52)==(64,56,6),"cabecera ELF")
     size=struct.unpack_from("<Q",image,96)[0]
-    require(0<size<=PAGE and labels["_start"]==0 and labels["state_end"]<=2*PAGE,"presupuesto")
+    aux=labels["aux_end"]-22*PAGE
+    require(0<aux<=PAGE and labels["clock_open"]==22*PAGE and labels["critical_end"]==size and 0<size<=PAGE and labels["_start"]==0 and labels["state_end"]<=2*PAGE,"presupuesto")
     layout=[(5,1,0,size,size),(6,2,1,labels["state_end"]-PAGE,11*PAGE),(4,3,12,4*PAGE,4*PAGE),
-            (6,7,16,3*PAGE,3*PAGE),(4,10,19,3*PAGE,3*PAGE)]
+            (6,7,16,3*PAGE,3*PAGE),(4,10,19,3*PAGE,3*PAGE),(5,13,22,aux,aux)]
     for i,(flags,off,va,n,m) in enumerate(layout):
         require(struct.unpack_from("<II6Q",image,64+56*i)==
                 (1,flags,off*PAGE,H+va*PAGE,H+va*PAGE,n,m,PAGE),"segmento incorrecto")
+    require(struct.unpack_from("<HQ",image,PAGE+labels["idt_pointer"])==(1023,H+labels["idt"]),"IDTR")
+    tss=PAGE+labels["early_tss"]
+    require(struct.unpack_from("<Q",image,tss+4)[0]==H+4*PAGE-1536 and
+            struct.unpack_from("<3Q",image,tss+36)==(H+6*PAGE,H+8*PAGE,H+4*PAGE-1024)
+            and struct.unpack_from("<H",image,tss+102)[0]==104,"RSP0/IST")
+    for role,next_label in (("driver","reader_limit"),("reader","state_end")):
+        pos=PAGE+labels[role+"_limit"]
+        end=struct.unpack_from("<I",image,pos)[0]
+        require(image[pos:PAGE+labels[next_label]]==resume_map(role,clients[role],end),"mapa de retorno")
     d,r=clients["driver"],clients["reader"]
     require(PAGE<len(d)<=2*PAGE and 0<len(r)<=PAGE and d[:6]==r[:6]==bytes.fromhex("4889c80f05c3")
             and d[8:10]==b"\x0f\x0b","entradas de CPL3")
@@ -118,15 +171,16 @@ def analyze(image,clients,labels,deps):
     cpu=cs.Cs(cs.CS_ARCH_X86,cs.CS_MODE_64)
     cpu.detail=True
     ops=list(cpu.disasm(code,0))
+    ops.extend(cpu.disasm(image[13*PAGE:13*PAGE+aux],22*PAGE))
     starts={i.address for i in ops}
-    require(sum(i.size for i in ops)==size,"hueco RX")
-    for n in range(48):
+    require(sum(i.size for i in ops)==size+aux,"hueco RX")
+    for n in range(64):
         key,ist={0:("client_fault",0),12:("client_error",0),13:("client_error",0),
                  16:("client_fault",0),17:("client_error",0),19:("client_fault",0),6:("driver_trap",0),8:("domain_stop",2),14:("page_fault",1),
-                 32:("timer_irq",3),39:("ghost_master",3),42:("device_irq",3),47:("ghost_slave",3)}.get(n,("domain_stop",0))
+                 48:("watch_irq",3),49:("timer_irq",3),63:("ghost_apic",3),39:("ghost_master",3),42:("device_irq",3),47:("ghost_slave",3)}.get(n,("domain_stop",0))
         at=PAGE+labels["idt"]+n*16
         require(labels[key] in starts and image[at:at+16]==
-                struct.pack("<HHBBHII",labels[key],8,ist,0x8e,0x8000,0xffffffff,0),"IDT")
+                struct.pack("<HHBBHII",labels[key]&65535,8,ist,0x8e,0x8000+(labels[key]>>16),0xffffffff,0),"IDT")
     writes,special,edges=[],[],[]
     for op in ops:
         mn=op.mnemonic
@@ -138,22 +192,51 @@ def analyze(image,clients,labels,deps):
         if mn in ("push","call","rep movsq","rep stosq","rep stosd","fxsave64") or any(
                 a.type==cs.CS_OP_MEM and a.access & cs.CS_AC_WRITE for a in op.operands):
             writes.append(site)
-        if mn in ("cpuid","lgdt","lidt","ltr","in","out","wrmsr","rdmsr","fxsave64","fxrstor64",
+        if mn in ("retfq","cpuid","lgdt","lidt","ltr","in","out","wrmsr","rdmsr","fxsave64","fxrstor64",
                   "cli","sti","hlt","iretq","ret") or "cr" in op.op_str:
             special.append(site)
-    resume=labels["device_resume"]
-    require(code[resume-2:resume+1]==b"\xfb\xf4\xfa" and sum(i.mnemonic=="sti" for i in ops)==1,
-            "reposo fuera del contrato")
+    checks=[j for j,i in enumerate(ops) if i.mnemonic=="bt" and labels["schedule"]<=i.address<size]
+    require(len(checks)==2,"cantidad de mapas de retorno")
+    for j,role in zip(checks,("driver","reader")):
+        check,limit,bt=ops[j-2:j+1]
+        offset=labels[role+"_limit"]
+        end=struct.unpack_from("<I",image,PAGE+offset)[0]
+        require(check.mnemonic=="cmp" and check.operands[0].reg==cs.x86.X86_REG_RAX and
+                check.operands[1].imm==end and limit.mnemonic=="jae" and
+                bt.operands[0].mem.base==cs.x86.X86_REG_RIP and bt.address+bt.size+bt.disp==offset+4
+                and bt.operands[1].reg==cs.x86.X86_REG_EAX and ops[j+1].mnemonic=="jae"
+                and limit.operands[0].imm==ops[j+1].operands[0].imm==labels["schedule.bad"],
+                "limite o mascara de RIP")
+    # El unico retorno lejano carga el CS propio al salir de la entrega.
+    far=[j for j,i in enumerate(ops) if i.mnemonic=="retfq"]
+    require(len(far)==1,"retorno lejano")
+    push,lea,save=ops[far[0]-3:far[0]]
+    require((push.mnemonic,push.op_str,lea.mnemonic,save.mnemonic,save.op_str)==
+            ("push","8","lea","push","rax") and lea.operands[0].reg==cs.x86.X86_REG_RAX and
+            lea.operands[1].mem.base==cs.x86.X86_REG_RIP and
+            lea.address+lea.size+lea.disp==labels["clock_open"],"CS de calibracion")
+    require(all(i.address<PAGE for i in ops if i.mnemonic in
+                ("wrmsr","rdmsr","lgdt","lidt","ltr","fxsave64","fxrstor64","retfq")
+                or "cr" in i.op_str),"operacion fuera del bloque critico")
+    windows={labels[k] for k in ("device_resume","sample_resume")}
+    require({i.address+2 for i in ops if i.mnemonic=="sti"}==windows,"ventana IF")
+    for addr in windows:
+        off=13*PAGE+addr-22*PAGE
+        require(image[off-2:off+1]==b"\xfb\xf4\xfa","reposo fuera del contrato")
     modules={}
-    limits=[labels[n] for n,*_ in MODULES]+[size]
+    limits=[labels[n] for n,*_ in MODULES]+[labels["aux_end"]]
     for (name,path,purpose,negative),a,b in zip(MODULES,limits,limits[1:]):
+        if b==22*PAGE:
+            b=size
         require(a in starts and 0<b-a<=(512 if not a else 2048),"tamano de modulo")
+        pos=PAGE+a if a<PAGE else 13*PAGE+a-22*PAGE
         modules[name]=dict(source="kernel/"+path,binary="entry.elf",offset=a,bytes=b-a,
-                           sha256=sha256(code[a:b]),purpose=purpose,negative=negative,
+                           sha256=sha256(image[pos:pos+b-a]),purpose=purpose,negative=negative,
                            evidence="Reports/input.json",allowed=sorted({i.mnemonic for i in ops if a<=i.address<b}))
+    require(sum(m["bytes"] for m in modules.values())==size+aux,"modulos")
     sites=dict(writes=writes,special=special,edges=edges,dependencies=deps,
                controls={k:sha256(v) for k,v in variants(image,labels).items()})
     data=(json.dumps(sites,indent=2)+"\n").encode("ascii")
-    return dict(image_sha256=sha256(image),bytes=size,critical_bytes=size,data_bytes=14*PAGE,
+    return dict(image_sha256=sha256(image),bytes=size+aux,critical_bytes=size,data_bytes=14*PAGE,
                 clients={n:dict(bytes=len(x),sha256=sha256(x)) for n,x in clients.items()},
                 modules=modules,sites="kernel/input/sites.json",sites_sha256=sha256(data)),data

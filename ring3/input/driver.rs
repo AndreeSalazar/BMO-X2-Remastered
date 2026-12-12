@@ -17,9 +17,6 @@ fn token() -> u64 {
 fn send(word: u64) {
     let tx = token() | 4;
     expect(request(tx, 1, word, 1), 0);
-    // La primera palabra debe sobrevivir al intento de sobreescritura.
-    expect(request(tx, 1, !word, 1), -4);
-    expect(request(tx, 0, 0, 0), -4);
     expect(request(tx, 1, 0, 0), 0);
     expect(request(tx, 0, 0, 0), 0);
 }
@@ -60,17 +57,46 @@ fn park(_: u64) {
 #[unsafe(link_section = ".entry")]
 pub extern "C" fn start() -> ! {
     let base = token();
+    let grant = base | 6;
     let tx = base | 4;
     expect(request(0, 1, 1, 1), -2);
     expect(request(base | 5, 1, 7, 1), -2);
     expect(request(tx, 1, 1, 2), -1);
+    expect(request(grant, 2, 0, 1), -3);
     expect(request(tx, 2, 1, 1), -3);
+    expect(request(grant, 1, 1, 1), -3);
+    expect(request(base | 5, 2, 1, 1), -2);
     if base == 0x20000 {
         expect(request(0x10003, 0, 0, 0), -2);
         expect(request(0x10004, 1, 9, 1), -2);
     }
-    send(0);
-    send(u64::MAX);
+    if base == 0x10000 {
+        // Antes del primer WAIT no existe una espera que cancelar.
+        expect(request(grant, 2, 1, 1), -2);
+        expect(request(tx, 1, 0, 1), 0);
+        expect(request(tx, 1, u64::MAX, 1), -4);
+        expect(request(tx, 0, 0, 0), -4);
+        expect(request(tx, 1, 0, 0), 0);
+    } else {
+        expect(request(0x10006, 2, 1, 1), -2);
+        send(0);
+    }
+    let Reply(status, ticket) = request(grant, 2, 0, 0);
+    if status != 0 || ticket == 0 {
+        retire()
+    }
+    expect(request(grant, 2, ticket + 1, 1), -2);
+    let Reply(status, result) = request(grant, 2, ticket, 1);
+    // El control de frontera inyecta una lectura igual o posterior al plazo.
+    if result != 0 || !matches!(status, 0 | -5) {
+        retire()
+    }
+    log(88, status as u32);
+    // El lector volvio a armar la espera en el mismo canal.
+    expect(request(grant, 2, ticket, 1), -2);
+    expect(request(tx, 1, u64::MAX, 1), 0);
+    work(0x12345678, 450_000_000);
+    expect(request(tx, 1, 0, 0), 0);
     send(base | 3);
     if let Err(code) = service::run() {
         log(0, 0xe0000000 | code);

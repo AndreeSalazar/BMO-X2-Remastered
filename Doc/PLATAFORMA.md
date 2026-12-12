@@ -1,5 +1,10 @@
 # Plataforma antes del primer IRQ fisico
 
+El [perfil integrado de entrada](ENTRADA-IPC.md) ejecuta turnos xAPIC,
+rescate HPET, IRQ10, IPC y cancelacion entre procesos en un solo ELF.
+Este documento conserva el banco independiente de descubrimiento ACPI
+y sus vectores propios. Sus resultados no se suman a los del perfil USB.
+
 ## Alcance del hito
 
 | Carril | Evidencia | Limite |

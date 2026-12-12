@@ -74,7 +74,9 @@ El banco de usuario solo recibe imagenes que superan el verificador.
 
 El [perfil integrado de entrada](ENTRADA-IPC.md) admite SEND mediante
 INVOKE con RSI=1 y RDX como dato solo sobre tx del driver activo. El
-lector solo puede esperar en rx. El numero del dispositivo enviado como
+lector solo puede esperar en rx. Para cancelar esa espera, el emisor necesita
+ademas la concesion separada del indice 6 y la epoca de WAIT. Un envio
+no lleva autoridad para cancelar. El numero del dispositivo enviado como
 dato no concede derechos. El [canal general](IPC.md) sigue en diseno.
 
 ## Criterio para ampliar la puerta
@@ -125,7 +127,9 @@ La puerta comun compara el propietario activo con el del slot y devuelve
 Si B pudiera consumir el slot, el ensayo no llegaria al reloj. Una cancelacion tardia
 se trata como fallo terminal de la sonda. No se acredita como retirada
 exitosa ni se reactiva el slot. El cliente cancela su propia alarma antes
-de WAIT. Cancelar desde otro proceso durante una espera sigue pendiente.
+de WAIT. La cancelacion entre procesos se
+ensaya en [entrada Q35](ENTRADA-IPC.md#cancelacion-entre-procesos)
+con otro contrato.
 La cancelacion aceptada abre una [ventana de preempcion](PLATAFORMA.md#planificador-minimo-con-preempcion)
 antes del primer WAIT. B2 carece de handles y no tiene una continuacion
 SYSCALL valida. Solo A puede cerrar la ventana al volver por 0x400072.

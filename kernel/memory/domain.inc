@@ -27,14 +27,20 @@ dma_frame: times 512 dq 0
 section .text
 domain_map:
 %ifdef INPUT_PAIR
-    ; Perfil de entrada con dos procesos. Limite de 22 marcos bajo 4 GiB.
-    mov eax, 0xfffea000
+    ; Perfil de entrada con dos procesos. Limite de 23 marcos bajo 4 GiB.
+    mov eax, 0xfffe9000
     cmp r14, rax
     ja domain_stop
     mov rax, r12
     sub rax, r14
-    cmp rax, 22*PAGE
+    cmp rax, 23*PAGE
     jb domain_stop
+    lea rax, [r14+22*PAGE+1]
+    mov [paging_pt+22*8], rax
+    mov rax, NX | 0xfee0001b
+    mov [paging_pt+15*8], rax
+    mov rax, NX | 0xfed0001b
+    mov [paging_pt+16*8], rax
 %endif
     cmp byte [spin_probe], 3
     jne .publish

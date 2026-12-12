@@ -1,7 +1,7 @@
 # USB xHCI con AMD-Vi en Q35
 
 El [banco de entrada integrado](ENTRADA-IPC.md) agrega otro proceso Rust,
-IPC, rescate PIT y retirada con un reinicio. Este documento describe
+IPC, preempcion xAPIC, rescate HPET y retirada con un reinicio. Este documento describe
 solo el perfil USB aislado.
 
 Estado `qemu`. La variante del [banco](../tools/usb_bench.py) usa un BSP,
