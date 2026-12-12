@@ -64,7 +64,7 @@ def pixel_count(path):
     )
 
 
-def boot(case, qemu, code, vars_template, efi, config, image, layout, expected):
+def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, usb_input=False):
     cpu = layout["early_cpu"]
     boot_dir = case / "esp/EFI/BOOT"
     boot_dir.mkdir(parents=True)
@@ -88,6 +88,12 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected):
         "-drive", "if=none,id=esp,format=raw,file=fat:rw:esp",
         "-device", "ide-hd,drive=esp,bootindex=1",
     ]
+    if usb_input:
+        args += [
+            "-device", "qemu-xhci,id=input_xhci",
+            "-device", "usb-kbd,bus=input_xhci.0,id=input_keyboard",
+            "-device", "usb-mouse,bus=input_xhci.0,id=input_mouse",
+        ]
     with (case / "qemu.log").open("w") as log:
         with subprocess.Popen(
             args, cwd=case, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
@@ -120,6 +126,10 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected):
                             raise ValueError(f"QEMU no alcanzo HLT: {case}")
                         time.sleep(0.05)
                     monitor.command("stop")
+                    if usb_input:
+                        usb_devices = monitor.command(
+                            "human-monitor-command", **{"command-line": "info usb"}
+                        ).strip().splitlines()
                     monitor.command("screendump", filename="screen.ppm")
                     monitor.command("screendump", filename="screen.png", format="png")
                     rsp = int(re.search(r"RSP=([0-9a-fA-F]+)", registers)[1], 16)
@@ -154,6 +164,11 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected):
         "screenshot_sha256": digest(case / "screen.png"),
         "cpl": 0, "hlt": True, "if": False, "rip": hex(rip), "rsp": hex(rsp),
     }
+    if usb_input:
+        if not all(any(f"ID: {name}" in device for device in usb_devices)
+                   for name in ("input_keyboard", "input_mouse")):
+            raise ValueError(f"faltan teclado o mouse USB en QEMU: {usb_devices}")
+        result["qemu_usb_devices"] = usb_devices
     live_tables = {
         label: [
             int(value, 16)
@@ -191,6 +206,7 @@ def main():
     parser.add_argument("--linker", default=programs / "LLVM/bin/ld.lld.exe", type=Path)
     parser.add_argument("--qemu", default=programs / "qemu/qemu-system-x86_64.exe", type=Path)
     parser.add_argument("--efi", type=Path, required=True)
+    parser.add_argument("--usb-input", action="store_true", help="conecta teclado y mouse al xHCI emulado")
     args = parser.parse_args()
     efi = args.efi.resolve()
     qemu = args.qemu.resolve()
@@ -222,7 +238,9 @@ def main():
     code, layout = elf_payload(image, module)
     layout["code_bytes"] = len(code)
     config = ROOT / "kernel/boot/limine.conf"
-    positive = boot(path / "normal", qemu, firmware, variables, efi, config, image, layout, "KU")
+    positive = boot(
+        path / "normal", qemu, firmware, variables, efi, config, image, layout, "KU", args.usb_input
+    )
 
     # Cambiar solo el ID de la solicitud. Limine deja la respuesta en cero.
     offset = layout["data_file_offset"] + 72

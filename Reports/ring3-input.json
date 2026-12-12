@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "decoder": {
+    "state": "host",
+    "source": "ring3/drivers/usb-hid-boot/src/lib.rs",
+    "source_sha256": "f6712c12e25284cd0041827cdff64245d85a10c73603f6129cbdb7cd494a99e5",
+    "tests_passed": 3,
+    "rustc": "1.99.1",
+    "freestanding_target": "x86_64-unknown-none",
+    "freestanding_build": "pass"
+  },
+  "qemu": {
+    "version": "QEMU emulator version 11.1.0 (v11.1.0-12130-ge470268ff4)",
+    "machine": "q35,accel=tcg",
+    "controller": "qemu-xhci",
+    "devices": [
+      "Device 0.1, Port 1, Speed 480 Mb/s, Product QEMU USB Keyboard, ID: input_keyboard",
+      "Device 0.2, Port 2, Speed 480 Mb/s, Product QEMU USB Mouse, ID: input_mouse"
+    ],
+    "ring0_elf_sha256": "ed3aff37bee53fcaab394eea065fe7b46985c9e4d267cb79863094ebb4399ea4",
+    "ring0_code_bytes": 290,
+    "same_ring0_elf_as_without_usb": true,
+    "guest_debug_marker": "KU",
+    "guest_probe_vector": 6,
+    "scope": "Topologia del emulador y regresion de arranque. El invitado aun no consume informes USB."
+  }
+}

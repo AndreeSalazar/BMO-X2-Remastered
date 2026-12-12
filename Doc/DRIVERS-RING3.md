@@ -35,3 +35,45 @@ tengan ese contrato. Este plan esta en diseno.
 
 La [frontera de drivers del BMO-X2 original](../../BMO-X2/contracts/DRIVER-SERVICES.md)
 es la referencia para capacidades, revocacion y entrega de eventos.
+
+## Teclado y mouse como primer perfil
+
+La extension se carga como un proceso de Ring 3. Un servicio de
+dispositivos autoriza su perfil, y Ring 0 hace cumplir una concesion
+acotada y revocable. Rust, C y C++ pueden usar el mismo ABI cuando el
+HOST admite el perfil del binario. El kernel conserva sus dos puertas
+y cobra el coste de los mecanismos comunes dentro del presupuesto.
+
+1. **Informes.** El [decodificador USB HID boot](../ring3/drivers/usb-hid-boot/src/lib.rs)
+   interpreta modificadores y usos del teclado, tres botones y movimiento
+   relativo del mouse, con validacion de longitud y de valores. Recibe
+   informes de interfaces ya configuradas en modo boot. El perfil ignora
+   datos opcionales al final y las extensiones de botones del fabricante.
+   [USB HID 1.11, apendice B](https://www.usb.org/sites/default/files/hid1_11.pdf#page=69).
+2. **Aislamiento.** El primer cliente CPL3 debe acreditar memoria propia,
+   una capacidad concedida, otra denegada y un fallo contenido. Despues
+   el banco debe probar una notificacion por `WAIT` y rechazar la
+   concesion anterior tras retirar o reiniciar el servicio.
+3. **Transporte.** El perfil objetivo usa xHCI y USB HID. El controlador
+   y el protocolo de teclado y mouse se implementan en Ring 3. Las
+   operaciones privilegiadas acotan E/S, interrupciones y DMA. PS/2
+   puede servir como otra sonda de emulador si se necesita una fuente
+   sin DMA. Cada perfil se acredita por su propio transporte.
+   [Dispositivos USB de QEMU](https://www.qemu.org/docs/master/system/devices/usb.html).
+4. **Entrada.** El servicio de Ring 3 transforma los informes validados en
+   eventos, asigna el foco y sintetiza liberaciones al desconectar. La
+   prueba final exige pulsacion y liberacion, movimiento y boton, y
+   desconexion de un dispositivo sin perder el otro.
+
+El banco actual prueba el decodificador con informes sinteticos y
+compila la biblioteca para `x86_64-unknown-none`. QEMU confirma desde el
+monitor que ambos dispositivos estan conectados al xHCI emulado y que
+el mismo ELF de Ring 0 conserva su arranque y manejo de #UD. El invitado
+aun no consume informes USB.
+[Evidencia del primer corte](../Reports/ring3-input.json).
+
+```powershell
+cargo test --offline --locked --manifest-path ring3/drivers/usb-hid-boot/Cargo.toml --target-dir build/hid-boot
+cargo build --offline --locked --release --target x86_64-unknown-none --manifest-path ring3/drivers/usb-hid-boot/Cargo.toml --target-dir build/hid-boot
+python -B tools/wake.py --efi build/limine/limine-binary/BOOTX64.EFI --usb-input
+```

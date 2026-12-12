@@ -2,3 +2,4 @@ kernel/**/*.asm text eol=lf
 kernel/**/*.inc text eol=lf
 kernel/**/*.ld text eol=lf
 kernel/boot/limine.conf text eol=lf
+ring3/**/*.rs text eol=lf
