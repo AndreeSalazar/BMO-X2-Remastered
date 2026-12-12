@@ -102,3 +102,13 @@ El perfil local revoca 0x10001 y vuelve a conceder el slot como 0x20001
 solo para WAIT. Se deniega tanto el uso del token anterior como INVOKE
 sobre la nueva concesion. Las convenciones C, C++ y Rust
 usan sus propios adaptadores al ABI de la puerta.
+
+## WAIT del perfil USB
+
+Un solo servicio, handle 0x10003, RAX=0 y RDI=handle. El stub Rust ocupa
+0x403000, retorna de SYSCALL a 0x403004 y usa la pila del marco 13. No
+consume argumentos opcionales. La espera sin plazo devuelve RAX=0 al
+despertar. El driver valida los eventos pendientes, incluso si la linea
+esta compartida. El perfil cerrado no concede INVOKE ni otros objetos.
+Una llamada fuera del contrato termina la concesion por la misma ruta de
+retirada del dominio. El banco ABI anterior permanece independiente.

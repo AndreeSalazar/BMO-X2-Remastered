@@ -24,7 +24,8 @@
 - Estados: diseno < host < qemu < metal < congelado. Solo metal o congelado
   cuentan como funciona; QEMU nunca se llama metal.
 - Fuentes ASCII. Prosa en castellano sin acentos. Identificadores en ingles.
-- Maximo 1000 lineas por archivo de codigo. Separar responsabilidades,
+- 1000 lineas por defecto. Solo una justificacion individual registrada
+  permite superar el umbral sin tope fijo. Separar responsabilidades,
   declarar utilidad, coste y caso negativo. Ver Doc/SEMAFOROS.md.
 - Verde exige evidencia del perfil. Amarillo declara incertidumbre y
   rojo bloquea el uso afectado. No deducir vatios ni grados de CPU o TDP.

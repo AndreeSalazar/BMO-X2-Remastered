@@ -11,7 +11,7 @@ Contrato de implementacion en [Rule-RING0](../Doc/Rule-RING0.md).
 | `cpu/` | Estado CPU, GDT, IDT y TSS | GDT, IDT y TSS con IST1, IST2, IST3 y estado FX en QEMU |
 | `fault/` | Marcos y contencion de excepciones | #UD, #GP, #PF y #DF en QEMU, relevo tras #PF CPL3 |
 | `abi/` | Puerta CPL3, capacidades y retorno | Tres concesiones, WAIT e INVOKE en QEMU |
-| `time/` | Reloj, plazo, espera y cambio de contexto | PIT, IRQ0, TSC y dos contextos en QEMU |
+| `time/` | Reloj, plazo, espera y cambio de contexto | PIT, IRQ0, TSC y WAIT de IRQ10 en perfiles separados de QEMU |
 | `probes/` | Sondas independientes del banco | Host |
 
 El [mapa de memoria](memory/CONTRACT.md) y el [perfil CPL3](abi/CONTRACT.md)

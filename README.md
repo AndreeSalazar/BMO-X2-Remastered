@@ -74,16 +74,45 @@ A despierta. Si B se queda en un bucle, IRQ0 interrumpe B y A recibe
 timeout. Si B falla antes de senalar, A recibe denied y puede continuar.
 QEMU verifica la retirada de las tres concesiones, la nueva generacion
 del handle local y los valores privados de XMM0.
-Ring 0 suma 3,365 bytes NASM. Quedan 731 bytes de codigo critico.
-El [perfil xHCI y AMD-Vi](Doc/USB-Q35.md) recibe teclado y mouse USB
-en Rust CPL3 dentro de QEMU. Usa 56 KiB de datos privilegiados, 8 KiB
-nuevos de tablas y 4 KiB de cola que sustituyen a la pila B. El ELF
-reserva 76 KiB de RAM en total. Estado `qemu` en un BSP.
+El [servicio USB persistente](Doc/USB-Q35.md) procesa teclado y mouse en
+Rust CPL3. Duerme en WAIT hasta recibir IRQ10. Si se retira un dispositivo,
+libera sus entradas y el otro sigue disponible. Las pruebas cubren los dos
+puertos vacios, la reconexion en orden inverso y la recuperacion tras un
+comando DMA denegado. Estado `qemu` en un BSP.
+
+## Peso y consumo del perfil USB
+
+| Componente | Bytes de codigo | RAM reservada |
+|---|---:|---:|
+| Ring 0 NASM, incluidos 734 B de dominio y 338 B de interrupciones de dispositivo | 3.723 B | 4 KiB |
+| Estado, pilas y tablas CPU | | 44 KiB |
+| Tabla de dispositivos, tabla de E/S y cola AMD-Vi | | 12 KiB |
+| Servicio Rust, dos paginas RX | 4.837 B | 8 KiB |
+| Pila de usuario y pagina DMA | | 8 KiB |
+| Total residente | 8.560 B | **76 KiB** |
+
+Quedan 373 B del limite critico de 4.096 B. El ELF ocupa 42.128 B en
+disco. El perfil USB reutiliza los marcos del cliente ABI y la pila B.
+Los 20 KiB de ventanas MMIO y los 128 MiB asignados a la maquina virtual
+se contabilizan aparte. La reserva de 76 KiB excluye firmware y cargador.
+
+| Fase medida en Q35 con TCG | Duracion | CPU acumulada de QEMU | Uso sobre una CPU logica |
+|---|---:|---:|---:|
+| Reposo, cero IRQ10 durante la muestra | 2,0001 s | 0,0156 s | 0,78 % |
+| Actividad, 85 eventos y cambios de puerto | 0,6649 s | 0,2187 s | 32,89 % |
+
+La [corrida registrada](Reports/ring3-xhci.json) contabilizo 90 IRQ10 en
+la sesion persistente completa. Los tiempos miden el proceso QEMU del
+anfitrion, incluida la emulacion y el monitor. Son muestras cortas y
+varian con la carga. No se puede atribuir ese porcentaje al kernel.
+Potencia en W y temperatura en grados Celsius quedan sin medida por falta
+de sensores disponibles.
 
 El [semaforo](Doc/SEMAFOROS.md) distingue pruebas superadas, incertidumbre
 y usos bloqueados. El [inventario](Reports/resources.json) justifica cada
-modulo y mide lineas, bytes y CPU del banco. El maximo es de 1000 lineas
-por archivo de codigo. Los campos de potencia y temperatura sin sensor
+modulo y mide lineas, bytes y CPU del banco. El umbral es de 1000 lineas
+por fuente. Una unidad indivisible con justificacion y evidencia registrada
+puede superarlo sin tope fijo. Hay cero excepciones activas. Los campos de potencia y temperatura sin sensor
 se conservan como `null`.
 
 El HOST v0 construye la sonda plana, verifica su identidad y su caso
@@ -106,16 +135,34 @@ python -B tools/checkpoint.py
 ```
 
 El banco comprueba el verificador, la biblioteca HID y diez arranques con
-y sin USB, mas cuatro casos de transporte aislado. Guarda resultados en `build/host`. Usar `--record` para renovar
+y sin USB, mas seis casos de transporte aislado. Guarda resultados en `build/host`. Usar `--record` para renovar
 los [informes del kernel](Reports/ring0-entry.json) y de
-[entrada](Reports/ring3-input.json) y de [xHCI](Reports/ring3-xhci.json) tras validar los 24 casos.
+[entrada](Reports/ring3-input.json) y de [xHCI](Reports/ring3-xhci.json) tras validar los 26 casos.
+
+Para mantener el servicio activo en QEMU sin inyeccion del banco, ejecutar
+el perfil interactivo. La pantalla conserva la marca UEFI. En el monitor,
+`x /1wx 0x402024` muestra el contador de eventos y `quit` cierra la VM.
+
+```powershell
+python -B tools/wake.py --efi build/limine/limine-binary/BOOTX64.EFI --usb-service
+```
+
+## Semaforos por carril
+
+| Carril | Estado y alcance |
+|---|---|
+| Critico | Verde en Q35 para el dominio DMA, IRQ10, WAIT y la retirada terminal. Rojo para usar ese mapa fijo en hardware fisico. |
+| Integracion | Verde en Q35 para desconexion, reconexion y recuperacion del controlador. Amarillo para hubs y reinicio del proceso completo. |
+| Recursos | Verde para limites de RAM y codigo. Amarillo para CPU por modulo, potencia y temperatura. |
+
+## Camino al congelado
 
 | Requisito | Evidencia actual | Pendiente |
 |---|---|---|
 | Tiempo | [PIT, IRQ0, TSC e IST3](kernel/time/CONTRACT.md) en Q35 | Validar reloj y enrutamiento en el equipo objetivo |
 | Contextos | Pilas privadas, FXSAVE64 y #PF en ambos sentidos | Fallos fuera de la sonda fija y perfiles de CPU adicionales |
 | Autoridad | Reciclaje del slot local con menos derechos y rechazo del token viejo | Retirada de recursos reales |
-| Entrada | HID sintetico y cuatro informes USB por xHCI en CPL3 con aislamiento DMA | IRQ USB, reconexion, reinicio y hardware fisico |
+| Entrada | Servicio persistente xHCI, IRQ10, reconexion y reinicio del controlador | Reinicio del proceso tras fallo fatal, linea silenciosa y hardware fisico |
 | Metal | Pendiente | Captura independiente del Ryzen con huellas de cada imagen |
 
 El [criterio de congelado](Doc/Rule-RING0.md#5-criterio-de-congelado)

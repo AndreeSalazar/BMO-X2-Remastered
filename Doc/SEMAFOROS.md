@@ -19,6 +19,28 @@ prevalece sobre las demas pruebas y bloquea la integracion de ese uso.
 Un dato ausente sigue amarillo. No asignar probabilidades sin muestras.
 El verde de un banco nunca promueve una imagen a metal o congelado.
 
+## Excepciones y carriles de revision
+
+1000 lineas es el umbral ordinario. Si una unidad pesada necesita seguir
+junta, registrar su ruta exacta en [line_exceptions.json](../tools/line_exceptions.json).
+Una entrada justificada permite longitud sin tope fijo para esa fuente.
+Declarar responsable en `owner`, necesidad en `purpose`, por que separarla
+dificulta verificarla en `why_indivisible`, riesgos en `risk` y un archivo
+de evidencia del proyecto en `evidence`. El verificador rechaza omisiones,
+rutas genericas y entradas sin uso. La revision humana evalua la razon.
+No exime de presupuestos de memoria, bytes, dependencias ni pruebas.
+El registro empieza vacio.
+
+| Carril | Revision y riesgo potencial |
+|---|---|
+| Critico | Privilegios, DMA, IRQ, destinos de retorno. Rojo ante acceso sin verificar. Exige prueba adversa y retirada. |
+| Integracion | Driver y ABI. Amarillo al cambiar topologia, reconectar bajo carga o usar una excepcion de longitud sin revisar. Exige escenarios reproducibles. |
+| Recursos | RAM, CPU y energia. Medir reposo y carga por separado. Amarillo si faltan sensores o atribucion. Rojo si se excede un presupuesto obligatorio. |
+
+Una prueba verde de IRQ10 en Q35 no cambia el rojo de activar ese mapa
+en metal. Valorar por separado impacto y probabilidad. Sin muestras de
+campo se registra incertidumbre, nunca un porcentaje inventado.
+
 ## Medida reproducible
 
 - **RAM.** Registrar bytes enlazados, redondeo por pagina, pilas, BSS,
@@ -28,7 +50,8 @@ El verde de un banco nunca promueve una imagen a metal o congelado.
   revisar cada modulo. El tiempo acumulado de usuario y kernel del
   proceso QEMU en Windows incluye firmware, emulador y todos sus hilos.
   Puede superar el tiempo de pared. No atribuirlo al driver ni a un
-  nucleo fisico. El sondeo activo tiene coste aun sin eventos.
+  nucleo fisico. La espera normal usa HLT. El sondeo acotado se reserva para
+  inicializar, completar comandos y recuperar el controlador.
 - **Energia y calor.** Tomar lecturas del paquete CPU antes y despues
   del grupo de pruebas si LibreHardwareMonitor u OpenHardwareMonitor las
   publican. Separar W, J y grados Celsius. Sin sensor o sin atribucion

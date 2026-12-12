@@ -1,22 +1,30 @@
 {
   "state": "qemu",
+  "elf_file_bytes": 42128,
   "machine": "Q35 TCG qemu64 1 BSP",
   "controller": "00:05.0",
   "driver": {
     "sources": [
       "ring3/drivers/xhci/main.rs",
       "ring3/drivers/xhci/rings.rs",
-      "ring3/drivers/xhci/driver.ld"
+      "ring3/drivers/xhci/driver.ld",
+      "ring3/drivers/xhci/service.rs"
     ],
-    "bytes": 2497,
-    "binary_sha256": "d811893f47efdd6d886f2a438db8612f273b6cf0eacf4d2ccdd54f1bcb8220ce",
+    "bytes": 4837,
+    "binary_sha256": "d859bbeac802742f7cfa7e1b405caca5af6f839c7b7ec683168662ef44a47ff9",
     "evidence": "Reports/ring3-xhci.json",
-    "negative": "DMA fuera de la hoja y sin handle"
+    "negative": "DMA fuera de dominio, handle ausente, dispositivo incorrecto e invalidacion terminal",
+    "tail_sha256": "7e01a65717fb3a36a2ef1c4b68ba68a0ab746521b9b2575aeb0df11df943643e"
   },
   "host_before": {
     "provider": null,
     "cpu_package_w": null,
     "cpu_package_c": null
+  },
+  "rejected": {
+    "wait_entry": "WAIT o imagen de servicio fuera de contrato",
+    "mode": "pila o comando AMD-Vi no autorizado",
+    "revoke_command": "pila o comando AMD-Vi no autorizado"
   },
   "hid": {
     "descriptors": [
@@ -38,16 +46,17 @@
       16516865,
       0
     ],
-    "events_injected_at_cpl3": 4,
+    "events_from_usb": 4,
+    "irq10_total": 4,
     "handle_after": 0,
     "dma_leaves_after": 0,
     "driver_pages_after": 0,
     "pci_command_mask_6_after": 0,
     "dma_frame": "quarantine",
-    "qemu_cpu_seconds": 4.0781,
-    "wall_seconds": 2.9663,
-    "image_sha256": "ae0957c030c82a2aaa7024a2442a69026283dd3328edb277bd3781d4a0fa15d4",
-    "translations": 139,
+    "qemu_cpu_seconds": 4.3125,
+    "wall_seconds": 3.1997,
+    "image_sha256": "eae625f7c51e6f663b91da2ff4890cc7e1dbbbdf85b3cf4450df1ad3d1c789fa",
+    "translations": 177,
     "faults": []
   },
   "outside_dma": {
@@ -70,15 +79,16 @@
       0,
       0
     ],
-    "events_injected_at_cpl3": 0,
+    "events_from_usb": 0,
+    "irq10_total": 0,
     "handle_after": 0,
     "dma_leaves_after": 0,
     "driver_pages_after": 0,
     "pci_command_mask_6_after": 0,
     "dma_frame": "quarantine",
-    "qemu_cpu_seconds": 5.5938,
-    "wall_seconds": 4.6109,
-    "image_sha256": "74b73c3a5b7b3ea9aeeb1a4421825d9f741e0147fcacb0fd905610f79db65ca0",
+    "qemu_cpu_seconds": 4.3906,
+    "wall_seconds": 3.401,
+    "image_sha256": "023d14818262f027585f3d1f92cd3a6be200bf926dbb7c7950d5acfe029edc6c",
     "translations": 6,
     "faults": [
       "0x2080",
@@ -90,9 +100,9 @@
   "missing_handle": {
     "marker": "K!",
     "grant": "denied",
-    "qemu_cpu_seconds": 3.5938,
-    "wall_seconds": 2.7011,
-    "image_sha256": "74f1197266d3f09fae452454002a9bc24f10bc3ad08c403f170e073175329035",
+    "qemu_cpu_seconds": 4.0,
+    "wall_seconds": 2.9507,
+    "image_sha256": "7fe631975c4c4c49590aa404add29b96b26e307f8ba6b79da063a4fc9cd9bb82",
     "translations": 0,
     "faults": []
   },
@@ -116,17 +126,115 @@
       0,
       0
     ],
-    "events_injected_at_cpl3": 0,
+    "events_from_usb": 0,
+    "irq10_total": 0,
     "handle_after": 0,
     "dma_leaves_after": 0,
     "driver_pages_after": 0,
     "pci_command_mask_6_after": 0,
     "dma_frame": "quarantine",
-    "qemu_cpu_seconds": 3.625,
-    "wall_seconds": 2.6971,
-    "image_sha256": "ae0957c030c82a2aaa7024a2442a69026283dd3328edb277bd3781d4a0fa15d4",
-    "translations": 27,
+    "qemu_cpu_seconds": 3.8281,
+    "wall_seconds": 2.9403,
+    "image_sha256": "eae625f7c51e6f663b91da2ff4890cc7e1dbbbdf85b3cf4450df1ad3d1c789fa",
+    "translations": 28,
     "faults": []
+  },
+  "persistent": {
+    "marker": "K",
+    "frame": 98668544,
+    "state": "waiting",
+    "wait_frame": [
+      4206596,
+      35,
+      2,
+      4206312,
+      27
+    ],
+    "irq10_ist3": [
+      18446744071562071621,
+      8,
+      66118,
+      18446744071562084312,
+      16
+    ],
+    "irq10_total": 90,
+    "irq10_during_idle": 0,
+    "idle": {
+      "wall_seconds": 2.0001,
+      "qemu_cpu_seconds": 0.0156,
+      "percent_one_host_cpu": 0.78
+    },
+    "active": {
+      "wall_seconds": 0.6649,
+      "qemu_cpu_seconds": 0.2187,
+      "percent_one_host_cpu": 32.89
+    },
+    "events": 85,
+    "connections_each": 3,
+    "release_on_unplug": [
+      "key A",
+      "button 1"
+    ],
+    "both_absent_then_reverse_order": true,
+    "controller_recoveries": 0,
+    "last_error": "0x0",
+    "online_mask": 3,
+    "qemu_cpu_seconds": 4.0938,
+    "wall_seconds": 5.5498,
+    "image_sha256": "56cd245e2c50d4ea307c11299f28a9fdef6bccd81eaa55a9b6480244db5bd3f1",
+    "translations": 1435,
+    "faults": []
+  },
+  "recovery": {
+    "marker": "K",
+    "frame": 98668544,
+    "state": "waiting",
+    "wait_frame": [
+      4206596,
+      35,
+      2,
+      4206312,
+      27
+    ],
+    "irq10_ist3": [
+      18446744071562071621,
+      8,
+      66118,
+      18446744071562084312,
+      16
+    ],
+    "irq10_total": 90,
+    "irq10_during_idle": 0,
+    "idle": {
+      "wall_seconds": 2.0003,
+      "qemu_cpu_seconds": 0.0156,
+      "percent_one_host_cpu": 0.78
+    },
+    "active": {
+      "wall_seconds": 0.6587,
+      "qemu_cpu_seconds": 0.3594,
+      "percent_one_host_cpu": 54.56
+    },
+    "events": 85,
+    "connections_each": 3,
+    "release_on_unplug": [
+      "key A",
+      "button 1"
+    ],
+    "both_absent_then_reverse_order": true,
+    "controller_recoveries": 1,
+    "last_error": "0x31",
+    "online_mask": 3,
+    "qemu_cpu_seconds": 4.75,
+    "wall_seconds": 6.009,
+    "image_sha256": "552c2423a2727f4a2434558594ba10e158751f21d3b12441526ad1aab1857355",
+    "translations": 1447,
+    "faults": [
+      "0x2080",
+      "0x2084",
+      "0x2088",
+      "0x208c"
+    ]
   },
   "host_after": {
     "provider": null,

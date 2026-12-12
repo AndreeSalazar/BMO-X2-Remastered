@@ -81,7 +81,9 @@ liberaciones de teclado, otro desplazamiento y liberacion del boton.
 El monitor coteja los 16 eventos a partir de 0x402300 en la pila de B
 despues del vencimiento por IRQ. El [banco USB de Q35](USB-Q35.md)
 comprueba ademas las transferencias xHCI, el rechazo fuera del dominio y
-la retirada terminal. Quedan abiertos reconexion, reinicio y equipo fisico.
+la retirada terminal. El servicio persistente ademas espera IRQ10, retira
+cada slot de forma independiente y reconstruye el controlador tras fallo
+de comando. Quedan abiertos reinicio de un proceso perdido y equipo fisico.
 [Evidencia del primer corte](../Reports/ring3-input.json).
 
 ```powershell

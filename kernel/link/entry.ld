@@ -45,6 +45,10 @@ SECTIONS {
     } :data
     .clock ALIGN(16) : { *(.clock) } :data
     .grants ALIGN(8) : { *(.grants) } :data
+    . = _start + 4096 + 1264;
+    .irq_state ALIGN(16) : { *(.irq_state) } :data
+    .fx ALIGN(16) : { *(.fx) } :data
+    .peer_log ALIGN(8) : { *(.peer_log) } :data
     .early_idt ALIGN(16) : {
         early_idt = .;
         . += 6 * 16;
@@ -86,11 +90,16 @@ SECTIONS {
         SHORT((timer_irq >> 16) & 0xffff)
         LONG((timer_irq >> 32) & 0xffffffff)
         LONG(0)
+        . += 9 * 16;
+        SHORT(device_irq & 0xffff)
+        SHORT(0x08)
+        BYTE(3)
+        BYTE(0x8e)
+        SHORT((device_irq >> 16) & 0xffff)
+        LONG((device_irq >> 32) & 0xffffffff)
+        LONG(0)
         early_idt_end = .;
     } :data
-    .irq_state ALIGN(16) : { *(.irq_state) } :data
-    .fx ALIGN(16) : { *(.fx) } :data
-    .peer_log ALIGN(8) : { *(.peer_log) } :data
     .bss ALIGN(4096) (NOLOAD) : { *(.bss) } :data
     .client ALIGN(4096) : {
         KEEP(*(.client))

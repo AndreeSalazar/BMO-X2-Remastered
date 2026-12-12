@@ -1,15 +1,21 @@
 {
+  "elf_file_bytes": 42128,
+  "line_exceptions": {},
   "state": "qemu",
-  "image_sha256": "f3aec1d46aa9d15a09a95e05a2ff8f29d0cdcb48b39620dd99c58a257fe05572",
+  "image_sha256": "2929558a86d082adb2ff8233dd0f73ec7cb7673ec948e4cf7c62c385ef11eef4",
   "green": [
     "contrato de bytes",
     "Q35 AMD-Vi 00:05.0",
-    "4 transferencias HID",
+    "IRQ10 y WAIT",
+    "85 eventos HID",
+    "reconexion de ambos puertos",
+    "recuperacion tras DMA denegado",
     "retirada terminal"
   ],
   "yellow": [
     "CPU por modulo",
-    "IRQ USB y servicio continuo",
+    "USB en otras topologias",
+    "reinicio del proceso tras fallo fatal",
     "potencia y temperatura atribuibles"
   ],
   "red": [
@@ -21,32 +27,35 @@
     "kernel/abi/grants.inc": 30,
     "kernel/cpu/early_tables.inc": 21,
     "kernel/cpu/extended.inc": 44,
-    "kernel/entry/entry.asm": 57,
+    "kernel/entry/entry.asm": 58,
     "kernel/entry/limine.inc": 36,
     "kernel/entry/marker.inc": 50,
     "kernel/fault/early_faults.inc": 89,
     "kernel/fault/peer.inc": 44,
-    "kernel/link/entry.ld": 108,
-    "kernel/manifest.json": 441,
+    "kernel/link/entry.ld": 117,
+    "kernel/manifest.json": 488,
     "kernel/memory/boot_stack.inc": 13,
-    "kernel/memory/domain.inc": 173,
+    "kernel/memory/domain.inc": 176,
     "kernel/memory/paging_root.inc": 88,
     "kernel/probes/halt.asm": 9,
+    "kernel/time/device_irq.inc": 117,
     "kernel/time/irq.inc": 98,
     "kernel/time/peer.inc": 146,
     "ring3/drivers/usb-hid-boot/src/lib.rs": 278,
-    "ring3/drivers/xhci/driver.ld": 7,
-    "ring3/drivers/xhci/main.rs": 61,
-    "ring3/drivers/xhci/rings.rs": 215,
+    "ring3/drivers/xhci/driver.ld": 9,
+    "ring3/drivers/xhci/main.rs": 33,
+    "ring3/drivers/xhci/rings.rs": 294,
+    "ring3/drivers/xhci/service.rs": 145,
     "ring3/probes/first.rs": 114,
     "tools/build.ps1": 28,
     "tools/checkpoint.py": 105,
-    "tools/domain_contract.py": 59,
+    "tools/domain_contract.py": 77,
     "tools/host/src/main.rs": 115,
-    "tools/resources.py": 113,
-    "tools/usb_bench.py": 191,
-    "tools/verify.py": 883,
-    "tools/wake.py": 467
+    "tools/resources.py": 136,
+    "tools/usb_bench.py": 218,
+    "tools/usb_session.py": 143,
+    "tools/verify.py": 891,
+    "tools/wake.py": 488
   },
   "modules": {
     "entry": {
@@ -106,8 +115,14 @@
     "domain": {
       "purpose": "Restringir xHCI a una pagina y retirar la concesion",
       "evidence": "outside_dma",
-      "rx_bytes": 714,
-      "static_instructions": 142
+      "rx_bytes": 734,
+      "static_instructions": 145
+    },
+    "device_irq": {
+      "purpose": "Dormir en WAIT y despertar por INTx en IRQ10 sin sondeo de entrada",
+      "evidence": "persistent",
+      "rx_bytes": 338,
+      "static_instructions": 102
     },
     "client": {
       "purpose": "Probar el aislamiento de A y B",
@@ -117,7 +132,7 @@
     "xhci": {
       "purpose": "Enumerar el perfil HID y recibir teclado y mouse en CPL3",
       "evidence": "hid",
-      "rx_bytes": 2497
+      "rx_bytes": 4837
     }
   },
   "usb_profile_ram_bytes": {
@@ -128,8 +143,7 @@
     "device_table": 4096,
     "io_pt": 4096,
     "command_queue_instead_of_stack_b": 4096,
-    "inactive_client_rx": 4096,
-    "driver_rx": 4096,
+    "driver_rx": 8192,
     "driver_stack": 4096,
     "driver_dma": 4096
   },
@@ -138,10 +152,24 @@
     "kernel": 8192,
     "driver": 12288
   },
+  "persistent_qemu_host": {
+    "idle": {
+      "wall_seconds": 2.0001,
+      "qemu_cpu_seconds": 0.0156,
+      "percent_one_host_cpu": 0.78
+    },
+    "active": {
+      "wall_seconds": 0.6649,
+      "qemu_cpu_seconds": 0.2187,
+      "percent_one_host_cpu": 32.89
+    },
+    "irq10_total": 90,
+    "events": 85
+  },
   "qemu_host": {
     "scope": "Proceso completo desde lanzamiento hasta inspeccion, incluye UEFI y TCG",
-    "cpu_seconds": 4.0781,
-    "wall_seconds": 2.9663,
+    "cpu_seconds": 4.3125,
+    "wall_seconds": 3.1997,
     "before": {
       "provider": null,
       "cpu_package_w": null,

@@ -376,7 +376,10 @@ def main():
     parser.add_argument("--qemu", default=programs / "qemu/qemu-system-x86_64.exe", type=Path)
     parser.add_argument("--efi", type=Path, required=True)
     parser.add_argument("--usb-input", action="store_true", help="conecta teclado y mouse al xHCI emulado")
+    parser.add_argument("--usb-service", action="store_true", help="abrir el servicio persistente en Q35")
     args = parser.parse_args()
+    if args.usb_input and args.usb_service:
+        parser.error("seleccionar solo una modalidad USB")
     efi = args.efi.resolve()
     qemu = args.qemu.resolve()
     firmware = qemu.parent / "share/edk2-x86_64-code.fd"
@@ -406,11 +409,29 @@ def main():
             "--build-id=none", "--strip-all", "-o", path / f"{name}.elf", obj, client, blob)
     run(sys.executable, "-B", "tools/verify.py", "--profile", "elf64", "--run-dir", path)
     image = (path / "entry.elf").read_bytes()
+    driver = (path / "entry-usb.bin").read_bytes()
+    if (driver != (path / "repeat-usb.bin").read_bytes()
+            or sha256(driver) != module["usb_driver"]["binary_sha256"]):
+        raise ValueError("dos enlaces del servicio Rust distintos o fuera del manifiesto")
     if image != (path / "repeat.elf").read_bytes():
         raise ValueError("dos enlaces de entrada produjeron ELF distintos")
     code, layout = elf_payload(image, module)
     layout["code_bytes"] = len(code)
     config = ROOT / "kernel/boot/limine.conf"
+    if args.usb_service:
+        # El mismo perfil que prueba el banco, sin inyeccion ni cierre automaticos.
+        from usb_bench import controller_args, variant
+        live = variant(image, module, 12, driver)
+        case = path / "service"
+        (case / "esp/EFI/BOOT").mkdir(parents=True)
+        shutil.copyfile(efi, case / "esp/EFI/BOOT/BOOTX64.EFI")
+        shutil.copyfile(config, case / "esp/limine.conf")
+        shutil.copyfile(firmware, case / "code.fd")
+        shutil.copyfile(variables, case / "vars.fd")
+        (case / "esp/entry.elf").write_bytes(live)
+        print(f"Servicio USB Q35, SHA-256 {sha256(live)}", flush=True)
+        subprocess.run(controller_args(qemu) + ["-monitor", "stdio"], cwd=case, check=True)
+        return
     positive = boot(
         path / "normal", qemu, firmware, variables, efi, config, image, layout, "KU", args.usb_input
     )

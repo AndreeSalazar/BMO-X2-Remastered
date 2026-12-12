@@ -61,10 +61,10 @@ def main():
     require(client == usb["first_client"]["client"], "resultados CPL3 distintos")
     require(report["sender_fault"]["client"] == usb["sender_fault"]["client"], "fallo de emisor distinto")
     require(report["irq_timeout"]["client"] == usb["irq_timeout"]["client"], "timeout distinto")
+    transport = bench(folder)
     require(sha256((ROOT / source).read_bytes()) == digest, "HID cambio durante la prueba")
     for name, expected in verification["dependency_sha256"].items():
         require(sha256((ROOT / name).read_bytes()) == expected, f"cambio durante la prueba en {name}")
-    transport = bench(folder)
     resources = inventory(ROOT, verification, transport)
     summary = {
         "schema": 1,

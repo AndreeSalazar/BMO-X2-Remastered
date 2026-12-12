@@ -50,3 +50,15 @@ y [PIT](https://wiki.osdev.org/Programmable_Interval_Timer).
 El temporizador limita la espera de A en este perfil. El banco carece de
 planificacion periodica general, recuperacion de IRQ ajenas, SMP y
 evidencia del enrutamiento fisico de interrupciones en Ryzen.
+
+## Perfil excluyente de interrupcion de dispositivo
+
+`device_irq.inc` usa el PIC en Q35. La linea PCI debe indicar INTA e IRQ10.
+ELCR configura nivel. Se habilita la cascada y el esclavo solo al esperar.
+WAIT entra con IF=0 y sin pila prestada, construye 40 bytes en la BSP y
+duerme con STI y HLT contiguos. La puerta 42 usa IST3, exige CS=8 y RIP
+en el CLI de retorno, enmascara el esclavo, envia EOI a ambos PIC y cuenta
+el despertar. Solo RAX cambia en la IRQ. El marco de WAIT devuelve RAX,
+RCX y R11 a cero mediante IRETQ. Rust confirma IMAN y drena el anillo.
+La espera sin plazo se mantiene incluso sin perifericos. Requiere una
+linea funcional. No hay temporizador de rescate si el controlador calla.

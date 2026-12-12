@@ -116,7 +116,10 @@ Capstone por si solos no prueban esos invariantes.
 | Subconjunto critico al congelar entrada, tablas, CR/MSR y transiciones | 4,096 B dentro del total |
 
 El [semaforo y coste por modulo](SEMAFOROS.md) es obligatorio. El limite
-de 1000 lineas se aplica a cada archivo de codigo, incluidas herramientas.
+de 1000 lineas se aplica por defecto a cada fuente, incluidas herramientas.
+Solo se admite una excepcion por ruta exacta con justificacion y evidencia.
+No existe un segundo limite de lineas para esa excepcion. Siguen vigentes
+todos los limites binarios, permisos y controles de recursos.
 La reserva maxima incluye los 12 KiB bajo autoridad de AMD-Vi en Q35.
 La cola de comandos ocupa el marco de la segunda pila solo cuando no
 existe el segundo cliente. No sumar ese marco dos veces. El driver Rust
@@ -139,7 +142,9 @@ la identidad del artefacto y el alcance de la prueba.
 
 En el perfil de entrada se comprueba ademas el ELF de cuatro segmentos,
 el driver Rust, las tablas iniciales, la secuencia AMD-Vi, los MMIO y el
-handle de arranque. Una concesion de prueba es exclusiva y terminal.
+handle de arranque. La concesion USB es exclusiva. La puerta WAIT comprueba el token, RSP
+y continuacion fija. Solo STI seguido de HLT admite IRQ10. El vector 42
+usa IST3 y vuelve a CLI. El cierre de la concesion es terminal.
 Sin inventario de plataforma e invalidacion demostrada queda prohibido
 dar acceso DMA en hardware fisico o reutilizar el marco.
 

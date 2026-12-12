@@ -17,7 +17,7 @@ Cada indice de H representa un desplazamiento de 4096 bytes.
 | 2, 3, 4 | IST1, BSP, IST2 RW/NX | H[5], H[3], H[7] |
 | 5 a 8 | PML4 y rama supervisora | Sin vista virtual |
 | 9 a 11 | Rama de usuario | Solo la PT final en H[11] RW/NX supervisor |
-| 12 | Cliente Rust RX | 0x400000 |
+| 12 | Cliente ABI o primera pagina del servicio, RX | 0x400000 en ABI o 0x403000 en USB |
 | 13 | Pila A o del driver RW/NX | 0x402000 |
 | 14 | Pila B en perfil ABI o cola de comandos AMD-Vi | 0x402000 solo en B |
 | 15 | Driver Rust RX | 0x404000 solo en USB |
@@ -33,7 +33,7 @@ y suciedad. El banco verifica todos los demas bits y las entradas vacias.
 
 El limite autorizado de 32 KiB cubrio estado, tres pilas y cuatro tablas.
 La rama baja suma 12 KiB hasta 44 KiB. En USB el limite sube a 56 KiB
-con dos tablas nuevas y la cola sobre el marco 14. El cliente del marco
-12 queda ausente en CPL3. Las cinco paginas MMIO de [USB](../../Doc/USB-Q35.md)
+con dos tablas nuevas y la cola sobre el marco 14. El perfil USB sustituye el codigo ABI del marco
+12 antes de arrancar. La direccion 0x400000 queda ausente en CPL3. Las cinco paginas MMIO de [USB](../../Doc/USB-Q35.md)
 usan direcciones virtuales adicionales, sin sumar RAM de la imagen. Pendientes el inventario
 general de marcos, su reciclaje y la concurrencia.

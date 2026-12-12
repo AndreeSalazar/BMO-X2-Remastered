@@ -54,11 +54,17 @@ REASONS = {
     "irq": ("Recuperar CPU aunque B no coopere", "irq_timeout"),
     "fx": ("Separar estado x87 y SSE2 entre clientes", "first_client"),
     "recovery": ("Cancelar la espera si el emisor falla", "sender_fault"),
+    "device_irq": ("Dormir en WAIT y despertar por INTx en IRQ10 sin sondeo de entrada", "persistent"),
     "domain": ("Restringir xHCI a una pagina y retirar la concesion", "outside_dma"),
 }
 
 
 def source_lines(root):
+    root = root.resolve()
+    registry = root / "tools/line_exceptions.json"
+    waivers = json.loads(registry.read_text("ascii")) if registry.exists() else {}
+    if not isinstance(waivers, dict):
+        raise ValueError("ROJO registro de excepciones invalido")
     counts = {}
     for parent, dirs, files in os.walk(root):
         dirs[:] = [d for d in dirs if d not in (".git", "build", "target", "__pycache__", ".venv")]
@@ -67,9 +73,20 @@ def source_lines(root):
             if path.suffix.lower() not in SOURCE_TYPES and name != "manifest.json":
                 continue
             lines = len(path.read_text("ascii").splitlines())
+            key = path.relative_to(root).as_posix()
             if lines > 1000:
-                raise ValueError(f"ROJO {path} tiene {lines} lineas. Separar el modulo antes de integrar.")
-            counts[path.relative_to(root).as_posix()] = lines
+                waiver = waivers.pop(key, None)
+                if not isinstance(waiver, dict) or any(
+                    not isinstance(waiver.get(k), str) or not waiver[k].strip()
+                    for k in ("owner", "purpose", "why_indivisible", "risk", "evidence")
+                ):
+                    raise ValueError(f"ROJO {key} tiene {lines} lineas sin justificacion completa")
+                evidence = (root / waiver["evidence"]).resolve()
+                if not evidence.is_relative_to(root) or not evidence.is_file() or evidence == path:
+                    raise ValueError(f"ROJO evidencia de excepcion invalida en {key}")
+            counts[key] = lines
+    if waivers:
+        raise ValueError(f"ROJO eliminar excepciones sin uso {sorted(waivers)}")
     return dict(sorted(counts.items()))
 
 
@@ -93,17 +110,23 @@ def inventory(root, verification, transport):
     modules["xhci"] = dict(purpose="Enumerar el perfil HID y recibir teclado y mouse en CPL3",
                            evidence="hid", rx_bytes=transport["driver"]["bytes"])
     ram = dict(kernel_rx=4096, state=4096, stacks=12288, cpu_tables=28672, device_table=4096,
-               io_pt=4096, command_queue_instead_of_stack_b=4096, inactive_client_rx=4096,
-               driver_rx=4096, driver_stack=4096, driver_dma=4096)
+               io_pt=4096, command_queue_instead_of_stack_b=4096,
+               driver_rx=8192, driver_stack=4096, driver_dma=4096)
     if sum(ram.values()) != 19*4096 or verification["layout"]["data_bytes"] != 14*4096:
         raise ValueError("ROJO coste de memoria incoherente")
+    live = transport["persistent"]
     return {
+        "elf_file_bytes": transport["elf_file_bytes"],
+        "line_exceptions": json.loads((root/"tools/line_exceptions.json").read_text("ascii")),
         "state": "qemu", "image_sha256": verification["image_sha256"],
-        "green": ["contrato de bytes", "Q35 AMD-Vi 00:05.0", "4 transferencias HID", "retirada terminal"],
-        "yellow": ["CPU por modulo", "IRQ USB y servicio continuo", "potencia y temperatura atribuibles"],
+        "green": ["contrato de bytes", "Q35 AMD-Vi 00:05.0", "IRQ10 y WAIT", "85 eventos HID", "reconexion de ambos puertos",
+                  "recuperacion tras DMA denegado", "retirada terminal"],
+        "yellow": ["CPU por modulo", "USB en otras topologias", "reinicio del proceso tras fallo fatal", "potencia y temperatura atribuibles"],
         "red": ["activar este mapa fijo en hardware fisico", "reciclar el buffer sin demostrar drenaje"],
         "source_lines": source_lines(root), "modules": modules, "usb_profile_ram_bytes": ram,
         "image_ram_bytes": sum(ram.values()), "mmio_mapped_bytes": {"kernel": 8192, "driver": 12288},
+        "persistent_qemu_host": {"idle": live["idle"], "active": live["active"],
+                                 "irq10_total": live["irq10_total"], "events": live["events"]},
         "qemu_host": {"scope": "Proceso completo desde lanzamiento hasta inspeccion, incluye UEFI y TCG",
                       "cpu_seconds": transport["hid"]["qemu_cpu_seconds"],
                       "wall_seconds": transport["hid"]["wall_seconds"],

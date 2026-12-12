@@ -28,7 +28,7 @@ hasta 2,048, y el conjunto hasta 8,192 de codigo y 57,344 de datos. El
 presupuesto ASM congelado de 4,096 bytes forma parte del total de codigo.
 Registrar pilas, tablas, BSS y demas reservas al medir la imagen enlazada.
 Aplicar [semaforos y coste](SEMAFOROS.md). El verificador rechaza archivos
-de codigo que superen 1000 lineas.
+de codigo que superen 1000 lineas sin excepcion justificada y registrada.
 
 NASM 3.02 ensambla todo el kernel. [Rule-RING0](Rule-RING0.md) fija el
 contrato de escrituras, dependencias y control de flujo. Cada entrega registra

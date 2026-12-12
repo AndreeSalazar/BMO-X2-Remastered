@@ -98,12 +98,11 @@ domain_launch:
     cmp qword [_start + 12*PAGE + 0x18], 0x1001
     jne domain_stop
 
-    ; Solo este driver. No heredar SCE ni exponer el otro cliente.
-    mov ecx, 0xc0000080
-    rdmsr
-    and eax, -2
-    wrmsr
+    jmp device_setup
+domain_ready:
     mov qword [client_pt], 0
+    lea rax, [r14 + 12*PAGE + 5]
+    mov [client_pt + 3*8], rax
     ; Publicar solo codigo RX, DMA RW/NX y tres paginas del BAR sin MSI-X.
     lea rax, [r14 + 15*PAGE + 5]
     mov [client_pt + 4*8], rax
@@ -118,16 +117,16 @@ domain_launch:
     mov [client_pt + 8*8], rax
     mov cr3, r13
     cfg_select DEVICE + 4
-    mov ax, 0x406
+    mov ax, 0x006
     out dx, ax
     in ax, dx
-    cmp ax, 0x406
+    cmp ax, 0x006
     jne domain_fault
     push 0x1b
     push 0x402ff8
     push 2
     push 0x23
-    push 0x404000
+    push 0x403010
     jmp clear_client
 
 domain_route:
@@ -138,6 +137,9 @@ domain_route:
     jmp early_fault_stop.marker
 
 domain_fault:
+    mov al, 0xff
+    out 0xa1, al
+    out 0x21, al
     ; Retirar bus master y decodificacion MMIO antes de soltar el token.
     cfg_select DEVICE + 4
     mov ax, 0x400
@@ -146,6 +148,7 @@ domain_fault:
     test ax, 6
     jnz domain_stop
     xor eax, eax
+    mov [client_pt + 3*8], rax
     mov [client_pt + 4*8], rax
     mov [client_pt + 5*8], rax
     mov [client_pt + 6*8], rax
