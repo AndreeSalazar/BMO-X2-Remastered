@@ -69,11 +69,32 @@ pila de 4 KiB y dibuja una marca visible. Las tablas GDT e IDT propias
 entregan #UD y #GP controlados. #PF usa IST1 y guarda CR2, RIP y el
 codigo de error. #DF usa IST2. Siete tablas propias separan el kernel
 de un [cliente Rust](kernel/abi/CONTRACT.md) de 2,041 bytes en CPL3.
-El banco ejecuta 64 llamadas en tres escenarios de usuario. Si B senala,
+El banco ABI ejecuta 96 llamadas en cuatro escenarios de usuario. Si B senala,
 A despierta. Si B se queda en un bucle, IRQ0 interrumpe B y A recibe
 timeout. Si B falla antes de senalar, A recibe denied y puede continuar.
 QEMU verifica la retirada de las tres concesiones, la nueva generacion
 del handle local y los valores privados de XMM0.
+### Que puede hacer INVOKE
+
+Ring 0 acepta solo las [operaciones declaradas](Doc/INVOKE.md). Un
+handle identifica un permiso concreto del contexto activo. Cada uso
+comprueba los 64 bits del token, el objeto, su generacion y los derechos
+exactos. Ni el escritorio ni el HOST tienen privilegios por identidad.
+
+| Concesion del banco | Permiso efectivo |
+|---|---|
+| A, 0x10001 | Esperar, activar o revocar el evento local |
+| A, 0x20001 tras revocar | Solo esperar. El token anterior deja de valer |
+| A, 0x10002 | Esperar al emisor |
+| B, 0x20002 | Senalar mientras A espera |
+| USB, 0x10003 en su perfil separado | Solo WAIT del dispositivo |
+
+La [prueba de autoridad](ring3/probes/authority.rs) sustituye al cliente
+ABI en su propia corrida. Sus 32 llamadas comprueban, entre otros casos,
+que un token ajeno falle y una revocacion invalida conserve la senal.
+Las tres concesiones ABI ocupan 48 bytes dentro de la pagina de estado.
+La delegacion y la solicitud interactiva de permisos siguen en diseno.
+
 El [servicio USB persistente](Doc/USB-Q35.md) procesa teclado y mouse en
 Rust CPL3. Duerme en WAIT hasta recibir IRQ10. Si se retira un dispositivo,
 libera sus entradas y el otro sigue disponible. Las pruebas cubren los dos
@@ -98,13 +119,14 @@ se contabilizan aparte. La reserva de 76 KiB excluye firmware y cargador.
 
 | Fase medida en Q35 con TCG | Duracion | CPU acumulada de QEMU | Uso sobre una CPU logica |
 |---|---:|---:|---:|
-| Reposo, cero IRQ10 durante la muestra | 2,0001 s | 0,0156 s | 0,78 % |
-| Actividad, 85 eventos y cambios de puerto | 0,6649 s | 0,2187 s | 32,89 % |
+| Reposo, cero IRQ10 durante la muestra | 2,0005 s | 0,0000 s | 0,00 % |
+| Actividad, 85 eventos y cambios de puerto | 0,6789 s | 0,2969 s | 43,73 % |
 
 La [corrida registrada](Reports/ring3-xhci.json) contabilizo 90 IRQ10 en
 la sesion persistente completa. Los tiempos miden el proceso QEMU del
 anfitrion, incluida la emulacion y el monitor. Son muestras cortas y
-varian con la carga. No se puede atribuir ese porcentaje al kernel.
+varian con la carga. El cero en reposo indica que el contador no registro
+incremento en esa ventana. No se puede atribuir ese porcentaje al kernel.
 Potencia en W y temperatura en grados Celsius quedan sin medida por falta
 de sensores disponibles.
 
@@ -134,10 +156,10 @@ desde la raiz del proyecto.
 python -B tools/checkpoint.py
 ```
 
-El banco comprueba el verificador, la biblioteca HID y diez arranques con
-y sin USB, mas seis casos de transporte aislado. Guarda resultados en `build/host`. Usar `--record` para renovar
+El banco comprueba el verificador, la biblioteca HID y once arranques por topologia,
+con y sin USB, mas seis casos de transporte aislado. Guarda resultados en `build/host`. Usar `--record` para renovar
 los [informes del kernel](Reports/ring0-entry.json) y de
-[entrada](Reports/ring3-input.json) y de [xHCI](Reports/ring3-xhci.json) tras validar los 26 casos.
+[entrada](Reports/ring3-input.json) y de [xHCI](Reports/ring3-xhci.json) tras validar los 28 casos.
 
 Para mantener el servicio activo en QEMU sin inyeccion del banco, ejecutar
 el perfil interactivo. La pantalla conserva la marca UEFI. En el monitor,
@@ -151,7 +173,7 @@ python -B tools/wake.py --efi build/limine/limine-binary/BOOTX64.EFI --usb-servi
 
 | Carril | Estado y alcance |
 |---|---|
-| Critico | Verde en Q35 para el dominio DMA, IRQ10, WAIT y la retirada terminal. Rojo para usar ese mapa fijo en hardware fisico. |
+| Critico | Verde en Q35 para las concesiones fijas, el dominio DMA, IRQ10, WAIT y la retirada terminal. Rojo para usar ese mapa fijo en hardware fisico. |
 | Integracion | Verde en Q35 para desconexion, reconexion y recuperacion del controlador. Amarillo para hubs y reinicio del proceso completo. |
 | Recursos | Verde para limites de RAM y codigo. Amarillo para CPU por modulo, potencia y temperatura. |
 
@@ -161,7 +183,7 @@ python -B tools/wake.py --efi build/limine/limine-binary/BOOTX64.EFI --usb-servi
 |---|---|---|
 | Tiempo | [PIT, IRQ0, TSC e IST3](kernel/time/CONTRACT.md) en Q35 | Validar reloj y enrutamiento en el equipo objetivo |
 | Contextos | Pilas privadas, FXSAVE64 y #PF en ambos sentidos | Fallos fuera de la sonda fija y perfiles de CPU adicionales |
-| Autoridad | Reciclaje del slot local con menos derechos y rechazo del token viejo | Retirada de recursos reales |
+| Autoridad | Rechazo por rol y generacion, revocacion y control del estado | Delegacion acotada y reinicio de instancias |
 | Entrada | Servicio persistente xHCI, IRQ10, reconexion y reinicio del controlador | Reinicio del proceso tras fallo fatal, linea silenciosa y hardware fisico |
 | Metal | Pendiente | Captura independiente del Ryzen con huellas de cada imagen |
 

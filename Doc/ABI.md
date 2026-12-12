@@ -33,6 +33,10 @@ respecto del formato de paquetes.
 
 ## Autoridad por handles
 
+La [regla de admision de INVOKE](INVOKE.md) distingue solicitar permiso,
+recibir una concesion y usarla. Enumera las operaciones del perfil fijo
+y las condiciones para ampliar la puerta.
+
 El ABI carece de root, identidad con privilegio global y handle comodin.
 El cero es invalido. Un numero de handle se resuelve en la tabla del
 contexto llamante. El kernel verifica el objeto, su tipo, su generacion,
@@ -94,6 +98,12 @@ debe terminar o suspender solo el contexto culpable, actualizar sus
 recursos y conservar el progreso de otros contextos. Una excepcion
 fatal del propio nucleo puede registrar su estado y ejecutar `HLT`.
 El banco de arranque actual prueba esa tercera ruta desde CPL0.
+
+El [despacho del perfil fijo](../kernel/abi/authorize.inc) resuelve un
+token local o el unico extremo compartido posible segun el selector.
+Una concesion del perfil USB no tiene validez aqui. El banco de autoridad
+ejercita 32 solicitudes, incluidas las de argumentos altos y la revocacion
+invalida de un evento que ya esta listo.
 
 El banco CPL3 demuestra la operacion concedida, la denegada,
 el rechazo de un selector distinto de 0 y 1, una consulta WAIT lista y

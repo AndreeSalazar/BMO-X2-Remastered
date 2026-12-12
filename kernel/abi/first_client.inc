@@ -117,57 +117,12 @@ dispatch:
     push 2
     push 0x23
     push rcx
-.resolve:
-    cmp rax, 1
-    ja .unknown
-    ; La tabla es privada y acotada. RDI nunca se usa como puntero.
-    test rdi, rdi
-    jz .denied
-    lea rcx, [grants]
-    lea r11, [grants_end]
-.lookup:
-    cmp rdi, [rcx + Grant.token]
-    je .found
-    add rcx, Grant_size
-    cmp rcx, r11
-    jb .lookup
-    jmp .denied
-.found:
-    mov r11b, [client_index]
-    cmp r11b, [rcx + Grant.owner]
-    jne .denied
-    test eax, eax
-    jnz .invoke
-    test byte [rcx + Grant.rights], RIGHT_WAIT
-    jz .denied
-    cmp byte [rcx + Grant.object], PEER
-    je wait_peer
-    jmp .local
-.invoke:
-    test byte [rcx + Grant.rights], RIGHT_SIGNAL
-    jz .denied
-    cmp byte [rcx + Grant.object], PEER
-    je signal_peer
-.local:
-    cmp byte [rcx + Grant.object], LOCAL
-    jne .denied
-    test rdx, rdx
-    jnz .invalid
-    test eax, eax
-    jz .wait
-    cmp rsi, 1
-    je .signal
-    cmp rsi, 2
-    jne .invalid
-    test byte [rcx + Grant.rights], RIGHT_REVOKE
-    jz .denied
-    ; Retirar primero. Solo se recicla el slot local y se reduce a WAIT.
+%include "abi/authorize.inc"
+    ; Solo META_LOCAL y TOKEN_LOCAL llegan aqui. Retirar antes de
+    ; reciclar. La segunda generacion nunca tiene derecho a revocar.
     mov byte [local_grant + Grant.rights], 0
     mov byte [event_ready], 0
-    mov r11, [local_grant + Grant.token]
-    add r11, 0x10000
-    jc .ok
-    mov [local_grant + Grant.token], r11
+    mov qword [local_grant + Grant.token], TOKEN_LOCAL_WAIT
     mov byte [local_grant + Grant.rights], RIGHT_WAIT
     jmp .ok
 .signal:

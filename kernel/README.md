@@ -10,7 +10,7 @@ Contrato de implementacion en [Rule-RING0](../Doc/Rule-RING0.md).
 | `memory/` | Pilas y propiedad de marcos y mapeos | Siete tablas CPU, guardas y [dominio AMD-Vi](../Doc/USB-Q35.md) en QEMU |
 | `cpu/` | Estado CPU, GDT, IDT y TSS | GDT, IDT y TSS con IST1, IST2, IST3 y estado FX en QEMU |
 | `fault/` | Marcos y contencion de excepciones | #UD, #GP, #PF y #DF en QEMU, relevo tras #PF CPL3 |
-| `abi/` | Puerta CPL3, capacidades y retorno | Tres concesiones, WAIT e INVOKE en QEMU |
+| `abi/` | Puerta CPL3, capacidades y retorno | Tres concesiones, [autorizacion exacta](../Doc/INVOKE.md), WAIT e INVOKE en QEMU |
 | `time/` | Reloj, plazo, espera y cambio de contexto | PIT, IRQ0, TSC y WAIT de IRQ10 en perfiles separados de QEMU |
 | `probes/` | Sondas independientes del banco | Host |
 

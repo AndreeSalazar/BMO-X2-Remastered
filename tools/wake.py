@@ -13,6 +13,7 @@ import tempfile
 import time
 from pathlib import Path
 
+import authority
 from domain_contract import build_driver
 from verify import ROOT, elf_payload, read_json, sha256
 
@@ -71,7 +72,7 @@ def observe_paging(monitor, case, registers, layout):
         return int(re.search(rf"\b{name}=([0-9a-fA-F]+)", registers)[1], 16)
 
     old, root, base = reg("R12"), reg("CR3"), reg("R14")
-    if case.name in ("first_client", "irq_timeout", "sender_fault"):
+    if case.name in ("first_client", "irq_timeout", "sender_fault", "authority"):
         # IRETQ entrega registros generales limpios.
         old, base = None, root - 5 * 4096
     elif old == root or root != reg("R13"):
@@ -151,12 +152,15 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
     trap_name = {"KU": "ud", "KG": "gp", "KP": "pf", "KD": "df"}.get(expected)
     if case.name == "stack_overflow":
         trap_name = "overflow"
+    policy = case.name == "authority"
     stalled = case.name == "irq_timeout"
     failed = case.name == "sender_fault"
     client = stalled or failed or case.name == "first_client"
     if client:
         trap_name = "client"
     trap = cpu["traps"][trap_name] if trap_name else None
+    if policy:
+        trap = dict(trap, rip=authority.TRAP)
     error_bytes = 8 if trap and trap["error"] is not None else 0
     boot_dir = case / "esp/EFI/BOOT"
     boot_dir.mkdir(parents=True)
@@ -241,6 +245,10 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
                             if witness != 0x23424d4f32 or user_ss != 0x1b:
                                 raise ValueError(f"testigo o SS de usuario invalido: {case}")
                         paging = observe_paging(monitor, case, registers, layout)
+                        if policy:
+                            if monitor.memory(rsp + 32) != 0x1b:
+                                raise ValueError("SS invalido en la prueba de autoridad")
+                            evidence = authority.observe(monitor, case, paging)
                         if client:
                             instances = observe_clients(monitor, case, paging)
                             rights = [monitor.memory(cpu["journal"] + delta, "b") for delta in (178, 194, 210)]
@@ -290,7 +298,7 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
         or flags & 0x200
         or not entry <= rip < code_end or rsp != stack_top - frame_bytes
         or not stack_bottom <= rsp <= stack_top
-        or (saved_rip is not None and not client and trap_name != "df" and not entry <= saved_rip < code_end)
+        or (saved_rip is not None and not (client or policy) and trap_name != "df" and not entry <= saved_rip < code_end)
         or pixels != (48 * 24 if trap or expected == "KM" else 0)
     ):
         raise ValueError(f"estado de arranque inesperado: {case}")
@@ -317,7 +325,7 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
         tr_line = next(line for line in registers.splitlines() if line.startswith("TR "))
         tr = [int(value, 16) for value in tr_line.replace("=", " ").split()[1:4]]
         cr2 = int(re.search(r"CR2=([0-9a-fA-F]+)", registers)[1], 16)
-        expected_rsp = 0x402ff0 if client else layout["stack_bottom" if trap_name == "overflow" else "stack_top"]
+        expected_rsp = 0x402ff0 if client or policy else layout["stack_bottom" if trap_name == "overflow" else "stack_top"]
         if (
             live_tables != own_tables
             or tr != cpu["tr"] or tss_access != 0x8b
@@ -326,7 +334,7 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
             or frame_error != trap["error"] or journal_error != (frame_error or 0)
             or journal_address != trap.get("address", 0)
             or (trap_name in ("pf", "overflow", "client") and cr2 != journal_address)
-            or frame_rsp != expected_rsp or frame_cs != (0x23 if client else 0x28) or "CS =0008" not in registers
+            or frame_rsp != expected_rsp or frame_cs != (0x23 if client or policy else 0x28) or "CS =0008" not in registers
         ):
             raise ValueError(f"tablas o marco de excepcion no coinciden: {case}")
         result["exception"] = {
@@ -337,6 +345,8 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
             "gdtr": live_tables["GD"], "idtr": live_tables["ID"], "tr": tr,
             "tss_access": hex(tss_access), "stack": {"client": "ist1", "pf": "ist1", "overflow": "ist1", "df": "ist2"}.get(trap_name, "bsp"),
         }
+        if policy:
+            result["policy"] = evidence
         if client:
             result["timing"] = {"unit": "TSC", "expired_after": expired, "elapsed": None if failed else signaled,
                                 "cause": "sender_fault" if failed else "irq_timeout" if stalled else "signal", "irq_count": count,
@@ -404,6 +414,7 @@ def main():
         client = path / f"{name}-client.o"
         run("rustc", "--edition=2024", "--target", "x86_64-unknown-none", "--crate-type", "lib",
             "--emit=obj", "-C", "opt-level=s", "-C", "panic=abort", "-o", client, module["client"]["source"])
+        authority.build_probe(run, args.linker, path, name)
         blob = build_driver(run, args.linker, path, name)
         run(args.linker, "-T", module["linker_script"], "-z", "max-page-size=4096",
             "--build-id=none", "--strip-all", "-o", path / f"{name}.elf", obj, client, blob)
@@ -454,6 +465,17 @@ def main():
             raise ValueError(f"la sonda {name} cambio el codigo o el layout")
         traps[name] = boot(path / name, qemu, firmware, variables, efi, config, probe_image, layout, marker, args.usb_input)
 
+    policy = (path / "entry-authority.bin").read_bytes()
+    if policy != (path / "repeat-authority.bin").read_bytes():
+        raise ValueError("sonda de autoridad no reproducible")
+    policy_image = authority.variant(image, policy, layout["data_file_offset"])
+    policy_code, policy_layout = elf_payload(policy_image, module, probe=authority.PROBE)
+    if policy_code != code:
+        raise ValueError("el banco de autoridad cambio el kernel")
+    policy_layout["code_bytes"] = len(code)
+    traps["authority"] = boot(path / "authority", qemu, firmware, variables, efi, config,
+                              policy_image, policy_layout, "KU", args.usb_input)
+
     # Cambiar solo el ID de la solicitud. Limine deja la respuesta en cero.
     offset = layout["data_file_offset"] + 72
     if image[offset:offset + 8] != (0x9d5827dcd881dd75).to_bytes(8, "little"):
@@ -481,7 +503,7 @@ def main():
     report["byte_verification"]["binary"] = "entry.elf"
     del report["byte_verification"]["generated"]
     (path / "boot.json").write_text(json.dumps(report, indent=2) + "\n", encoding="ascii")
-    print(f"GREEN QEMU UEFI: 10 arranques, 2 contextos, 64 llamadas, {len(code)} bytes; pila propia; {positive['marker_pixels']} pixeles")
+    print(f"GREEN QEMU UEFI: 11 arranques, 2 contextos, 96 llamadas, {len(code)} bytes; pila propia; {positive['marker_pixels']} pixeles")
 
 
 if __name__ == "__main__":

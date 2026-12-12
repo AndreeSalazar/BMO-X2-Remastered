@@ -53,7 +53,7 @@ def main():
     verification = report["byte_verification"]
     require(verification == usb["byte_verification"], "enlaces o dependencias distintos")
     cases = [name for name, item in report.items() if isinstance(item, dict) and "debug_marker" in item]
-    require(len(cases) == 10, "banco incompleto")
+    require(len(cases) == 11, "banco incompleto")
     for name in cases:
         require(report[name]["image_sha256"] == usb[name]["image_sha256"], f"ELF distinto en {name}")
         require("qemu_usb_devices" not in report[name] and usb[name]["qemu_usb_devices"], name)
@@ -61,6 +61,8 @@ def main():
     require(client == usb["first_client"]["client"], "resultados CPL3 distintos")
     require(report["sender_fault"]["client"] == usb["sender_fault"]["client"], "fallo de emisor distinto")
     require(report["irq_timeout"]["client"] == usb["irq_timeout"]["client"], "timeout distinto")
+    policy = report["authority"]["policy"]
+    require(policy == usb["authority"]["policy"] and len(policy["rax_rdx"]) == 32, "autoridad distinta")
     transport = bench(folder)
     require(sha256((ROOT / source).read_bytes()) == digest, "HID cambio durante la prueba")
     for name, expected in verification["dependency_sha256"].items():
@@ -81,7 +83,7 @@ def main():
             "guest_probe_vector": usb["normal"]["exception"]["vector"],
             "scope": "Topologia y regresion de arranque. El transporte CPL3 se verifica en ring3-xhci.json.",
             "usb_boot_cases": cases, "client_variant_sha256": usb["first_client"]["image_sha256"],
-            "guest_syscalls_verified": sum(len(task["rax_rdx"]) for name in ("first_client", "irq_timeout", "sender_fault")
+            "guest_syscalls_verified": len(policy["rax_rdx"]) + sum(len(task["rax_rdx"]) for name in ("first_client", "irq_timeout", "sender_fault")
                                           for task in report[name]["client"]["instances"]),
             "synthetic_hid_cpl3": usb["irq_timeout"]["client"]["instances"][1]["hid_events"],
             "sender_fault_sha256": usb["sender_fault"]["image_sha256"],

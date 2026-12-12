@@ -49,7 +49,7 @@ REASONS = {
     "memory": ("Aislar privilegios y dejar guardas ausentes", "stack_overflow"),
     "cpu": ("Activar GDT, TSS e IDT antes de entrar a usuario", "general_protection"),
     "fault": ("Conservar vector y contexto aun al agotar la pila", "double_fault"),
-    "abi": ("Validar permisos y retornos de WAIT e INVOKE", "first_client"),
+    "abi": ("Validar permisos y retornos de WAIT e INVOKE", "authority"),
     "time": ("Suspender A y reanudarlo al llegar un evento", "first_client"),
     "irq": ("Recuperar CPU aunque B no coopere", "irq_timeout"),
     "fx": ("Separar estado x87 y SSE2 entre clientes", "first_client"),
@@ -107,6 +107,8 @@ def inventory(root, verification, transport):
         raise ValueError("ROJO tamano de codigo incoherente")
     modules["client"] = dict(purpose="Probar el aislamiento de A y B", evidence="first_client",
                              rx_bytes=verification["layout"]["client_bytes"])
+    modules["authority_probe"] = dict(purpose="Probar permisos sin reemplazar el kernel",
+                                      evidence="authority", rx_bytes=verification["authority_bytes"])
     modules["xhci"] = dict(purpose="Enumerar el perfil HID y recibir teclado y mouse en CPL3",
                            evidence="hid", rx_bytes=transport["driver"]["bytes"])
     ram = dict(kernel_rx=4096, state=4096, stacks=12288, cpu_tables=28672, device_table=4096,
@@ -119,7 +121,7 @@ def inventory(root, verification, transport):
         "elf_file_bytes": transport["elf_file_bytes"],
         "line_exceptions": json.loads((root/"tools/line_exceptions.json").read_text("ascii")),
         "state": "qemu", "image_sha256": verification["image_sha256"],
-        "green": ["contrato de bytes", "Q35 AMD-Vi 00:05.0", "IRQ10 y WAIT", "85 eventos HID", "reconexion de ambos puertos",
+        "green": ["contrato de bytes", "32 llamadas de autoridad", "Q35 AMD-Vi 00:05.0", "IRQ10 y WAIT", "85 eventos HID", "reconexion de ambos puertos",
                   "recuperacion tras DMA denegado", "retirada terminal"],
         "yellow": ["CPU por modulo", "USB en otras topologias", "reinicio del proceso tras fallo fatal", "potencia y temperatura atribuibles"],
         "red": ["activar este mapa fijo en hardware fisico", "reciclar el buffer sin demostrar drenaje"],

@@ -2,9 +2,10 @@
   "elf_file_bytes": 42128,
   "line_exceptions": {},
   "state": "qemu",
-  "image_sha256": "2929558a86d082adb2ff8233dd0f73ec7cb7673ec948e4cf7c62c385ef11eef4",
+  "image_sha256": "044212070f9c6a9f5986ef287f3bb6d25dd891fe7619ace4251b599493d95bd1",
   "green": [
     "contrato de bytes",
+    "32 llamadas de autoridad",
     "Q35 AMD-Vi 00:05.0",
     "IRQ10 y WAIT",
     "85 eventos HID",
@@ -23,8 +24,9 @@
     "reciclar el buffer sin demostrar drenaje"
   ],
   "source_lines": {
-    "kernel/abi/first_client.inc": 208,
-    "kernel/abi/grants.inc": 30,
+    "kernel/abi/authorize.inc": 58,
+    "kernel/abi/first_client.inc": 163,
+    "kernel/abi/grants.inc": 43,
     "kernel/cpu/early_tables.inc": 21,
     "kernel/cpu/extended.inc": 44,
     "kernel/entry/entry.asm": 58,
@@ -33,7 +35,7 @@
     "kernel/fault/early_faults.inc": 89,
     "kernel/fault/peer.inc": 44,
     "kernel/link/entry.ld": 117,
-    "kernel/manifest.json": 488,
+    "kernel/manifest.json": 499,
     "kernel/memory/boot_stack.inc": 13,
     "kernel/memory/domain.inc": 176,
     "kernel/memory/paging_root.inc": 88,
@@ -46,16 +48,19 @@
     "ring3/drivers/xhci/main.rs": 33,
     "ring3/drivers/xhci/rings.rs": 294,
     "ring3/drivers/xhci/service.rs": 145,
+    "ring3/probes/authority.ld": 7,
+    "ring3/probes/authority.rs": 76,
     "ring3/probes/first.rs": 114,
+    "tools/authority.py": 95,
     "tools/build.ps1": 28,
-    "tools/checkpoint.py": 105,
+    "tools/checkpoint.py": 107,
     "tools/domain_contract.py": 77,
     "tools/host/src/main.rs": 115,
-    "tools/resources.py": 136,
+    "tools/resources.py": 138,
     "tools/usb_bench.py": 218,
     "tools/usb_session.py": 143,
-    "tools/verify.py": 891,
-    "tools/wake.py": 488
+    "tools/verify.py": 918,
+    "tools/wake.py": 510
   },
   "modules": {
     "entry": {
@@ -84,9 +89,9 @@
     },
     "abi": {
       "purpose": "Validar permisos y retornos de WAIT e INVOKE",
-      "evidence": "first_client",
+      "evidence": "authority",
       "rx_bytes": 710,
-      "static_instructions": 174
+      "static_instructions": 176
     },
     "time": {
       "purpose": "Suspender A y reanudarlo al llegar un evento",
@@ -129,6 +134,11 @@
       "evidence": "first_client",
       "rx_bytes": 2041
     },
+    "authority_probe": {
+      "purpose": "Probar permisos sin reemplazar el kernel",
+      "evidence": "authority",
+      "rx_bytes": 1088
+    },
     "xhci": {
       "purpose": "Enumerar el perfil HID y recibir teclado y mouse en CPL3",
       "evidence": "hid",
@@ -154,22 +164,22 @@
   },
   "persistent_qemu_host": {
     "idle": {
-      "wall_seconds": 2.0001,
-      "qemu_cpu_seconds": 0.0156,
-      "percent_one_host_cpu": 0.78
+      "wall_seconds": 2.0005,
+      "qemu_cpu_seconds": 0.0,
+      "percent_one_host_cpu": 0.0
     },
     "active": {
-      "wall_seconds": 0.6649,
-      "qemu_cpu_seconds": 0.2187,
-      "percent_one_host_cpu": 32.89
+      "wall_seconds": 0.6789,
+      "qemu_cpu_seconds": 0.2969,
+      "percent_one_host_cpu": 43.73
     },
     "irq10_total": 90,
     "events": 85
   },
   "qemu_host": {
     "scope": "Proceso completo desde lanzamiento hasta inspeccion, incluye UEFI y TCG",
-    "cpu_seconds": 4.3125,
-    "wall_seconds": 3.1997,
+    "cpu_seconds": 4.8281,
+    "wall_seconds": 3.9808,
     "before": {
       "provider": null,
       "cpu_package_w": null,

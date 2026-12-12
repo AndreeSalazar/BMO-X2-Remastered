@@ -22,9 +22,9 @@ mapa de Limine. La [memoria](../kernel/memory/CONTRACT.md) y la
 | Driver Rust con pila y DMA en perfil USB | 4,837 / 16,384 |
 | Imagen total en RAM en ambos perfiles | 77,824 |
 
-Los dos enlaces deben ser identicos. El banco arranca diez veces.
-Identifica cada variante con su SHA-256. En los diez casos ABI cambiar el selector de prueba
-cambia el ELF y conserva el codigo. La variante de doble fallo tambien
+Los dos enlaces deben ser identicos. El banco arranca once veces por topologia.
+Identifica cada variante con su SHA-256. La sonda de autoridad sustituye una
+pagina de usuario. Todas las variantes conservan el codigo NASM. La variante de doble fallo tambien
 retira el bit presente de la puerta #GP. Las dos negativas de entrega
 alteran solo la solicitud indicada.
 
@@ -36,6 +36,7 @@ alteran solo la solicitud indicada.
 | BSP agotada al entregar #GP | KP, #PF en IST1, misma guarda, error 2 |
 | #GP sin puerta presente | KD, #DF en IST2, error 0. RIP solo diagnostico |
 | Cliente Rust | Dos pilas fisicas con dieciseis respuestas cada una. KP final, #PF de CPL3, error 5 |
+| Autoridad | 32 llamadas, KU por #UD en CPL3, marco, tabla completa y evento verificados |
 | Emisor bloqueado | 16 eventos HID sinteticos, bucle en CPL3, IRQ0 sobre IST3 y timeout en A |
 | Emisor con fallo | #PF de B, cancelacion de WAIT, progreso de A y diario independiente |
 | Sin framebuffer | F antes del marcador |
@@ -43,7 +44,7 @@ alteran solo la solicitud indicada.
 
 Se observan GDTR, IDTR, TR, CS y los marcos en memoria. Las excepciones
 con error ocupan 48 bytes. El monitor QMP compara las 3584 entradas de
-paginacion en los ocho casos con tablas activas. La imagen normal termina
+paginacion en los nueve casos con tablas activas. La imagen normal termina
 en #UD intencional. El banco usa un BSP. Solo el emisor B entra con IF=1
 durante la espera. Los casos de interrupcion y fallo usan el selector 5
 y un segundo byte de prueba con valores 0, 1 o 2. El valor 3 corresponde

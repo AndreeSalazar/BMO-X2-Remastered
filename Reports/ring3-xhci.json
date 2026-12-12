@@ -53,9 +53,9 @@
     "driver_pages_after": 0,
     "pci_command_mask_6_after": 0,
     "dma_frame": "quarantine",
-    "qemu_cpu_seconds": 4.3125,
-    "wall_seconds": 3.1997,
-    "image_sha256": "eae625f7c51e6f663b91da2ff4890cc7e1dbbbdf85b3cf4450df1ad3d1c789fa",
+    "qemu_cpu_seconds": 4.8281,
+    "wall_seconds": 3.9808,
+    "image_sha256": "f7b6895d52985b8c0e0b154e5a1625c52d6ba196e5b6d8e754b21c23b528b344",
     "translations": 177,
     "faults": []
   },
@@ -86,9 +86,9 @@
     "driver_pages_after": 0,
     "pci_command_mask_6_after": 0,
     "dma_frame": "quarantine",
-    "qemu_cpu_seconds": 4.3906,
-    "wall_seconds": 3.401,
-    "image_sha256": "023d14818262f027585f3d1f92cd3a6be200bf926dbb7c7950d5acfe029edc6c",
+    "qemu_cpu_seconds": 5.2344,
+    "wall_seconds": 4.6284,
+    "image_sha256": "0137bd16460304d8b36cf9b08be2ea127b053a90df20de202a9165a6e2cf2e02",
     "translations": 6,
     "faults": [
       "0x2080",
@@ -100,9 +100,9 @@
   "missing_handle": {
     "marker": "K!",
     "grant": "denied",
-    "qemu_cpu_seconds": 4.0,
-    "wall_seconds": 2.9507,
-    "image_sha256": "7fe631975c4c4c49590aa404add29b96b26e307f8ba6b79da063a4fc9cd9bb82",
+    "qemu_cpu_seconds": 4.6719,
+    "wall_seconds": 3.7554,
+    "image_sha256": "d770096dca66cbae222b71442d2a59f338ec6cf52600e73dc8b9394d15a6935e",
     "translations": 0,
     "faults": []
   },
@@ -133,9 +133,9 @@
     "driver_pages_after": 0,
     "pci_command_mask_6_after": 0,
     "dma_frame": "quarantine",
-    "qemu_cpu_seconds": 3.8281,
-    "wall_seconds": 2.9403,
-    "image_sha256": "eae625f7c51e6f663b91da2ff4890cc7e1dbbbdf85b3cf4450df1ad3d1c789fa",
+    "qemu_cpu_seconds": 4.5469,
+    "wall_seconds": 4.0211,
+    "image_sha256": "f7b6895d52985b8c0e0b154e5a1625c52d6ba196e5b6d8e754b21c23b528b344",
     "translations": 28,
     "faults": []
   },
@@ -160,14 +160,14 @@
     "irq10_total": 90,
     "irq10_during_idle": 0,
     "idle": {
-      "wall_seconds": 2.0001,
-      "qemu_cpu_seconds": 0.0156,
-      "percent_one_host_cpu": 0.78
+      "wall_seconds": 2.0005,
+      "qemu_cpu_seconds": 0.0,
+      "percent_one_host_cpu": 0.0
     },
     "active": {
-      "wall_seconds": 0.6649,
-      "qemu_cpu_seconds": 0.2187,
-      "percent_one_host_cpu": 32.89
+      "wall_seconds": 0.6789,
+      "qemu_cpu_seconds": 0.2969,
+      "percent_one_host_cpu": 43.73
     },
     "events": 85,
     "connections_each": 3,
@@ -179,10 +179,10 @@
     "controller_recoveries": 0,
     "last_error": "0x0",
     "online_mask": 3,
-    "qemu_cpu_seconds": 4.0938,
-    "wall_seconds": 5.5498,
-    "image_sha256": "56cd245e2c50d4ea307c11299f28a9fdef6bccd81eaa55a9b6480244db5bd3f1",
-    "translations": 1435,
+    "qemu_cpu_seconds": 4.9219,
+    "wall_seconds": 6.6178,
+    "image_sha256": "0a1255f0e2fb57d515b5b69e8ec556554fbf8538a57a0b73ee49f0145506a546",
+    "translations": 1444,
     "faults": []
   },
   "recovery": {
@@ -206,14 +206,14 @@
     "irq10_total": 90,
     "irq10_during_idle": 0,
     "idle": {
-      "wall_seconds": 2.0003,
-      "qemu_cpu_seconds": 0.0156,
-      "percent_one_host_cpu": 0.78
+      "wall_seconds": 2.0006,
+      "qemu_cpu_seconds": 0.0,
+      "percent_one_host_cpu": 0.0
     },
     "active": {
-      "wall_seconds": 0.6587,
-      "qemu_cpu_seconds": 0.3594,
-      "percent_one_host_cpu": 54.56
+      "wall_seconds": 0.6579,
+      "qemu_cpu_seconds": 0.25,
+      "percent_one_host_cpu": 38.0
     },
     "events": 85,
     "connections_each": 3,
@@ -225,9 +225,9 @@
     "controller_recoveries": 1,
     "last_error": "0x31",
     "online_mask": 3,
-    "qemu_cpu_seconds": 4.75,
-    "wall_seconds": 6.009,
-    "image_sha256": "552c2423a2727f4a2434558594ba10e158751f21d3b12441526ad1aab1857355",
+    "qemu_cpu_seconds": 5.4844,
+    "wall_seconds": 7.4344,
+    "image_sha256": "acf64715c79753f69694c109398095dd6a2b8935c4d7c540fd21bbf56e060ebd",
     "translations": 1447,
     "faults": [
       "0x2080",

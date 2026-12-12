@@ -26,7 +26,9 @@ y caso negativo.
 - La autoridad de Ring 3 se representa con handles. Cada concesion cobra
   derechos para un objeto y un contexto concreto. El ABI carece de root,
   permiso global y rutas de excepcion por identidad. El
-  [contrato ABI](ABI.md) define admision, delegacion y retirada.
+  [contrato ABI](ABI.md) define admision, delegacion y retirada. Aplicar
+  la [regla de INVOKE](INVOKE.md) antes de agregar objetos u operaciones.
+  Los comandos de aplicacion y de dispositivos se interpretan en Ring 3.
 - Cada modulo declara en `kernel/manifest.json` fuente, includes, enlace
   cuando aplique, bytes, SHA-256, instrucciones, escrituras, sitios
   especiales, evidencia y caso negativo. Las huellas cubren tambien los

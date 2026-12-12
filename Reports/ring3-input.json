@@ -17,7 +17,7 @@
       "Device 0.1, Port 1, Speed 480 Mb/s, Product QEMU USB Keyboard, ID: input_keyboard",
       "  Device 0.2, Port 2, Speed 480 Mb/s, Product QEMU USB Mouse, ID: input_mouse"
     ],
-    "ring0_elf_sha256": "2929558a86d082adb2ff8233dd0f73ec7cb7673ec948e4cf7c62c385ef11eef4",
+    "ring0_elf_sha256": "044212070f9c6a9f5986ef287f3bb6d25dd891fe7619ace4251b599493d95bd1",
     "ring0_code_bytes": 3723,
     "same_ring0_elf_as_without_usb": true,
     "guest_debug_marker": "KU",
@@ -32,11 +32,12 @@
       "first_client",
       "irq_timeout",
       "sender_fault",
+      "authority",
       "missing_framebuffer",
       "missing_image_base"
     ],
-    "client_variant_sha256": "d530022c3e8ca09bda6ed8037186a295c8187be4abe6833ef49ed061c005f93a",
-    "guest_syscalls_verified": 64,
+    "client_variant_sha256": "363132fa4133230e0f2348c6fc3ddbd5c30e0cb048e166a3ddfc24671fef38e3",
+    "guest_syscalls_verified": 96,
     "synthetic_hid_cpl3": [
       66017,
       65796,
@@ -55,7 +56,7 @@
       196864,
       131072
     ],
-    "sender_fault_sha256": "fc1660c9fe592303ffcc278575f0fbb73781e32905f60d8da0b1b327a1115a47",
+    "sender_fault_sha256": "1eeb27684b0224c54f10fe3f47bfe79b6eba3fc63e49f74f302bc870ce995145",
     "sender_fault": {
       "rip": "0x400203",
       "error": "0x5",
@@ -63,8 +64,8 @@
     },
     "irq_timeout": {
       "unit": "TSC",
-      "expired_after": 89059,
-      "elapsed": 1003634527,
+      "expired_after": 87209,
+      "elapsed": 1004704717,
       "cause": "irq_timeout",
       "irq_count": 27,
       "irq_rip": "0x4004a4",
@@ -79,11 +80,11 @@
         "0x1b"
       ]
     },
-    "irq_variant_sha256": "b70178831d0fdc0f68436ce9d18d5bab8c02e2b8d8935422aadefed779deca5f",
+    "irq_variant_sha256": "fb2ed7a8dc4b25e3de81597079f1b82ac42d1683eb8f6fb9cd8d5b293e5d52d5",
     "timing": {
       "unit": "TSC",
-      "expired_after": 51985,
-      "elapsed": 776889,
+      "expired_after": 98605,
+      "elapsed": 1217744,
       "cause": "signal",
       "irq_count": 0,
       "irq_rip": "0x0",

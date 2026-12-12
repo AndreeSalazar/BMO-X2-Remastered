@@ -14,6 +14,7 @@ import struct
 from datetime import datetime, timezone
 from pathlib import Path
 
+import authority
 import domain_contract as dma
 from resources import source_lines
 from capstone import (
@@ -194,6 +195,10 @@ def validate_manifest(manifest):
                     errors.append(f"reserva invalida: {module_id}: {field}")
             if module.get("irq_frame") != dict(vector=32, ist=3, top_below_bsp=1024, cpu_bytes=40, saved_bytes=16):
                 errors.append("marco de IRQ0 fuera de contrato")
+            probe = module.get("authority", {})
+            if (probe.get("sources") != authority.SOURCES or probe.get("bytes") != authority.SIZE
+                    or not HASH_PATTERN.fullmatch(probe.get("binary_sha256", ""))):
+                errors.append("sonda de autoridad invalida")
             driver = module.get("usb_driver", {})
             if (driver.get("sources") != dma.SOURCES or type(driver.get("bytes")) is not int
                     or not HASH_PATTERN.fullmatch(driver.get("tail_sha256", ""))
@@ -238,6 +243,7 @@ def verify_dependencies(module, run_dir):
             raise ValueError("dependencias de NASM distintas del manifiesto")
     paths = assembly + ([module["linker_script"]] if "linker_script" in module else [])
     if "client" in module:
+        paths.extend(authority.SOURCES)
         paths.extend(dma.SOURCES)
         paths.extend((module["client"]["source"], module["client"]["hid"]))
     return {path: sha256((ROOT / path).read_bytes()) for path in paths}
@@ -392,7 +398,7 @@ def early_control_edge(source, target, mnemonic, cpu):
         return True
     # Lista cerrada de cruces observables en el ELF. Incluye errores y retornos.
     return (source, target) in {
-        (658, 2372), (1013, 2489), (1276, 2183), (1378, 1576), (1400, 1788),
+        (658, 2372), (1013, 2489), (1276, 2183), (1343, 1576), (1373, 1788),
         (1583, 1544), (1588, 1544), (1593, 1535), (1602, 1535), (1607, 1526), (1616, 1544),
         (1633, 1569), (1702, 1569), (1714, 1526), (1783, 2447), (1795, 1544), (1808, 1544),
         (1818, 1544), (1828, 1535), (1837, 1535), (1947, 2468), (1959, 1569), (2032, 1569),
@@ -450,11 +456,9 @@ def verify_early_cpu(code, data, entry, data_va, cpu, probe, ist_top):
         or code[fx:fx + 62] != bytes.fromhex(
             "b8010000000fa281e20000000781fa000000070f85c4fcffff0f20c0a90c000000"
             "0f85b6fcffff0f20e0a9000004000f85a8fcffff480d000200000f22e0")
-        or code[1443:1489] != bytes.fromhex(
-            "c605080d000000c6056a0c0000004c8b1df00c00004981c300000100722c4c891de00c0000c605e30c000001eb1c") or any(data[656:680])
+        or any(data[656:680])
         or data[680:728] != b"".join(struct.pack("<QBBB5x", *grant) for grant in (
             (0x10001, 0, 1, 7), (0x10002, 0, 2, 1), (0x20002, 1, 2, 2)))
-        or code[1310:1338] != bytes.fromhex("488d0d830d00004c8d1dac0d0000483b39740e4883c1104c39d972f2")
         or any(code[end - 5:end + 2] != bytes.fromhex("31c94531db48cf") for end in (1524, 1567, 2056, 2077))
         or code[irq + 7:irq + 61] != bytes.fromhex(
             "b0ffe621e6a1b011e620e6a0b020e621b028e6a1b004e621b002e6a1b001e621e6a1"
@@ -508,7 +512,7 @@ def verify_early_cpu(code, data, entry, data_va, cpu, probe, ist_top):
             raise ValueError(f"puerta de vector {vector} distinta del contrato DPL0")
     if (any(data[journal:journal + 25]) or any(data[journal + 26:journal + 28])
             or data[journal + 28] != {6: 1, 7: 2, 8: 3, 9: 3, 10: 3, 12: 3, 13: 3}.get(probe, 0) or data[journal + 29]
-            or data[journal + 25] != {4: 1, 6: 5, 7: 5, 8: 5, 9: 5, 10: 5, 12: 5, 13: 5}.get(probe, probe)):
+            or data[journal + 25] != {4: 1, 6: 5, 7: 5, 8: 5, 9: 5, 10: 5, 12: 5, 13: 5, authority.PROBE: 5}.get(probe, probe)):
         raise ValueError("diario o selector de sonda distinto del contrato")
     return {
         "gdtr": [data_va + gdt, gdt_size - 1], "idtr": [data_va + idt, idt_size - 1],
@@ -531,7 +535,7 @@ def verify_early_cpu(code, data, entry, data_va, cpu, probe, ist_top):
 
 
 def elf_payload(image, module, *, probe=0):
-    if probe not in (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13):
+    if probe not in (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, authority.PROBE):
         raise ValueError("selector de sonda fuera de contrato")
     header = struct.Struct("<16sHHIQQQIHHHHHH")
     ph = struct.Struct("<II6Q")
@@ -579,7 +583,13 @@ def elf_payload(image, module, *, probe=0):
     if (user_va != data_va + data_mem or user_off < data_off + data_size
             or user_size != 4 * page or user_mem != user_size):
         raise ValueError("reserva del cliente fuera de contrato")
-    if probe in dma.USB_PROBES:
+    client_bytes = 2041
+    if probe == authority.PROBE:
+        authority.check_client(client[:page], module, image[code_off:code_off+code_size])
+        continuations = [authority.RETURN]
+        client_bytes = authority.SIZE
+    elif probe in dma.USB_PROBES:
+        client_bytes = module["usb_driver"]["bytes"]
         continuations = [0x403004]
     else:
         if (client[0x4a2:0x4a6] != bytes.fromhex("f390ebfc")
@@ -606,6 +616,7 @@ def elf_payload(image, module, *, probe=0):
     ):
         raise ValueError("reserva de datos o pila fuera de contrato")
     payload = image[code_off:code_off + code_size]
+    authority.check_policy(payload)
     dma.check_domain(image, module, user, domain, probe, payload)
     cpu = verify_early_cpu(
         payload, image[data_off:data_off + data_size], entry, data_va, module["early_cpu"], probe, ist_top
@@ -623,7 +634,7 @@ def elf_payload(image, module, *, probe=0):
         "ist_top": ist_top,
         "df_bottom": entry + 7 * page,
         "df_top": entry + 8 * page,
-        "page_table_bytes": 7 * page, "client_bytes": module["usb_driver"]["bytes"] if probe in dma.USB_PROBES else 2041, "syscall_returns": continuations, "client_reserved_bytes": user_mem,
+        "page_table_bytes": 7 * page, "client_bytes": client_bytes, "syscall_returns": continuations, "client_reserved_bytes": user_mem,
         "early_cpu": cpu,
     }
 
@@ -685,7 +696,19 @@ def verify_module(module, run_dir):
                                    ("irq", 68, "wrong_sender_flags"),
                                    ("timer_handler", 71, "wrong_eoi"),
                                    ("timer_handler", 117, "timer_left_unmasked"),
-                                   ("dispatch", 393, "changed_generation"),
+                                   ("dispatch", 404, "changed_generation"),
+                                   ("dispatch", 217, "truncated_selector"),
+                                   ("dispatch", 234, "truncated_token"),
+                                   ("dispatch", 265, "receive_extra_right"),
+                                   ("dispatch", 283, "sender_token"),
+                                   ("dispatch", 295, "sender_extra_right"),
+                                   ("dispatch", 315, "bypass_local_owner"),
+                                   ("dispatch", 341, "recycled_rights"),
+                                   ("dispatch", 356, "missing_revoke_right"),
+                                   ("dispatch", 360, "truncated_argument"),
+                                   ("dispatch", 369, "truncated_operation"),
+                                   ("time", 7, "wrong_receiver_context"),
+                                   ("time", 219, "wrong_sender_context"),
                                    ("fx", 79, "aliased_fx_save"),
                                    ("time", 452, "wrong_receiver_return"),
                                    ("time", 410, "wrong_sender_stack"),
@@ -693,7 +716,10 @@ def verify_module(module, run_dir):
                                    ("time", 143, "wrong_saved_register"),
                                    ("paging", 157, "wrong_table_base")):
             malformed = bytearray(image)
-            malformed[layout["code_file_offset"] + module["early_cpu"][field] + delta] ^= 1
+            mask = {"truncated_selector": 8, "truncated_token": 8, "truncated_argument": 8,
+                    "truncated_operation": 8, "receive_extra_right": 2, "recycled_rights": 2,
+                    "missing_revoke_right": 4}.get(name, 1)
+            malformed[layout["code_file_offset"] + module["early_cpu"][field] + delta] ^= mask
             try:
                 elf_payload(malformed, module)
             except ValueError as error:
@@ -709,9 +735,10 @@ def verify_module(module, run_dir):
                 negatives[name] = str(error)
             else:
                 return [f"el verificador acepto {name}"], None
-        for delta, name in ((2344, "implicit_dma_authority"), (1296, "dirty_fx_state"), (690, "local_rights"), (704, "wrong_owner"), (722, "sender_can_wait")):
+        for delta, name in ((2344, "implicit_dma_authority"), (1296, "dirty_fx_state"), (690, "local_rights"), (704, "wrong_owner"), (722, "sender_can_wait"),
+                            (691, "reserved_grant_byte"), (696, "duplicate_token"), (690, "revoke_removed")):
             malformed = bytearray(image)
-            malformed[layout["data_file_offset"] + delta] ^= 1
+            malformed[layout["data_file_offset"] + delta] ^= {"duplicate_token": 3, "revoke_removed": 4}.get(name, 1)
             try:
                 elf_payload(malformed, module)
             except ValueError as error:
@@ -775,7 +802,7 @@ def verify_module(module, run_dir):
                 negatives[name] = str(error)
             else:
                 return [f"el verificador acepto {name}"], None
-        boot_report = {"image_sha256": sha256(image), "layout": layout, "negative": negatives}
+        boot_report = {"authority_bytes": authority.SIZE, "image_sha256": sha256(image), "layout": layout, "negative": negatives}
     errors, instructions = check_binary(data, module)
     if not boot_report:
         negative_errors, _ = check_binary(bytes.fromhex(module["negative_hex"]), module)
