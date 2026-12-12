@@ -27,6 +27,7 @@ extern "C" fn exit() -> ! {
     core::arch::naked_asm!("ud2")
 }
 
+#[inline(never)]
 fn retire() -> ! {
     write(OP, 0);
     if wait(OP + 4, 1, 1).is_err() {
@@ -35,7 +36,7 @@ fn retire() -> ! {
     exit()
 }
 
-// El diario local del servicio se drena antes de ceder a IRQ10.
+// El diario local del servicio se drena antes de ceder a INTx.
 fn park(_: u64) {
     let end = read(0x402024);
     let start = read(0x402040);
@@ -56,6 +57,25 @@ fn park(_: u64) {
 #[unsafe(no_mangle)]
 #[unsafe(link_section = ".entry")]
 pub extern "C" fn start() -> ! {
+    // La puerta de recuperacion solo entrega la primera pagina del BAR.
+    let reset = read(0x40200c) as u64;
+    if reset != 0 {
+        expect(request(0x10003, 3, 0, 1), -2);
+        expect(request(0x20003, 3, 0, 1), -2);
+        expect(request(reset, 3, 0, 0), -3);
+        expect(request(reset, 2, 0, 1), -3);
+        expect(request(reset, 3, 1, 1), -3);
+        write(OP, 0);
+        if wait(OP + 4, 1, 1).is_ok() {
+            write(OP, 2);
+            if wait(OP, 2, 0).is_ok() && wait(OP + 4, 0x801, 1).is_ok() {
+                // En exito se consume el permiso y se entra con pila limpia.
+                request(reset, 3, 0, 1);
+            }
+        }
+        unsafe { core::arch::asm!("ud2", options(noreturn)) }
+    }
+    expect(request(0x20007, 3, 0, 1), -2);
     let base = token();
     let grant = base | 6;
     let tx = base | 4;

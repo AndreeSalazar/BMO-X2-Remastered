@@ -19,6 +19,12 @@ from wake import Monitor
 from input_inventory import configure, inventory, REJECT, TOPOLOGIES
 
 
+STRESS={"persistent":0x5842,"active_spin":0x5843,"moved_fault":0x5844}
+FORCED={"moved_fault":"KGFQR","active_twice":"KFQR","active_spin":"KFQR","active_fault":"KGFQR","active_page":"KPFQR"}
+FAILED={"reset_dma":"KFQPZ","reset_spin":"KFQZ","reset_live":"KFQZ"}
+RESTART=("restart","relocated_restart","combined","exhaust",*FORCED,*FAILED)
+
+
 def boot(case,image,observe):
     esp=case/"esp"
     (esp/"EFI/BOOT").mkdir(parents=True)
@@ -98,7 +104,7 @@ def inspect(m,case,proc,name,labels):
     hardware=inventory(m,case,field,page,retired)
     if retired:
         target={"reader_kernel":H,"reader_mmio":0x406000,"reader_dma":0x405000,"reader_spin":0,"reader_gp":0,"driver_spin":0,"bad_resume":0}[name]
-        require(debug()==("KPZ" if target else "KGZ" if name=="reader_gp" else "KVZ" if name=="bad_resume" else "KZ") and field("last_fault")==target,"destino")
+        require(debug()==("KPZ" if target else "KGZ" if name=="reader_gp" else "KVZ" if name=="bad_resume" else "KFZ" if name=="driver_spin" else "KZ") and field("last_fault")==target,"destino")
         require(field("expired")==int(name.endswith("_spin")) and not any(page(11)+page(17)),"paginas residuales")
         require(not any(field(k) for k in ("tx","rx","cancel_grant","domain_handle","mail")),"handles residuales")
         return dict(hardware=hardware,debug=debug(),cr2=hex(target) if target else None,expired=field("expired"),
@@ -180,23 +186,57 @@ def inspect(m,case,proc,name,labels):
     require(idle["ticks"]>0 and field("timeouts")>0,"reloj sin progreso")
     down,up,press,motion,release=0x10104,0x10004,0x20100,0x3fc07,0x20000
     frames=[first]
-    seed=0x5842
-    load=None
+    seed=STRESS.get(name)
+    load=retired_dma=None
     inject(m,0)
     expect(down)
-    if name in ("restart","relocated_restart","combined","exhaust"):
+    if name in RESTART:
         inject(m,2)
-        wait(lambda: debug()=="KR" and field("sent")>=9,"reinicio")
+        if name in FAILED:
+            quarantine=None
+            if name=="reset_spin":
+                wait(lambda: "Q" in debug(),"cuarentena")
+                m.command("stop")
+                try:
+                    require(debug()=="KFQ" and field("closed","b")==3,"fase de reset")
+                    pt=struct.unpack("<512Q",page(11))
+                    nx=1<<63
+                    leaves={2:nx|base+13*PAGE|7,3:base+12*PAGE|5,4:base+14*PAGE|5,
+                            6:nx|int(hardware["bar"],16)|31}
+                    require(all((pte & ~0x60 if n in leaves else pte)==leaves.get(n,0)
+                                for n,pte in enumerate(pt)),"ventana de reset")
+                    require(not any(page(17)+page(21)) and not field("tx") and not field("cancel_grant")
+                            and field("rx")==0x20005 and field("domain_handle")==0x20007,
+                            "permiso excesivo durante reset")
+                    quarantine=dict(leaves=sorted(leaves),dma_leaves=0,driver_grant="0x20007")
+                finally:
+                    m.command("cont")
+            wait(lambda: debug().endswith("Z"),"fallo de reset")
+            expect(press,motion,up,release)
+            require(debug()==FAILED[name] and field("cancelled")==1 and
+                    field("expired")==int(name=="reset_spin") and
+                    field("last_fault")==(0x405000 if name=="reset_dma" else 0),"causa del cierre")
+            require(not any(page(11)+page(17)) and not any(field(k) for k in
+                    ("tx","rx","cancel_grant","domain_handle","mail")),"autoridad tras reset")
+            require(not any(page(21)) and struct.unpack_from("<Q",page(20))[0]==8,"segundo DMA")
+            inventory(m,case,field,page,True)
+            return dict(hardware=hardware,debug=debug(),frames=frames,reader_words=len(words),
+                        quarantine=quarantine,expired=field("expired"),cr2=hex(field("last_fault")),cancelled=1,
+                        dma_leaves=0,user_leaves=0,handles=0)
+        wait(lambda: debug()==FORCED.get(name,"KQR") and field("sent")>=9,"reinicio")
         frames.append(tables(2))
+        retired_dma=sha256(page(18))
+        require(field("last_fault")==(0x400000 if name=="active_page" else 0),"direccion de fallo")
+        require(struct.unpack_from("<I",page(13),12)[0]==0,"permiso de reset residual")
         expect(press,motion,up,release,0,2**64-1,0x20003)
         require(field("cancelled")==1 and field("denied")>=12,"instancia obsoleta")
         inject(m,1)
         inject(m,3)
         inject(m,0)
         expect(down)
-        if name=="exhaust":
+        if name in ("exhaust","active_twice"):
             inject(m,2)
-            wait(lambda: debug()=="KRZ","cupo terminal")
+            wait(lambda: debug()==("KFQRFZ" if name=="active_twice" else "KQRZ"),"cupo terminal")
             expect(press,motion,up,release)
             require(field("cancelled")==2 and field("generation","b")==2,"generacion reciclada")
             require(not any(page(11)+page(17)) and not any(field(k) for k in
@@ -229,6 +269,15 @@ def inspect(m,case,proc,name,labels):
         online(3)
         inject(m,1)
         inject(m,3)
+    else:
+        inject(m,1)
+        expect(up)
+        inject(m,2)
+        expect(press,motion)
+        inject(m,3)
+        expect(release)
+
+    if seed is not None:
         rng=random.Random(seed)
         samples=[]
         start,cpu=time.perf_counter_ns(),process_seconds(proc)
@@ -253,14 +302,8 @@ def inspect(m,case,proc,name,labels):
                   qemu_cpu_seconds=None if cpu is None else round(end-cpu,4),
                   cycle_qmp_us={f"p{n}":round(samples[(n*len(samples)+99)//100-1]/1000,1)
                                 for n in (50,95,99,100)})
-    else:
-        inject(m,1)
-        expect(up)
-        inject(m,2)
-        expect(press,motion)
-        inject(m,3)
-        expect(release)
-
+    if retired_dma is not None:
+        require(retired_dma==sha256(page(18)),"escritura en marco retirado")
     tables(len(frames))
     final=accounting()
     require(initial==final,"fuga de recursos")
@@ -270,7 +313,7 @@ def inspect(m,case,proc,name,labels):
     stats={k:field(k) for k in ("sent","received","blocked","denied","cancelled","timeouts","irq_count","turns","expired","spurious")}
     require(stats["sent"]==stats["received"]==len(words)-2*(len(frames)-1)
             and stats["blocked"]==2 and not field("mail")
-            and stats["denied"]>=5 and not stats["expired"],"contabilidad IPC")
+            and stats["denied"]>=5 and stats["expired"]==int(name=="active_spin"),"contabilidad IPC")
     require((stats["irq_count"]==0)==(name in ("silent","combined")),"ruta de interrupcion")
     m.command("stop")
     meta=page(1)
@@ -292,7 +335,7 @@ def inspect(m,case,proc,name,labels):
     if name in ("preempt","lost_slice"):
         require(min(timing["preempt_driver"],timing["preempt_reader"])>0,"falta relevo bidireccional")
     require((timing["slices"]==0)==(name=="lost_slice") and timing["ticks"]>0,"fuente de turno")
-    return dict(hardware=hardware,timing=timing,debug=debug(),frames=frames,seed=seed if name=="persistent" else None,
+    return dict(hardware=hardware,timing=timing,debug=debug(),frames=frames,seed=seed,retired_dma=retired_dma,
                 before=initial,after=final,reader_words=len(words),reader_digest=sha256(struct.pack(f"<{len(words)}Q",*words)),
                 controller_recoveries=status,idle=idle,load=load,**stats)
 
@@ -309,11 +352,13 @@ def verify_trace(case,name,result):
     faults=re.findall(r"amdvi_page_fault .*?address (0x[0-9a-f]+)",trace)
     require(faults==(["0x2080","0x2084","0x2088","0x208c"] *({"combined":2,"recovery":1}.get(name,0))),"fallos DMA")
     invalid=re.findall(r"amdvi_pages_inval .*?domain (0x\w+)",trace)
-    require(invalid==["0x1"]*(3 if name=="exhaust" else 2 if name in ("restart","relocated_restart","combined") else int(name.startswith("reader_") or name in ("driver_spin","bad_resume"))),"retiro DMA")
+    require(invalid==["0x1"]*(3 if name in ("exhaust","active_twice") else 2 if name in RESTART and name not in FAILED else int(name in FAILED or name.startswith("reader_") or name in ("driver_spin","bad_resume"))),"retiro DMA")
     segments=trace.split("amdvi_pages_inval")
     targets=[]
-    for part in segments:
+    for index,part in enumerate(segments):
         addresses=set()
+        if name in RESTART and index==1:
+            require("amdvi_translation_result" not in part,"DMA durante cuarentena")
         for dev,io,phys in re.findall(r"amdvi_translation_result devid: (\S+) gpa (0x\w+) hpa (0x\w+)",part):
             require(dev==bdf,"traduccion para otra funcion")
             if io in faults:
@@ -348,16 +393,18 @@ def main():
         deps=dependencies(build)
         contract,sites=analyze(image,clients,labels,deps)
         require(contract==pin and sites==(ROOT/pin["sites"]).read_bytes(),"contrato sin autorizar")
-    for offset in (68,PAGE+labels["memory_response"]-24,PAGE+labels["lapic_pa"],6*PAGE,PAGE+labels["pair_gate"],PAGE+labels["idt"]+14*16,
+    reset=13*PAGE+labels["reset_only"]-22*PAGE
+    command=image.index(bytes.fromhex("66b8020466ef"),reset)+2
+    for offset in (command,reset+40,68,PAGE+labels["memory_response"]-24,PAGE+labels["lapic_pa"],6*PAGE,PAGE+labels["pair_gate"],PAGE+labels["idt"]+14*16,
                    PAGE+labels["idt"]+49*16,13*PAGE,13*PAGE+labels["sample_resume"]-22*PAGE-2,
                    PAGE+labels["early_tss"]+36,PAGE+labels["reader_limit"]+6,3*PAGE,5*PAGE+20,10*PAGE):
         changed=bytearray(image)
-        changed[offset]^=1
+        changed[offset]^=4 if offset==command else 1
         try:
             bad,_=analyze(bytes(changed),clients,labels,deps)
         except ValueError:
             continue
-        require(bad["modules"]!=pin["modules"],"mutacion aceptada")
+        require(offset!=command and bad["modules"]!=pin["modules"],"mutacion aceptada")
     report=dict(state="qemu",state_page_used=labels["state_end"]-PAGE,
                 state_page_free=2*PAGE-labels["state_end"],resume_map_bytes=labels["state_end"]-labels["driver_limit"],nasm=nasm,rustc=run("rustc","--version"),
                 qemu=run(LLVM.parent.parent/"qemu/qemu-system-x86_64.exe","--version").splitlines()[0],
@@ -366,7 +413,7 @@ def main():
                 elf_bytes=len(image),clients=pin["clients"],cpu_w=None,cpu_c=None,repeat=True,cases={})
     probes=variants(image,labels)
     cases={"persistent":image,"no_msi":image,**dict.fromkeys(TOPOLOGIES,image),
-           "relocated_restart":probes["restart"],**probes}
+           "relocated_restart":probes["restart"],"moved_fault":probes["active_fault"],**probes}
     for name,blob in cases.items():
         case=folder/name
         result=boot(case,blob,lambda m,c,p: inspect(m,c,p,name,labels))
@@ -377,6 +424,9 @@ def main():
     baseline=report["cases"]["persistent"]["hardware"]
     moved=report["cases"]["relocated"]["hardware"]
     require(all(baseline[k]!=moved[k] for k in ("bar","rid","irq","amd")),"topologia sin cambio")
+    require(report["cases"]["moved_fault"]["hardware"]==moved,"reinicio sin reubicar")
+    require(len(set(STRESS.values()))==len(STRESS) and
+            all(report["cases"][k]["load"]["cycles"]==1024 for k in STRESS),"resistencia incompleta")
     out=ROOT/"Reports" if args.record else folder
     (out/"input.json").write_text(json.dumps(report,indent=2)+"\n","ascii",newline="\n")
 

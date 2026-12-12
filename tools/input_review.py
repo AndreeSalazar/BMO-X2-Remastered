@@ -1,0 +1,84 @@
+"""Contrastar evidencia de entrada con el ELF actual. Nunca promueve a metal."""
+import json
+import random
+import struct
+import tempfile
+from pathlib import Path
+
+from input_contract import ROOT, PAGE, analyze, assemble, dependencies, require, sha256
+from input_inventory import TOPOLOGIES, REJECT
+from resources import source_lines
+
+
+def journal(seed, restarted):
+    # Reconstruir desde el protocolo y la semilla, sin usar el diario de QMP.
+    boot = [0, (1 << 64) - 1, 0x10003]
+    key = [0x10104, 0x10004]
+    mouse = [0x20100, 0x3fc07, 0x20000]
+    if restarted:
+        # Al perder el emisor el lector libera tecla y boton por su cuenta.
+        words = boot + key[:1] + mouse[:2] + key[1:] + mouse[2:] + boot[:2] + [0x20003] + key
+    else:
+        words = boot + key + mouse
+    rng = random.Random(seed)
+    for _ in range(1024):
+        words.extend(key if rng.getrandbits(1) else mouse)
+    return len(words), sha256(struct.pack(f"<{len(words)}Q", *words))
+
+
+def review(report, pin, controls):
+    cases = report["cases"]
+    expected = dict.fromkeys(("persistent", "no_msi", *TOPOLOGIES), pin["image_sha256"])
+    expected.update(controls, relocated_restart=controls["restart"], moved_fault=controls["active_fault"])
+    require(report["state"] == "qemu" and report["repeat"] is True, "perfil o repeticion")
+    require({k: v["image_sha256"] for k,v in cases.items()} == expected, "casos o imagenes")
+    require(report["clients"] == pin["clients"] and report["kernel_bytes"] == pin["bytes"] <= 8192
+            and report["critical_bytes"] == pin["critical_bytes"] <= PAGE
+            and report["data_bytes"] == pin["data_bytes"] == 14*PAGE
+            and report["reserved_bytes"] == 23*PAGE, "coste o cliente")
+    for name, marker in {**REJECT, "no_msi": "KC!"}.items():
+        row = cases[name]
+        require(row["debug"] == marker and not row["invalidations"] and not row["rejected_dma"], name)
+    for name, seed, marker in (("persistent", 0x5842, "K"), ("active_spin", 0x5843, "KFQR"),
+                               ("moved_fault", 0x5844, "KGFQR")):
+        row = cases[name]
+        restarted = name != "persistent"
+        count, digest = journal(seed, restarted)
+        require(row["debug"] == marker and row["seed"] == seed and row["load"]["cycles"] == 1024
+                and (row["reader_words"], row["reader_digest"]) == (count, digest), name + " diario")
+        require(row["sent"] == row["received"] == count - 2*restarted and
+                row["cancelled"] == int(restarted) and row["expired"] == int(name == "active_spin")
+                and row["before"] == row["after"] == dict(usuario=7, dma=1, handles=4,
+                    pendientes=0, esperas=1, propietario=1, buzon=0), name + " recursos")
+        require(len(set(row["frames"])) == len(row["frames"]) == 1 + restarted
+                and row["invalidations"] == 2*restarted and not row["rejected_dma"]
+                and bool(row["retired_dma"]) == restarted, name + " DMA")
+    require(cases["moved_fault"]["hardware"] == cases["relocated"]["hardware"] and
+            all(cases["persistent"]["hardware"][k] != cases["moved_fault"]["hardware"][k]
+                for k in ("rid", "amd", "irq", "bar")), "topologia")
+    for name, marker in (("reset_dma", "KFQPZ"), ("reset_spin", "KFQZ"),
+                         ("reset_live", "KFQZ"), ("active_twice", "KFQRFZ")):
+        row = cases[name]
+        require(row["debug"] == marker and not any(row[k] for k in ("handles","user_leaves","dma_leaves"))
+                and row["invalidations"] == (3 if name == "active_twice" else 1), name)
+    require(cases["reset_spin"]["quarantine"] == dict(leaves=[2,3,4,6], dma_leaves=0,
+            driver_grant="0x20007") and cases["reset_dma"]["cr2"] == "0x405000", "cuarentena")
+
+
+def main():
+    source_lines(ROOT)
+    with tempfile.TemporaryDirectory(dir=ROOT/"build/host") as tmp:
+        image, clients, labels = assemble(Path(tmp))
+        contract, sites = analyze(image, clients, labels, dependencies(Path(tmp)))
+    require(contract == json.loads((ROOT/"kernel/manifest.json").read_bytes())["input_pair"]
+            and sites == (ROOT/contract["sites"]).read_bytes(), "ELF distinto del autorizado")
+    report = json.loads((ROOT/"Reports/input.json").read_bytes())
+    require(report["elf_bytes"] == len(image) and report["state_page_free"] == 2*PAGE-labels["state_end"],
+            "imagen o reserva de estado")
+    review(report, contract, json.loads(sites)["controls"])
+    print(f"QEMU entrada, {len(report['cases'])} casos y tres diarios cotejados.")
+    print("Congelado pendiente. Faltan topologia, drenaje y evidencia en metal del perfil integrado.")
+
+
+if __name__ == "__main__":
+    main()

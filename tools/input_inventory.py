@@ -12,12 +12,12 @@ REJECT = {
 
 
 def configure(args, name):
-    if name in ("relocated", "relocated_restart"):
+    if name in ("relocated", "relocated_restart", "moved_fault"):
         # Mover tambien la funcion AMD-Vi y la apertura PCI elegida por OVMF.
         args[args.index("qemu64")] = "qemu64,phys-bits=39"
         index = args.index("amd-iommu,dma-remap=on") - 1
         args[index:index] = ["-device", "pci-testdev,addr=02.0"]
-    if name in ("relocated", "relocated_restart", "high_rid"):
+    if name in ("relocated", "relocated_restart", "moved_fault", "high_rid"):
         index = next(i for i, arg in enumerate(args) if str(arg).startswith("qemu-xhci,"))
         slot = "10" if name == "high_rid" else "06"
         args[index] = args[index].replace("addr=05.0", f"addr={slot}.0")

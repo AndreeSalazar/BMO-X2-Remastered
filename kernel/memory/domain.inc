@@ -209,6 +209,11 @@ domain_fault:
     ; Con el bus parado retirar la hoja e invalidar IOVA 0x1000 en dominio 1.
     mov [_start + 14*PAGE + 8], rax
 %ifdef INPUT_PAIR
+    ; Una baja durante el aviso al lector o reset no invalida dos veces.
+    cmp qword [domain_handle], 0
+    je .retired
+    cmp byte [closed], 3
+    je .retired
     mov eax, 32
     cmp byte [generation], 1
     je .flush
@@ -217,6 +222,7 @@ domain_fault:
     mov [_start + 13*PAGE + 8], rax
     cmp [_start + 13*PAGE], rax
     jne domain_stop
+.retired:
     mov qword [domain_handle], 0
     mov rax, cr3
     mov cr3, rax

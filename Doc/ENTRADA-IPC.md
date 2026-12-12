@@ -12,22 +12,24 @@ El ensayo usa discos virtuales.
 
 | Marcos desde la imagen | Propiedad y acceso |
 |---|---|
-| 0 | NASM supervisor RX. 3755 B de entrada, proteccion y cambios de contexto |
+| 0 | NASM supervisor RX. 3960 B de entrada, proteccion y cambios de contexto |
 | 1 a 11 | Estado, tres pilas de kernel y siete tablas. 44 KiB |
-| 12 y 14 | Driver Rust RX en 0x403000 y 0x404000. 5894 B |
+| 12 y 14 | Driver Rust RX en 0x403000 y 0x404000. 6219 B |
 | 13 | Pila del driver RW/NX, VA 0x402000 |
 | 15 | Cola AMD-Vi RW/NX. El inventario escribe el RID en la primera orden |
 | 16 y 17 | DTE y PT de E/S. Junto a la cola suman 12 KiB |
 | 18 | DMA RW/NX de la primera instancia. Cuarentena tras retirada |
 | 19 y 20 | Consumidor Rust RX de 912 B en 0x400000 y pila privada RW/NX en 0x402000 |
 | 21 | DMA RW/NX de reserva para una sola instancia nueva |
-| 22 | NASM supervisor RX. 3171 B de inventario, calibracion, reloj e IRQ |
+| 22 | NASM supervisor RX. 3446 B de inventario, calibracion, reloj, IRQ y reset |
 
 La reserva total es de 23 paginas o 92 KiB. Se cobran 56 KiB de datos
 a Ring 0 y 28 KiB a Ring 3, incluidos los dos buffers DMA. Las dos paginas RX del
-kernel suman 6926 B de codigo. Frente a 6055cf6 el inventario y sus
-controles cuestan 1662 B netos y cero paginas. El estado ocupa 3968 B, con
-864 B de limites y mapas de retorno de los clientes. Quedan 128 B.
+kernel suman 7406 B de codigo. Frente a 5579cdf la recuperacion cuesta
+480 B netos de NASM, incluidos 275 B del modulo de reset, y 325 B del
+driver. El estado ocupa 4008 B, con 904 B de limites y mapas de retorno
+de los clientes. Quedan 88 B libres. El coste adicional en RAM reservada
+es cero paginas.
 Las ventanas MMIO de supervisor y usuario no son RAM privada.
 
 La [puerta](../kernel/input/gate.inc) usa dos zonas disjuntas de la pila
@@ -54,6 +56,7 @@ de trabajo. No hay asignaciones por evento. Los formatos HID viven en
 | WAIT, RAX=0 | RDI=dispositivo, RSI=RDX=0. Dormir con la IRQ de xHCI, xAPIC y respaldo HPET |
 | WAIT, RAX=0 | RDI=control, RSI=2, RDX=0. Devuelve la epoca activa en RDX o -4 si no existe |
 | INVOKE, RAX=1 | RDI=control, RSI=2, RDX=epoca. Solo cancela el WAIT del lector de su propio canal |
+| INVOKE, RAX=1 | RDI=0x20007, RSI=3, RDX=0. Confirmar reset una vez, solo durante la recuperacion |
 
 Para la generacion g los tokens valen `(g << 16) | indice`. El emisor
 tiene los indices 3, 4 y 6 (dispositivo, tx y control), el receptor solo el 5. Se compara el token
@@ -116,23 +119,64 @@ en el maestro. No se acreditan como entrada.
 
 ## Retirada y recuperacion
 
-El [driver](../ring3/input/driver.rs) detiene xHCI antes de la trampa
-controlada. El [kernel](../kernel/input/lifetime.inc) comprueba el origen,
-el transporte detenido y la espera del consumidor. Enmascara IRQ,
-desactiva bus master y decodificacion PCI, retira las hojas, invalida la
-IOVA 0x1000 del dominio 1 y verifica el avance de la cola. Descarta
-el buzon y retira ambos extremos y el permiso de control. El viejo WAIT recibe -2. El consumidor
-genera las liberaciones de teclado y mouse a partir de su propio estado.
+Un solo BSP y dos generaciones. La salida cooperativa del
+[driver Rust](../ring3/input/driver.rs) detiene xHCI antes de la trampa
+en 0x403008. Para la perdida del driver con xHCI activo se admite una
+excepcion de cliente o agotar 512 turnos sin dormir. Se exige lector en
+WAIT, buzon vacio y ningun marco suspendido por preempcion. Un fallo
+del lector, un marco invalido o perder al driver antes del primer WAIT
+termina el servicio. Un fallo supervisor se detiene.
 
-Se permite una segunda generacion. Se limpia la pila completa del driver
-y su estado FX, se sustituye el marco DMA y se vuelve a invalidar antes
-de habilitar PCI. Se conserva el consumidor. En el segundo cierre se
-entregan las liberaciones y se retiran las hojas finales sin reciclar
-tokens. Un fallo no previsto no concede el reinicio de un dispositivo
-potencialmente activo. Las condiciones no demostradas detienen el banco.
+1. [Retirada](../kernel/memory/domain.inc). Con IF=0 se enmascara el PIC,
+   se desactiva bus master y decodificacion PCI y se retiran hojas
+   de usuario e IOVA 0x1000. Se comprueba el avance de la cola de
+   invalidacion. Se cierran dispositivo, tx, rx y control. El lector
+   conserva su pila, recibe -2, rechaza el token viejo y registra
+   liberaciones de teclado y mouse. Su siguiente WAIT usa 0x20005.
+2. [Reset restringido](../kernel/input/reset.inc). Se limpian pila y FX.
+   El driver recibe en 0x40200c el permiso 0x20007. Solo ve texto RX,
+   pila RW/NX y la primera pagina de registros del BAR. PCI Command
+   queda en 0x402, con INTx y bus master desactivados. No hay DMA,
+   runtime, doorbells, tx ni control. Se mantiene al lector en WAIT
+   durante un maximo de 16 turnos observados. Rust solicita parada y
+   HCRST con esperas acotadas. Solo INVOKE con el permiso de reset
+   puede confirmar. Ring 0 comprueba Run/Stop y HCRST a cero, HCHalted
+   activo, CNR a cero y PCI Command intacto. Esto comprueba el estado
+   final en QEMU, sin acreditar drenaje fisico ni la secuencia de escrituras.
+3. [Reentrada](../kernel/input/lifetime.inc). Se desecha el marco de
+   SYSCALL y se limpian otra vez la pila y FX. Se publica el marco 21
+   en lugar del 18, se invalida y se reabre el servicio con nuevos
+   handles. El marco 18 permanece aislado hasta apagar. En el segundo
+   cierre el consumidor libera las entradas y se termina sin tercera
+   generacion. Si falla el reset, termina sin publicar el marco 21.
+
+### Controles del anfitrion
+
+El banco localiza la funcion de retirada de Rust en el mapa de enlace.
+En los controles de perdida sustituye su inicio antes del primer acceso
+al BAR. El kernel conserva los mismos bytes.
+
+| Caso | Propiedad observada |
+|---|---|
+| active_fault, moved_fault | #GP por CLI con tecla y boton activos. Recuperacion en dos topologias |
+| active_page | #PF al intentar leer el texto del lector en 0x400000 |
+| active_spin | Bucle sin cesion hasta agotar la cuota. Continuan los ticks y el lector |
+| active_twice | Dos #UD con USB activo. Se agota el cupo y se cierran los permisos |
+| reset_dma | #PF en 0x405000 durante reset. Marco de reserva intacto |
+| reset_live | Saltar la parada y el reset. INVOKE encuentra el transporte activo y cierra |
+| reset_spin | El monitor pausa en cuarentena, inspecciona las cuatro hojas y comprueba el cierre al agotar la cuota |
+
+En la traza F indica perdida del emisor, Q la fase restringida, R la
+reentrada y Z la retirada terminal. G marca la ruta de excepcion comun
+y P la de pagina. El monitor contrasta las traducciones por segmento de
+invalidacion. Compara ademas el hash del primer marco despues de la
+reentrada y al terminar la carga. Esa comparacion cubre dos instantes.
 
 ## Evidencia y limites
 
+El [revisor](../tools/input_review.py) contrasta los hashes de los
+ELF y reconstruye los diarios de las tres semillas. Probar con
+`python -B tools/input_review.py`. Este control usa el informe guardado.
 Ejecutar `python -B tools/input_bench.py` para repetir o agregar
 `--record` para renovar el informe. El banco compila dos veces, lee
 los segmentos, las 64 puertas, instrucciones, destinos, escrituras,
@@ -159,7 +203,7 @@ el presupuesto de CPU de cada cliente.
   el diario circular del consumidor con los eventos inyectados, los
   contadores de presion y entrega, los mapas y la traza de AMD-Vi.
 - Amarillo para el rendimiento de IPC aislado, multiples productores,
-  cancelacion arbitraria, recuperacion sin parada confirmada, topologias
+  cancelacion arbitraria, recuperacion sin WAIT del lector, topologias
   distintas, potencia y temperatura. Los tiempos de CPU corresponden
   al proceso QEMU en el anfitrion.
 - Rojo para instalar este mapa en hardware fisico. Queda contrastar

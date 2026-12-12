@@ -1,0 +1,54 @@
+; BSP IF=DF=0. R13=PML4, R14=base fisica. Conserva ambos y RSP.
+; RAX, RDX y flags volatiles. Sin pila. Solo texto, pila y BAR[0].
+; La pila del lector conserva WAIT. No hay hoja de DMA ni bus master.
+reset_only:
+    cmp qword [_start+14*PAGE+8], 0
+    jne domain_stop
+    mov byte [closed], 3
+    mov qword [domain_handle], 0x20007
+    mov dword [abs 0x40200c], 0x20007
+    lea rax, [r14+12*PAGE+5]
+    mov [client_pt+3*8], rax
+    add rax, 2*PAGE
+    mov [client_pt+4*8], rax
+    mov rax, [bar_pa]
+    or al, 0x1f
+    bts rax, 63
+    mov [client_pt+6*8], rax
+    cfg_select DEVICE+4
+    mov ax, 0x402
+    out dx, ax
+    in ax, dx
+    cmp ax, 0x402
+    jne domain_fault
+    mov al, 'Q'
+    out 0xe9, al
+    jmp reset_enter
+
+; Desde pair_gate del driver, IF=DF=0, closed=3. Sin pila adicional.
+; Entrada RAX/RDI/RSI/RDX. En error ABI conserva el marco de 128 B.
+; Al confirmar el transporte se descarta ese marco, la pila y FX.
+reset_gate:
+    cmp rdi, 0x20007
+    jne refuse
+    cmp rdi, [domain_handle]
+    jne refuse
+    cmp rax, 1
+    jne pair_gate.invalid
+    cmp rsi, 3
+    jne pair_gate.invalid
+    test rdx, rdx
+    jne pair_gate.invalid
+    cmp byte [generation], 2
+    jne domain_fault
+    test dword [abs 0x406040], 3
+    jnz domain_fault
+    mov eax, [abs 0x406044]
+    and eax, 0x801
+    cmp eax, 1
+    jne domain_fault
+    cfg_select DEVICE+4
+    in ax, dx
+    cmp ax, 0x402
+    jne domain_fault
+    jmp clean_driver

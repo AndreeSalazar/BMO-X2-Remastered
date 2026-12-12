@@ -39,6 +39,8 @@ pair_gate:
     ja .unknown
     cmp byte [owner], 1
     jne .reader
+    cmp byte [closed], 3
+    je reset_gate
     cmp byte [closed], 0
     jne domain_fault
     test rdi, rdi

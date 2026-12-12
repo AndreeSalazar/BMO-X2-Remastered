@@ -50,6 +50,17 @@ la delegacion dinamica siguen en diseno.
 | Evento compartido de B | INVOKE, RSI=1 | SIGNAL, A esperando, RDX=0 |
 | Evento receptor de A o slot local reciclado | Ningun INVOKE | Solo WAIT |
 | Perfil USB independiente | Ningun INVOKE | Solo WAIT del dispositivo. Una llamada fuera del perfil termina la concesion |
+| Entrada integrada, emisor | INVOKE sobre tx o control | [Envio y cancelacion](ENTRADA-IPC.md#contrato-cerrado-de-la-sonda), derechos separados |
+| Entrada integrada, reset | INVOKE(0x20007, 3, 0) | Solo driver en fase de reset de la segunda generacion, un uso |
+
+El [permiso de reset](ENTRADA-IPC.md#retirada-y-recuperacion) se
+entrega en la pila limpia. Se coteja con la concesion supervisora. Solo
+confirma el fin del reset del controlador ya asociado a esa instancia.
+El cliente carece de selector PCI, puntero, direccion fisica o parametros
+para ampliar el mapa. Un permiso incorrecto devuelve -2. WAIT o una
+operacion o dato distinto devuelve -3 con el permiso correcto en reset.
+Un exito destruye el contexto de reset y crea una entrada limpia del
+servicio. El token deja de valer. El lector nunca recibe ese derecho.
 
 Ejemplo del banco. A conoce el token emisor de B, `0x20002`. Si A lo
 presenta a INVOKE, recibe `denied`. B puede usarlo para senalar durante

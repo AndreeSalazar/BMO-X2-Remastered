@@ -21,6 +21,12 @@ schedule:
     bt dword [driver_bits], eax
     jnc .bad
     inc qword [driver_budget]
+    cmp byte [closed], 3
+    jne .normal
+    cmp qword [driver_budget], 16
+    jb .same
+    jmp .expired
+.normal:
     cmp qword [driver_budget], 512
     jae .expired
     cmp byte [paused], 2
@@ -84,7 +90,7 @@ schedule:
     jmp to_driver
 .expired:
     inc qword [expired]
-    jmp domain_fault
+    jmp client_loss
 .same:
     pop rax
     iretq

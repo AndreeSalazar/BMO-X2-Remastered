@@ -26,8 +26,7 @@ zero_regs:
     xor r15d, r15d
     iretq
 
-; Retirada terminal para las otras excepciones de cliente, sin interpretar
-; estado de un controlador que podria seguir activo.
+; Clasificar solo marcos de cliente. Un fallo del BSP siempre detiene.
 client_error:
     add rsp, 8
 client_fault:
@@ -36,7 +35,7 @@ client_fault:
     jne domain_stop
     mov al, 'G'
     out 0xe9, al
-    jmp domain_fault
+    jmp client_loss
 
 page_fault:
     cld
@@ -46,7 +45,7 @@ page_fault:
     jne domain_stop
     mov al, 'P'
     out 0xe9, al
-    jmp domain_fault
+    jmp client_loss
 driver_trap:
     cld
     cmp qword [rsp+8], 0x23
@@ -58,10 +57,25 @@ driver_trap:
     jmp domain_fault
 .driver:
     cmp qword [rsp], 0x403008
+    jne client_loss
+    cmp byte [closed], 0
     jne domain_fault
-    ; Solo recuperar si el transporte ya esta detenido.
     test dword [abs 0x406044], 1
-    jz domain_fault
+    jz client_loss
+    jmp retire_driver
+client_loss:
+    cmp byte [owner], 1
+    jne domain_fault
+    cmp byte [closed], 0
+    jne domain_fault
+    mov al, 'F'
+    out 0xe9, al
+retire_driver:
+    ; No reconstruir un marco del lector a partir de una cesion parcial.
+    cmp byte [paused], 0
+    jne domain_fault
+    cmp byte [full], 0
+    jne domain_fault
     cmp byte [waiting], 1
     jne domain_fault
     mov byte [closed], 1
@@ -77,6 +91,8 @@ channel_close:
     lea rdi, [saved_pt]
     mov ecx, 6
     rep stosq
+    cmp byte [owner], 1
+    jne terminal
     cmp byte [closed], 1
     jne terminal
     cmp byte [generation], 1
@@ -93,7 +109,10 @@ channel_close:
 restart:
     cmp byte [generation], 2
     jne domain_stop
+    cmp byte [closed], 1
+    jne domain_stop
     mov cr3, rax
+clean_driver:
     ; La pila retirada se limpia por completo solo con el bus desactivado.
     mov edi, 0x402000
     xor eax, eax
@@ -106,6 +125,10 @@ restart:
     mov dword [driver_fx+24], 0x1f80
     mov r13, cr3
     lea r14, [r13-5*PAGE]
+    cmp byte [closed], 1
+    je reset_only
+    cmp byte [closed], 3
+    jne domain_stop
     ; El primer marco DMA permanece en cuarentena. Hoja nueva, misma IOVA.
     lea rax, [r14+21*PAGE+1]
     bts rax, 61
@@ -122,6 +145,16 @@ restart:
     mov al, 'R'
     out 0xe9, al
     jmp device_setup
+; R13=PML4, FX y pila limpios. Limitar el salto de CPL a la pagina critica.
+reset_enter:
+    mov cr3, r13
+    lea rsp, [stack_top]
+    push 0x1b
+    push 0x402ff8
+    push 2
+    push 0x23
+    push 0x403010
+    jmp clear_client
 terminal:
     mov qword [rx], 0
     mov byte [waiting], 0

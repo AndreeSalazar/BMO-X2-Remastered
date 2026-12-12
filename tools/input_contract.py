@@ -23,6 +23,7 @@ MODULES = [
     ("find_usb","input/pci.inc","Descubrir una funcion xHCI y su ruta INTx","duplicate_usb"),
     ("check_ivrs","input/pci.inc","Exigir cobertura y cotejar IOMMU con PCI","bad_rid"),
     ("check_windows","input/pci.inc","Separar MMIO de RAM y publicar DTE por RID","alias_mmio"),
+    ("reset_only","input/reset.inc","Acotar reset Rust sin DMA antes de renovar","reset_dma"),
 ]
 
 
@@ -71,6 +72,9 @@ def assemble(folder):
     for line in run(LLVM/"llvm-nm.exe","-n",folder/"symbols.elf").splitlines():
         addr,kind,name=line.split()
         labels[name]=int(addr,16)-H
+    entries=[row for row in (folder/"driver.map").read_text().splitlines() if row.endswith(" driver::retire")]
+    require(len(entries)==1,"entrada de retirada")
+    labels["rust_retire"]=int(entries[0].split()[0],16)-0x403000
     return (folder/"entry.elf").read_bytes(),clients,labels
 
 
@@ -139,7 +143,35 @@ def variants(image,labels):
     rid=bytes.fromhex("0fb6c74189c4")
     require(inventory.count(rid)==1,"origen del RID")
     rsdp=PAGE+labels["rsdp_response"]-24
-    return dict(no_rsdp=patch(rsdp,b"C",b"B"),
+    # Solo en los ELF adversos. Interrumpir retire antes de su primer
+    # acceso al BAR, sin alterar la intervencion de Ring 0.
+    pos=labels["rust_retire"]
+    retire=(3 if pos<PAGE else 4)*PAGE+pos
+    stop=bytes.fromhex("c704254060400000000000")
+    require(image[retire:retire+12]==b"\x50"+stop,"retirada del driver")
+    reset=bytes.fromhex("c704254060400002000000")
+    probe=bytes.fromhex("bf44604000be01080000")
+    require(driver.count(probe)==1,"testigo de reset")
+    before=driver.rindex(stop,0,driver.index(probe))
+    require(driver.count(reset,before,driver.index(probe))==1,"reset del driver")
+    jump=bytes.fromhex("6a035e6a01594889df31d2")
+    finish=driver.index(jump,driver.index(probe))
+    def crash(instruction,control=b""):
+        data=bytearray(image)
+        data[4*PAGE+68]=1
+        data[retire:retire+len(instruction)]=instruction
+        data[3*PAGE+before:3*PAGE+before+len(control)]=control
+        return bytes(data)
+    spin=bytes.fromhex("ebfe")
+    fault=bytes.fromhex("488b042500504000")
+    ud=bytes.fromhex("0f0b")
+    repeated=bytearray(exhaust)
+    repeated[retire:retire+2]=ud
+    return dict(active_twice=bytes(repeated),active_spin=crash(spin),active_fault=crash(bytes.fromhex("fa")),
+                active_page=crash(bytes.fromhex("488b042500004000")),
+                reset_dma=crash(ud,fault),reset_spin=crash(ud,spin),
+                reset_live=crash(ud,b"\xe9"+struct.pack("<i",finish-before-5)),
+                no_rsdp=patch(rsdp,b"C",b"B"),
                 bad_sum=patch(aux("table_sum"),bytes.fromhex("31c0"),bytes.fromhex("b001")),
                 bad_span=patch(aux("inventory.scan"),bytes.fromhex("488b03"),bytes.fromhex("31c090")),
                 bad_rid=patch(aux("find_usb")+inventory.index(rid),rid,bytes.fromhex("41bc7f000000")),
@@ -274,6 +306,18 @@ def analyze(image,clients,labels,deps):
                 msi.append(i.address)
             require(arg.imm & ~255 not in (0x80001000,0x80002800),"selector PCI fijo")
     require(len(msi)==1,"prefijo MSI")
+    # La fase sin DMA no expone IOVA, runtime ni doorbells. Comprobar
+    # destinos sobre RIP enlazado y el valor escrito en PCI Command.
+    setup=[i for i in ops if labels["reset_only"]<=i.address<labels["reset_gate"]]
+    stores=[i for i in setup if i.mnemonic=="mov" and i.operands[0].type==cs.CS_OP_MEM]
+    require([i.address+i.size+i.disp if i.operands[0].mem.base==cs.x86.X86_REG_RIP
+             else i.disp for i in stores]==[labels["closed"],labels["domain_handle"],0x40200c,
+                *[labels["client_pt"]+8*n for n in (3,4,6)]],"permiso de reset")
+    require([i.operands[1].imm for i in stores[:3]]==[3,0x20007,0x20007],"token de reset")
+    outputs=[j for j,i in enumerate(setup) if i.mnemonic=="out" and i.op_str=="dx, ax"]
+    require(len(outputs)==1 and setup[outputs[0]-1].bytes==bytes.fromhex("66b80204")
+            and setup[outputs[0]+1].op_str=="ax, dx" and setup[outputs[0]+2].op_str=="ax, 0x402",
+            "bus master durante reset")
     windows={labels[k] for k in ("device_resume","sample_resume")}
     require({i.address+2 for i in ops if i.mnemonic=="sti"}==windows,"ventana IF")
     for addr in windows:

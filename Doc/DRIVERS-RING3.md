@@ -83,7 +83,9 @@ despues del vencimiento por IRQ. El [banco USB de Q35](USB-Q35.md)
 comprueba ademas las transferencias xHCI, el rechazo fuera del dominio y
 la retirada terminal. El servicio persistente ademas espera IRQ10, retira
 cada slot de forma independiente y reconstruye el controlador tras fallo
-de comando. Quedan abiertos reinicio de un proceso perdido y equipo fisico.
+de comando. El [perfil integrado](ENTRADA-IPC.md#retirada-y-recuperacion)
+permite ademas un reinicio con un lector esperando tras perder al driver.
+Siguen abiertos el supervisor general y la entrega de hardware fisico.
 [Evidencia del primer corte](../Reports/ring3-input.json).
 
 ```powershell

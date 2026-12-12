@@ -221,11 +221,24 @@ Estas condiciones se verifican por perfil antes de ampliar la ABI.
   15 registros, marco y FX al ceder. Rechazar bit de retorno ausente.
   Un relevo por IRQ conserva la cuota. Probar ambas direcciones con el
   reloj local y tambien con el vector local silenciado.
-- Confirmar transporte detenido antes del reinicio. Retirar bus master,
-  IRQ, MMIO y traducciones antes de habilitar la segunda instancia.
-  Limpiar pila y FX, cambiar el marco DMA y mantener el anterior aislado.
-  Al agotar la segunda generacion cerrar sin reciclar. El consumidor
-  libera teclas y botones en Ring 3. Un fallo imprevisto detiene el banco.
+- Recuperar solo al emisor con lector en WAIT, buzon vacio y sin
+  interrupcion suspendida. Exigir CPL3 o cuota agotada en el contexto
+  identificado. Un marco de retorno invalido bloquea el reinicio.
+  Cortar IRQ, bus master, MMIO y traducciones. Confirmar la retirada
+  antes de despertar al lector para liberar teclas y botones en Rust.
+- Para el [reset del perfil de entrada](ENTRADA-IPC.md#retirada-y-recuperacion)
+  conceder solo BAR[0] con PCI Command 0x402, pila y texto limpios
+  de estado anterior. Prohibir DMA, envio, cancelacion y cesion de
+  autoridad. Limitar el reset a 16 turnos observados. Exigir INVOKE
+  de un solo uso, comprobar transporte detenido y listo desde Ring 0
+  y conservar en cuarentena el primer marco. Ante un fallo en esa fase
+  cerrar sin publicar el segundo marco. Limpiar pila y FX en ambos
+  cambios de fase. Al agotar la segunda generacion cerrar sin reciclar.
+- Contrastar por QMP el mapa restringido y el rechazo de acceso a DMA.
+  Exigir silencio en la traza de traducciones entre invalidaciones.
+  Repetir carga con varias semillas y comprobar el marco retirado,
+  el progreso del lector y la contabilidad al volver al reposo.
+  El avance de la cola emulada no acredita drenaje en metal.
 - Exigir `python -B tools/input_bench.py` ademas del banco general
   para este perfil. Comparar recursos al volver al reposo, comprobar
   la traza de traducciones y ensayar la retirada con IRQ silenciada.
