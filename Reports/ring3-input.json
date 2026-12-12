@@ -37,8 +37,8 @@
     "guest_syscalls_verified": 26,
     "timing": {
       "unit": "TSC",
-      "expired_after": 52096,
-      "signal_after": 439301,
+      "expired_after": 52392,
+      "signal_after": 573537,
       "timeout": 4096,
       "signal_deadline": 1000000000,
       "phase": 3
