@@ -1,6 +1,6 @@
 # ABI inicial de Ring 3
 
-Estado `diseno`. Los numeros de Remastered son propios. El HOST y los
+Estado `diseño`. Los numeros de Remastered son propios. El HOST y los
 clientes deben declarar el ABI de Remastered antes de cargar un binario.
 El ABI 1 del BMO-X2 original usa INVOKE = 0 y WAIT = 1. La admision debe
 rechazar esa ABI hasta que exista una adaptacion explicita y comprobada.
