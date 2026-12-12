@@ -11,7 +11,7 @@ MODULES = [
     ("install_paging_root","memory/paging_root.inc","Separar CPL y guardas","reader_kernel"),
     ("install_early_tables","cpu/early_tables.inc","Instalar GDT, IDT y TSS","reader_dma"),
     ("wake_fault","input/boot.asm","Validar estado FX","reader_spin"),
-    ("domain_map","memory/domain.inc","Acotar DMA y retirar PCI","recovery"),
+    ("domain_map","memory/domain.inc","Confirmar cada lote AMD-Vi y retirar PCI","stale_dma"),
     ("device_setup","time/device_irq.inc","Preparar PIC y puerta","silent"),
     ("pair_gate","input/gate.inc","Resolver tokens y buzon","persistent"),
     ("to_reader","input/transfer.inc","Separar PT, FX y esperas","reader_mmio"),
@@ -198,7 +198,16 @@ def variants(image,labels):
     require(reader.count(guard)==1,"testigo del lector")
     pos=reader.index(guard)
     again=10*PAGE+reader.index(bytes.fromhex("83f801"),pos,pos+24)+2
-    return dict(reader_twice=patch(again,b"\1",b"\0"),
+    # Sustituir solo el dato del recibo. La cabeza de comandos si avanza.
+    def stale(blob, tail):
+        offset=6*PAGE+tail-8
+        require(struct.unpack_from("<Q",blob,offset)==(tail,),"recibo inesperado")
+        return blob[:offset]+struct.pack("<Q",tail-32)+blob[offset+8:]
+    # El control sin Store deja el recibo en cero aunque la cola avance.
+    store=aux("check_windows.receipt")-16
+    return dict(no_receipt=patch(store,b"\xf9",b"\xf8"),stale_dma=stale(crash(ud),64),
+                stale_reopen=stale(crash(ud),96),stale_final=stale(bytes(repeated),128),
+                reader_twice=patch(again,b"\1",b"\0"),
                 renew_reader=patch(11*PAGE+88,b"\0",b"\1"),
                 renew_stall=patch(11*PAGE+88,b"\0",b"\2"),
                 virgin=patch(virgin,first[:2],ud),queued=bytes(queued),paused=bytes(paused),
@@ -224,6 +233,63 @@ def variants(image,labels):
                 reader_spin=patch(entry,image[entry:entry+2],b"\xeb\xfe"),
                 reader_gp=patch(entry,image[entry:entry+1],bytes([0xfa])),
                 reader_kernel=trap(0x80000000),reader_dma=trap(0x405000),reader_mmio=trap(0x406000))
+
+
+def check_completion(ops, labels, touches):
+    """Verificar origen, destino y secuencia de los cuatro lotes en el ELF."""
+    def index(key):
+        return next((j for j,i in enumerate(ops) if i.address==labels[key]), -1)
+
+    def relative(i, addr):
+        return (i.operands[0].type==cs.CS_OP_MEM and i.operands[0].mem.base==cs.x86.X86_REG_RIP
+                and i.address+i.size+i.disp==addr and i.operands[0].size==8)
+
+    def jumps(i, mnemonic, key):
+        return i.mnemonic==mnemonic and i.operands[0].imm==labels[key]
+
+    def tail(i, value):
+        return i.mnemonic=="mov" and i.op_str==f"eax, {hex(value)}"
+
+    start=index("check_windows.receipt")
+    require(start>=3,"sin escritura de recibos")
+    pa,ptr,count,store,step,repeat=ops[start-3:start+3]
+    require(pa.mnemonic=="lea" and pa.op_str==f"eax, [r14 + {hex(labels['dma_receipt']+1)}]"
+            and ptr.mnemonic=="lea" and ptr.operands[0].reg==cs.x86.X86_REG_RDI
+            and ptr.operands[1].mem.base==cs.x86.X86_REG_RIP
+            and ptr.address+ptr.size+ptr.disp==labels["commands"]+16
+            and count.mnemonic=="mov" and count.op_str=="ecx, 4"
+            and store.mnemonic=="mov" and store.op_str=="dword ptr [rdi], eax"
+            and step.mnemonic=="add" and step.op_str=="rdi, 0x20"
+            and jumps(repeat,"loop","check_windows.receipt"),"destinos de Completion Wait")
+    submit=index("submit_dma")
+    flush=index("domain_fault.flush")
+    reopen=index("dma_reopen")
+    require(min(submit,flush,reopen)>4 and tail(ops[submit-1],32)
+            and tail(ops[flush-4],64) and touches(ops[flush-3],"generation")
+            and ops[flush-3].mnemonic=="cmp" and ops[flush-3].operands[1].imm==1
+            and jumps(ops[flush-2],"je","domain_fault.flush") and tail(ops[flush-1],128)
+            and tail(ops[reopen-2],96) and jumps(ops[reopen-1],"jmp","submit_dma")
+            and jumps(ops[flush],"jmp","submit_dma"),"secuencia de lotes AMD-Vi")
+    send,bound,poll,ok,pause,again=ops[submit:submit+6]
+    require(send.mnemonic=="mov" and relative(send,13*PAGE+8) and send.operands[1].reg==cs.x86.X86_REG_RAX
+            and bound.mnemonic=="mov" and bound.op_str=="ecx, 0x1000"
+            and poll.address==labels["submit_dma.poll"] and poll.mnemonic=="cmp"
+            and relative(poll,labels["dma_receipt"]) and poll.operands[1].reg==cs.x86.X86_REG_RAX
+            and jumps(ok,"je","submit_dma.done") and pause.mnemonic=="pause"
+            and jumps(again,"loop","submit_dma.poll") and again.address+again.size==labels["submit_dma.failed"],
+            "espera de recibo no acotada")
+    done=index("submit_dma.done")
+    fail=ops[submit+6:done]
+    require(len(fail)==12 and fail[5].op_str=="ax, 0x400" and fail[6].mnemonic=="out"
+            and fail[7].mnemonic=="mov" and relative(fail[7],14*PAGE+8) and fail[7].operands[1].imm==0
+            and fail[8].mnemonic=="mov" and touches(fail[8],"closed") and fail[8].operands[1].imm==5
+            and jumps(fail[-1],"jmp","domain_fault.retired"),"cierre por recibo perdido")
+    head,bad,second,grant,first,retire=ops[done:done+6]
+    require(head.mnemonic=="cmp" and relative(head,13*PAGE) and head.operands[1].reg==cs.x86.X86_REG_RAX
+            and jumps(bad,"jne","submit_dma.failed") and second.mnemonic==first.mnemonic=="cmp"
+            and second.op_str=="al, 0x60" and jumps(grant,"je","dma_reopen")
+            and first.op_str=="al, 0x20" and jumps(retire,"jne","domain_fault.retired"),
+            "cabeza de cola o reentrada incorrecta")
 
 
 def analyze(image,clients,labels,deps):
@@ -269,7 +335,10 @@ def analyze(image,clients,labels,deps):
     d,r=clients["driver"],clients["reader"]
     require(PAGE<len(d)<=2*PAGE and 0<len(r)<=PAGE and d[:6]==r[:6]==bytes.fromhex("4889c80f05c3")
             and d[8:10]==b"\x0f\x0b","entradas de CPL3")
-    cmd=struct.pack("<QQ",0x2000000000000000,0)+3*struct.pack("<QQ",0x3000000100000000,4096)
+    require(labels["dma_receipt"]==PAGE+504==labels["early_tss"]-8,"destino de recibo")
+    cmd=b"".join(struct.pack("<4Q",*( (0x2000000000000000,0) if tail==32 else
+                     (0x3000000100000000,4096) ),0x1000000000000000,tail)
+                 for tail in (32,64,96,128))
     require(image[3*PAGE:7*PAGE]==d[:PAGE]+bytes(PAGE)+d[PAGE:].ljust(PAGE,b"\0")+cmd.ljust(PAGE,b"\0")
             and image[10*PAGE:13*PAGE]==r.ljust(3*PAGE,b"\0"),"pila, carga o invalidacion")
     require(image[7*PAGE:10*PAGE]==struct.pack("<4Q",1,0,0,0)*128+bytes(2*PAGE),"dominio inicial")
@@ -367,6 +436,7 @@ def analyze(image,clients,labels,deps):
         return any(a.type==cs.CS_OP_MEM and a.mem.base==cs.x86.X86_REG_RIP and
                    op.address+op.size+a.mem.disp==labels[field] for a in op.operands)
 
+    check_completion(ops,labels,touches)
     credit=[i for i in ops if touches(i,"credits")]
     require([i.mnemonic for i in credit]==["mov","mov","cmp","dec","mov"]
             and [i.operands[1].imm for i in credit if i.mnemonic=="mov"]==[64,64,0]

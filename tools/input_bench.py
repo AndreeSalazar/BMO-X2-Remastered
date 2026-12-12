@@ -16,12 +16,13 @@ from input_contract import (analyze, assemble, dependencies, variants, H, PAGE, 
 from resources import source_lines, process_seconds
 from usb_bench import controller_args, inject
 from wake import Monitor
+from input_dma import BLOCKED, capture, verify_order
 from input_inventory import configure, inventory, REJECT, TOPOLOGIES
 
 
 EARLY=("virgin","queued","paused")
 STRESS={"persistent":0x5842,"active_spin":0x5843,"moved_fault":0x5844,"renew_reader":0x5845}
-FORCED={"moved_fault":"KGFQR","active_twice":"KFQR","active_spin":"KFQR","active_fault":"KGFQR","active_page":"KPFQR"}
+FORCED={"moved_fault":"KGFQR","active_twice":"KFQR","stale_final":"KFQR","active_spin":"KFQR","active_fault":"KGFQR","active_page":"KPFQR"}
 FAILED={"reset_dma":"KFQPZ","reset_spin":"KFQZ","reset_live":"KFQZ"}
 REBUILD=("renew_reader","renew_stall","reader_twice")
 RESTART=("restart","relocated_restart","combined","exhaust",*FORCED,*FAILED)
@@ -68,6 +69,18 @@ def boot(case,image,observe):
 
 
 def inspect(m,case,proc,name,labels):
+    result = observe(m,case,proc,name,labels)
+    if name not in REJECT and name != "no_msi":
+        def physical(n):
+            m.command("pmemsave",val=base+n*PAGE,size=PAGE,filename="receipt.bin")
+            return (case/"receipt.bin").read_bytes()
+        registers = m.command("human-monitor-command",**{"command-line":"info registers"})
+        base = int(re.search(r"CR3=([0-9a-fA-F]+)",registers)[1],16)-5*PAGE
+        capture(name,result,base,physical)
+    return result
+
+
+def observe(m,case,proc,name,labels):
     def regs():
         return m.command("human-monitor-command",**{"command-line":"info registers"})
 
@@ -108,7 +121,23 @@ def inspect(m,case,proc,name,labels):
     retired=(name.startswith("reader_") and name not in REBUILD) or name in ("driver_spin","bad_resume")
     if retired:
         wait(lambda: debug().endswith("Z"), "retirada")
-    hardware=inventory(m,case,field,page,retired)
+    if name=="no_receipt":
+        wait(lambda: debug().endswith("Z"),"parada antes de publicar USB")
+    hardware=inventory(m,case,field,page,retired or name=="no_receipt")
+
+    def stopped(frames):
+        tail, marker = BLOCKED[name]
+        wait(lambda: debug().endswith("Z"),"parada por recibo")
+        require(debug()==marker and "HLT=1" in regs() and "RCX=0000000000000000" in regs(),
+                "espera DMA sin limite o reentrada")
+        require(not any(page(21)) if tail<128 else len(frames)==2,"uso prematuro de reserva")
+        require(not any(page(11)+page(17)) and field("closed","b")==5 and not any(
+                field(k) for k in ("domain_handle","tx","rx","cancel_grant","mail")),
+                "autoridad tras fallo de recibo")
+        inventory(m,case,field,page,True)
+        return dict(hardware=hardware,debug=marker,frames=frames,halted=True,ipc=ledger(True),
+                    handles=0,dma_leaves=0,user_leaves=0)
+
     def ledger(terminal=False):
         meta=page(1)
         keys=("space_due","space_waits","space_ok","space_late","space_cancel","overlap",
@@ -125,6 +154,8 @@ def inspect(m,case,proc,name,labels):
                     "cierre RX sin resultado")
         return values
 
+    if name=="no_receipt":
+        return stopped([])
     if retired:
         target={"reader_kernel":H,"reader_mmio":0x406000,"reader_dma":0x405000,"reader_spin":0,"reader_gp":0,"driver_spin":0,"bad_resume":0}[name]
         require(debug()==("KPZ" if target else "KGZ" if name=="reader_gp" else "KVZ" if name=="bad_resume" else "KFQZ" if name=="driver_spin" else "KZ") and field("last_fault")==target,"destino")
@@ -257,8 +288,10 @@ def inspect(m,case,proc,name,labels):
         expect(press,motion)
         inject(m,3)
         expect(release)
-    elif name in RESTART:
+    elif name in RESTART or name in BLOCKED:
         inject(m,2)
+        if name in ("stale_dma","stale_reopen"):
+            return stopped(frames)
         if name in FAILED:
             quarantine=None
             if name=="reset_spin":
@@ -301,8 +334,10 @@ def inspect(m,case,proc,name,labels):
         inject(m,3)
         inject(m,0)
         expect(down)
-        if name in ("exhaust","active_twice"):
+        if name in ("exhaust","active_twice","stale_final"):
             inject(m,2)
+            if name=="stale_final":
+                return stopped(frames)
             wait(lambda: debug()==("KFQRFZ" if name=="active_twice" else "KQRZ"),"cupo terminal")
             expect(press,motion,up,release)
             require(field("cancelled")==2 and field("generation","b")==2,"generacion reciclada")
@@ -437,6 +472,8 @@ def verify_trace(case,name,result):
     invalid=re.findall(r"amdvi_pages_inval .*?domain (0x\w+)",trace)
     retired=name in FAILED or name.startswith("reader_") or name in ("driver_spin","bad_resume")
     count=3 if name in ("exhaust","active_twice","reader_twice") else 1 if retired else 2 if name in RESTART+EARLY+REBUILD else 0
+    if name in BLOCKED:
+        count=BLOCKED[name][0]//32-1
     require(invalid==["0x1"]*count,"retiro DMA")
     segments=trace.split("amdvi_pages_inval")
     targets=[]
@@ -456,6 +493,7 @@ def verify_trace(case,name,result):
             targets.extend(addresses)
     require(targets==result.get("frames",[]),f"marcos DMA {targets}")
     result["invalidations"]=len(invalid)
+    verify_order(trace,name,result)
     result["rejected_dma"]=faults
 
 def main():
@@ -481,7 +519,10 @@ def main():
     reset=13*PAGE+labels["reset_only"]-22*PAGE
     command=image.index(bytes.fromhex("66b8020466ef"),reset)+2
     fresh=13*PAGE+labels["rebuild_reader"]-22*PAGE
-    checks=(fresh+16,fresh+31,fresh+95,PAGE+labels["reader_entry"]+4,
+    receipt=13*PAGE+labels["check_windows.receipt"]-22*PAGE
+    checks=(receipt-16,receipt+5,PAGE+labels["submit_dma.poll"]-4,
+            PAGE+labels["submit_dma.done"]+10,PAGE+labels["dma_reopen"]-9,
+            PAGE+labels["dma_receipt"],6*PAGE+120,fresh+16,fresh+31,fresh+95,PAGE+labels["reader_entry"]+4,
             13*PAGE+labels["reader_loss"]-22*PAGE+6,command,PAGE+labels["space_due"],PAGE+labels["credits"],
             PAGE+labels["clear_client"]+6,PAGE+labels["retire_driver"]+6,
             13*PAGE+labels["resolve_space.compare"]-22*PAGE+7)

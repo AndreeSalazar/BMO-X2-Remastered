@@ -124,9 +124,41 @@ domain_launch:
     bts rax, 59
     mov [_start + 12*PAGE + 8], rax
     mov qword [_start + 12*PAGE + 0x18], 0x1001
+%ifdef INPUT_PAIR
+    mov eax, 32
+; BSP IF=0, sin pila. RAX es el final del lote y su recibo unico.
+; RCX y flags volatiles. Solo al cambiar dominio. Fallo terminal.
+submit_dma:
+    mov [_start+13*PAGE+8], rax
+    mov ecx, 4096
+.poll:
+    cmp [dma_receipt], rax
+    je .done
+    pause
+    loop .poll
+.failed:
+    ; La cola no es fiable. Parar PCI, retirar hojas y permisos sin
+    ; publicar otra orden. Los marcos siguen en cuarentena hasta apagar.
+    cfg_select DEVICE + 4
+    mov ax, 0x400
+    out dx, ax
+    mov qword [_start+14*PAGE+8], 0
+    mov byte [closed], 5
+    mov al, 'D'
+    out 0xe9, al
+    jmp domain_fault.retired
+.done:
+    cmp [_start+13*PAGE], rax
+    jne .failed
+    cmp al, 96
+    je dma_reopen
+    cmp al, 32
+    jne domain_fault.retired
+%else
     mov qword [_start + 13*PAGE + 8], 16
     cmp qword [_start + 13*PAGE], 16
     jne domain_stop
+%endif
     cmp qword [_start + 12*PAGE + 0x18], 0x1001
     jne domain_stop
 
@@ -214,14 +246,12 @@ domain_fault:
     je .retired
     cmp byte [closed], 3
     je .retired
-    mov eax, 32
+    mov eax, 64
     cmp byte [generation], 1
     je .flush
-    mov eax, 64
+    mov eax, 128
 .flush:
-    mov [_start + 13*PAGE + 8], rax
-    cmp [_start + 13*PAGE], rax
-    jne domain_stop
+    jmp submit_dma
 .retired:
     mov qword [domain_handle], 0
     mov rax, cr3

@@ -263,7 +263,14 @@ Estas condiciones se verifican por perfil antes de ampliar la ABI.
   Exigir silencio en la traza de traducciones entre invalidaciones.
   Repetir carga con varias semillas y comprobar el marco retirado,
   el progreso del lector y la contabilidad al volver al reposo.
-  El avance de la cola emulada no acredita drenaje en metal.
+- En entrada integrada exigir por lote un recibo AMD-Vi unico de
+  64 bits en memoria supervisora y la cabeza exacta de la cola. Usar
+  cuatro lotes sin vuelta, limite de 4096 lecturas y cero llamadas
+  de usuario para confirmar. Un fallo fuerza retirada terminal sin
+  usar de nuevo la cola ni reciclar buffers. Probar Store ausente
+  y dato anterior durante baja, reapertura y cierre final. Exigir
+  permisos, hojas de usuario y hoja de E/S a cero en las cuatro
+  paradas. El recibo emulado no acredita drenaje en metal.
 - Exigir `python -B tools/input_bench.py` ademas del banco general
   para este perfil. Comparar recursos al volver al reposo, comprobar
   la traza de traducciones y ensayar la retirada con IRQ silenciada.

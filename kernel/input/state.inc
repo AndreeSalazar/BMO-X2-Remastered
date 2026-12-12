@@ -14,6 +14,9 @@ rx_abort: dq 0
 space_reply: db 0
 credits: db 0
 ledger_end:
+; Ultimos ocho bytes antes de la TSS. Solo AMD-Vi escribe tras el arranque.
+align 8, db 0
+dma_receipt: dq 0
 section .pair progbits alloc write align=16
 ; Inventario privado. VA fijas, PA descubiertas antes de publicar CR3.
 lapic_pa: dq 0
@@ -149,9 +152,17 @@ times 12288-($-$$) db 0
 ; Marco 15 RW/NX durante la entrega. El inventario completa el RID.
 section .commands progbits alloc noexec write align=4096
 commands:
+; Una invalidacion y un Completion Wait con Store por lote.
+; El inventario completa el destino fisico bajo 4 GiB antes de CR3.
 dq 0x2000000000000000,0
-times 3 dq 0x3000000100000000,0x1000
-times 4096-64 db 0
+dq 0x1000000000000000,32
+%assign tail 64
+%rep 3
+    dq 0x3000000100000000,0x1000
+    dq 0x1000000000000000,tail
+    %assign tail tail+32
+%endrep
+times 4096-128 db 0
 section .reader progbits alloc noexec align=4096
 incbin "reader.bin"
 times 12288-($-$$) db 0

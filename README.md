@@ -228,7 +228,7 @@ python -B tools/wake.py --efi build/limine/limine-binary/BOOTX64.EFI --usb-servi
 
 El [banco integrado](Doc/ENTRADA-IPC.md) ejecuta ambos clientes en un
 mismo arranque. El driver tiene xHCI, envio y control de cancelacion.
-El lector solo recibe palabras. En el [informe de 50 casos](Reports/input.json)
+El lector solo recibe palabras. En el [informe de 54 casos](Reports/input.json)
 se prueban saturacion, accesos denegados, espera con INTx silenciada,
 desconexion y reconexion, cierre y reinicio con una tecla y un boton
 pulsados. Si el driver cae con xHCI activo, el lector en WAIT libera
@@ -243,6 +243,13 @@ la sesion, se limpian la pila y el estado FX y se entrega un handle
 nuevo. Rust marca el inicio del diario con 0x40000 para soltar todas
 las entradas anteriores. El contenido del diario perdido no se recupera.
 Si el propio lector cae antes de su primer WAIT se termina el servicio.
+
+Cada cambio de dominio requiere una [confirmacion de AMD-Vi](Doc/ENTRADA-IPC.md#confirmacion-de-amd-vi)
+en memoria supervisora y la posicion esperada de la cola. Se probaron
+la ausencia de escritura al iniciar y tres confirmaciones obsoletas.
+Las cuatro rutas terminan con cero permisos y sin hojas de usuario ni
+de E/S. Los buffers permanecen en cuarentena. Esto suma 81 B de NASM
+sin ampliar la RAM reservada. El drenaje en metal sigue pendiente.
 
 Las [esperas de recepcion y espacio](Doc/ENTRADA-IPC.md#dos-esperas-y-cuotas)
 tienen plazos HPET independientes de 50 ms. Vencer la espera de espacio
@@ -278,10 +285,10 @@ El permiso de envio por si solo no permite cancelar.
 
 | Recurso o medida | Resultado del perfil integrado |
 |---|---|
-| NASM RX y datos de Ring 0 | 8043 de 8192 B de codigo. El bloque critico usa 3997 de 4096 B. Datos de 56 KiB. El registro IPC ocupa 82 B antes de la TSS y quedan 48 B al final de la pagina de estado |
+| NASM RX y datos de Ring 0 | 8124 de 8192 B de codigo. El bloque critico usa 4051 de 4096 B. Datos de 56 KiB. Antes de la TSS hay 82 B de IPC, 6 B de alineacion y 8 B de recibo. Quedan 48 B al final de la pagina de estado |
 | Rust en Ring 3 | 6440 B de driver y 1032 B de lector. Reserva total de usuario de 28 KiB con pilas y dos marcos DMA |
-| ELF y reserva total | 58312 B en disco, 92 KiB en RAM incluidas las dos paginas RX de Ring 0 |
-| Margen del kernel | 149 B de codigo, incluidos 99 B criticos. Se mantienen las dos llamadas WAIT e INVOKE |
+| ELF y reserva total | 58344 B en disco, 92 KiB en RAM incluidas las dos paginas RX de Ring 0 |
+| Margen del kernel | 68 B de codigo, incluidos 45 B criticos. Se mantienen las dos llamadas WAIT e INVOKE |
 
 Cada prueba de resistencia mezcla 1024 ciclos de teclado y mouse.
 Las columnas de IPC incluyen el arranque y las maniobras previas a la
@@ -289,23 +296,23 @@ carga. CPU y reloj corresponden solo al tramo de carga.
 
 | Prueba y semilla | Palabras IPC recibidas de las enviadas | CPU de QEMU / reloj | p50 / p99 del ciclo |
 |---|---:|---:|---:|
-| Persistente 0x5842 | 2576 de 2576 | 5,4531 / 15,8331 s | 13,82 / 28,93 ms |
-| Tras agotar la cuota de CPU del driver 0x5843 | 2559 de 2559 | 5,1406 / 14,9832 s | 15,62 / 21,98 ms |
-| Tras #GP con xHCI reubicado 0x5844 | 2592 de 2592 | 4,4062 / 15,1063 s | 15,38 / 23,80 ms |
-| Tras #UD del lector 0x5845 | 2585 de 2585 | 4,7187 / 15,6460 s | 14,54 / 28,40 ms |
+| Persistente 0x5842 | 2576 de 2576 | 5,4062 / 16,0920 s | 15,04 / 29,23 ms |
+| Tras agotar la cuota de CPU del driver 0x5843 | 2559 de 2559 | 5,0624 / 16,1763 s | 15,82 / 28,25 ms |
+| Tras #GP con xHCI reubicado 0x5844 | 2592 de 2592 | 5,0000 / 15,9042 s | 14,85 / 26,06 ms |
+| Tras #UD del lector 0x5845 | 2585 de 2585 | 5,4531 / 16,3801 s | 15,34 / 27,07 ms |
 
 Al inicio y al final de cada prueba se contaron 7 hojas de usuario, una
 DMA, 4 handles, una espera y cero pendientes. Se recibieron las 10312
-palabras aceptadas. Hubo 10308 coincidencias de espera de recepcion y
+palabras aceptadas. Hubo 10303 coincidencias de espera de recepcion y
 espacio. Los dos reinicios del driver con lector vivo agregaron cuatro
 liberaciones locales. Al reemplazar al lector, cinco palabras ya
 consumidas quedaron en la sesion retirada. El diario nuevo empieza con
 una marca local. El revisor contrasta cada diario final por separado.
 
 El ciclo incluye QMP, USB emulado y observacion del diario. La latencia
-propia del IPC queda sin medir. En reposo el primer caso registro 35
+propia del IPC queda sin medir. En reposo el primer caso registro 36
 ticks en 219 ms. Las cuatro muestras de CPU de QEMU en reposo dieron
-entre 0 y 0,0156 s en 218 a 219 ms. Un cero a esta resolucion no
+entre 0 y 0,0156 s en 218 a 234 ms. Un cero a esta resolucion no
 demuestra consumo nulo. Vatios y temperatura sin medicion.
 
 El [revisor](tools/input_review.py) recompila, coteja huellas y reconstruye
@@ -339,7 +346,7 @@ bus PCI raiz y una sola unidad AMD-Vi con seleccion explicita de xHCI.
 |---|---|---|
 | 1. Contextos y plazos | Preempcion entre driver y lector, respaldo HPET, cancelacion por permiso y epoca antes del plazo y rechazo al vencer | Validar que futuros consumidores de Ring 3 suelten la entrada al cambiar la sesion del lector |
 | 2. IPC | Un emisor, un lector, una palabra, dos esperas concurrentes y credito de 64 envios | Comparar buzon y entrega directa antes de proponer mas canales o plazos configurables |
-| 3. Entrada | Recuperacion tras #GP, #PF o bloqueo con xHCI activo. Cierre al fallar el reset o agotar la segunda instancia | Acreditar drenaje fisico y definir la politica general del supervisor Rust |
+| 3. Entrada | Recuperacion tras #GP, #PF o bloqueo con xHCI activo. Cierre al fallar el reset, faltar el recibo AMD-Vi o agotar la segunda instancia | Acreditar drenaje fisico y definir la politica general del supervisor Rust |
 | 4. Plataforma y resistencia | Dos configuraciones Q35 y 4096 ciclos con cuatro semillas y recursos estables | Validar puentes, alias, grupos de aislamiento y rutas de interrupcion del destino |
 | 5. Metal y cierre | Observacion fisica del diagnostico de ocho marcas | En una fase posterior probar el perfil integrado en Ryzen, registrar equipo y resultados y fijar ABI y commit |
 
@@ -617,7 +624,7 @@ Si falta evidencia de aislamiento, el dispositivo queda sin conceder.
   umbral de 1000 lineas con excepcion individual justificada.
 - El banco general de 3900 B deja 4292 B de codigo y 196 B criticos.
   En plataforma quedan 1723 B de codigo, incluidos 249 B criticos.
-  En entrada integrada quedan 149 B de codigo, incluidos 99 B criticos.
+  En entrada integrada quedan 68 B de codigo, incluidos 45 B criticos.
   Tanto plataforma como USB ocupan 56 de 56 KiB de datos de Ring 0.
   Estos margenes no se suman. Medir el nuevo mapa,
   incluyendo alineacion, antes de proponer cambios de presupuesto.

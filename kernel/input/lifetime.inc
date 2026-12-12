@@ -147,9 +147,9 @@ clean_driver:
     bts rax, 61
     bts rax, 62
     mov [_start+14*PAGE+8], rax
-    mov qword [_start+13*PAGE+8], 48
-    cmp qword [_start+13*PAGE], 48
-    jne domain_stop
+    mov eax, 96
+    jmp submit_dma
+dma_reopen:
     mov qword [domain_handle], 0x20003
     mov qword [tx], 0x20004
     mov qword [cancel_grant], 0x20006

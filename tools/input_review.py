@@ -7,6 +7,7 @@ from pathlib import Path
 
 from input_contract import ROOT, PAGE, analyze, assemble, dependencies, require, sha256
 from input_inventory import TOPOLOGIES, REJECT
+from input_dma import BLOCKED
 from resources import source_lines
 
 
@@ -27,6 +28,34 @@ def journal(seed, restarted):
     for _ in range(1024):
         words.extend(key if rng.getrandbits(1) else mouse)
     return len(words), sha256(struct.pack(f"<{len(words)}Q", *words))
+
+
+def review_dma(cases):
+    for name, row in cases.items():
+        if name in REJECT or name == "no_msi":
+            require("completion" not in row and (name == "no_msi" or row["authorized"] is False),
+                    name + " sin dominio")
+            continue
+        receipt = row["completion"]
+        address = int(receipt["address"], 16)
+        stopped, marker = BLOCKED.get(name, (0, None))
+        terminal = row["debug"].endswith("Z")
+        expected = stopped or (128 if terminal and "R" in row["debug"] else
+                               64 if terminal else 96 if "R" in row["debug"] else 32)
+        require(0 < address - PAGE - 504 <= 0xfffe9000 and address % PAGE == 504
+                and receipt["stopped_at"] == stopped and row["invalidations"] == expected // 32 - 1
+                and receipt["observed"] == expected - (32 if stopped else 0),
+                name + " recibo AMD-Vi")
+        require(("D" in row["debug"]) == bool(stopped), name + " fallo DMA inesperado")
+        if stopped:
+            require(len(row["frames"]) == {32: 0, 64: 1, 96: 1, 128: 2}[stopped]
+                    and row["debug"] == marker and row["halted"] is True
+                    and not any(row[k] for k in ("handles", "user_leaves", "dma_leaves"))
+                    and not row["rejected_dma"], name + " autoridad tras parada")
+        base = address - PAGE - 504
+        frames = row.get("frames", [])
+        require(all(frame in (base + 18*PAGE, base + 21*PAGE) for frame in frames),
+                name + " recibo fuera del estado")
 
 
 def review_ipc(cases):
@@ -92,6 +121,7 @@ def review(report, pin, controls):
             and report["critical_bytes"] == pin["critical_bytes"] <= PAGE
             and report["data_bytes"] == pin["data_bytes"] == 14*PAGE
             and report["reserved_bytes"] == 23*PAGE, "coste o cliente")
+    review_dma(cases)
     review_ipc(cases)
     for name, marker in {**REJECT, "no_msi": "KC!"}.items():
         row = cases[name]

@@ -12,7 +12,7 @@ El ensayo usa discos virtuales.
 
 | Marcos desde la imagen | Propiedad y acceso |
 |---|---|
-| 0 | NASM supervisor RX. 3997 B de entrada, proteccion y cambios de contexto |
+| 0 | NASM supervisor RX. 4051 B de entrada, proteccion y cambios de contexto |
 | 1 a 11 | Estado, tres pilas de kernel y siete tablas. 44 KiB |
 | 12 y 14 | Driver Rust RX en 0x403000 y 0x404000. 6440 B |
 | 13 | Pila del driver RW/NX, VA 0x402000 |
@@ -21,15 +21,15 @@ El ensayo usa discos virtuales.
 | 18 | DMA RW/NX de la primera instancia. Cuarentena tras retirada |
 | 19 y 20 | Consumidor Rust RX de 1032 B en 0x400000 y pila privada RW/NX en 0x402000 |
 | 21 | DMA RW/NX de reserva para una sola instancia nueva |
-| 22 | NASM supervisor RX. 4046 B de inventario, reloj, IRQ, recuperacion y contabilidad IPC |
+| 22 | NASM supervisor RX. 4073 B de inventario, reloj, IRQ, recuperacion y contabilidad IPC |
 
 La reserva total es de 23 paginas o 92 KiB. Se cobran 56 KiB de datos
 a Ring 0 y 28 KiB a Ring 3, incluidos los dos buffers DMA. Las dos paginas RX del
-kernel suman 8043 B de codigo. Frente a c768b9c el coste neto es
-208 B de NASM (23 B criticos y 185 B de recuperacion) y 120 B de Rust.
-Quedan 99 B en la pagina critica y 50 B en la auxiliar.
-El registro IPC usa 82 B del
-hueco de 96 B entre el descriptor de IDT y la TSS. El estado alcanza
+kernel suman 8124 B de codigo. Frente a 9e64509 el coste neto es
+81 B de NASM (54 B criticos y 27 B de preparacion de comandos).
+Quedan 45 B en la pagina critica y 23 B en la auxiliar.
+En los 96 B antes de la TSS caben el registro IPC de 82 B, 6 B de
+alineacion y el recibo de AMD-Vi de 8 B. El estado alcanza
 4048 B, con 944 B para limites y mapas de retorno. Quedan 48 B al
 final de la pagina. Se conserva la reserva previa de RAM.
 Las ventanas MMIO de supervisor y usuario no son RAM privada.
@@ -163,6 +163,46 @@ Los [vectores espurios del PIC](https://wiki.osdev.org/8259_PIC#Spurious_IRQs)
 39 y 47 se verifican contra ISR. Para el segundo se reconoce la cascada
 en el maestro. No se acreditan como entrada.
 
+## Confirmacion de AMD-Vi
+
+El [perfil integrado](../kernel/memory/domain.inc) condiciona cada
+cambio de dominio a una escritura de AMD-Vi. En [QEMU](https://github.com/qemu/qemu/blob/master/hw/i386/amd_iommu.c)
+la orden Completion Wait con Store escribe su dato en memoria del
+invitado. El [inventario](../kernel/input/pci.inc) completa una vez
+los cuatro destinos fisicos antes del cambio de CR3. Apuntan al mismo
+qword alineado de la pagina supervisora de estado, desplazamiento 504.
+El BSP arranca con ese campo en cero. El controlador xHCI solo recibe
+la IOVA 0x1000 de su buffer. La direccion del recibo queda fuera del
+mapa de usuario y de esa traduccion.
+
+| Lote | Orden anterior a Completion Wait | Recibo | Accion condicionada |
+|---|---|---:|---|
+| Alta | Invalidar DTE del RID descubierto | 32 | Habilitar el primer cliente USB |
+| Retirada | Invalidar IOVA tras borrar la hoja | 64 | Admitir limpieza y posible reset restringido |
+| Reapertura | Invalidar IOVA con la hoja de reserva | 96 | Emitir permisos de segunda generacion |
+| Baja final | Invalidar IOVA tras retirar la reserva | 128 | Concluir sin tercera generacion |
+
+Cada lote ocupa 32 B en la misma pagina de cola. La cola usa 128 B
+en vez de 64 B. No hay vuelta al inicio. La espera con IF=0 compara
+el valor exacto hasta 4096 veces y usa PAUSE si aun no coincide.
+Es un limite de iteraciones, sin garantia de tiempo real. Luego exige
+que la cabeza coincida con el final del lote. Este coste solo aparece
+al cambiar el dominio. El reposo ordinario sigue usando HLT.
+
+Un fallo produce D y fuerza cierre 5. Se solicita desactivar bus master
+y decodificacion PCI, se borra la hoja de E/S y se revocan todas las
+concesiones. Z indica parada con los mapas de usuario retirados. No se
+envian nuevas ordenes por la cola fallida. Ambos buffers quedan en
+cuarentena hasta apagar. No se supone que eliminar la hoja haya purgado
+una traduccion cacheada. La confirmacion de una orden en el emulador
+tampoco acredita drenaje de transacciones en el equipo fisico.
+
+El [monitor](../tools/input_dma.py) contrasta los cuatro lotes en RAM
+con el RID, la base fisica derivada de CR3, el valor final y el orden
+de cola, invalidaciones, recibos y traducciones en la traza. El
+[verificador](../tools/input_contract.py) examina en el ELF el origen
+del destino, las cotas, las ramas de cierre y la secuencia de valores.
+
 ## Retirada y recuperacion
 
 Un solo BSP y dos generaciones. La salida cooperativa del
@@ -202,8 +242,8 @@ El nuevo WAIT permite iniciar el reset restringido del driver.
 
 1. [Retirada](../kernel/memory/domain.inc). Con IF=0 se enmascara el PIC,
    se desactiva bus master y decodificacion PCI y se retiran hojas
-   de usuario e IOVA 0x1000. Se comprueba el avance de la cola de
-   invalidacion. Se cierran dispositivo, tx, rx y control. Si solo cae el driver, el lector
+   de usuario e IOVA 0x1000. Se exige el [recibo y la cabeza de la
+   cola](#confirmacion-de-amd-vi). Se cierran dispositivo, tx, rx y control. Si solo cae el driver, el lector
    conserva su pila, recibe -2, rechaza el token viejo y registra
    liberaciones de teclado y mouse. Su siguiente WAIT usa 0x20005.
 2. [Reset restringido](../kernel/input/reset.inc). Se limpian pila y FX.
@@ -235,6 +275,10 @@ conservan el NASM del kernel.
 
 | Caso | Propiedad observada |
 |---|---|
+| no_receipt | Suprimir Store. La cola avanza pero el recibo sigue en cero. KDZ sin actividad xHCI |
+| stale_dma | Confirmar la primera retirada con 32 en vez de 64. KFDZ sin reset |
+| stale_reopen | Devolver 64 en vez de 96. KFQDZ sin servir la reserva |
+| stale_final | Repetir 96 al cerrar la segunda generacion. KFQRFDZ sin tercer intento |
 | renew_reader | #UD tras tecla y boton. Comprobar pila, marca de sesion, token, plazo, reset y carga con semilla 0x5845 |
 | renew_stall | Mismo punto, sin ceder CPU. Exigir un agotamiento de cuota y USB activo tras el reset |
 | reader_twice | Dos bajas del lector. Exigir KLQRZ, tres invalidaciones y cero hojas o permisos activos |

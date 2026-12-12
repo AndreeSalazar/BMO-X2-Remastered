@@ -49,11 +49,12 @@ Se conservan WAIT e INVOKE.
 | inventory | 940 | Leer punteros sin rango, tablas ambiguas o con suma incorrecta |
 | find_usb | 219 | Entregar una funcion distinta o fuera de la tabla |
 | check_ivrs | 339 | Asociar el USB a una unidad que no lo cubre |
-| check_windows | 356 | Publicar ventanas solapadas o un RID fijo |
+| check_windows | 383 | Publicar ventanas solapadas o un RID fijo |
 
 Las tres rutinas auxiliares usan como maximo 8 B de pila sin anidacion.
-Los cuatro modulos ocupan 1854 B. Al sustituir las rutas anteriores el
-coste neto es 1662 B de codigo y 96 B en la pagina de estado existente.
+Los cuatro modulos ocupan 1881 B. De ellos 27 B preparan los destinos
+de [confirmacion AMD-Vi](ENTRADA-IPC.md#confirmacion-de-amd-vi).
+El inventario ocupa 96 B en la pagina de estado existente.
 El recorrido se hace al arrancar. No se repite por evento ni al
 reiniciar el driver. CPU por modulo, vatios y temperatura sin medicion.
 

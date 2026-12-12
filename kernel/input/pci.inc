@@ -252,6 +252,14 @@ check_windows:
     test ax, 4
     jnz .bad
     mov [commands], r12w
+    ; PA del recibo = base + pagina de estado + 504. Bit 0 solicita Store.
+    lea eax, [r14+PAGE+505]
+    lea rdi, [commands+16]
+    mov ecx, 4
+.receipt:
+    mov [rdi], eax
+    add rdi, 32
+    loop .receipt
     shl r12d, 5
     lea rdi, [devices]
     lea rax, [r14 + 17*PAGE + 0x203]
