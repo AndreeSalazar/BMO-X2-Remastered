@@ -23,28 +23,51 @@
     "result": "GREEN",
     "source": "kernel/entry/entry.asm",
     "binary": "entry.elf",
-    "source_sha256": "eb09534f993066bf8385ee3c5328b1f2cebd9fcaef982c1336933ad7601f39be",
+    "source_sha256": "0ac52bf7412cd8655a226cfad5912ce067f7e525994f2ac5cffd4dd0f0f6f794",
     "dependency_sha256": {
-      "kernel/entry/entry.asm": "eb09534f993066bf8385ee3c5328b1f2cebd9fcaef982c1336933ad7601f39be",
+      "kernel/entry/entry.asm": "0ac52bf7412cd8655a226cfad5912ce067f7e525994f2ac5cffd4dd0f0f6f794",
       "kernel/entry/limine.inc": "d9eb29b4dd9e0dd78c6579ff91bac8ff3034dc3a467b7aaebb2aae051ecfd0b5",
       "kernel/entry/marker.inc": "4621372d365a69cd2fc2aba7bfec49d5620a8e8cfe14af9149ca73202f3fbc0a",
+      "kernel/cpu/early_tables.inc": "57069a3d04967c5918f2267666077af360fdddf28213993c572318f2aa7b088a",
+      "kernel/fault/early_ud.inc": "a9237d2270eb7b02c1f12a6ddb0b6543cc6b62e15cd7d269a510ca2b450f12de",
       "kernel/memory/boot_stack.inc": "cdbf75cae6eef36aa1ae2df2184053ae240d7bf3853c6bf7778be1fa63f67c96",
-      "kernel/link/entry.ld": "9b25410330c9294a0b345d5ce787b338f8ee1e28f7d8b60a021b82a386b2a3a7"
+      "kernel/link/entry.ld": "4a568ad6b875226deac74158f228224c1e2ab65a502b08e9e9fcde232b82816f"
     },
-    "binary_sha256": "d74fbb1641bef58c8d7643d8311dc02cf7c0fcadf6efbebc67559623d284b54b",
-    "bytes": 245,
+    "binary_sha256": "1091344eba10474d2004f7b134b612f387dce5a34028bd2398cbdc00da7bb5b8",
+    "bytes": 290,
     "capstone": "5.0.7",
-    "image_sha256": "c09a8e2c4ac8ccb6fd5099c9f96af9c2e04403a0aeceaf35c2ce5bc1fa085444",
+    "image_sha256": "ed3aff37bee53fcaab394eea065fe7b46985c9e4d267cb79863094ebb4399ea4",
     "layout": {
       "entry": 18446744071562067968,
       "code_file_offset": 4096,
       "data_file_offset": 8192,
-      "data_bytes": 4224,
+      "data_bytes": 4432,
       "data_mapped_bytes": 8192,
-      "stack_bottom": 18446744071562072192,
-      "stack_top": 18446744071562076288
+      "stack_bottom": 18446744071562072400,
+      "stack_top": 18446744071562076496,
+      "early_cpu": {
+        "gdtr": [
+          18446744071562072192,
+          55
+        ],
+        "idtr": [
+          18446744071562072272,
+          111
+        ],
+        "trap_rip": 18446744071562068231,
+        "handler": 18446744071562068233,
+        "journal": 18446744071562072384,
+        "code_bytes": {
+          "entry": 247,
+          "cpu": 16,
+          "fault": 27
+        }
+      }
     },
-    "negative": "segmentos esperados RX y RW/NX",
+    "negative": {
+      "rwx": "segmentos esperados RX y RW/NX",
+      "ud_dpl3": "puerta #UD o diario distinto del contrato"
+    },
     "max_bytes": 512,
     "allowed": [
       "add",
@@ -61,6 +84,8 @@
       "jmp",
       "jne",
       "lea",
+      "lgdt",
+      "lidt",
       "mov",
       "out",
       "rep stosd",
@@ -77,10 +102,28 @@
         "region": "framebuffer"
       },
       {
-        "offset": 233,
+        "offset": 235,
         "bytes": "e802000000",
         "width": 8,
         "region": "boot_stack"
+      },
+      {
+        "offset": 263,
+        "bytes": "0f0b",
+        "width": 40,
+        "region": "exception_frame"
+      },
+      {
+        "offset": 269,
+        "bytes": "4889052c100000",
+        "width": 8,
+        "region": "fault_rip"
+      },
+      {
+        "offset": 276,
+        "bytes": "c6052d10000006",
+        "width": 1,
+        "region": "fault_vector"
       }
     ],
     "special": [
@@ -93,15 +136,35 @@
         "bytes": "fc"
       },
       {
-        "offset": 238,
-        "bytes": "0f0b"
-      },
-      {
-        "offset": 240,
+        "offset": 225,
         "bytes": "e6e9"
       },
       {
         "offset": 242,
+        "bytes": "e6e9"
+      },
+      {
+        "offset": 244,
+        "bytes": "f4"
+      },
+      {
+        "offset": 247,
+        "bytes": "0f0115ba0f0000"
+      },
+      {
+        "offset": 254,
+        "bytes": "0f011dbd0f0000"
+      },
+      {
+        "offset": 263,
+        "bytes": "0f0b"
+      },
+      {
+        "offset": 285,
+        "bytes": "e6e9"
+      },
+      {
+        "offset": 287,
         "bytes": "f4"
       }
     ],
@@ -120,9 +183,9 @@
       },
       {
         "offset": 2,
-        "bytes": "488D2577200000",
+        "bytes": "488D2547210000",
         "mnemonic": "lea",
-        "operands": "rsp, [rip + 0x2077]"
+        "operands": "rsp, [rip + 0x2147]"
       },
       {
         "offset": 9,
@@ -138,9 +201,9 @@
       },
       {
         "offset": 19,
-        "bytes": "0F85CA000000",
+        "bytes": "0F85CC000000",
         "mnemonic": "jne",
-        "operands": "0x10e3"
+        "operands": "0x10e5"
       },
       {
         "offset": 25,
@@ -156,9 +219,9 @@
       },
       {
         "offset": 35,
-        "bytes": "0F84BE000000",
+        "bytes": "0F84C0000000",
         "mnemonic": "je",
-        "operands": "0x10e7"
+        "operands": "0x10e9"
       },
       {
         "offset": 41,
@@ -168,9 +231,9 @@
       },
       {
         "offset": 46,
-        "bytes": "0F84B3000000",
+        "bytes": "0F84B5000000",
         "mnemonic": "je",
-        "operands": "0x10e7"
+        "operands": "0x10e9"
       },
       {
         "offset": 52,
@@ -186,9 +249,9 @@
       },
       {
         "offset": 59,
-        "bytes": "0F84A6000000",
+        "bytes": "0F84A8000000",
         "mnemonic": "je",
-        "operands": "0x10e7"
+        "operands": "0x10e9"
       },
       {
         "offset": 65,
@@ -204,9 +267,9 @@
       },
       {
         "offset": 71,
-        "bytes": "0F849A000000",
+        "bytes": "0F849C000000",
         "mnemonic": "je",
-        "operands": "0x10e7"
+        "operands": "0x10e9"
       },
       {
         "offset": 77,
@@ -216,9 +279,9 @@
       },
       {
         "offset": 82,
-        "bytes": "0F828F000000",
+        "bytes": "0F8291000000",
         "mnemonic": "jb",
-        "operands": "0x10e7"
+        "operands": "0x10e9"
       },
       {
         "offset": 88,
@@ -228,9 +291,9 @@
       },
       {
         "offset": 93,
-        "bytes": "0F8284000000",
+        "bytes": "0F8286000000",
         "mnemonic": "jb",
-        "operands": "0x10e7"
+        "operands": "0x10e9"
       },
       {
         "offset": 99,
@@ -240,9 +303,9 @@
       },
       {
         "offset": 104,
-        "bytes": "757D",
+        "bytes": "757F",
         "mnemonic": "jne",
-        "operands": "0x10e7"
+        "operands": "0x10e9"
       },
       {
         "offset": 106,
@@ -252,9 +315,9 @@
       },
       {
         "offset": 113,
-        "bytes": "7574",
+        "bytes": "7576",
         "mnemonic": "jne",
-        "operands": "0x10e7"
+        "operands": "0x10e9"
       },
       {
         "offset": 115,
@@ -264,9 +327,9 @@
       },
       {
         "offset": 121,
-        "bytes": "756C",
+        "bytes": "756E",
         "mnemonic": "jne",
-        "operands": "0x10e7"
+        "operands": "0x10e9"
       },
       {
         "offset": 123,
@@ -276,9 +339,9 @@
       },
       {
         "offset": 127,
-        "bytes": "7566",
+        "bytes": "7568",
         "mnemonic": "jne",
-        "operands": "0x10e7"
+        "operands": "0x10e9"
       },
       {
         "offset": 129,
@@ -294,9 +357,9 @@
       },
       {
         "offset": 140,
-        "bytes": "7259",
+        "bytes": "725B",
         "mnemonic": "jb",
-        "operands": "0x10e7"
+        "operands": "0x10e9"
       },
       {
         "offset": 142,
@@ -306,9 +369,9 @@
       },
       {
         "offset": 149,
-        "bytes": "7750",
+        "bytes": "7752",
         "mnemonic": "ja",
-        "operands": "0x10e7"
+        "operands": "0x10e9"
       },
       {
         "offset": 151,
@@ -324,9 +387,9 @@
       },
       {
         "offset": 157,
-        "bytes": "7448",
+        "bytes": "744A",
         "mnemonic": "je",
-        "operands": "0x10e7"
+        "operands": "0x10e9"
       },
       {
         "offset": 159,
@@ -342,9 +405,9 @@
       },
       {
         "offset": 166,
-        "bytes": "723F",
+        "bytes": "7241",
         "mnemonic": "jb",
-        "operands": "0x10e7"
+        "operands": "0x10e9"
       },
       {
         "offset": 168,
@@ -354,9 +417,9 @@
       },
       {
         "offset": 172,
-        "bytes": "7239",
+        "bytes": "723B",
         "mnemonic": "jb",
-        "operands": "0x10e7"
+        "operands": "0x10e9"
       },
       {
         "offset": 174,
@@ -378,9 +441,9 @@
       },
       {
         "offset": 188,
-        "bytes": "7229",
+        "bytes": "722B",
         "mnemonic": "jb",
-        "operands": "0x10e7"
+        "operands": "0x10e9"
       },
       {
         "offset": 190,
@@ -444,82 +507,173 @@
       },
       {
         "offset": 225,
-        "bytes": "EB06",
-        "mnemonic": "jmp",
-        "operands": "0x10e9"
-      },
-      {
-        "offset": 227,
-        "bytes": "B042",
-        "mnemonic": "mov",
-        "operands": "al, 0x42"
-      },
-      {
-        "offset": 229,
-        "bytes": "EB02",
-        "mnemonic": "jmp",
-        "operands": "0x10e9"
-      },
-      {
-        "offset": 231,
-        "bytes": "B046",
-        "mnemonic": "mov",
-        "operands": "al, 0x46"
-      },
-      {
-        "offset": 233,
-        "bytes": "E802000000",
-        "mnemonic": "call",
-        "operands": "0x10f0"
-      },
-      {
-        "offset": 238,
-        "bytes": "0F0B",
-        "mnemonic": "ud2",
-        "operands": ""
-      },
-      {
-        "offset": 240,
         "bytes": "E6E9",
         "mnemonic": "out",
         "operands": "0xe9, al"
       },
       {
+        "offset": 227,
+        "bytes": "EB12",
+        "mnemonic": "jmp",
+        "operands": "0x10f7"
+      },
+      {
+        "offset": 229,
+        "bytes": "B042",
+        "mnemonic": "mov",
+        "operands": "al, 0x42"
+      },
+      {
+        "offset": 231,
+        "bytes": "EB02",
+        "mnemonic": "jmp",
+        "operands": "0x10eb"
+      },
+      {
+        "offset": 233,
+        "bytes": "B046",
+        "mnemonic": "mov",
+        "operands": "al, 0x46"
+      },
+      {
+        "offset": 235,
+        "bytes": "E802000000",
+        "mnemonic": "call",
+        "operands": "0x10f2"
+      },
+      {
+        "offset": 240,
+        "bytes": "EB02",
+        "mnemonic": "jmp",
+        "operands": "0x10f4"
+      },
+      {
         "offset": 242,
+        "bytes": "E6E9",
+        "mnemonic": "out",
+        "operands": "0xe9, al"
+      },
+      {
+        "offset": 244,
         "bytes": "F4",
         "mnemonic": "hlt",
         "operands": ""
       },
       {
-        "offset": 243,
+        "offset": 245,
         "bytes": "EBFD",
         "mnemonic": "jmp",
-        "operands": "0x10f2"
+        "operands": "0x10f4"
+      },
+      {
+        "offset": 247,
+        "bytes": "0F0115BA0F0000",
+        "mnemonic": "lgdt",
+        "operands": "[rip + 0xfba]"
+      },
+      {
+        "offset": 254,
+        "bytes": "0F011DBD0F0000",
+        "mnemonic": "lidt",
+        "operands": "[rip + 0xfbd]"
+      },
+      {
+        "offset": 261,
+        "bytes": "EB00",
+        "mnemonic": "jmp",
+        "operands": "0x1107"
+      },
+      {
+        "offset": 263,
+        "bytes": "0F0B",
+        "mnemonic": "ud2",
+        "operands": ""
+      },
+      {
+        "offset": 265,
+        "bytes": "488B0424",
+        "mnemonic": "mov",
+        "operands": "rax, qword ptr [rsp]"
+      },
+      {
+        "offset": 269,
+        "bytes": "4889052C100000",
+        "mnemonic": "mov",
+        "operands": "qword ptr [rip + 0x102c], rax"
+      },
+      {
+        "offset": 276,
+        "bytes": "C6052D10000006",
+        "mnemonic": "mov",
+        "operands": "byte ptr [rip + 0x102d], 6"
+      },
+      {
+        "offset": 283,
+        "bytes": "B055",
+        "mnemonic": "mov",
+        "operands": "al, 0x55"
+      },
+      {
+        "offset": 285,
+        "bytes": "E6E9",
+        "mnemonic": "out",
+        "operands": "0xe9, al"
+      },
+      {
+        "offset": 287,
+        "bytes": "F4",
+        "mnemonic": "hlt",
+        "operands": ""
+      },
+      {
+        "offset": 288,
+        "bytes": "EBFD",
+        "mnemonic": "jmp",
+        "operands": "0x111f"
       }
     ],
-    "limits": "Prototipo ASM UEFI. Usa las tablas de Limine y el framebuffer entregado. Sin evidencia metal.",
+    "limits": "BSP, IRQ apagadas, tablas propias solo para #UD fatal. El mapa de paginas y el framebuffer provienen de Limine. Sin evidencia metal.",
     "errors": []
   },
   "normal": {
-    "image_sha256": "c09a8e2c4ac8ccb6fd5099c9f96af9c2e04403a0aeceaf35c2ce5bc1fa085444",
-    "debug_marker": "K",
+    "image_sha256": "ed3aff37bee53fcaab394eea065fe7b46985c9e4d267cb79863094ebb4399ea4",
+    "debug_marker": "KU",
     "marker_pixels": 1152,
     "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
     "cpl": 0,
     "hlt": true,
-    "rip": "0xffffffff800000f3",
-    "rsp": "0xffffffff80002078",
-    "stack_return_address": "0xffffffff800000ee"
+    "if": false,
+    "rip": "0xffffffff80000120",
+    "rsp": "0xffffffff80002128",
+    "exception": {
+      "vector": 6,
+      "fault_rip": "0xffffffff80000107",
+      "frame_rip": "0xffffffff80000107",
+      "frame_rsp": "0xffffffff80002150",
+      "frame_cs": "0x28",
+      "handler_cs": "0x8",
+      "gdtr": [
+        18446744071562072192,
+        55
+      ],
+      "idtr": [
+        18446744071562072272,
+        111
+      ]
+    }
   },
   "missing_framebuffer": {
-    "image_sha256": "541f188312b08e072425921321acfdd7d04d30a18d4c9cf67e834116bd819559",
+    "image_sha256": "adc88e660742c02b2f8d0d0376f27f0b4f0e9cd4310857c2c6ff987588ae5cdd",
     "debug_marker": "F",
     "marker_pixels": 0,
     "screenshot_sha256": "0e78e1e00e1b64efefcadff280b26c47573f6b85aa1a36b6d7773abfbc2088f9",
     "cpl": 0,
     "hlt": true,
-    "rip": "0xffffffff800000f3",
-    "rsp": "0xffffffff80002078",
-    "stack_return_address": "0xffffffff800000ee"
+    "if": false,
+    "rip": "0xffffffff800000f5",
+    "rsp": "0xffffffff80002148",
+    "stack_return_address": "0xffffffff800000f0",
+    "installed_early_tables": false,
+    "journal_empty": true
   }
 }

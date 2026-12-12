@@ -27,7 +27,8 @@ _start:
     jz .no_framebuffer
     %include "entry/marker.inc"
     mov al, 'K'
-    jmp .stop
+    out 0xe9, al
+    jmp install_early_tables
 .bad_revision:
     mov al, 'B'
     jmp .stop
@@ -35,12 +36,14 @@ _start:
     mov al, 'F'
 .stop:
     call .park
-    ud2
+    jmp .idle
 .park:
     out 0xe9, al
 .idle:
     hlt
     jmp .idle
 
+%include "cpu/early_tables.inc"
+%include "fault/early_ud.inc"
 limine_requests
 %include "memory/boot_stack.inc"

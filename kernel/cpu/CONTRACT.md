@@ -1,8 +1,14 @@
 # CPU
 
-Dueno del estado de descriptor y control del BSP. Recibe la entrega de
-`entry`, instala GDT e IDT propias y mantiene IRQ desactivadas hasta que
-el banco pruebe los manejadores. CPUID determina que rasgos se pueden
-activar. La primera prueba observa GDTR e IDTR en QEMU y valida que sus
-rutas pertenecen a la imagen. TSS e IST llegan con la prueba que usa
-su pila. Estado: diseno.
+Dueno del estado de descriptor y control del BSP. La entrada de
+`early_tables.inc` exige IF=0 y RSP en el extremo superior de la pila BSP.
+Ejecuta `lgdt` y `lidt`, conserva los registros generales y transfiere
+control a la sonda de #UD por salto directo. La GDT conserva descriptores
+equivalentes para los selectores 0x28 y 0x30 de la entrega Limine. La
+IDT temprana solo tiene una puerta presente, el vector 6, con DPL0,
+selector 0x08 y sin IST.
+
+QEMU observa GDTR, IDTR y el selector de codigo 0x08 dentro del manejador.
+La tabla temprana solo acredita este caso controlado con IRQ enmascarables
+desactivadas. TSS e IST llegan con el caso que usa su pila. CPUID y otros
+vectores quedan en diseno.

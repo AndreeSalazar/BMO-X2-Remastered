@@ -43,6 +43,12 @@ class Monitor:
             if "return" in reply:
                 return reply["return"]
 
+    def memory(self, address, width="g"):
+        result = self.command(
+            "human-monitor-command", **{"command-line": f"x /1{width}x {address:#x}"}
+        )
+        return int(re.search(r":\s+0x([0-9a-fA-F]+)", result)[1], 16)
+
 
 def pixel_count(path):
     magic, dimensions, maximum, pixels = path.read_bytes().split(b"\n", 3)
@@ -59,6 +65,7 @@ def pixel_count(path):
 
 
 def boot(case, qemu, code, vars_template, efi, config, image, layout, expected):
+    cpu = layout["early_cpu"]
     boot_dir = case / "esp/EFI/BOOT"
     boot_dir.mkdir(parents=True)
     shutil.copyfile(efi, boot_dir / "BOOTX64.EFI")
@@ -116,33 +123,65 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected):
                     monitor.command("screendump", filename="screen.ppm")
                     monitor.command("screendump", filename="screen.png", format="png")
                     rsp = int(re.search(r"RSP=([0-9a-fA-F]+)", registers)[1], 16)
-                    stack = monitor.command(
-                        "human-monitor-command", **{"command-line": f"x /1gx {rsp:#x}"}
-                    )
+                    saved_rip = monitor.memory(rsp)
+                    journal_rip = monitor.memory(cpu["journal"])
+                    vector = monitor.memory(cpu["journal"] + 8, "b")
+                    if expected == "KU":
+                        frame_cs = monitor.memory(rsp + 8)
+                        frame_rsp = monitor.memory(rsp + 24)
                 marker = debug.read_text(encoding="ascii")
                 (case / "registers.txt").write_text(registers, encoding="ascii")
                 rip = int(re.search(r"RIP=([0-9a-fA-F]+)", registers)[1], 16)
-                return_address = int(re.search(r":\s+0x([0-9a-fA-F]+)", stack)[1], 16)
             finally:
                 if process.poll() is None:
                     process.terminate()
     pixels = pixel_count(case / "screen.ppm")
     entry = layout["entry"]
     code_end = entry + layout["code_bytes"]
+    trapped = expected == "KU"
+    flags = int(re.search(r"RFL=([0-9a-fA-F]+)", registers)[1], 16)
     if (
         marker != expected or "CPL=0" not in registers or "HLT=1" not in registers
-        or not entry <= rip < code_end or rsp != layout["stack_top"] - 8
+        or flags & 0x200
+        or not entry <= rip < code_end or rsp != layout["stack_top"] - (40 if trapped else 8)
         or not layout["stack_bottom"] <= rsp < layout["stack_top"]
-        or not entry <= return_address < code_end
-        or pixels != (48 * 24 if expected == "K" else 0)
+        or not entry <= saved_rip < code_end
+        or pixels != (48 * 24 if trapped else 0)
     ):
         raise ValueError(f"estado de arranque inesperado: {case}")
-    return {
+    result = {
         "image_sha256": sha256(image), "debug_marker": marker, "marker_pixels": pixels,
         "screenshot_sha256": digest(case / "screen.png"),
-        "cpl": 0, "hlt": True, "rip": hex(rip), "rsp": hex(rsp),
-        "stack_return_address": hex(return_address),
+        "cpl": 0, "hlt": True, "if": False, "rip": hex(rip), "rsp": hex(rsp),
     }
+    live_tables = {
+        label: [
+            int(value, 16)
+            for value in re.search(rf"{label}T=\s+([0-9a-fA-F]+)\s+([0-9a-fA-F]+)", registers).groups()
+        ]
+        for label in ("GD", "ID")
+    }
+    own_tables = {"GD": cpu["gdtr"], "ID": cpu["idtr"]}
+    if trapped:
+        if (
+            live_tables != own_tables
+            or not cpu["handler"] <= rip < code_end
+            or vector != 6 or saved_rip != cpu["trap_rip"] or journal_rip != saved_rip
+            or frame_rsp != layout["stack_top"] or frame_cs != 0x28 or "CS =0008" not in registers
+        ):
+            raise ValueError(f"tablas o marco #UD no coinciden: {case}")
+        result["exception"] = {
+            "vector": vector, "fault_rip": hex(journal_rip), "frame_rip": hex(saved_rip),
+            "frame_rsp": hex(frame_rsp), "frame_cs": hex(frame_cs), "handler_cs": "0x8",
+            "gdtr": live_tables["GD"], "idtr": live_tables["ID"],
+        }
+    else:
+        if journal_rip or vector or any(live_tables[label] == own_tables[label] for label in own_tables):
+            raise ValueError(f"la ruta temprana activo tablas o escribio el diario: {case}")
+        result["stack_return_address"] = hex(saved_rip)
+        result["installed_early_tables"] = False
+        result["journal_empty"] = True
+    return result
 
 
 def main():
@@ -183,7 +222,7 @@ def main():
     code, layout = elf_payload(image, module)
     layout["code_bytes"] = len(code)
     config = ROOT / "kernel/boot/limine.conf"
-    positive = boot(path / "normal", qemu, firmware, variables, efi, config, image, layout, "K")
+    positive = boot(path / "normal", qemu, firmware, variables, efi, config, image, layout, "KU")
 
     # Cambiar solo el ID de la solicitud. Limine deja la respuesta en cero.
     offset = layout["data_file_offset"] + 72

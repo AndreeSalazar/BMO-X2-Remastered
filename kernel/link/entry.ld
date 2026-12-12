@@ -10,6 +10,28 @@ SECTIONS {
     .text : { *(.text) } :code
     . = ALIGN(4096);
     .limine_requests : { KEEP(*(.limine_requests)) } :data
+    .early_tables ALIGN(16) : {
+        early_gdt = .;
+        *(.early_tables)
+        gdt_pointer = .;
+        SHORT(gdt_pointer - early_gdt - 1)
+        QUAD(early_gdt)
+        idt_pointer = .;
+        SHORT(7 * 16 - 1)
+        QUAD(early_idt)
+    } :data
+    .early_idt ALIGN(16) : {
+        early_idt = .;
+        . += 6 * 16;
+        SHORT(early_ud_handler & 0xffff)
+        SHORT(0x08)
+        BYTE(0)
+        BYTE(0x8e)
+        SHORT((early_ud_handler >> 16) & 0xffff)
+        LONG((early_ud_handler >> 32) & 0xffffffff)
+        LONG(0)
+    } :data
+    .fault_log ALIGN(16) : { *(.fault_log) } :data
     .bss (NOLOAD) : { *(.bss) } :data
     /DISCARD/ : { *(.comment) *(.note*) }
 }

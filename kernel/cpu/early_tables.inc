@@ -1,0 +1,18 @@
+; Solo BSP, IF=0, RSP=stack_top. La instalacion entra por salto y
+; termina en la prueba controlada. Los selectores 0x28/0x30 de entrega
+; conservan descriptores equivalentes. La puerta #UD usa nuestro CS 0x08.
+extern gdt_pointer, idt_pointer
+
+section .text
+install_early_tables:
+    lgdt [gdt_pointer]
+    lidt [idt_pointer]
+    jmp wake_ud
+
+section .early_tables progbits alloc write align=16
+    dq 0
+    dq 0x00af9b000000ffff              ; CS 0x08, codigo largo DPL0
+    dq 0x00cf93000000ffff              ; SS 0x10, datos DPL0
+    times 2 dq 0
+    dq 0x00af9b000000ffff              ; CS 0x28 empleado en la entrega
+    dq 0x00cf93000000ffff              ; SS 0x30 empleado en la entrega

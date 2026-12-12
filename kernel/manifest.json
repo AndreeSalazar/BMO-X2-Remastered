@@ -34,28 +34,34 @@
       "profile": "elf64",
       "critical": true,
       "source": "kernel/entry/entry.asm",
-      "includes": ["kernel/entry/limine.inc", "kernel/entry/marker.inc", "kernel/memory/boot_stack.inc"],
+      "includes": ["kernel/entry/limine.inc", "kernel/entry/marker.inc", "kernel/cpu/early_tables.inc", "kernel/fault/early_ud.inc", "kernel/memory/boot_stack.inc"],
       "linker_script": "kernel/link/entry.ld",
+      "early_cpu": {"gdt": 128, "idt": 208, "journal": 320, "install": 247, "trigger": 263, "handler": 265},
       "writes": [
         {"offset": 212, "bytes": "f3ab", "width": 4, "region": "framebuffer"},
-        {"offset": 233, "bytes": "e802000000", "width": 8, "region": "boot_stack"}
+        {"offset": 235, "bytes": "e802000000", "width": 8, "region": "boot_stack"},
+        {"offset": 263, "bytes": "0f0b", "width": 40, "region": "exception_frame"},
+        {"offset": 269, "bytes": "4889052c100000", "width": 8, "region": "fault_rip"},
+        {"offset": 276, "bytes": "c6052d10000006", "width": 1, "region": "fault_vector"}
       ],
       "special": [
         {"offset": 0, "bytes": "fa"}, {"offset": 1, "bytes": "fc"},
-        {"offset": 238, "bytes": "0f0b"}, {"offset": 240, "bytes": "e6e9"},
-        {"offset": 242, "bytes": "f4"}
+        {"offset": 225, "bytes": "e6e9"}, {"offset": 242, "bytes": "e6e9"},
+        {"offset": 244, "bytes": "f4"}, {"offset": 247, "bytes": "0f0115ba0f0000"},
+        {"offset": 254, "bytes": "0f011dbd0f0000"}, {"offset": 263, "bytes": "0f0b"},
+        {"offset": 285, "bytes": "e6e9"}, {"offset": 287, "bytes": "f4"}
       ],
       "binary": "build/uefi/entry.elf",
-      "bytes": 245,
-      "binary_sha256": "d74fbb1641bef58c8d7643d8311dc02cf7c0fcadf6efbebc67559623d284b54b",
-      "image_sha256": "c09a8e2c4ac8ccb6fd5099c9f96af9c2e04403a0aeceaf35c2ce5bc1fa085444",
-      "data_bytes": 4224,
+      "bytes": 290,
+      "binary_sha256": "1091344eba10474d2004f7b134b612f387dce5a34028bd2398cbdc00da7bb5b8",
+      "image_sha256": "ed3aff37bee53fcaab394eea065fe7b46985c9e4d267cb79863094ebb4399ea4",
+      "data_bytes": 4432,
       "stack_bytes": 4096,
       "max_bytes": 512,
-      "allowed": ["add", "call", "cld", "cli", "cmp", "dec", "hlt", "imul", "ja", "jb", "je", "jmp", "jne", "lea", "mov", "out", "rep stosd", "sub", "test", "ud2", "xor"],
-      "negative": "cabecera PT_LOAD de codigo cambiada a RWX y solicitud framebuffer anulada en pruebas separadas",
+      "allowed": ["add", "call", "cld", "cli", "cmp", "dec", "hlt", "imul", "ja", "jb", "je", "jmp", "jne", "lea", "lgdt", "lidt", "mov", "out", "rep stosd", "sub", "test", "ud2", "xor"],
+      "negative": "rechazar codigo RWX y puerta #UD con DPL3; sin framebuffer detenerse antes de instalar tablas",
       "evidence": "Reports/ring0-entry.json",
-      "limits": "Prototipo ASM UEFI. Usa las tablas de Limine y el framebuffer entregado. Sin evidencia metal."
+      "limits": "BSP, IRQ apagadas, tablas propias solo para #UD fatal. El mapa de paginas y el framebuffer provienen de Limine. Sin evidencia metal."
     }
   ]
 }

@@ -52,9 +52,9 @@ v0: prueba de herramienta. `kernel/probes/halt.asm` emite cuatro bytes
 (`cli; hlt; jmp $`) y el verificador comprueba tamano, hash e instrucciones
 permitidas. Es un vector plano de host.
 
-v1: el [despertar UEFI](Doc/ARRANQUE-UEFI.md) llega a CPL0 en QEMU, usa
-su pila de 4 KiB y dibuja una marca visible con 245 bytes de entrada.
-La evidencia es `qemu`.
+El [despertar UEFI](Doc/ARRANQUE-UEFI.md) llega a CPL0 en QEMU, usa su
+pila de 4 KiB y dibuja una marca visible. Las tablas GDT e IDT propias
+entregan un #UD controlado y registran su RIP. Codigo total de 290 bytes.
 
 El HOST v0 construye la sonda plana, verifica su identidad y su caso
 negativo y guarda los resultados por corrida en `build/host/`.
@@ -68,8 +68,9 @@ Si Python esta fuera del PATH, pasar `-Python <ruta>` al script.
 
 ## Siguiente corte
 
-Tras la entrada, el corte de CPU y excepciones instala tablas propias y
-comprueba primero #UD con vector y RIP observables.
+El corte de excepciones sigue con marcos que tienen codigo de error y
+una pila de emergencia. La [frontera de drivers](Doc/DRIVERS-RING3.md)
+fija los mecanismos compartidos que necesitara Ring 3.
 
 La [revision historica de arranque y HOST](docs/ESTRATEGIA-RING0-HOST.md)
 conserva la evidencia de los cuatro proyectos de referencia.

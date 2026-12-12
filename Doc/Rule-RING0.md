@@ -12,6 +12,12 @@ para el mecanismo concreto.
 
 ## 1. Modulos y dependencias
 
+El [inventario anterior de BMO-X2](../../BMO-X2/Reports/ring0-inventory.json)
+ya distinguia sondas, prototipos y firmware. En ORQUESTADOR esa distincion
+gobierna lo que puede llegar al ELF. Una sonda da evidencia del mecanismo
+que prueba. Introducirla en la imagen exige su propio contrato, presupuesto
+y caso negativo.
+
 - Ring 0 contiene entrada, CPU, excepciones, memoria, ABI y tiempo. Cada
   modulo existe por una necesidad privilegiada identificada y tiene un
   propietario para su estado. Archivos, red, audio, UI, drivers, adaptacion
@@ -33,6 +39,10 @@ para el mecanismo concreto.
 - Nada llega a la imagen por arrastre. Revisar simbolos, secciones,
   relocaciones, permisos y destinos en el binario enlazado. El perfil
   actual acepta dos segmentos de carga, RX y RW/NX, con entrada fija.
+- Cada peticion de un driver debe expresarse primero con un recurso
+  compartido por clase de privilegio. El codigo de control del dispositivo
+  vive en CPL3. La [frontera de drivers](DRIVERS-RING3.md) fija las
+  condiciones para MMIO, IRQ, DMA y retirada.
 
 ## 2. Escrituras y prestamos
 
@@ -107,11 +117,11 @@ la identidad del artefacto y el alcance de la prueba.
 | Regla aplicada hoy | Control |
 |---|---|
 | Cierre de includes | NASM emite `-MD`. El verificador compara las rutas observadas con el manifiesto y guarda las huellas de fuentes y guion de enlace. |
-| Destinos de control | Capstone verifica que llamadas y saltos directos apuntan a comienzos de instruccion dentro del segmento. |
-| Escrituras declaradas | Se comparan sitios, encodings, ancho y region del `call` a la pila y el `rep stosd` al framebuffer. Las escrituras comunes sin contrato se rechazan. |
+| Destinos de control | Capstone verifica comienzos de instruccion y las dos transiciones directas permitidas de entrada a CPU y de CPU a la sonda de fallo. |
+| Escrituras declaradas | El manifiesto enumera los sitios y anchos para pila, marcador, marco de excepcion y diario de fallo. Las escrituras sin contrato se rechazan. |
 | Instrucciones especiales | Se cotejan sitio y encoding completo. Un cambio de puerto en `out` exige cambiar el contrato. |
 | Presupuesto y W^X | El ELF pasa por el verificador, incluido un caso RWX rechazado. |
-| Arranque y diagnostico | QEMU observa CPL0, RSP, retorno en la pila propia, marca visible y parada sin framebuffer. |
+| Arranque y diagnostico | QEMU observa CPL0, GDTR, IDTR, selector de la puerta y coincidencia entre el RIP del marco #UD y el diario. Sin framebuffer, el banco observa la ruta de parada temprana. |
 
 La siguiente ampliacion del verificador debe modelar la semantica nueva
 antes de autorizar mas instrucciones. El contrato actual verifica forma,

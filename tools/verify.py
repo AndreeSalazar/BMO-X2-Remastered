@@ -18,7 +18,7 @@ from capstone import (
     CS_AC_WRITE, CS_ARCH_X86, CS_GRP_CALL, CS_GRP_JUMP, CS_MODE_64,
     Cs, __version__ as capstone_version,
 )
-from capstone.x86 import X86_OP_IMM, X86_OP_MEM
+from capstone.x86 import X86_OP_IMM, X86_OP_MEM, X86_REG_RIP
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = 0x1000
@@ -26,8 +26,10 @@ SELF_TEST_ALLOWED = ["cli", "hlt", "jmp"]
 HASH_PATTERN = re.compile(r"[0-9a-f]{64}")
 ID_PATTERN = re.compile(r"[a-z][a-z0-9_-]*")
 SOURCE_PATH = re.compile(r"kernel/(?:[a-z][a-z0-9_]*/)+[a-z][a-z0-9_]*\.(?:asm|inc|ld)")
-SPECIAL = {"cld", "cli", "hlt", "out", "ud2"}
+SPECIAL = {"cld", "cli", "hlt", "lgdt", "lidt", "out", "ud2"}
 REGULAR = {"add", "cmp", "dec", "imul", "lea", "mov", "sub", "test", "xor"}
+EARLY_CPU_FIELDS = ("gdt", "idt", "journal", "install", "trigger", "handler")
+PAGE_SIZE = 4096
 
 
 def sha256(data: bytes) -> str:
@@ -84,18 +86,25 @@ def self_test() -> int:
         if len(errors) > 3:
             print(f"      ... {len(errors) - 3} errores mas")
     contract_cases = [
-        ("salto al interior", "ebff", ["jmp"], [], "destino de control invalido"),
-        ("escritura sin declarar", "488907", ["mov"], [], "acceso de memoria sin contrato"),
+        ("salto al interior", "ebff", ["jmp"], [], {}, "destino de control invalido"),
+        ("escritura sin declarar", "488907", ["mov"], [], {}, "acceso de memoria sin contrato"),
         (
-            "puerto distinto", "e6e8", ["out"], [{"offset": 0, "bytes": "e6e9"}],
+            "puerto distinto", "e6e8", ["out"], [{"offset": 0, "bytes": "e6e9"}], {},
             "instrucciones especiales distintas del contrato",
         ),
+        (
+            "salto que omite CPU", "eb01f4f4", ["jmp", "hlt"],
+            [{"offset": 2, "bytes": "f4"}, {"offset": 3, "bytes": "f4"}],
+            {"early_cpu": {"journal": 320, "install": 2, "trigger": 3, "handler": 3}},
+            "salto entre modulos sin contrato",
+        ),
     ]
-    for name, blob, allowed, special, expected in contract_cases:
+    for name, blob, allowed, special, extra, expected in contract_cases:
         data = bytes.fromhex(blob)
         module = {
             "bytes": len(data), "binary_sha256": sha256(data), "max_bytes": len(data),
             "allowed": allowed, "writes": [], "special": special,
+            **extra,
         }
         errors, _ = check_binary(data, module)
         ok = any(error.startswith(expected) for error in errors)
@@ -160,6 +169,11 @@ def validate_manifest(manifest):
         ):
             errors.append(f"SHA-256 de referencia invalido: {module_id}")
         if module.get("profile") == "elf64":
+            cpu = module.get("early_cpu")
+            if not isinstance(cpu, dict) or not all(
+                type(cpu.get(field)) is int and cpu[field] >= 0 for field in EARLY_CPU_FIELDS
+            ):
+                errors.append(f"layout de CPU invalido: {module_id}")
             if not kernel_source(module.get("linker_script"), ".ld"):
                 errors.append(f"guion de enlace invalido: {module_id}")
             image_hash = module.get("image_sha256")
@@ -208,6 +222,11 @@ def audit_contract(instructions, module):
     writes = []
     special = []
     starts = {item.address for item in instructions}
+    cpu = module.get("early_cpu")
+    journal = BASE + PAGE_SIZE + cpu["journal"] if cpu else None
+    journal_writes = (
+        {(journal, 8): "fault_rip", (journal + 8, 1): "fault_vector"} if cpu else {}
+    )
     for item in instructions:
         offset = item.address - BASE
         exact = {"offset": offset, "bytes": item.bytes.hex()}
@@ -216,23 +235,46 @@ def audit_contract(instructions, module):
         if item.group(CS_GRP_CALL) or item.group(CS_GRP_JUMP):
             if len(operands) != 1 or operands[0].type != X86_OP_IMM or operands[0].imm not in starts:
                 errors.append(f"destino de control invalido en {offset:#x}")
+            elif cpu and not early_control_edge(offset, operands[0].imm - BASE, item.mnemonic, cpu):
+                errors.append(f"salto entre modulos sin contrato en {offset:#x}")
             if item.group(CS_GRP_CALL):
                 writes.append(exact | {"width": 8, "region": "boot_stack"})
         elif item.mnemonic in SPECIAL:
             special.append(exact)
+            if cpu and item.mnemonic == "ud2" and offset == cpu["trigger"]:
+                writes.append(exact | {"width": 40, "region": "exception_frame"})
         elif item.mnemonic == "rep stosd" and len(memory) == 1 and memory[0].size == 4:
             writes.append(exact | {"width": 4, "region": "framebuffer"})
         elif item.mnemonic not in REGULAR:
             errors.append(f"semantica aun no auditada en {offset:#x}: {item.mnemonic}")
-        elif item.mnemonic != "lea" and any(
-            not operand.access or operand.access & CS_AC_WRITE for operand in memory
-        ):
-            errors.append(f"acceso de memoria sin contrato en {offset:#x}")
+        elif item.mnemonic != "lea":
+            for operand in memory:
+                if operand.access and not operand.access & CS_AC_WRITE:
+                    continue
+                target = item.address + item.size + operand.mem.disp
+                region = journal_writes.get((target, operand.size))
+                if (
+                    item.mnemonic == "mov" and operand.access == CS_AC_WRITE
+                    and operand.mem.base == X86_REG_RIP and not operand.mem.index
+                    and not operand.mem.segment and region and offset >= cpu["handler"]
+                ):
+                    writes.append(exact | {"width": operand.size, "region": region})
+                else:
+                    errors.append(f"acceso de memoria sin contrato en {offset:#x}")
     if writes != module["writes"]:
         errors.append("escrituras distintas del contrato")
     if special != module["special"]:
         errors.append("instrucciones especiales distintas del contrato")
     return errors
+
+
+def early_control_edge(source, target, mnemonic, cpu):
+    install, trigger = cpu["install"], cpu["trigger"]
+    if source < install:
+        return target < install or (target == install and mnemonic == "jmp")
+    if source < trigger:
+        return install <= target < trigger or (target == trigger and mnemonic == "jmp")
+    return trigger <= target
 
 
 def check_binary(data, module):
@@ -243,6 +285,38 @@ def check_binary(data, module):
     if sha256(data) != module["binary_sha256"]:
         errors.append("SHA-256 distinto del manifiesto")
     return errors, instructions
+
+
+def verify_early_cpu(code, data, entry, data_va, cpu):
+    gdt, idt, journal, install, trigger, handler = (cpu[field] for field in EARLY_CPU_FIELDS)
+    gdt_size, idt_size = 7 * 8, 7 * 16
+    if (
+        not 120 <= gdt < gdt + gdt_size + 20 <= idt < idt + idt_size <= journal
+        or journal + 9 > len(data) or (gdt | idt | journal) & 15
+        or not 0 < install < trigger < handler < len(code)
+        or code[install:install + 3] != b"\x0f\x01\x15"
+        or code[trigger:handler] != b"\x0f\x0b"
+    ):
+        raise ValueError("tablas tempranas fuera de contrato")
+    code_desc, data_desc = 0x00af9b000000ffff, 0x00cf93000000ffff
+    if struct.unpack_from("<7Q", data, gdt) != (0, code_desc, data_desc, 0, 0, code_desc, data_desc):
+        raise ValueError("GDT temprana distinta del contrato")
+    pointers = struct.unpack_from("<HQHQ", data, gdt + gdt_size)
+    if pointers != (gdt_size - 1, data_va + gdt, idt_size - 1, data_va + idt):
+        raise ValueError("punteros de GDT o IDT invalidos")
+    gate = idt + 6 * 16
+    low, selector, ist, attributes, mid, high, reserved = struct.unpack_from("<H H B B H I I", data, gate)
+    target = low | mid << 16 | high << 32
+    if (
+        any(data[idt:gate]) or (selector, ist, attributes, reserved) != (8, 0, 0x8e, 0)
+        or target != entry + handler or any(data[journal:journal + 9])
+    ):
+        raise ValueError("puerta #UD o diario distinto del contrato")
+    return {
+        "gdtr": [data_va + gdt, gdt_size - 1], "idtr": [data_va + idt, idt_size - 1],
+        "trap_rip": entry + trigger, "handler": target, "journal": data_va + journal,
+        "code_bytes": {"entry": install, "cpu": trigger - install, "fault": len(code) - trigger},
+    }
 
 
 def elf_payload(image, module):
@@ -260,7 +334,7 @@ def elf_payload(image, module):
     ):
         raise ValueError("formato de entrada ELF64 invalido")
     code, data = (ph.unpack_from(image, phoff + index * phsize) for index in range(phnum))
-    page = 4096
+    page = PAGE_SIZE
     for segment, required_flags in zip((code, data), (5, 6)):
         kind, permissions, offset, address, physical, size, memory, alignment = segment
         if (kind, permissions) != (1, required_flags):
@@ -294,7 +368,9 @@ def elf_payload(image, module):
         or stack_top % 16
     ):
         raise ValueError("reserva de datos o pila fuera de contrato")
-    return image[code_off:code_off + code_size], {
+    payload = image[code_off:code_off + code_size]
+    cpu = verify_early_cpu(payload, image[data_off:data_off + data_size], entry, data_va, module["early_cpu"])
+    return payload, {
         "entry": entry,
         "code_file_offset": code_off,
         "data_file_offset": data_off,
@@ -302,6 +378,7 @@ def elf_payload(image, module):
         "data_mapped_bytes": (data_mem + page - 1) & ~(page - 1),
         "stack_bottom": stack_bottom,
         "stack_top": stack_top,
+        "early_cpu": cpu,
     }
 
 
@@ -347,9 +424,20 @@ def verify_module(module, run_dir):
         try:
             elf_payload(malformed, module)
         except ValueError as error:
-            boot_report = {"image_sha256": sha256(image), "layout": layout, "negative": str(error)}
+            rwx_error = str(error)
         else:
             return ["el verificador ELF acepto codigo RWX"], None
+        malformed = bytearray(image)
+        malformed[layout["data_file_offset"] + module["early_cpu"]["idt"] + 6 * 16 + 5] = 0xee
+        try:
+            elf_payload(malformed, module)
+        except ValueError as error:
+            boot_report = {
+                "image_sha256": sha256(image), "layout": layout,
+                "negative": {"rwx": rwx_error, "ud_dpl3": str(error)},
+            }
+        else:
+            return ["el verificador ELF acepto la puerta #UD con DPL3"], None
     errors, instructions = check_binary(data, module)
     if not boot_report:
         negative_errors, _ = check_binary(bytes.fromhex(module["negative_hex"]), module)
