@@ -76,6 +76,19 @@ de Ring 3 interpretan paquetes, formatos, protocolos y bibliotecas.
 - BMO-X y BMO-X2 son evidencia historica. Disenar contratos propios.
   No enlazar sus arboles, importar sus nodos ni copiar su codigo.
 
+### Graficos y compatibilidad
+
+- [VERRANO](VERRANO.md) es la interfaz grafica nativa propuesta.
+  El lector BSF, la validacion SPIR-V, los adaptadores de API, el
+  compositor y el driver GPU pertenecen a Ring 3. Steam y sus juegos
+  obedecen las mismas cuotas y permisos que las demas aplicaciones.
+- Separar datos variables de codigo ejecutable. Validar recursos y
+  comandos estables antes de publicar el lote. Conservar cada recurso
+  hasta confirmar el fin de sus usos o aislarlo si se pierde el dispositivo.
+- Registrar por separado la referencia CPU, el envio, la finalizacion
+  en GPU y la presentacion. Medir plazos y latencia con cache fria y
+  caliente antes de aceptar una optimizacion.
+
 ## 4. Pruebas de admision
 
 | Caso | Evidencia minima |

@@ -77,6 +77,16 @@ El servicio de ventanas valida la sesion y devuelve la seleccion real o
 un error documentado. El kernel solo ve el canal y los objetos admitidos.
 Un programa que omita CASA debe encontrar los mismos limites de acceso.
 
+## Steam y juegos
+
+Probar Steam como cliente de Ring 3. Documentar por separado el ABI y
+los servicios exigidos por el cliente, sus auxiliares y cada juego.
+Para un titulo Win64, PROTON-X resuelve la carga y CASA enlaza las
+funciones admitidas con servicios de la plataforma. El adaptador grafico
+traduce las operaciones compatibles a [VERRANO](VERRANO.md). Si falta
+una funcion obligatoria, registrar el rechazo sin otorgar acceso directo
+al hardware. Abrir la tienda no acredita la ejecucion de un titulo.
+
 ## Pruebas en orden
 
 1. Comparar vectores en Windows con el banco de Plataforma de prueba.

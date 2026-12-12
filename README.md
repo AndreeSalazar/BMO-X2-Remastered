@@ -34,6 +34,7 @@ los servicios de compatibilidad quedan para despues del cierre del perfil.
 - [FAT32 y primera prueba fisica](#fat32-y-uefi)
 - [Criterios para cerrar la primera version](#cierre-del-perfil-v1)
 - [Futuro de HOST, PROTON-X y CASA en Rust](#host-proton-x-y-casa-en-rust)
+- [VERRANO, shaders .BSF y juegos en Ring 3](Doc/VERRANO.md)
 
 ## Por que congelar Ring 0
 
@@ -596,6 +597,24 @@ importacion en el HOST solo acredita el inventario. El programa nativo
 puede usar directamente el SDK. Ambas rutas respetan las
 [reglas de Ring 3](Doc/Rule-RING3.md). No existe root, permiso por
 identidad ni una puerta especial para Win32.
+
+### VERRANO y la identidad grafica de BMO-X2_R
+
+En el [diseno de VERRANO](Doc/VERRANO.md), la API nativa, el formato
+`.BSF` (BMO Shader Format) y el driver cooperan en Ring 3. El HOST
+prepara las variantes conocidas. En ejecucion la CPU actualiza parametros
+y prepara solo lo que falta mientras la GPU procesa lotes ya listos.
+Comparar cuadros tardios y latencia con cache fria y caliente.
+
+SPIR-V puede viajar dentro de un BSF. Vulkan es opcional para el SDK
+nativo y sirve como ruta de compatibilidad para juegos que lo exijan.
+**Steam vive en Ring 3.** Ni el cliente ni sus juegos agregan llamadas,
+permisos especiales o lectores de formatos a Ring 0. El servicio GPU
+debe validar los lotes y respetar las concesiones de cada sesion.
+
+Estado `diseno`. Las pruebas anteriores de BMO-X y BMO-X2 se conservan
+como referencia. Faltan las colas compartidas, el driver AMD y las
+mediciones de presentacion en Remastered.
 
 ### Orden posterior al congelado
 
