@@ -17,8 +17,8 @@
       "Device 0.1, Port 1, Speed 480 Mb/s, Product QEMU USB Keyboard, ID: input_keyboard",
       "  Device 0.2, Port 2, Speed 480 Mb/s, Product QEMU USB Mouse, ID: input_mouse"
     ],
-    "ring0_elf_sha256": "03a8382a42e328e555074b69bba41521cdd54d1b92727e5de87359fe2bd33448",
-    "ring0_code_bytes": 3798,
+    "ring0_elf_sha256": "392c5704afc9b708637f3020ed088b6c89ee9feefdbb40b294f699b5dd03a0f5",
+    "ring0_code_bytes": 3900,
     "same_ring0_elf_as_without_usb": true,
     "guest_debug_marker": "KU",
     "guest_probe_vector": 6,
@@ -34,12 +34,17 @@
       "sender_fault",
       "sender_ud",
       "sender_gp",
+      "sender_de",
+      "sender_ss",
+      "sender_mf",
+      "sender_xm",
+      "sender_ac",
       "authority",
       "missing_framebuffer",
       "missing_image_base"
     ],
-    "client_variant_sha256": "31138ab19368e8cc9dc4a5140bddcae5fcf1e53d9f636739608baa4e308260b4",
-    "guest_syscalls_verified": 128,
+    "client_variant_sha256": "39944c7c1a803ffa55126c6896e7d960b589405b55e51b7792cb21ce796f3b55",
+    "guest_syscalls_verified": 208,
     "synthetic_hid_cpl3": [
       66017,
       65796,
@@ -58,7 +63,16 @@
       196864,
       131072
     ],
-    "sender_fault_sha256": "b8205047f4e2fd6c7db5569c3c70ab605039a9921983a63cbbc170129ac21bfb",
+    "sender_vectors_observed": {
+      "sender_ud": true,
+      "sender_gp": true,
+      "sender_de": true,
+      "sender_ss": true,
+      "sender_mf": true,
+      "sender_xm": false,
+      "sender_ac": false
+    },
+    "sender_fault_sha256": "db518914750cbe8bf4a5426be63bf788a566577735d9e77ac36fe561cc462b84",
     "sender_fault": {
       "rip": "0x400203",
       "error": "0x5",
@@ -66,8 +80,8 @@
     },
     "irq_timeout": {
       "unit": "TSC",
-      "expired_after": 88134,
-      "elapsed": 1004938019,
+      "expired_after": 50357,
+      "elapsed": 1001827945,
       "cause": "irq_timeout",
       "irq_count": 27,
       "irq_rip": "0x4004a4",
@@ -82,11 +96,11 @@
         "0x1b"
       ]
     },
-    "irq_variant_sha256": "c41cb834c14b95a7ced2e4e765a210da1de62691aebacdf3fca552b6efa7a316",
+    "irq_variant_sha256": "72dd314e5f687ddb574e260104e30a0fa455a06ccd186b367072806b1d3a0344",
     "timing": {
       "unit": "TSC",
-      "expired_after": 50172,
-      "elapsed": 920597,
+      "expired_after": 48581,
+      "elapsed": 797979,
       "cause": "signal",
       "irq_count": 0,
       "irq_rip": "0x0",

@@ -14,11 +14,12 @@ import time
 from pathlib import Path
 
 import authority
+import fault_contract as faults
 from domain_contract import build_driver
 from verify import ROOT, elf_payload, read_json, sha256
 
 MARKER = bytes.fromhex("24e8ce")
-SENDER_FAULTS = {"sender_fault": 14, "sender_ud": 6, "sender_gp": 13}
+SENDER_FAULTS = ("sender_fault", *faults.BY_NAME)
 
 
 def run(*args):
@@ -125,8 +126,7 @@ def observe_clients(monitor, case, paging):
         if case.name in ("irq_timeout", *SENDER_FAULTS):
             if frame == 14:
                 if case.name in SENDER_FAULTS:
-                    if any(stack):
-                        raise ValueError("el emisor fallido escribio en la pila")
+                    faults.check_stack(case.name, stack)
                 else:
                     events = list(struct.unpack_from("<16I", stack, 0x300))
                     cycle = [0x101e1, 0x10104, 0x20100, 0x3ff03, 0x100e1, 0x10004, 0x30100, 0x20000]
@@ -144,11 +144,16 @@ def observe_clients(monitor, case, paging):
             (status, int(frame == 13 and index in (5, 10) and status == 0)) for index, status in enumerate(expected)
         ]:
             raise ValueError(f"respuestas de la pila {frame}: {responses}, CS={witness:#x}")
-        results.append({"stack_frame": frame, "witness": hex(witness), "rax_rdx": responses, "xmm0": xmm})
+        results.append({"stack_frame": frame, "witness": hex(witness), "rax_rdx": [list(pair) for pair in responses], "xmm0": list(xmm)})
     return results
 
 
-def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, usb_input=False):
+def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, usb_input=False, accelerator="tcg"):
+    whpx = accelerator == "whpx"
+    if whpx and (case.name not in faults.BY_NAME or expected != "KP" or usb_input):
+        raise ValueError("WHPX solo para el banco adicional del emisor")
+    if whpx and image[layout["code_file_offset"]+863:layout["code_file_offset"]+866] != b"\xf4\xeb\xfd":
+        raise ValueError("parada de diagnostico distinta del contrato")
     cpu = layout["early_cpu"]
     trap_name = {"KU": "ud", "KG": "gp", "KP": "pf", "KD": "df"}.get(expected)
     if case.name == "stack_overflow":
@@ -180,7 +185,7 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
         probe.bind(("127.0.0.1", 0))
         address = probe.getsockname()
     args = [
-        qemu, "-machine", "q35,accel=tcg", "-cpu", "qemu64", "-m", "128M",
+        qemu, "-machine", f"q35,accel={accelerator}", "-cpu", "qemu64", "-m", "128M",
         "-smp", "1", "-nodefaults", "-device", "VGA", "-display", "none",
         "-no-reboot", "-no-shutdown",
         "-qmp", f"tcp:{address[0]}:{address[1]},server=on,wait=off",
@@ -222,7 +227,10 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
                         registers = monitor.command(
                             "human-monitor-command", **{"command-line": "info registers"}
                         )
-                        if "HLT=1" in registers:
+                        # WHPX expone RIP despues de HLT con HLT=0 en el monitor.
+                        if whpx and f"RIP={layout['entry']+864:016x} " in registers and debug.read_bytes() == b"KP":
+                            break
+                        if not whpx and "HLT=1" in registers:
                             break
                         if time.monotonic() >= deadline:
                             raise ValueError(f"QEMU no alcanzo HLT: {case}")
@@ -275,19 +283,10 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
                                         or not 0x402400 <= frame[3] < 0x403000 or frame[4] != 0x1b):
                                     raise ValueError(f"IRQ sin marco CPL3 valido {frame}")
                             fault = [monitor.memory(cpu["journal"] + n) for n in (1808, 1816, 1824)]
-                            sender_vector = monitor.memory(cpu["journal"] + 30, "b")
-                            expected_vector = {"sender_gp": 13, "sender_ud": 6}.get(case.name, 0)
-                            if sender_vector != expected_vector:
-                                raise ValueError("vector de excepcion de usuario inesperado")
+                            captured = faults.observe(monitor, case.name, cpu["journal"], layout["stack_top"], registers)
                             expected_fault = [0x400203, 5, layout["entry"]] if failed else [0, 0, 0]
-                            if sender_vector:
-                                expected_fault = [0x400210, 0, 0]
-                                top = layout["stack_top"] - 1536
-                                saved = [monitor.memory(top - n) for n in (40, 32, 24, 16, 8)]
-                                if (saved[:2] != [0x400210, 0x23] or not saved[2] & 0x200
-                                        or saved[3:] != [0x402ff8, 0x1b]
-                                        or sender_vector == 13 and monitor.memory(top-48) != 0):
-                                    raise ValueError(f"marco de B fuera de contrato {saved}")
+                            if captured:
+                                expected_fault = [captured["frame"][0], captured["error"] or 0, 0]
                             if fault != expected_fault:
                                 raise ValueError(f"diario del emisor inesperado {fault}")
                             timing_ok = (signaled == 0 if failed else
@@ -315,7 +314,7 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
         stack_top -= 1536
     flags = int(re.search(r"RFL=([0-9a-fA-F]+)", registers)[1], 16)
     if (
-        marker != expected or "CPL=0" not in registers or "HLT=1" not in registers
+        marker != expected or "CPL=0" not in registers or (not whpx and "HLT=1" not in registers)
         or flags & 0x200
         or not entry <= rip < code_end or rsp != stack_top - frame_bytes
         or not stack_bottom <= rsp <= stack_top
@@ -326,7 +325,7 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
     result = {
         "image_sha256": sha256(image), "debug_marker": marker, "marker_pixels": pixels,
         "screenshot_sha256": digest(case / "screen.png"),
-        "cpl": 0, "hlt": True, "if": False, "rip": hex(rip), "rsp": hex(rsp),
+        "cpl": 0, "hlt": "HLT=1" in registers, "if": False, "rip": hex(rip), "rsp": hex(rsp),
     }
     if usb_input:
         if not all(any(f"ID: {name}" in device for device in usb_devices)
@@ -374,10 +373,7 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
                                 "irq_rip": hex(irq_rip),
                                 "timeout": 4096, "signal_deadline": 1000000000, "phase": phase}
             if failed:
-                result["sender_fault"] = dict(zip(("rip", "error", "cr2"), map(hex, fault)))
-            if sender_vector:
-                result["sender_fault"] = dict(vector=sender_vector, frame=saved, rsp0=hex(top),
-                                              error=0 if sender_vector == 13 else None)
+                result["sender_fault"] = captured or dict(zip(("rip", "error", "cr2"), map(hex, fault)))
             if stalled:
                 result["timing"]["ist3_frame"] = [hex(value) for value in frame]
             result["client"] = {"cpl": 3, "ss": hex(user_ss), "witness": hex(witness), "kernel_read_denied": True, "instances": instances, "final_rights": rights, "retired_token": hex(token)}
@@ -400,6 +396,33 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
         result["installed_early_tables"] = False
         result["journal_empty"] = True
     return result
+
+
+def whpx_faults(folder, report, efi):
+    """Repetir las mismas imagenes del emisor en una VM acelerada."""
+    qemu = Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "qemu/qemu-system-x86_64.exe"
+    firmware = qemu.parent / "share/edk2-x86_64-code.fd"
+    variables = qemu.parent / "share/edk2-i386-vars.fd"
+    config = ROOT / "kernel/boot/limine.conf"
+    if (digest(firmware) != report["firmware_sha256"] or digest(variables) != report["vars_template_sha256"]
+            or digest(efi) != report["limine"]["efi_sha256"] or digest(config) != report["config_sha256"]):
+        raise ValueError("cambio la cadena UEFI entre TCG y WHPX")
+    module = next(m for m in read_json(ROOT / "kernel/manifest.json")["modules"] if m["id"] == "entry")
+    results = {}
+    for probe, trap in faults.CASES.items():
+        name = trap.name
+        image = (folder / name / "esp/entry.elf").read_bytes()
+        code, layout = elf_payload(image, module, probe=probe)
+        if sha256(image) != report[name]["image_sha256"] or sha256(code) != module["binary_sha256"]:
+            raise ValueError(f"WHPX requiere el mismo ELF verificado de {name}")
+        layout["code_bytes"] = len(code)
+        result = boot(folder / "whpx" / name, qemu, firmware, variables, efi, config,
+                      image, layout, "KP", accelerator="whpx")
+        if not result["sender_fault"]["observed"] or result["client"] != report[name]["client"]:
+            raise ValueError(f"WHPX sin vector o resultado de A distinto en {name}")
+        results[name] = result
+        print(f"GREEN WHPX {name} vector {trap.vector}", flush=True)
+    return {"machine": "q35,accel=whpx", "state": "qemu", "cases": results}
 
 
 def main():
@@ -489,13 +512,9 @@ def main():
             raise ValueError(f"la sonda {name} cambio el codigo o el layout")
         traps[name] = boot(path / name, qemu, firmware, variables, efi, config, probe_image, layout, marker, args.usb_input)
 
-    for probe, name, opcode in ((15, "sender_ud", "0f0b"), (16, "sender_gp", "f490")):
-        bad_sender = bytearray(image)
-        bad_sender[probe_offset] = 5
-        bad_sender[probe_offset + 3] = 1
-        start = struct.unpack_from("<Q", image, 184)[0] + 0x210
-        bad_sender[start:start+2] = bytes.fromhex(opcode)
-        variant = bytes(bad_sender)
+    for probe, trap in faults.CASES.items():
+        name = trap.name
+        variant = faults.variant(image, probe, layout)
         if elf_payload(variant, module, probe=probe)[0] != code:
             raise ValueError("el caso de fallo de B cambio el kernel")
         traps[name] = boot(path / name, qemu, firmware, variables, efi, config,
@@ -539,7 +558,11 @@ def main():
     report["byte_verification"]["binary"] = "entry.elf"
     del report["byte_verification"]["generated"]
     (path / "boot.json").write_text(json.dumps(report, indent=2) + "\n", encoding="ascii")
-    print(f"GREEN QEMU UEFI: 13 arranques, 2 contextos, 128 llamadas, {len(code)} bytes; pila propia; {positive['marker_pixels']} pixeles")
+    pending = [name for name in faults.BY_NAME if not traps[name]["sender_fault"]["observed"]]
+    print(f"QEMU UEFI: {11+len(faults.CASES)} arranques, 2 contextos, {96+16*len(faults.CASES)} llamadas, "
+          f"{len(code)} bytes; pila propia; {positive['marker_pixels']} pixeles")
+    if pending:
+        print("AMARILLO vectores sin observar:", *pending)
 
 
 if __name__ == "__main__":

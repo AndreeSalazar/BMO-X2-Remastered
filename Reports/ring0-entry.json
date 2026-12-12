@@ -31,19 +31,19 @@
       "kernel/entry/marker.inc": "4621372d365a69cd2fc2aba7bfec49d5620a8e8cfe14af9149ca73202f3fbc0a",
       "kernel/memory/paging_root.inc": "1a42ab13cc47c2e4f319a19efb5f8ef7d735adaa605d794ae715686cd0ad099c",
       "kernel/cpu/early_tables.inc": "96a9db7b7c1dbf9323cbc5b0ce2eaf0f35d09f94d2570ba17c418c8b50ef4a39",
-      "kernel/fault/early_faults.inc": "93fd868e4fbcf95c4a8bdd437f9381a0fe2800d8404a24cd068ffc314abebf82",
+      "kernel/fault/early_faults.inc": "3a25c4dde962d807a77abdcf1e196d5e6092a874f209c45e2e69e20b9f2ba4a7",
       "kernel/abi/grants.inc": "e6dc12c1ac5e8facbd03cdba8531a67da828bcb10c44404bfc1410842cc11bd4",
       "kernel/abi/first_client.inc": "ff49f83f7193101f97cec36b7ee95ee17557c8caf04c381da813173a4e6009f2",
       "kernel/abi/authorize.inc": "0a2d2a87610e3a99daced1ef62aac8cc76b6216cf9f03c41c6721a1adec1efc9",
       "kernel/time/peer.inc": "c070587966b235ceab96922b131d104e7744d04dbfc57dc4bf947a2c85689630",
       "kernel/time/irq.inc": "1f65def4d296b3da46ee6c7d365830af89dcaa6b963dbc34018d6830b32a2908",
-      "kernel/cpu/extended.inc": "a0138d3b6b56c04edc4d6b143a88ac4999e0acffdc270d86e2efa07bd8c174c9",
-      "kernel/fault/peer.inc": "33c5b6bbc60916b367e8b1266bd48ae68c1262daf590e49e7c94ed4446269493",
+      "kernel/cpu/extended.inc": "88362152185e0820ab553e4b446baecba1b0011803d5892529178acd72b72c41",
+      "kernel/fault/peer.inc": "c16d02367c92c357a464d25289d049d492bf77d3cbf53a8d7ceb65e6f10d6a39",
       "kernel/memory/domain.inc": "f0b5f36fe632cabdd349ec133092750b1c4f84b465789f1f006fd6b027f1dc29",
       "kernel/time/device_irq.inc": "de9e0f40d0bb5b8a4ddac5e5a49166a23eb4cb2bcb6e72b7e076271a7fc1d04d",
-      "kernel/fault/sender.inc": "d8f242996db942f76fac21da075597aca10679d9d745d937a710e0395d0753d7",
+      "kernel/fault/sender.inc": "2b22f48a96672861630cdea1ce34e51966cf9a2733e1c8abc2050f484bf82aea",
       "kernel/memory/boot_stack.inc": "fe0e4af0dca35fe65a24b7811414debd4193c2f38fdc48ac3d958c2a642b8e78",
-      "kernel/link/entry.ld": "27e44ef3f956816b069254758872caf9c16b88401d34a15b745b57f19e90696a",
+      "kernel/link/entry.ld": "6159534401dc3c91947835565e431bc446e275e7d6a4eb07e14b540af931f6e8",
       "ring3/probes/authority.rs": "94db9043b73a7db98cc9340345a48eb3e99c9ea74973ffe3ac3853e4a8232ffa",
       "ring3/probes/authority.ld": "58ee046e47d4cb06380ed33c2032d7b6a45cfbdd3cfcb6551f985fe0853c60d7",
       "ring3/drivers/xhci/main.rs": "2cf2a7d0aeaa285670aa1f3880315d6338f4e19cab6f67d4ad0387e9ac7b6a53",
@@ -53,11 +53,11 @@
       "ring3/probes/first.rs": "1e84736714e902b41ebe92c54223af931a29644af55df3c2a42eadd88cda1165",
       "ring3/drivers/usb-hid-boot/src/lib.rs": "23229bf40668dee678d593934472a22a2620e4d8d3794c1d1cb5ba9b253e5605"
     },
-    "binary_sha256": "350c03ba5e80f474e23e5f20a562217c7062c1a8d1a9bf4d7db2af63c1ef04b9",
-    "bytes": 3798,
+    "binary_sha256": "9da83415f03937dcb7b24951e60b60513280eeba0ceba3bae4c987ae4c0ab652",
+    "bytes": 3900,
     "capstone": "5.0.7",
     "authority_bytes": 1088,
-    "image_sha256": "03a8382a42e328e555074b69bba41521cdd54d1b92727e5de87359fe2bd33448",
+    "image_sha256": "392c5704afc9b708637f3020ed088b6c89ee9feefdbb40b294f699b5dd03a0f5",
     "layout": {
       "entry": 18446744071562067968,
       "irq_frame": {
@@ -167,7 +167,7 @@
           "recovery": 149,
           "domain": 734,
           "device_irq": 338,
-          "sender_exception": 75
+          "sender_exception": 177
         }
       }
     },
@@ -183,6 +183,9 @@
       "missing_slave_eoi": "entrada o secuencia AMD-Vi distinta del contrato",
       "wrong_syscall_return": "retorno de SYSCALL fuera del cliente verificado",
       "wrong_user_ss": "tablas tempranas fuera de contrato",
+      "missing_ne": "tablas tempranas fuera de contrato",
+      "wrong_am": "tablas tempranas fuera de contrato",
+      "wrong_xm": "tablas tempranas fuera de contrato",
       "wrong_sender_target": "tablas tempranas fuera de contrato",
       "wrong_fx_control": "tablas tempranas fuera de contrato",
       "wrong_irq_mask": "tablas tempranas fuera de contrato",
@@ -220,6 +223,11 @@
       "duplicate_token": "tablas tempranas fuera de contrato",
       "revoke_removed": "tablas tempranas fuera de contrato",
       "dirty_client_stack": "pila o comando AMD-Vi no autorizado",
+      "de_dpl3": "puerta de vector 0 distinta del contrato DPL0",
+      "ss_dpl3": "puerta de vector 12 distinta del contrato DPL0",
+      "mf_dpl3": "puerta de vector 16 distinta del contrato DPL0",
+      "ac_dpl3": "puerta de vector 17 distinta del contrato DPL0",
+      "xm_dpl3": "puerta de vector 19 distinta del contrato DPL0",
       "ud_dpl3": "puerta de vector 6 distinta del contrato DPL0",
       "df_dpl3": "puerta de vector 8 distinta del contrato DPL0",
       "gp_dpl3": "puerta de vector 13 distinta del contrato DPL0",
@@ -1167,8 +1175,8 @@
         "region": "irq_count"
       },
       {
-        "offset": 3782,
-        "bytes": "881552030000",
+        "offset": 3807,
+        "bytes": "881539030000",
         "width": 1,
         "region": "sender_vector"
       }
@@ -1809,6 +1817,14 @@
       {
         "offset": 3721,
         "bytes": "48cf"
+      },
+      {
+        "offset": 3823,
+        "bytes": "0f20c0"
+      },
+      {
+        "offset": 3832,
+        "bytes": "0f22c0"
       }
     ],
     "instructions": [
@@ -5408,9 +5424,9 @@
       },
       {
         "offset": 2425,
-        "bytes": "480D00020000",
+        "bytes": "480D00060000",
         "mnemonic": "or",
-        "operands": "rax, 0x200"
+        "operands": "rax, 0x600"
       },
       {
         "offset": 2431,
@@ -5426,9 +5442,9 @@
       },
       {
         "offset": 2442,
-        "bytes": "E9DA010000",
+        "bytes": "E960050000",
         "mnemonic": "jmp",
-        "operands": "0x1b69"
+        "operands": "0x1eef"
       },
       {
         "offset": 2447,
@@ -7124,118 +7140,298 @@
       },
       {
         "offset": 3723,
+        "bytes": "80FA00",
+        "mnemonic": "cmp",
+        "operands": "dl, 0"
+      },
+      {
+        "offset": 3726,
+        "bytes": "7427",
+        "mnemonic": "je",
+        "operands": "0x1eb7"
+      },
+      {
+        "offset": 3728,
         "bytes": "80FA06",
         "mnemonic": "cmp",
         "operands": "dl, 6"
       },
       {
-        "offset": 3726,
-        "bytes": "740E",
+        "offset": 3731,
+        "bytes": "7422",
         "mnemonic": "je",
-        "operands": "0x1e9e"
+        "operands": "0x1eb7"
       },
       {
-        "offset": 3728,
+        "offset": 3733,
+        "bytes": "80FA10",
+        "mnemonic": "cmp",
+        "operands": "dl, 0x10"
+      },
+      {
+        "offset": 3736,
+        "bytes": "741D",
+        "mnemonic": "je",
+        "operands": "0x1eb7"
+      },
+      {
+        "offset": 3738,
+        "bytes": "80FA13",
+        "mnemonic": "cmp",
+        "operands": "dl, 0x13"
+      },
+      {
+        "offset": 3741,
+        "bytes": "7418",
+        "mnemonic": "je",
+        "operands": "0x1eb7"
+      },
+      {
+        "offset": 3743,
+        "bytes": "80FA0C",
+        "mnemonic": "cmp",
+        "operands": "dl, 0xc"
+      },
+      {
+        "offset": 3746,
+        "bytes": "740A",
+        "mnemonic": "je",
+        "operands": "0x1eae"
+      },
+      {
+        "offset": 3748,
+        "bytes": "80FA11",
+        "mnemonic": "cmp",
+        "operands": "dl, 0x11"
+      },
+      {
+        "offset": 3751,
+        "bytes": "7405",
+        "mnemonic": "je",
+        "operands": "0x1eae"
+      },
+      {
+        "offset": 3753,
         "bytes": "80FA0D",
         "mnemonic": "cmp",
         "operands": "dl, 0xd"
       },
       {
-        "offset": 3731,
+        "offset": 3756,
         "bytes": "753C",
         "mnemonic": "jne",
-        "operands": "0x1ed1"
+        "operands": "0x1eea"
       },
       {
-        "offset": 3733,
-        "bytes": "488D3D342B0000",
+        "offset": 3758,
+        "bytes": "488D3D1B2B0000",
         "mnemonic": "lea",
-        "operands": "rdi, [rip + 0x2b34]"
+        "operands": "rdi, [rip + 0x2b1b]"
       },
       {
-        "offset": 3740,
+        "offset": 3765,
         "bytes": "EB07",
         "mnemonic": "jmp",
-        "operands": "0x1ea5"
+        "operands": "0x1ebe"
       },
       {
-        "offset": 3742,
-        "bytes": "488D3D332B0000",
+        "offset": 3767,
+        "bytes": "488D3D1A2B0000",
         "mnemonic": "lea",
-        "operands": "rdi, [rip + 0x2b33]"
+        "operands": "rdi, [rip + 0x2b1a]"
       },
       {
-        "offset": 3749,
+        "offset": 3774,
         "bytes": "4839FC",
         "mnemonic": "cmp",
         "operands": "rsp, rdi"
       },
       {
-        "offset": 3752,
+        "offset": 3777,
         "bytes": "7527",
         "mnemonic": "jne",
-        "operands": "0x1ed1"
+        "operands": "0x1eea"
       },
       {
-        "offset": 3754,
-        "bytes": "48833D2E2B000023",
+        "offset": 3779,
+        "bytes": "48833D152B000023",
         "mnemonic": "cmp",
-        "operands": "qword ptr [rip + 0x2b2e], 0x23"
+        "operands": "qword ptr [rip + 0x2b15], 0x23"
       },
       {
-        "offset": 3762,
+        "offset": 3787,
         "bytes": "751D",
         "mnemonic": "jne",
-        "operands": "0x1ed1"
+        "operands": "0x1eea"
       },
       {
-        "offset": 3764,
-        "bytes": "803D5F03000001",
+        "offset": 3789,
+        "bytes": "803D4603000001",
         "mnemonic": "cmp",
-        "operands": "byte ptr [rip + 0x35f], 1"
+        "operands": "byte ptr [rip + 0x346], 1"
       },
       {
-        "offset": 3771,
+        "offset": 3796,
         "bytes": "7514",
         "mnemonic": "jne",
-        "operands": "0x1ed1"
+        "operands": "0x1eea"
       },
       {
-        "offset": 3773,
-        "bytes": "803D5903000001",
+        "offset": 3798,
+        "bytes": "803D4003000001",
         "mnemonic": "cmp",
-        "operands": "byte ptr [rip + 0x359], 1"
+        "operands": "byte ptr [rip + 0x340], 1"
       },
       {
-        "offset": 3780,
+        "offset": 3805,
         "bytes": "750B",
         "mnemonic": "jne",
-        "operands": "0x1ed1"
+        "operands": "0x1eea"
       },
       {
-        "offset": 3782,
-        "bytes": "881552030000",
+        "offset": 3807,
+        "bytes": "881539030000",
         "mnemonic": "mov",
-        "operands": "byte ptr [rip + 0x352], dl"
+        "operands": "byte ptr [rip + 0x339], dl"
       },
       {
-        "offset": 3788,
-        "bytes": "E90DFBFFFF",
+        "offset": 3813,
+        "bytes": "E9F4FAFFFF",
         "mnemonic": "jmp",
         "operands": "0x19de"
       },
       {
-        "offset": 3793,
-        "bytes": "E985F4FFFF",
+        "offset": 3818,
+        "bytes": "E96CF4FFFF",
         "mnemonic": "jmp",
         "operands": "0x135b"
+      },
+      {
+        "offset": 3823,
+        "bytes": "0F20C0",
+        "mnemonic": "mov",
+        "operands": "rax, cr0"
+      },
+      {
+        "offset": 3826,
+        "bytes": "480D20000400",
+        "mnemonic": "or",
+        "operands": "rax, 0x40020"
+      },
+      {
+        "offset": 3832,
+        "bytes": "0F22C0",
+        "mnemonic": "mov",
+        "operands": "cr0, rax"
+      },
+      {
+        "offset": 3835,
+        "bytes": "E969FCFFFF",
+        "mnemonic": "jmp",
+        "operands": "0x1b69"
+      },
+      {
+        "offset": 3840,
+        "bytes": "BA00450000",
+        "mnemonic": "mov",
+        "operands": "edx, 0x4500"
+      },
+      {
+        "offset": 3845,
+        "bytes": "EB0C",
+        "mnemonic": "jmp",
+        "operands": "0x1f13"
+      },
+      {
+        "offset": 3847,
+        "bytes": "BA104D0000",
+        "mnemonic": "mov",
+        "operands": "edx, 0x4d10"
+      },
+      {
+        "offset": 3852,
+        "bytes": "EB05",
+        "mnemonic": "jmp",
+        "operands": "0x1f13"
+      },
+      {
+        "offset": 3854,
+        "bytes": "BA13580000",
+        "mnemonic": "mov",
+        "operands": "edx, 0x5813"
+      },
+      {
+        "offset": 3859,
+        "bytes": "31C9",
+        "mnemonic": "xor",
+        "operands": "ecx, ecx"
+      },
+      {
+        "offset": 3861,
+        "bytes": "31F6",
+        "mnemonic": "xor",
+        "operands": "esi, esi"
+      },
+      {
+        "offset": 3863,
+        "bytes": "488B0424",
+        "mnemonic": "mov",
+        "operands": "rax, qword ptr [rsp]"
+      },
+      {
+        "offset": 3867,
+        "bytes": "E9FDF3FFFF",
+        "mnemonic": "jmp",
+        "operands": "0x131d"
+      },
+      {
+        "offset": 3872,
+        "bytes": "BA0C530000",
+        "mnemonic": "mov",
+        "operands": "edx, 0x530c"
+      },
+      {
+        "offset": 3877,
+        "bytes": "EB05",
+        "mnemonic": "jmp",
+        "operands": "0x1f2c"
+      },
+      {
+        "offset": 3879,
+        "bytes": "BA11410000",
+        "mnemonic": "mov",
+        "operands": "edx, 0x4111"
+      },
+      {
+        "offset": 3884,
+        "bytes": "31F6",
+        "mnemonic": "xor",
+        "operands": "esi, esi"
+      },
+      {
+        "offset": 3886,
+        "bytes": "488B0C24",
+        "mnemonic": "mov",
+        "operands": "rcx, qword ptr [rsp]"
+      },
+      {
+        "offset": 3890,
+        "bytes": "488B442408",
+        "mnemonic": "mov",
+        "operands": "rax, qword ptr [rsp + 8]"
+      },
+      {
+        "offset": 3895,
+        "bytes": "E9E1F3FFFF",
+        "mnemonic": "jmp",
+        "operands": "0x131d"
       }
     ],
-    "limits": "BSP, IRQ0 PIT durante espera en CPL3. Siete tablas propias, imagen bajo 4 GiB. #UD y #GP en BSP, #PF en IST1 y #DF en IST2, fatales en CPL0. RSP0 a 1536 B del extremo BSP para #UD y #GP del emisor activo. Dos contextos x87/SSE2, plazo TSC con IRQ0 y eventos fijos. Sin evidencia metal. Perfil excluyente USB en Q35 AMD-Vi, una hoja y cuarentena terminal. IRQ10 INTx sobre IST3, WAIT de dispositivo y servicio CPL3 persistente.",
+    "limits": "BSP, IRQ0 PIT durante espera en CPL3. Siete tablas propias, imagen bajo 4 GiB. #UD y #GP en BSP, #PF en IST1 y #DF en IST2, fatales en CPL0. RSP0 a 1536 B del extremo BSP para #DE, #UD, #SS, #GP, #MF, #AC y #XM del emisor activo. Dos contextos x87/SSE2, plazo TSC con IRQ0 y eventos fijos. Sin evidencia metal. Perfil excluyente USB en Q35 AMD-Vi, una hoja y cuarentena terminal. IRQ10 INTx sobre IST3, WAIT de dispositivo y servicio CPL3 persistente.",
     "errors": []
   },
   "normal": {
-    "image_sha256": "03a8382a42e328e555074b69bba41521cdd54d1b92727e5de87359fe2bd33448",
+    "image_sha256": "392c5704afc9b708637f3020ed088b6c89ee9feefdbb40b294f699b5dd03a0f5",
     "debug_marker": "KU",
     "marker_pixels": 1152,
     "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
@@ -7315,7 +7511,7 @@
     }
   },
   "general_protection": {
-    "image_sha256": "080e81ab854518982845281e060c801c73bd9a1e3d12c89b610f3acca7fa333f",
+    "image_sha256": "9252483bc92c95d6e72d9da58a2089c465284eebc49b37431ebf251a84112687",
     "debug_marker": "KG",
     "marker_pixels": 1152,
     "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
@@ -7395,7 +7591,7 @@
     }
   },
   "page_fault": {
-    "image_sha256": "413752e35ccb92b9bfebffc5d4b7875ad9dcb8e9a1fff6bf681675b6be51c524",
+    "image_sha256": "73e6b06f52e9609d3f36175b00ad6bd7cb226a4fb0a3f0f8dacbe94eb84e5142",
     "debug_marker": "KP",
     "marker_pixels": 1152,
     "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
@@ -7477,7 +7673,7 @@
     }
   },
   "stack_overflow": {
-    "image_sha256": "79b74317febdc8b7b485cf2c3a79f7eb1dc8d760e9a1d465502451f93d12ec4b",
+    "image_sha256": "baed9c4d974cf29ab7b2e3e10d6e0202904eb9ae86f9bcc1e1f77427411474a7",
     "debug_marker": "KP",
     "marker_pixels": 1152,
     "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
@@ -7559,7 +7755,7 @@
     }
   },
   "double_fault": {
-    "image_sha256": "e42ec8b2a3ca887285aed968af7f8f34b20a944917f59714a32b837f049a1336",
+    "image_sha256": "71770911634f615e241d72094efab3bdd2456723200ee2b6980750625d49fd80",
     "debug_marker": "KD",
     "marker_pixels": 1152,
     "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
@@ -7639,7 +7835,7 @@
     }
   },
   "first_client": {
-    "image_sha256": "31138ab19368e8cc9dc4a5140bddcae5fcf1e53d9f636739608baa4e308260b4",
+    "image_sha256": "39944c7c1a803ffa55126c6896e7d960b589405b55e51b7792cb21ce796f3b55",
     "debug_marker": "KP",
     "marker_pixels": 1152,
     "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
@@ -7721,8 +7917,8 @@
     },
     "timing": {
       "unit": "TSC",
-      "expired_after": 48248,
-      "elapsed": 809708,
+      "expired_after": 51800,
+      "elapsed": 852406,
       "cause": "signal",
       "irq_count": 0,
       "irq_rip": "0x0",
@@ -7894,7 +8090,7 @@
     }
   },
   "irq_timeout": {
-    "image_sha256": "c41cb834c14b95a7ced2e4e765a210da1de62691aebacdf3fca552b6efa7a316",
+    "image_sha256": "72dd314e5f687ddb574e260104e30a0fa455a06ccd186b367072806b1d3a0344",
     "debug_marker": "KP",
     "marker_pixels": 1152,
     "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
@@ -7976,10 +8172,10 @@
     },
     "timing": {
       "unit": "TSC",
-      "expired_after": 49876,
-      "elapsed": 1003566170,
+      "expired_after": 47286,
+      "elapsed": 1038876270,
       "cause": "irq_timeout",
-      "irq_count": 27,
+      "irq_count": 28,
       "irq_rip": "0x4004a4",
       "timeout": 4096,
       "signal_deadline": 1000000000,
@@ -8104,7 +8300,7 @@
     }
   },
   "sender_fault": {
-    "image_sha256": "b8205047f4e2fd6c7db5569c3c70ab605039a9921983a63cbbc170129ac21bfb",
+    "image_sha256": "db518914750cbe8bf4a5426be63bf788a566577735d9e77ac36fe561cc462b84",
     "debug_marker": "KP",
     "marker_pixels": 1152,
     "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
@@ -8186,7 +8382,7 @@
     },
     "timing": {
       "unit": "TSC",
-      "expired_after": 52244,
+      "expired_after": 60902,
       "elapsed": null,
       "cause": "sender_fault",
       "irq_count": 0,
@@ -8290,7 +8486,7 @@
     }
   },
   "sender_ud": {
-    "image_sha256": "c127b21b7dd8993af895a88a295ba803a7a35a3a7639df121656bc6718ad7c73",
+    "image_sha256": "bb9b5080d65ea43af2e8866e6db4855776c1b6ba689308df5eb335dbfd7573d7",
     "debug_marker": "KP",
     "marker_pixels": 1152,
     "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
@@ -8391,7 +8587,13 @@
         27
       ],
       "rsp0": "0xffffffff80003a00",
-      "error": null
+      "error": null,
+      "controls": {
+        "CR0": 2147811377,
+        "CR4": 1568
+      },
+      "expected_vector": 6,
+      "observed": true
     },
     "client": {
       "cpl": 3,
@@ -8483,7 +8685,7 @@
     }
   },
   "sender_gp": {
-    "image_sha256": "af91427bd4b1a5d20a8878f7fccfa5da9a7a090db2c2dcc88af655c659a4e95e",
+    "image_sha256": "9a4b82916be1e7d09d425756773ada45909877cda1df6e8e446df8d7cfb22294",
     "debug_marker": "KP",
     "marker_pixels": 1152,
     "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
@@ -8565,7 +8767,7 @@
     },
     "timing": {
       "unit": "TSC",
-      "expired_after": 53872,
+      "expired_after": 85359,
       "elapsed": null,
       "cause": "sender_fault",
       "irq_count": 0,
@@ -8584,7 +8786,1008 @@
         27
       ],
       "rsp0": "0xffffffff80003a00",
-      "error": 0
+      "error": 0,
+      "controls": {
+        "CR0": 2147811377,
+        "CR4": 1568
+      },
+      "expected_vector": 13,
+      "observed": true
+    },
+    "client": {
+      "cpl": 3,
+      "ss": "0x1b",
+      "witness": "0x23424d4f32",
+      "kernel_read_denied": true,
+      "instances": [
+        {
+          "stack_frame": 13,
+          "witness": "0x23424d4f32",
+          "rax_rdx": [
+            [
+              -4,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -1,
+              0
+            ],
+            [
+              -3,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -4,
+              0
+            ],
+            [
+              -3,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -4,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -2,
+              0
+            ]
+          ],
+          "xmm0": [
+            0,
+            -3
+          ]
+        }
+      ],
+      "final_rights": [
+        0,
+        0,
+        0
+      ],
+      "retired_token": "0x20001"
+    }
+  },
+  "sender_de": {
+    "image_sha256": "cb0b2499f2918c2b8dc28a36ba9ee8dabf91ed5a4613485839c6bc9a1e486a0c",
+    "debug_marker": "KP",
+    "marker_pixels": 1152,
+    "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
+    "cpl": 0,
+    "hlt": true,
+    "if": false,
+    "rip": "0xffffffff80000360",
+    "rsp": "0xffffffff80005fd0",
+    "paging": {
+      "old_cr3": null,
+      "active_cr3": "0x5e3c000",
+      "image_base": "0x5e37000",
+      "owned_table_bytes": 28672,
+      "entries_checked": 3584,
+      "user_pages": {
+        "0x400000": "RX",
+        "0x401000": "absent",
+        "0x402000": "RW/NX"
+      },
+      "guard_pages": [
+        "0xffffffff80002000",
+        "0xffffffff80004000",
+        "0xffffffff80006000"
+      ],
+      "supervisor_pages": {
+        "0xffffffff80000000": {
+          "physical": "0x5e37000",
+          "permissions": "RX"
+        },
+        "0xffffffff80001000": {
+          "physical": "0x5e38000",
+          "permissions": "RW/NX"
+        },
+        "0xffffffff80003000": {
+          "physical": "0x5e3a000",
+          "permissions": "RW/NX"
+        },
+        "0xffffffff80005000": {
+          "physical": "0x5e39000",
+          "permissions": "RW/NX"
+        },
+        "0xffffffff80007000": {
+          "physical": "0x5e3b000",
+          "permissions": "RW/NX"
+        },
+        "0xffffffff8000b000": {
+          "physical": "0x5e42000",
+          "permissions": "RW/NX"
+        }
+      }
+    },
+    "exception": {
+      "vector": 14,
+      "fault_rip": "0x400203",
+      "frame_rip": "0x400203",
+      "frame_rsp": "0x402ff0",
+      "frame_cs": "0x23",
+      "handler_cs": "0x8",
+      "frame_error": "0x5",
+      "journal_error": "0x5",
+      "frame_bytes": 48,
+      "gdtr": [
+        18446744071562072240,
+        71
+      ],
+      "idtr": [
+        18446744071562074416,
+        687
+      ],
+      "tr": [
+        56,
+        18446744071562072608,
+        103
+      ],
+      "tss_access": "0x8b",
+      "stack": "ist1",
+      "cr2": "0xffffffff80000000",
+      "journal_address": "0xffffffff80000000"
+    },
+    "timing": {
+      "unit": "TSC",
+      "expired_after": 48877,
+      "elapsed": null,
+      "cause": "sender_fault",
+      "irq_count": 0,
+      "irq_rip": "0x0",
+      "timeout": 4096,
+      "signal_deadline": 1000000000,
+      "phase": 5
+    },
+    "sender_fault": {
+      "vector": 0,
+      "frame": [
+        4194832,
+        35,
+        66050,
+        4206584,
+        27
+      ],
+      "rsp0": "0xffffffff80003a00",
+      "error": null,
+      "controls": {
+        "CR0": 2147811377,
+        "CR4": 1568
+      },
+      "expected_vector": 0,
+      "observed": true
+    },
+    "client": {
+      "cpl": 3,
+      "ss": "0x1b",
+      "witness": "0x23424d4f32",
+      "kernel_read_denied": true,
+      "instances": [
+        {
+          "stack_frame": 13,
+          "witness": "0x23424d4f32",
+          "rax_rdx": [
+            [
+              -4,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -1,
+              0
+            ],
+            [
+              -3,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -4,
+              0
+            ],
+            [
+              -3,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -4,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -2,
+              0
+            ]
+          ],
+          "xmm0": [
+            0,
+            -3
+          ]
+        }
+      ],
+      "final_rights": [
+        0,
+        0,
+        0
+      ],
+      "retired_token": "0x20001"
+    }
+  },
+  "sender_ss": {
+    "image_sha256": "c44f66d1081078d38201db36c4689f9a9e0fa140f970215b064297985d8a24ac",
+    "debug_marker": "KP",
+    "marker_pixels": 1152,
+    "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
+    "cpl": 0,
+    "hlt": true,
+    "if": false,
+    "rip": "0xffffffff80000360",
+    "rsp": "0xffffffff80005fd0",
+    "paging": {
+      "old_cr3": null,
+      "active_cr3": "0x5e3c000",
+      "image_base": "0x5e37000",
+      "owned_table_bytes": 28672,
+      "entries_checked": 3584,
+      "user_pages": {
+        "0x400000": "RX",
+        "0x401000": "absent",
+        "0x402000": "RW/NX"
+      },
+      "guard_pages": [
+        "0xffffffff80002000",
+        "0xffffffff80004000",
+        "0xffffffff80006000"
+      ],
+      "supervisor_pages": {
+        "0xffffffff80000000": {
+          "physical": "0x5e37000",
+          "permissions": "RX"
+        },
+        "0xffffffff80001000": {
+          "physical": "0x5e38000",
+          "permissions": "RW/NX"
+        },
+        "0xffffffff80003000": {
+          "physical": "0x5e3a000",
+          "permissions": "RW/NX"
+        },
+        "0xffffffff80005000": {
+          "physical": "0x5e39000",
+          "permissions": "RW/NX"
+        },
+        "0xffffffff80007000": {
+          "physical": "0x5e3b000",
+          "permissions": "RW/NX"
+        },
+        "0xffffffff8000b000": {
+          "physical": "0x5e42000",
+          "permissions": "RW/NX"
+        }
+      }
+    },
+    "exception": {
+      "vector": 14,
+      "fault_rip": "0x400203",
+      "frame_rip": "0x400203",
+      "frame_rsp": "0x402ff0",
+      "frame_cs": "0x23",
+      "handler_cs": "0x8",
+      "frame_error": "0x5",
+      "journal_error": "0x5",
+      "frame_bytes": 48,
+      "gdtr": [
+        18446744071562072240,
+        71
+      ],
+      "idtr": [
+        18446744071562074416,
+        687
+      ],
+      "tr": [
+        56,
+        18446744071562072608,
+        103
+      ],
+      "tss_access": "0x8b",
+      "stack": "ist1",
+      "cr2": "0xffffffff80000000",
+      "journal_address": "0xffffffff80000000"
+    },
+    "timing": {
+      "unit": "TSC",
+      "expired_after": 49210,
+      "elapsed": null,
+      "cause": "sender_fault",
+      "irq_count": 0,
+      "irq_rip": "0x0",
+      "timeout": 4096,
+      "signal_deadline": 1000000000,
+      "phase": 5
+    },
+    "sender_fault": {
+      "vector": 12,
+      "frame": [
+        4194836,
+        35,
+        66050,
+        4206584,
+        27
+      ],
+      "rsp0": "0xffffffff80003a00",
+      "error": 48,
+      "controls": {
+        "CR0": 2147811377,
+        "CR4": 1568
+      },
+      "expected_vector": 12,
+      "observed": true
+    },
+    "client": {
+      "cpl": 3,
+      "ss": "0x1b",
+      "witness": "0x23424d4f32",
+      "kernel_read_denied": true,
+      "instances": [
+        {
+          "stack_frame": 13,
+          "witness": "0x23424d4f32",
+          "rax_rdx": [
+            [
+              -4,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -1,
+              0
+            ],
+            [
+              -3,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -4,
+              0
+            ],
+            [
+              -3,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -4,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -2,
+              0
+            ]
+          ],
+          "xmm0": [
+            0,
+            -3
+          ]
+        }
+      ],
+      "final_rights": [
+        0,
+        0,
+        0
+      ],
+      "retired_token": "0x20001"
+    }
+  },
+  "sender_mf": {
+    "image_sha256": "42397dffaa17540492cf9b49a69973a0ce60bde9b2d69442e5269d7a7a30fc50",
+    "debug_marker": "KP",
+    "marker_pixels": 1152,
+    "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
+    "cpl": 0,
+    "hlt": true,
+    "if": false,
+    "rip": "0xffffffff80000360",
+    "rsp": "0xffffffff80005fd0",
+    "paging": {
+      "old_cr3": null,
+      "active_cr3": "0x5e3c000",
+      "image_base": "0x5e37000",
+      "owned_table_bytes": 28672,
+      "entries_checked": 3584,
+      "user_pages": {
+        "0x400000": "RX",
+        "0x401000": "absent",
+        "0x402000": "RW/NX"
+      },
+      "guard_pages": [
+        "0xffffffff80002000",
+        "0xffffffff80004000",
+        "0xffffffff80006000"
+      ],
+      "supervisor_pages": {
+        "0xffffffff80000000": {
+          "physical": "0x5e37000",
+          "permissions": "RX"
+        },
+        "0xffffffff80001000": {
+          "physical": "0x5e38000",
+          "permissions": "RW/NX"
+        },
+        "0xffffffff80003000": {
+          "physical": "0x5e3a000",
+          "permissions": "RW/NX"
+        },
+        "0xffffffff80005000": {
+          "physical": "0x5e39000",
+          "permissions": "RW/NX"
+        },
+        "0xffffffff80007000": {
+          "physical": "0x5e3b000",
+          "permissions": "RW/NX"
+        },
+        "0xffffffff8000b000": {
+          "physical": "0x5e42000",
+          "permissions": "RW/NX"
+        }
+      }
+    },
+    "exception": {
+      "vector": 14,
+      "fault_rip": "0x400203",
+      "frame_rip": "0x400203",
+      "frame_rsp": "0x402ff0",
+      "frame_cs": "0x23",
+      "handler_cs": "0x8",
+      "frame_error": "0x5",
+      "journal_error": "0x5",
+      "frame_bytes": 48,
+      "gdtr": [
+        18446744071562072240,
+        71
+      ],
+      "idtr": [
+        18446744071562074416,
+        687
+      ],
+      "tr": [
+        56,
+        18446744071562072608,
+        103
+      ],
+      "tss_access": "0x8b",
+      "stack": "ist1",
+      "cr2": "0xffffffff80000000",
+      "journal_address": "0xffffffff80000000"
+    },
+    "timing": {
+      "unit": "TSC",
+      "expired_after": 61309,
+      "elapsed": null,
+      "cause": "sender_fault",
+      "irq_count": 0,
+      "irq_rip": "0x0",
+      "timeout": 4096,
+      "signal_deadline": 1000000000,
+      "phase": 5
+    },
+    "sender_fault": {
+      "vector": 16,
+      "frame": [
+        4194844,
+        35,
+        66050,
+        4206584,
+        27
+      ],
+      "rsp0": "0xffffffff80003a00",
+      "error": null,
+      "controls": {
+        "CR0": 2147811377,
+        "CR4": 1568
+      },
+      "expected_vector": 16,
+      "observed": true
+    },
+    "client": {
+      "cpl": 3,
+      "ss": "0x1b",
+      "witness": "0x23424d4f32",
+      "kernel_read_denied": true,
+      "instances": [
+        {
+          "stack_frame": 13,
+          "witness": "0x23424d4f32",
+          "rax_rdx": [
+            [
+              -4,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -1,
+              0
+            ],
+            [
+              -3,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -4,
+              0
+            ],
+            [
+              -3,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -4,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -2,
+              0
+            ]
+          ],
+          "xmm0": [
+            0,
+            -3
+          ]
+        }
+      ],
+      "final_rights": [
+        0,
+        0,
+        0
+      ],
+      "retired_token": "0x20001"
+    }
+  },
+  "sender_xm": {
+    "image_sha256": "f64bb5fa83a0382353498afc25d974a0e209320ddcd2494dcc1203cd9a07015c",
+    "debug_marker": "KP",
+    "marker_pixels": 1152,
+    "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
+    "cpl": 0,
+    "hlt": true,
+    "if": false,
+    "rip": "0xffffffff80000360",
+    "rsp": "0xffffffff80005fd0",
+    "paging": {
+      "old_cr3": null,
+      "active_cr3": "0x5e3c000",
+      "image_base": "0x5e37000",
+      "owned_table_bytes": 28672,
+      "entries_checked": 3584,
+      "user_pages": {
+        "0x400000": "RX",
+        "0x401000": "absent",
+        "0x402000": "RW/NX"
+      },
+      "guard_pages": [
+        "0xffffffff80002000",
+        "0xffffffff80004000",
+        "0xffffffff80006000"
+      ],
+      "supervisor_pages": {
+        "0xffffffff80000000": {
+          "physical": "0x5e37000",
+          "permissions": "RX"
+        },
+        "0xffffffff80001000": {
+          "physical": "0x5e38000",
+          "permissions": "RW/NX"
+        },
+        "0xffffffff80003000": {
+          "physical": "0x5e3a000",
+          "permissions": "RW/NX"
+        },
+        "0xffffffff80005000": {
+          "physical": "0x5e39000",
+          "permissions": "RW/NX"
+        },
+        "0xffffffff80007000": {
+          "physical": "0x5e3b000",
+          "permissions": "RW/NX"
+        },
+        "0xffffffff8000b000": {
+          "physical": "0x5e42000",
+          "permissions": "RW/NX"
+        }
+      }
+    },
+    "exception": {
+      "vector": 14,
+      "fault_rip": "0x400203",
+      "frame_rip": "0x400203",
+      "frame_rsp": "0x402ff0",
+      "frame_cs": "0x23",
+      "handler_cs": "0x8",
+      "frame_error": "0x5",
+      "journal_error": "0x5",
+      "frame_bytes": 48,
+      "gdtr": [
+        18446744071562072240,
+        71
+      ],
+      "idtr": [
+        18446744071562074416,
+        687
+      ],
+      "tr": [
+        56,
+        18446744071562072608,
+        103
+      ],
+      "tss_access": "0x8b",
+      "stack": "ist1",
+      "cr2": "0xffffffff80000000",
+      "journal_address": "0xffffffff80000000"
+    },
+    "timing": {
+      "unit": "TSC",
+      "expired_after": 48470,
+      "elapsed": null,
+      "cause": "sender_fault",
+      "irq_count": 0,
+      "irq_rip": "0x0",
+      "timeout": 4096,
+      "signal_deadline": 1000000000,
+      "phase": 5
+    },
+    "sender_fault": {
+      "vector": 6,
+      "frame": [
+        4194846,
+        35,
+        66050,
+        4206584,
+        27
+      ],
+      "rsp0": "0xffffffff80003a00",
+      "error": null,
+      "controls": {
+        "CR0": 2147811377,
+        "CR4": 1568
+      },
+      "expected_vector": 19,
+      "observed": false
+    },
+    "client": {
+      "cpl": 3,
+      "ss": "0x1b",
+      "witness": "0x23424d4f32",
+      "kernel_read_denied": true,
+      "instances": [
+        {
+          "stack_frame": 13,
+          "witness": "0x23424d4f32",
+          "rax_rdx": [
+            [
+              -4,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -1,
+              0
+            ],
+            [
+              -3,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -4,
+              0
+            ],
+            [
+              -3,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -4,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -2,
+              0
+            ]
+          ],
+          "xmm0": [
+            0,
+            -3
+          ]
+        }
+      ],
+      "final_rights": [
+        0,
+        0,
+        0
+      ],
+      "retired_token": "0x20001"
+    }
+  },
+  "sender_ac": {
+    "image_sha256": "a85618cfa2dce7ef4086c4ea50f1b9a32460c64ce42db43928693d1faa2c8c7d",
+    "debug_marker": "KP",
+    "marker_pixels": 1152,
+    "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
+    "cpl": 0,
+    "hlt": true,
+    "if": false,
+    "rip": "0xffffffff80000360",
+    "rsp": "0xffffffff80005fd0",
+    "paging": {
+      "old_cr3": null,
+      "active_cr3": "0x5e3c000",
+      "image_base": "0x5e37000",
+      "owned_table_bytes": 28672,
+      "entries_checked": 3584,
+      "user_pages": {
+        "0x400000": "RX",
+        "0x401000": "absent",
+        "0x402000": "RW/NX"
+      },
+      "guard_pages": [
+        "0xffffffff80002000",
+        "0xffffffff80004000",
+        "0xffffffff80006000"
+      ],
+      "supervisor_pages": {
+        "0xffffffff80000000": {
+          "physical": "0x5e37000",
+          "permissions": "RX"
+        },
+        "0xffffffff80001000": {
+          "physical": "0x5e38000",
+          "permissions": "RW/NX"
+        },
+        "0xffffffff80003000": {
+          "physical": "0x5e3a000",
+          "permissions": "RW/NX"
+        },
+        "0xffffffff80005000": {
+          "physical": "0x5e39000",
+          "permissions": "RW/NX"
+        },
+        "0xffffffff80007000": {
+          "physical": "0x5e3b000",
+          "permissions": "RW/NX"
+        },
+        "0xffffffff8000b000": {
+          "physical": "0x5e42000",
+          "permissions": "RW/NX"
+        }
+      }
+    },
+    "exception": {
+      "vector": 14,
+      "fault_rip": "0x400203",
+      "frame_rip": "0x400203",
+      "frame_rsp": "0x402ff0",
+      "frame_cs": "0x23",
+      "handler_cs": "0x8",
+      "frame_error": "0x5",
+      "journal_error": "0x5",
+      "frame_bytes": 48,
+      "gdtr": [
+        18446744071562072240,
+        71
+      ],
+      "idtr": [
+        18446744071562074416,
+        687
+      ],
+      "tr": [
+        56,
+        18446744071562072608,
+        103
+      ],
+      "tss_access": "0x8b",
+      "stack": "ist1",
+      "cr2": "0xffffffff80000000",
+      "journal_address": "0xffffffff80000000"
+    },
+    "timing": {
+      "unit": "TSC",
+      "expired_after": 48137,
+      "elapsed": null,
+      "cause": "sender_fault",
+      "irq_count": 0,
+      "irq_rip": "0x0",
+      "timeout": 4096,
+      "signal_deadline": 1000000000,
+      "phase": 5
+    },
+    "sender_fault": {
+      "vector": 6,
+      "frame": [
+        4194842,
+        35,
+        328194,
+        4206584,
+        27
+      ],
+      "rsp0": "0xffffffff80003a00",
+      "error": null,
+      "controls": {
+        "CR0": 2147811377,
+        "CR4": 1568
+      },
+      "expected_vector": 17,
+      "observed": false
     },
     "client": {
       "cpl": 3,
@@ -8676,7 +9879,7 @@
     }
   },
   "authority": {
-    "image_sha256": "73aa3611dc19db59920c059b43b83ea2f7fa0de343a9e7c036f396bf542681fb",
+    "image_sha256": "ba0d52752db2fee67ce16392c22707312cc023b23276d024315168954c46ad3b",
     "debug_marker": "KU",
     "marker_pixels": 1152,
     "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
@@ -8910,7 +10113,7 @@
     }
   },
   "missing_framebuffer": {
-    "image_sha256": "4e532004338a8d2821a88199c6153ff1d3b8b27cad07344a67b6def48bca5c94",
+    "image_sha256": "6049a67ef672ea0f845cd62a4f45891f414acda05ca70eff3c7a0e119724c564",
     "debug_marker": "F",
     "marker_pixels": 0,
     "screenshot_sha256": "0e78e1e00e1b64efefcadff280b26c47573f6b85aa1a36b6d7773abfbc2088f9",
@@ -8924,7 +10127,7 @@
     "journal_empty": true
   },
   "missing_image_base": {
-    "image_sha256": "8d364e6a9016c83633fcc8cd76c40d7a62c2e9e6ad0fd16f91b0c7195ba77619",
+    "image_sha256": "afa97e7299dec345ddd5c0a87596c9a70eb4750a97ab510156cc708951fc5c80",
     "debug_marker": "KM",
     "marker_pixels": 1152,
     "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
@@ -8936,5 +10139,1404 @@
     "original_cr3_preserved": true,
     "installed_early_tables": false,
     "journal_empty": true
+  },
+  "whpx": {
+    "machine": "q35,accel=whpx",
+    "state": "qemu",
+    "cases": {
+      "sender_ud": {
+        "image_sha256": "bb9b5080d65ea43af2e8866e6db4855776c1b6ba689308df5eb335dbfd7573d7",
+        "debug_marker": "KP",
+        "marker_pixels": 1152,
+        "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
+        "cpl": 0,
+        "hlt": false,
+        "if": false,
+        "rip": "0xffffffff80000360",
+        "rsp": "0xffffffff80005fd0",
+        "paging": {
+          "old_cr3": null,
+          "active_cr3": "0x5e3c000",
+          "image_base": "0x5e37000",
+          "owned_table_bytes": 28672,
+          "entries_checked": 3584,
+          "user_pages": {
+            "0x400000": "RX",
+            "0x401000": "absent",
+            "0x402000": "RW/NX"
+          },
+          "guard_pages": [
+            "0xffffffff80002000",
+            "0xffffffff80004000",
+            "0xffffffff80006000"
+          ],
+          "supervisor_pages": {
+            "0xffffffff80000000": {
+              "physical": "0x5e37000",
+              "permissions": "RX"
+            },
+            "0xffffffff80001000": {
+              "physical": "0x5e38000",
+              "permissions": "RW/NX"
+            },
+            "0xffffffff80003000": {
+              "physical": "0x5e3a000",
+              "permissions": "RW/NX"
+            },
+            "0xffffffff80005000": {
+              "physical": "0x5e39000",
+              "permissions": "RW/NX"
+            },
+            "0xffffffff80007000": {
+              "physical": "0x5e3b000",
+              "permissions": "RW/NX"
+            },
+            "0xffffffff8000b000": {
+              "physical": "0x5e42000",
+              "permissions": "RW/NX"
+            }
+          }
+        },
+        "exception": {
+          "vector": 14,
+          "fault_rip": "0x400203",
+          "frame_rip": "0x400203",
+          "frame_rsp": "0x402ff0",
+          "frame_cs": "0x23",
+          "handler_cs": "0x8",
+          "frame_error": "0x5",
+          "journal_error": "0x5",
+          "frame_bytes": 48,
+          "gdtr": [
+            18446744071562072240,
+            71
+          ],
+          "idtr": [
+            18446744071562074416,
+            687
+          ],
+          "tr": [
+            56,
+            18446744071562072608,
+            103
+          ],
+          "tss_access": "0x8b",
+          "stack": "ist1",
+          "cr2": "0xffffffff80000000",
+          "journal_address": "0xffffffff80000000"
+        },
+        "timing": {
+          "unit": "TSC",
+          "expired_after": 4107,
+          "elapsed": null,
+          "cause": "sender_fault",
+          "irq_count": 0,
+          "irq_rip": "0x0",
+          "timeout": 4096,
+          "signal_deadline": 1000000000,
+          "phase": 5
+        },
+        "sender_fault": {
+          "vector": 6,
+          "frame": [
+            4194832,
+            35,
+            66050,
+            4206584,
+            27
+          ],
+          "rsp0": "0xffffffff80003a00",
+          "error": null,
+          "controls": {
+            "CR0": 2147811377,
+            "CR4": 1568
+          },
+          "expected_vector": 6,
+          "observed": true
+        },
+        "client": {
+          "cpl": 3,
+          "ss": "0x1b",
+          "witness": "0x23424d4f32",
+          "kernel_read_denied": true,
+          "instances": [
+            {
+              "stack_frame": 13,
+              "witness": "0x23424d4f32",
+              "rax_rdx": [
+                [
+                  -4,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -1,
+                  0
+                ],
+                [
+                  -3,
+                  0
+                ],
+                [
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  1
+                ],
+                [
+                  0,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -4,
+                  0
+                ],
+                [
+                  -3,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -4,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ]
+              ],
+              "xmm0": [
+                0,
+                -3
+              ]
+            }
+          ],
+          "final_rights": [
+            0,
+            0,
+            0
+          ],
+          "retired_token": "0x20001"
+        }
+      },
+      "sender_gp": {
+        "image_sha256": "9a4b82916be1e7d09d425756773ada45909877cda1df6e8e446df8d7cfb22294",
+        "debug_marker": "KP",
+        "marker_pixels": 1152,
+        "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
+        "cpl": 0,
+        "hlt": false,
+        "if": false,
+        "rip": "0xffffffff80000360",
+        "rsp": "0xffffffff80005fd0",
+        "paging": {
+          "old_cr3": null,
+          "active_cr3": "0x5e3c000",
+          "image_base": "0x5e37000",
+          "owned_table_bytes": 28672,
+          "entries_checked": 3584,
+          "user_pages": {
+            "0x400000": "RX",
+            "0x401000": "absent",
+            "0x402000": "RW/NX"
+          },
+          "guard_pages": [
+            "0xffffffff80002000",
+            "0xffffffff80004000",
+            "0xffffffff80006000"
+          ],
+          "supervisor_pages": {
+            "0xffffffff80000000": {
+              "physical": "0x5e37000",
+              "permissions": "RX"
+            },
+            "0xffffffff80001000": {
+              "physical": "0x5e38000",
+              "permissions": "RW/NX"
+            },
+            "0xffffffff80003000": {
+              "physical": "0x5e3a000",
+              "permissions": "RW/NX"
+            },
+            "0xffffffff80005000": {
+              "physical": "0x5e39000",
+              "permissions": "RW/NX"
+            },
+            "0xffffffff80007000": {
+              "physical": "0x5e3b000",
+              "permissions": "RW/NX"
+            },
+            "0xffffffff8000b000": {
+              "physical": "0x5e42000",
+              "permissions": "RW/NX"
+            }
+          }
+        },
+        "exception": {
+          "vector": 14,
+          "fault_rip": "0x400203",
+          "frame_rip": "0x400203",
+          "frame_rsp": "0x402ff0",
+          "frame_cs": "0x23",
+          "handler_cs": "0x8",
+          "frame_error": "0x5",
+          "journal_error": "0x5",
+          "frame_bytes": 48,
+          "gdtr": [
+            18446744071562072240,
+            71
+          ],
+          "idtr": [
+            18446744071562074416,
+            687
+          ],
+          "tr": [
+            56,
+            18446744071562072608,
+            103
+          ],
+          "tss_access": "0x8b",
+          "stack": "ist1",
+          "cr2": "0xffffffff80000000",
+          "journal_address": "0xffffffff80000000"
+        },
+        "timing": {
+          "unit": "TSC",
+          "expired_after": 4144,
+          "elapsed": null,
+          "cause": "sender_fault",
+          "irq_count": 0,
+          "irq_rip": "0x0",
+          "timeout": 4096,
+          "signal_deadline": 1000000000,
+          "phase": 5
+        },
+        "sender_fault": {
+          "vector": 13,
+          "frame": [
+            4194832,
+            35,
+            66050,
+            4206584,
+            27
+          ],
+          "rsp0": "0xffffffff80003a00",
+          "error": 0,
+          "controls": {
+            "CR0": 2147811377,
+            "CR4": 1568
+          },
+          "expected_vector": 13,
+          "observed": true
+        },
+        "client": {
+          "cpl": 3,
+          "ss": "0x1b",
+          "witness": "0x23424d4f32",
+          "kernel_read_denied": true,
+          "instances": [
+            {
+              "stack_frame": 13,
+              "witness": "0x23424d4f32",
+              "rax_rdx": [
+                [
+                  -4,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -1,
+                  0
+                ],
+                [
+                  -3,
+                  0
+                ],
+                [
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  1
+                ],
+                [
+                  0,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -4,
+                  0
+                ],
+                [
+                  -3,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -4,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ]
+              ],
+              "xmm0": [
+                0,
+                -3
+              ]
+            }
+          ],
+          "final_rights": [
+            0,
+            0,
+            0
+          ],
+          "retired_token": "0x20001"
+        }
+      },
+      "sender_de": {
+        "image_sha256": "cb0b2499f2918c2b8dc28a36ba9ee8dabf91ed5a4613485839c6bc9a1e486a0c",
+        "debug_marker": "KP",
+        "marker_pixels": 1152,
+        "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
+        "cpl": 0,
+        "hlt": false,
+        "if": false,
+        "rip": "0xffffffff80000360",
+        "rsp": "0xffffffff80005fd0",
+        "paging": {
+          "old_cr3": null,
+          "active_cr3": "0x5e3c000",
+          "image_base": "0x5e37000",
+          "owned_table_bytes": 28672,
+          "entries_checked": 3584,
+          "user_pages": {
+            "0x400000": "RX",
+            "0x401000": "absent",
+            "0x402000": "RW/NX"
+          },
+          "guard_pages": [
+            "0xffffffff80002000",
+            "0xffffffff80004000",
+            "0xffffffff80006000"
+          ],
+          "supervisor_pages": {
+            "0xffffffff80000000": {
+              "physical": "0x5e37000",
+              "permissions": "RX"
+            },
+            "0xffffffff80001000": {
+              "physical": "0x5e38000",
+              "permissions": "RW/NX"
+            },
+            "0xffffffff80003000": {
+              "physical": "0x5e3a000",
+              "permissions": "RW/NX"
+            },
+            "0xffffffff80005000": {
+              "physical": "0x5e39000",
+              "permissions": "RW/NX"
+            },
+            "0xffffffff80007000": {
+              "physical": "0x5e3b000",
+              "permissions": "RW/NX"
+            },
+            "0xffffffff8000b000": {
+              "physical": "0x5e42000",
+              "permissions": "RW/NX"
+            }
+          }
+        },
+        "exception": {
+          "vector": 14,
+          "fault_rip": "0x400203",
+          "frame_rip": "0x400203",
+          "frame_rsp": "0x402ff0",
+          "frame_cs": "0x23",
+          "handler_cs": "0x8",
+          "frame_error": "0x5",
+          "journal_error": "0x5",
+          "frame_bytes": 48,
+          "gdtr": [
+            18446744071562072240,
+            71
+          ],
+          "idtr": [
+            18446744071562074416,
+            687
+          ],
+          "tr": [
+            56,
+            18446744071562072608,
+            103
+          ],
+          "tss_access": "0x8b",
+          "stack": "ist1",
+          "cr2": "0xffffffff80000000",
+          "journal_address": "0xffffffff80000000"
+        },
+        "timing": {
+          "unit": "TSC",
+          "expired_after": 4144,
+          "elapsed": null,
+          "cause": "sender_fault",
+          "irq_count": 0,
+          "irq_rip": "0x0",
+          "timeout": 4096,
+          "signal_deadline": 1000000000,
+          "phase": 5
+        },
+        "sender_fault": {
+          "vector": 0,
+          "frame": [
+            4194832,
+            35,
+            66050,
+            4206584,
+            27
+          ],
+          "rsp0": "0xffffffff80003a00",
+          "error": null,
+          "controls": {
+            "CR0": 2147811377,
+            "CR4": 1568
+          },
+          "expected_vector": 0,
+          "observed": true
+        },
+        "client": {
+          "cpl": 3,
+          "ss": "0x1b",
+          "witness": "0x23424d4f32",
+          "kernel_read_denied": true,
+          "instances": [
+            {
+              "stack_frame": 13,
+              "witness": "0x23424d4f32",
+              "rax_rdx": [
+                [
+                  -4,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -1,
+                  0
+                ],
+                [
+                  -3,
+                  0
+                ],
+                [
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  1
+                ],
+                [
+                  0,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -4,
+                  0
+                ],
+                [
+                  -3,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -4,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ]
+              ],
+              "xmm0": [
+                0,
+                -3
+              ]
+            }
+          ],
+          "final_rights": [
+            0,
+            0,
+            0
+          ],
+          "retired_token": "0x20001"
+        }
+      },
+      "sender_ss": {
+        "image_sha256": "c44f66d1081078d38201db36c4689f9a9e0fa140f970215b064297985d8a24ac",
+        "debug_marker": "KP",
+        "marker_pixels": 1152,
+        "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
+        "cpl": 0,
+        "hlt": false,
+        "if": false,
+        "rip": "0xffffffff80000360",
+        "rsp": "0xffffffff80005fd0",
+        "paging": {
+          "old_cr3": null,
+          "active_cr3": "0x5e3c000",
+          "image_base": "0x5e37000",
+          "owned_table_bytes": 28672,
+          "entries_checked": 3584,
+          "user_pages": {
+            "0x400000": "RX",
+            "0x401000": "absent",
+            "0x402000": "RW/NX"
+          },
+          "guard_pages": [
+            "0xffffffff80002000",
+            "0xffffffff80004000",
+            "0xffffffff80006000"
+          ],
+          "supervisor_pages": {
+            "0xffffffff80000000": {
+              "physical": "0x5e37000",
+              "permissions": "RX"
+            },
+            "0xffffffff80001000": {
+              "physical": "0x5e38000",
+              "permissions": "RW/NX"
+            },
+            "0xffffffff80003000": {
+              "physical": "0x5e3a000",
+              "permissions": "RW/NX"
+            },
+            "0xffffffff80005000": {
+              "physical": "0x5e39000",
+              "permissions": "RW/NX"
+            },
+            "0xffffffff80007000": {
+              "physical": "0x5e3b000",
+              "permissions": "RW/NX"
+            },
+            "0xffffffff8000b000": {
+              "physical": "0x5e42000",
+              "permissions": "RW/NX"
+            }
+          }
+        },
+        "exception": {
+          "vector": 14,
+          "fault_rip": "0x400203",
+          "frame_rip": "0x400203",
+          "frame_rsp": "0x402ff0",
+          "frame_cs": "0x23",
+          "handler_cs": "0x8",
+          "frame_error": "0x5",
+          "journal_error": "0x5",
+          "frame_bytes": 48,
+          "gdtr": [
+            18446744071562072240,
+            71
+          ],
+          "idtr": [
+            18446744071562074416,
+            687
+          ],
+          "tr": [
+            56,
+            18446744071562072608,
+            103
+          ],
+          "tss_access": "0x8b",
+          "stack": "ist1",
+          "cr2": "0xffffffff80000000",
+          "journal_address": "0xffffffff80000000"
+        },
+        "timing": {
+          "unit": "TSC",
+          "expired_after": 4107,
+          "elapsed": null,
+          "cause": "sender_fault",
+          "irq_count": 0,
+          "irq_rip": "0x0",
+          "timeout": 4096,
+          "signal_deadline": 1000000000,
+          "phase": 5
+        },
+        "sender_fault": {
+          "vector": 12,
+          "frame": [
+            4194836,
+            35,
+            66050,
+            4206584,
+            27
+          ],
+          "rsp0": "0xffffffff80003a00",
+          "error": 48,
+          "controls": {
+            "CR0": 2147811377,
+            "CR4": 1568
+          },
+          "expected_vector": 12,
+          "observed": true
+        },
+        "client": {
+          "cpl": 3,
+          "ss": "0x1b",
+          "witness": "0x23424d4f32",
+          "kernel_read_denied": true,
+          "instances": [
+            {
+              "stack_frame": 13,
+              "witness": "0x23424d4f32",
+              "rax_rdx": [
+                [
+                  -4,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -1,
+                  0
+                ],
+                [
+                  -3,
+                  0
+                ],
+                [
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  1
+                ],
+                [
+                  0,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -4,
+                  0
+                ],
+                [
+                  -3,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -4,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ]
+              ],
+              "xmm0": [
+                0,
+                -3
+              ]
+            }
+          ],
+          "final_rights": [
+            0,
+            0,
+            0
+          ],
+          "retired_token": "0x20001"
+        }
+      },
+      "sender_mf": {
+        "image_sha256": "42397dffaa17540492cf9b49a69973a0ce60bde9b2d69442e5269d7a7a30fc50",
+        "debug_marker": "KP",
+        "marker_pixels": 1152,
+        "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
+        "cpl": 0,
+        "hlt": false,
+        "if": false,
+        "rip": "0xffffffff80000360",
+        "rsp": "0xffffffff80005fd0",
+        "paging": {
+          "old_cr3": null,
+          "active_cr3": "0x5e3c000",
+          "image_base": "0x5e37000",
+          "owned_table_bytes": 28672,
+          "entries_checked": 3584,
+          "user_pages": {
+            "0x400000": "RX",
+            "0x401000": "absent",
+            "0x402000": "RW/NX"
+          },
+          "guard_pages": [
+            "0xffffffff80002000",
+            "0xffffffff80004000",
+            "0xffffffff80006000"
+          ],
+          "supervisor_pages": {
+            "0xffffffff80000000": {
+              "physical": "0x5e37000",
+              "permissions": "RX"
+            },
+            "0xffffffff80001000": {
+              "physical": "0x5e38000",
+              "permissions": "RW/NX"
+            },
+            "0xffffffff80003000": {
+              "physical": "0x5e3a000",
+              "permissions": "RW/NX"
+            },
+            "0xffffffff80005000": {
+              "physical": "0x5e39000",
+              "permissions": "RW/NX"
+            },
+            "0xffffffff80007000": {
+              "physical": "0x5e3b000",
+              "permissions": "RW/NX"
+            },
+            "0xffffffff8000b000": {
+              "physical": "0x5e42000",
+              "permissions": "RW/NX"
+            }
+          }
+        },
+        "exception": {
+          "vector": 14,
+          "fault_rip": "0x400203",
+          "frame_rip": "0x400203",
+          "frame_rsp": "0x402ff0",
+          "frame_cs": "0x23",
+          "handler_cs": "0x8",
+          "frame_error": "0x5",
+          "journal_error": "0x5",
+          "frame_bytes": 48,
+          "gdtr": [
+            18446744071562072240,
+            71
+          ],
+          "idtr": [
+            18446744071562074416,
+            687
+          ],
+          "tr": [
+            56,
+            18446744071562072608,
+            103
+          ],
+          "tss_access": "0x8b",
+          "stack": "ist1",
+          "cr2": "0xffffffff80000000",
+          "journal_address": "0xffffffff80000000"
+        },
+        "timing": {
+          "unit": "TSC",
+          "expired_after": 4107,
+          "elapsed": null,
+          "cause": "sender_fault",
+          "irq_count": 0,
+          "irq_rip": "0x0",
+          "timeout": 4096,
+          "signal_deadline": 1000000000,
+          "phase": 5
+        },
+        "sender_fault": {
+          "vector": 16,
+          "frame": [
+            4194844,
+            35,
+            66050,
+            4206584,
+            27
+          ],
+          "rsp0": "0xffffffff80003a00",
+          "error": null,
+          "controls": {
+            "CR0": 2147811377,
+            "CR4": 1568
+          },
+          "expected_vector": 16,
+          "observed": true
+        },
+        "client": {
+          "cpl": 3,
+          "ss": "0x1b",
+          "witness": "0x23424d4f32",
+          "kernel_read_denied": true,
+          "instances": [
+            {
+              "stack_frame": 13,
+              "witness": "0x23424d4f32",
+              "rax_rdx": [
+                [
+                  -4,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -1,
+                  0
+                ],
+                [
+                  -3,
+                  0
+                ],
+                [
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  1
+                ],
+                [
+                  0,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -4,
+                  0
+                ],
+                [
+                  -3,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -4,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ]
+              ],
+              "xmm0": [
+                0,
+                -3
+              ]
+            }
+          ],
+          "final_rights": [
+            0,
+            0,
+            0
+          ],
+          "retired_token": "0x20001"
+        }
+      },
+      "sender_xm": {
+        "image_sha256": "f64bb5fa83a0382353498afc25d974a0e209320ddcd2494dcc1203cd9a07015c",
+        "debug_marker": "KP",
+        "marker_pixels": 1152,
+        "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
+        "cpl": 0,
+        "hlt": false,
+        "if": false,
+        "rip": "0xffffffff80000360",
+        "rsp": "0xffffffff80005fd0",
+        "paging": {
+          "old_cr3": null,
+          "active_cr3": "0x5e3c000",
+          "image_base": "0x5e37000",
+          "owned_table_bytes": 28672,
+          "entries_checked": 3584,
+          "user_pages": {
+            "0x400000": "RX",
+            "0x401000": "absent",
+            "0x402000": "RW/NX"
+          },
+          "guard_pages": [
+            "0xffffffff80002000",
+            "0xffffffff80004000",
+            "0xffffffff80006000"
+          ],
+          "supervisor_pages": {
+            "0xffffffff80000000": {
+              "physical": "0x5e37000",
+              "permissions": "RX"
+            },
+            "0xffffffff80001000": {
+              "physical": "0x5e38000",
+              "permissions": "RW/NX"
+            },
+            "0xffffffff80003000": {
+              "physical": "0x5e3a000",
+              "permissions": "RW/NX"
+            },
+            "0xffffffff80005000": {
+              "physical": "0x5e39000",
+              "permissions": "RW/NX"
+            },
+            "0xffffffff80007000": {
+              "physical": "0x5e3b000",
+              "permissions": "RW/NX"
+            },
+            "0xffffffff8000b000": {
+              "physical": "0x5e42000",
+              "permissions": "RW/NX"
+            }
+          }
+        },
+        "exception": {
+          "vector": 14,
+          "fault_rip": "0x400203",
+          "frame_rip": "0x400203",
+          "frame_rsp": "0x402ff0",
+          "frame_cs": "0x23",
+          "handler_cs": "0x8",
+          "frame_error": "0x5",
+          "journal_error": "0x5",
+          "frame_bytes": 48,
+          "gdtr": [
+            18446744071562072240,
+            71
+          ],
+          "idtr": [
+            18446744071562074416,
+            687
+          ],
+          "tr": [
+            56,
+            18446744071562072608,
+            103
+          ],
+          "tss_access": "0x8b",
+          "stack": "ist1",
+          "cr2": "0xffffffff80000000",
+          "journal_address": "0xffffffff80000000"
+        },
+        "timing": {
+          "unit": "TSC",
+          "expired_after": 4144,
+          "elapsed": null,
+          "cause": "sender_fault",
+          "irq_count": 0,
+          "irq_rip": "0x0",
+          "timeout": 4096,
+          "signal_deadline": 1000000000,
+          "phase": 5
+        },
+        "sender_fault": {
+          "vector": 19,
+          "frame": [
+            4194842,
+            35,
+            66050,
+            4206584,
+            27
+          ],
+          "rsp0": "0xffffffff80003a00",
+          "error": null,
+          "controls": {
+            "CR0": 2147811377,
+            "CR4": 1568
+          },
+          "expected_vector": 19,
+          "observed": true
+        },
+        "client": {
+          "cpl": 3,
+          "ss": "0x1b",
+          "witness": "0x23424d4f32",
+          "kernel_read_denied": true,
+          "instances": [
+            {
+              "stack_frame": 13,
+              "witness": "0x23424d4f32",
+              "rax_rdx": [
+                [
+                  -4,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -1,
+                  0
+                ],
+                [
+                  -3,
+                  0
+                ],
+                [
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  1
+                ],
+                [
+                  0,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -4,
+                  0
+                ],
+                [
+                  -3,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -4,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ]
+              ],
+              "xmm0": [
+                0,
+                -3
+              ]
+            }
+          ],
+          "final_rights": [
+            0,
+            0,
+            0
+          ],
+          "retired_token": "0x20001"
+        }
+      },
+      "sender_ac": {
+        "image_sha256": "a85618cfa2dce7ef4086c4ea50f1b9a32460c64ce42db43928693d1faa2c8c7d",
+        "debug_marker": "KP",
+        "marker_pixels": 1152,
+        "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
+        "cpl": 0,
+        "hlt": false,
+        "if": false,
+        "rip": "0xffffffff80000360",
+        "rsp": "0xffffffff80005fd0",
+        "paging": {
+          "old_cr3": null,
+          "active_cr3": "0x5e3c000",
+          "image_base": "0x5e37000",
+          "owned_table_bytes": 28672,
+          "entries_checked": 3584,
+          "user_pages": {
+            "0x400000": "RX",
+            "0x401000": "absent",
+            "0x402000": "RW/NX"
+          },
+          "guard_pages": [
+            "0xffffffff80002000",
+            "0xffffffff80004000",
+            "0xffffffff80006000"
+          ],
+          "supervisor_pages": {
+            "0xffffffff80000000": {
+              "physical": "0x5e37000",
+              "permissions": "RX"
+            },
+            "0xffffffff80001000": {
+              "physical": "0x5e38000",
+              "permissions": "RW/NX"
+            },
+            "0xffffffff80003000": {
+              "physical": "0x5e3a000",
+              "permissions": "RW/NX"
+            },
+            "0xffffffff80005000": {
+              "physical": "0x5e39000",
+              "permissions": "RW/NX"
+            },
+            "0xffffffff80007000": {
+              "physical": "0x5e3b000",
+              "permissions": "RW/NX"
+            },
+            "0xffffffff8000b000": {
+              "physical": "0x5e42000",
+              "permissions": "RW/NX"
+            }
+          }
+        },
+        "exception": {
+          "vector": 14,
+          "fault_rip": "0x400203",
+          "frame_rip": "0x400203",
+          "frame_rsp": "0x402ff0",
+          "frame_cs": "0x23",
+          "handler_cs": "0x8",
+          "frame_error": "0x5",
+          "journal_error": "0x5",
+          "frame_bytes": 48,
+          "gdtr": [
+            18446744071562072240,
+            71
+          ],
+          "idtr": [
+            18446744071562074416,
+            687
+          ],
+          "tr": [
+            56,
+            18446744071562072608,
+            103
+          ],
+          "tss_access": "0x8b",
+          "stack": "ist1",
+          "cr2": "0xffffffff80000000",
+          "journal_address": "0xffffffff80000000"
+        },
+        "timing": {
+          "unit": "TSC",
+          "expired_after": 4144,
+          "elapsed": null,
+          "cause": "sender_fault",
+          "irq_count": 0,
+          "irq_rip": "0x0",
+          "timeout": 4096,
+          "signal_deadline": 1000000000,
+          "phase": 5
+        },
+        "sender_fault": {
+          "vector": 17,
+          "frame": [
+            4194838,
+            35,
+            328194,
+            4206584,
+            27
+          ],
+          "rsp0": "0xffffffff80003a00",
+          "error": 0,
+          "controls": {
+            "CR0": 2147811377,
+            "CR4": 1568
+          },
+          "expected_vector": 17,
+          "observed": true
+        },
+        "client": {
+          "cpl": 3,
+          "ss": "0x1b",
+          "witness": "0x23424d4f32",
+          "kernel_read_denied": true,
+          "instances": [
+            {
+              "stack_frame": 13,
+              "witness": "0x23424d4f32",
+              "rax_rdx": [
+                [
+                  -4,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -1,
+                  0
+                ],
+                [
+                  -3,
+                  0
+                ],
+                [
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  1
+                ],
+                [
+                  0,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -4,
+                  0
+                ],
+                [
+                  -3,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -4,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ],
+                [
+                  -2,
+                  0
+                ]
+              ],
+              "xmm0": [
+                0,
+                -3
+              ]
+            }
+          ],
+          "final_rights": [
+            0,
+            0,
+            0
+          ],
+          "retired_token": "0x20001"
+        }
+      }
+    }
   }
 }

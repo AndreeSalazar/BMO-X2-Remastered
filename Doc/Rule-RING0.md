@@ -213,6 +213,10 @@ mientras A espera. La IDT debe contener el vector 32 DPL0 con IST3 antes
 de habilitar IRQ0. La salida reconoce la interrupcion y enmascara la fuente
 al resolver la espera. La prueba exige el marco real de CPL3 y el RIP en
 el bucle de B. El codigo de la puerta debe borrar los registros temporales.
+Para [fallos del emisor](../kernel/fault/CONTRACT.md), separar el vector
+solicitado del observado. Comprobar entrega, error, diario, marco de
+retorno y progreso del receptor. Un UD2 de control no acredita el
+vector que debio ocurrir antes. Conservar evidencia por acelerador.
 El perfil FX admite x87/MMX/SSE2 con dos areas distintas de 512 bytes y
 rechaza OSXSAVE activo. Admitir otro perfil exige medir su estado.
 `--record` actualiza evidencia host y QEMU. La promocion a metal y el

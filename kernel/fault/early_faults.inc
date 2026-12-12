@@ -87,4 +87,4 @@ client_index: db 0
 event_ready: db 0
 spin_probe: db 0
 peer_phase: db 0
-sender_vector: db 0
+sender_vector: db 0xff             ; El vector 0 es #DE.

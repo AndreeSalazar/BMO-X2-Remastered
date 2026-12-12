@@ -53,9 +53,9 @@
     "driver_pages_after": 0,
     "pci_command_mask_6_after": 0,
     "dma_frame": "quarantine",
-    "qemu_cpu_seconds": 4.1406,
-    "wall_seconds": 3.1333,
-    "image_sha256": "ca66cf4d8cc8a18643ceee885ab88ae85556419cfa4e3d5897cbd4db93f3d02c",
+    "qemu_cpu_seconds": 3.6719,
+    "wall_seconds": 2.8375,
+    "image_sha256": "411a96f395bcc1b41d0caeae5ad6e6e505b816813d4b3f433539ad8b3e4790ad",
     "translations": 177,
     "faults": []
   },
@@ -86,9 +86,9 @@
     "driver_pages_after": 0,
     "pci_command_mask_6_after": 0,
     "dma_frame": "quarantine",
-    "qemu_cpu_seconds": 4.25,
-    "wall_seconds": 3.2233,
-    "image_sha256": "f9b5c8d672fddf18e9a4ae0ae4676f19131ef468301aefdb486827bf8b53d1ce",
+    "qemu_cpu_seconds": 4.0469,
+    "wall_seconds": 3.1639,
+    "image_sha256": "554b93ddcf353cb15b31ab8840f8641ef85679d6fed154c4dccbec28c91a14a1",
     "translations": 6,
     "faults": [
       "0x2080",
@@ -100,9 +100,9 @@
   "missing_handle": {
     "marker": "K!",
     "grant": "denied",
-    "qemu_cpu_seconds": 3.6875,
-    "wall_seconds": 2.8076,
-    "image_sha256": "b743aab5a8193f835e3ff5a922199fcd078c923fe5c9d20db56d2bdc040e8f3c",
+    "qemu_cpu_seconds": 3.8594,
+    "wall_seconds": 2.9211,
+    "image_sha256": "447a1c834c73107e83e5573aa5d37bfc020da571fac5b0a3855b45315eb4dc1a",
     "translations": 0,
     "faults": []
   },
@@ -133,59 +133,13 @@
     "driver_pages_after": 0,
     "pci_command_mask_6_after": 0,
     "dma_frame": "quarantine",
-    "qemu_cpu_seconds": 3.625,
-    "wall_seconds": 2.7577,
-    "image_sha256": "ca66cf4d8cc8a18643ceee885ab88ae85556419cfa4e3d5897cbd4db93f3d02c",
+    "qemu_cpu_seconds": 3.5938,
+    "wall_seconds": 2.7595,
+    "image_sha256": "411a96f395bcc1b41d0caeae5ad6e6e505b816813d4b3f433539ad8b3e4790ad",
     "translations": 28,
     "faults": []
   },
   "persistent": {
-    "marker": "K",
-    "frame": 98668544,
-    "state": "waiting",
-    "wait_frame": [
-      4206596,
-      35,
-      2,
-      4206312,
-      27
-    ],
-    "irq10_ist3": [
-      18446744071562071621,
-      8,
-      66118,
-      18446744071562084312,
-      16
-    ],
-    "irq10_total": 90,
-    "irq10_during_idle": 0,
-    "idle": {
-      "wall_seconds": 2.0001,
-      "qemu_cpu_seconds": 0.0,
-      "percent_one_host_cpu": 0.0
-    },
-    "active": {
-      "wall_seconds": 0.6562,
-      "qemu_cpu_seconds": 0.2188,
-      "percent_one_host_cpu": 33.34
-    },
-    "events": 85,
-    "connections_each": 3,
-    "release_on_unplug": [
-      "key A",
-      "button 1"
-    ],
-    "both_absent_then_reverse_order": true,
-    "controller_recoveries": 0,
-    "last_error": "0x0",
-    "online_mask": 3,
-    "qemu_cpu_seconds": 4.0312,
-    "wall_seconds": 5.4332,
-    "image_sha256": "e3b98c685b1ff3717a5a58bada55c682214f578bd174c0fe89169df8a6f444b7",
-    "translations": 1432,
-    "faults": []
-  },
-  "recovery": {
     "marker": "K",
     "frame": 98668544,
     "state": "waiting",
@@ -211,9 +165,55 @@
       "percent_one_host_cpu": 0.0
     },
     "active": {
-      "wall_seconds": 0.6599,
-      "qemu_cpu_seconds": 0.5,
-      "percent_one_host_cpu": 75.77
+      "wall_seconds": 0.6537,
+      "qemu_cpu_seconds": 0.2344,
+      "percent_one_host_cpu": 35.86
+    },
+    "events": 85,
+    "connections_each": 3,
+    "release_on_unplug": [
+      "key A",
+      "button 1"
+    ],
+    "both_absent_then_reverse_order": true,
+    "controller_recoveries": 0,
+    "last_error": "0x0",
+    "online_mask": 3,
+    "qemu_cpu_seconds": 4.5469,
+    "wall_seconds": 5.8557,
+    "image_sha256": "fa91a8487a33b38ed3ee7ed15bd96bb091cacc2b03d49027fb9d627d3a4363dc",
+    "translations": 1436,
+    "faults": []
+  },
+  "recovery": {
+    "marker": "K",
+    "frame": 98668544,
+    "state": "waiting",
+    "wait_frame": [
+      4206596,
+      35,
+      2,
+      4206312,
+      27
+    ],
+    "irq10_ist3": [
+      18446744071562071621,
+      8,
+      66118,
+      18446744071562084312,
+      16
+    ],
+    "irq10_total": 90,
+    "irq10_during_idle": 0,
+    "idle": {
+      "wall_seconds": 2.0001,
+      "qemu_cpu_seconds": 0.0156,
+      "percent_one_host_cpu": 0.78
+    },
+    "active": {
+      "wall_seconds": 0.6579,
+      "qemu_cpu_seconds": 0.2344,
+      "percent_one_host_cpu": 35.63
     },
     "events": 85,
     "connections_each": 3,
@@ -225,10 +225,10 @@
     "controller_recoveries": 1,
     "last_error": "0x31",
     "online_mask": 3,
-    "qemu_cpu_seconds": 4.75,
-    "wall_seconds": 5.9089,
-    "image_sha256": "6e193f0003a8888078a84195ce064d730f45c5d36be770e8eb46bd8d39ee81e3",
-    "translations": 1447,
+    "qemu_cpu_seconds": 4.3906,
+    "wall_seconds": 5.855,
+    "image_sha256": "737ec9fdde6f3ebb0075b49e4d9dfca84895a6321f8fd4ebea9771e852b08e6f",
+    "translations": 1444,
     "faults": [
       "0x2080",
       "0x2084",

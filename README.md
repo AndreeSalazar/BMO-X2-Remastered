@@ -82,7 +82,7 @@ pila de 4 KiB y dibuja una marca visible. Las tablas GDT e IDT propias
 entregan #UD y #GP controlados. #PF usa IST1 y guarda CR2, RIP y el
 codigo de error. #DF usa IST2. Siete tablas propias separan el kernel
 de un [cliente Rust](kernel/abi/CONTRACT.md) de 2,041 bytes en CPL3.
-El banco ABI ejecuta 128 llamadas en seis escenarios de usuario. Si B senala,
+El banco ABI ejecuta 208 llamadas en once escenarios de usuario por topologia TCG. Si B senala,
 A despierta. Si B se queda en un bucle, IRQ0 interrumpe B y A recibe
 timeout. Si B falla antes de senalar, A recibe denied y puede continuar.
 QEMU verifica la retirada de las tres concesiones, la nueva generacion
@@ -119,22 +119,22 @@ comando DMA denegado. Estado `qemu` en un BSP.
 
 | Componente | Bytes de codigo | RAM reservada |
 |---|---:|---:|
-| Ring 0 NASM, incluidos 734 B de dominio y 338 B de interrupciones de dispositivo | 3.798 B | 4 KiB |
+| Ring 0 NASM, incluidos 734 B de dominio y 338 B de interrupciones de dispositivo | 3.900 B | 4 KiB |
 | Estado, pilas y tablas CPU | | 44 KiB |
 | Tabla de dispositivos, tabla de E/S y cola AMD-Vi | | 12 KiB |
 | Servicio Rust, dos paginas RX | 4.837 B | 8 KiB |
 | Pila de usuario y pagina DMA | | 8 KiB |
-| Total residente | 8.635 B | **76 KiB** |
+| Total residente | 8.737 B | **76 KiB** |
 
-Quedan 298 B del limite critico de 4.096 B. El ELF ocupa 42.128 B en
+Quedan 196 B del limite critico de 4.096 B. El ELF ocupa 42.128 B en
 disco. El perfil USB reutiliza los marcos del cliente ABI y la pila B.
 Los 20 KiB de ventanas MMIO y los 128 MiB asignados a la maquina virtual
 se contabilizan aparte. La reserva de 76 KiB excluye firmware y cargador.
 
 | Fase medida en Q35 con TCG | Duracion | CPU acumulada de QEMU | Uso sobre una CPU logica |
 |---|---:|---:|---:|
-| Reposo, cero IRQ10 durante la muestra | 2,0001 s | 0,0000 s | 0,00 % |
-| Actividad, 85 eventos y cambios de puerto | 0,6562 s | 0,2188 s | 33,34 % |
+| Reposo, cero IRQ10 durante la muestra | 2,0002 s | 0,0000 s | 0,00 % |
+| Actividad, 85 eventos y cambios de puerto | 0,6537 s | 0,2344 s | 35,86 % |
 
 La [corrida registrada](Reports/ring3-xhci.json) contabilizo 90 IRQ10 en
 la sesion persistente completa. Los tiempos miden el proceso QEMU del
@@ -167,15 +167,28 @@ Tras [preparar Limine y las herramientas](Doc/ARRANQUE-UEFI.md), ejecutar
 desde la raiz del proyecto.
 
 ```powershell
+python -B tools/test_fault_contract.py
 python -B tools/checkpoint.py
 ```
 
-El banco comprueba el verificador, la biblioteca HID y trece arranques por topologia,
+La primera orden prueba el lector de marcos en el anfitrion. Rechaza
+cambios de vector, registros, pila y codigo de error. Comprueba que el
+vector cero corresponde a #DE y que un UD2 de control no se atribuye
+a la excepcion buscada.
+
+El banco comprueba el verificador, la biblioteca HID y dieciocho arranques por topologia,
 con y sin USB, mas seis casos de transporte aislado. El informe actual
-registra ademas 60 alteraciones rechazadas por el verificador en el host.
+registra ademas 68 alteraciones rechazadas por el verificador en el host.
 Guarda resultados en `build/host`. Usar `--record` para renovar
 los [informes del kernel](Reports/ring0-entry.json) y de
-[entrada](Reports/ring3-input.json) y de [xHCI](Reports/ring3-xhci.json) tras validar los 32 casos.
+[entrada](Reports/ring3-input.json) y de [xHCI](Reports/ring3-xhci.json) tras ejecutar los 42 casos de TCG.
+
+Para repetir las siete pruebas de excepcion de B tambien con aceleracion
+WHPX en un anfitrion compatible, ejecutar
+`python -B tools/checkpoint.py --whpx --record`. Son 49 arranques en total,
+sin contar el ensayo independiente del menu. La seccion `whpx.cases` del
+[informe](Reports/ring0-entry.json) usa los mismos ELF de TCG. El banco
+sin WHPX registra solo los resultados de TCG. No se mezclan los perfiles.
 
 Para mantener el servicio activo en QEMU sin inyeccion del banco, ejecutar
 el perfil interactivo. La pantalla conserva la marca UEFI. En el monitor,
@@ -190,6 +203,7 @@ python -B tools/wake.py --efi build/limine/limine-binary/BOOTX64.EFI --usb-servi
 | Carril | Estado y alcance |
 |---|---|
 | Critico | Verde en Q35 para las concesiones fijas, el dominio DMA, IRQ10, WAIT y la retirada terminal. Rojo para usar ese mapa fijo en hardware fisico. |
+| Fallos de B | Verde en WHPX para las siete excepciones por RSP0 durante WAIT. En TCG, cinco verdes y dos amarillas (#AC y #XM). El caso #PF usa IST1 y se prueba aparte en TCG. |
 | Integracion | Verde en Q35 para desconexion, reconexion y recuperacion del controlador. Amarillo para hubs y reinicio del proceso completo. |
 | Recursos | Verde para limites de RAM y codigo. Amarillo para CPU por modulo, potencia y temperatura. |
 
@@ -227,8 +241,11 @@ Las pruebas de regresion se repiten en cada cambio.
   Comprobar el marco correcto con o sin codigo de error. #DF conserva
   la pila IST2 y la ruta de emergencia. Registrar tambien el fallo al
   construir un marco de retorno. El banco actual usa #UD terminal en
-  la sonda de autoridad. Ya contiene [#PF, #UD y #GP del emisor](kernel/fault/CONTRACT.md)
-  mientras el receptor espera. Los demas casos siguen pendientes.
+  la sonda de autoridad. En el [banco de fallos de B](kernel/fault/CONTRACT.md),
+  A conserva su marco y prosigue tras #PF, #UD, #GP, #DE, #SS y #MF.
+  Para #AC y #XM, TCG alcanza el UD2 de control y se marca amarillo.
+  WHPX entrega ambos vectores esperados. Siguen pendientes la
+  recuperacion fuera de esa espera y el reinicio de procesos generales.
 - El planificador propuesto mueve un contexto de `CREATED` a `READY` y
   despues a `RUNNING`. Al agotar turno vuelve a `READY`. Una espera lo
   lleva a `WAITING` hasta evento, plazo o cancelacion. Tras un fallo,
@@ -313,12 +330,15 @@ La [prueba independiente](Reports/diagnostic.json) comprueba en QEMU el
 directorio `EFI/BMO-X2`. Solo contiene `BOOTX64.EFI`, `limine.conf` y
 `entry.elf`. La [configuracion](kernel/boot/diagnostic.conf) local
 apunta al ELF normal. La carpeta puede coexistir con `EFI/ULTRA`.
-No sustituye el arranque predeterminado ni crea entradas de firmware.
+El ensayo no registra entradas en el firmware. En el equipo de desarrollo,
+la opcion UEFI `BMO-X2_R` apunta al cargador de esta carpeta y se agrega
+al final sin cambiar la prioridad de las entradas anteriores. El nombre
+del menu, la etiqueta FAT32 y el directorio son independientes.
 
 En un firmware que permita elegir un archivo de esa particion FAT32,
 la ruta manual es `\EFI\BMO-X2\BOOTX64.EFI`. La etiqueta del volumen
 no garantiza que aparezca en el menu. El diagnostico muestra el menu de
-Limine, dibuja un rectangulo turquesa de 48 x 24 cerca de la esquina
+Limine con el nombre `BMO-X2_R - Diagnostico UEFI`, dibuja un rectangulo turquesa de 48 x 24 cerca de la esquina
 superior izquierda y se detiene a proposito. No hay escritorio, consola
 interactiva ni reinicio automatico. La marca por si sola no demuestra
 la entrega de #UD. El banco confirma por separado el vector 6 y HLT.
@@ -372,8 +392,8 @@ Si falta evidencia de aislamiento, el dispositivo queda sin conceder.
   identifica consumidor, dueno, escrituras, coste, beneficio, fallo
   evitado y prueba adversa. Mantener modulos por responsabilidad y el
   umbral de 1000 lineas con excepcion individual justificada.
-- El codigo dispone de 4.394 B hasta el limite global. Dentro del
-  subconjunto critico quedan 298 B. Los datos de Ring 0 en USB ocupan
+- El codigo dispone de 4.292 B hasta el limite global. Dentro del
+  subconjunto critico quedan 196 B. Los datos de Ring 0 en USB ocupan
   56 de 56 KiB. Estos margenes no se suman. Medir el nuevo mapa,
   incluyendo alineacion, antes de proponer cambios de presupuesto.
 - Registrar huellas y versiones, resultados de host y QEMU, casos

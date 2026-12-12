@@ -2,7 +2,7 @@
   "elf_file_bytes": 42128,
   "line_exceptions": {},
   "state": "qemu",
-  "image_sha256": "03a8382a42e328e555074b69bba41521cdd54d1b92727e5de87359fe2bd33448",
+  "image_sha256": "392c5704afc9b708637f3020ed088b6c89ee9feefdbb40b294f699b5dd03a0f5",
   "green": [
     "contrato de bytes",
     "32 llamadas de autoridad",
@@ -11,13 +11,21 @@
     "85 eventos HID",
     "reconexion de ambos puertos",
     "recuperacion tras DMA denegado",
-    "retirada terminal"
+    "retirada terminal",
+    "TCG sender_ud observado",
+    "TCG sender_gp observado",
+    "TCG sender_de observado",
+    "TCG sender_ss observado",
+    "TCG sender_mf observado",
+    "WHPX, siete vectores del emisor y continuidad del receptor"
   ],
   "yellow": [
     "CPU por modulo",
     "USB en otras topologias",
     "reinicio del proceso tras fallo fatal",
-    "potencia y temperatura atribuibles"
+    "potencia y temperatura atribuibles",
+    "TCG sender_xm sin observar, solo UD2 de control",
+    "TCG sender_ac sin observar, solo UD2 de control"
   ],
   "red": [
     "activar este mapa fijo en hardware fisico",
@@ -34,9 +42,9 @@
     "kernel/entry/marker.inc": 50,
     "kernel/fault/early_faults.inc": 90,
     "kernel/fault/peer.inc": 44,
-    "kernel/fault/sender.inc": 28,
-    "kernel/link/entry.ld": 118,
-    "kernel/manifest.json": 502,
+    "kernel/fault/sender.inc": 76,
+    "kernel/link/entry.ld": 155,
+    "kernel/manifest.json": 504,
     "kernel/memory/boot_stack.inc": 13,
     "kernel/memory/domain.inc": 176,
     "kernel/memory/paging_root.inc": 88,
@@ -54,15 +62,17 @@
     "ring3/probes/first.rs": 114,
     "tools/authority.py": 95,
     "tools/build.ps1": 28,
-    "tools/checkpoint.py": 110,
+    "tools/checkpoint.py": 124,
     "tools/diagnostic.py": 61,
     "tools/domain_contract.py": 77,
+    "tools/fault_contract.py": 94,
     "tools/host/src/main.rs": 115,
     "tools/resources.py": 139,
+    "tools/test_fault_contract.py": 66,
     "tools/usb_bench.py": 218,
     "tools/usb_session.py": 143,
-    "tools/verify.py": 937,
-    "tools/wake.py": 546
+    "tools/verify.py": 943,
+    "tools/wake.py": 569
   },
   "modules": {
     "entry": {
@@ -132,10 +142,10 @@
       "static_instructions": 102
     },
     "sender_exception": {
-      "purpose": "Aislar #UD y #GP de B sin pisar el retorno de A",
+      "purpose": "Aislar fallos de B sin pisar el retorno de A",
       "evidence": "sender_ud",
-      "rx_bytes": 75,
-      "static_instructions": 18
+      "rx_bytes": 177,
+      "static_instructions": 48
     },
     "client": {
       "purpose": "Probar el aislamiento de A y B",
@@ -172,22 +182,22 @@
   },
   "persistent_qemu_host": {
     "idle": {
-      "wall_seconds": 2.0001,
+      "wall_seconds": 2.0002,
       "qemu_cpu_seconds": 0.0,
       "percent_one_host_cpu": 0.0
     },
     "active": {
-      "wall_seconds": 0.6562,
-      "qemu_cpu_seconds": 0.2188,
-      "percent_one_host_cpu": 33.34
+      "wall_seconds": 0.6537,
+      "qemu_cpu_seconds": 0.2344,
+      "percent_one_host_cpu": 35.86
     },
     "irq10_total": 90,
     "events": 85
   },
   "qemu_host": {
     "scope": "Proceso completo desde lanzamiento hasta inspeccion, incluye UEFI y TCG",
-    "cpu_seconds": 4.1406,
-    "wall_seconds": 3.1333,
+    "cpu_seconds": 3.6719,
+    "wall_seconds": 2.8375,
     "before": {
       "provider": null,
       "cpu_package_w": null,

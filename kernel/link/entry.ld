@@ -52,7 +52,14 @@ SECTIONS {
     .peer_log ALIGN(8) : { *(.peer_log) } :data
     .early_idt ALIGN(16) : {
         early_idt = .;
-        . += 6 * 16;
+        SHORT(early_de_handler & 0xffff)
+        SHORT(0x08)
+        BYTE(0)
+        BYTE(0x8e)
+        SHORT((early_de_handler >> 16) & 0xffff)
+        LONG((early_de_handler >> 32) & 0xffffffff)
+        LONG(0)
+        . += 5 * 16;
         SHORT(early_ud_handler & 0xffff)
         SHORT(0x08)
         BYTE(0)
@@ -68,7 +75,14 @@ SECTIONS {
         SHORT((early_df_handler >> 16) & 0xffff)
         LONG((early_df_handler >> 32) & 0xffffffff)
         LONG(0)
-        . += 4 * 16;
+        . += 3 * 16;
+        SHORT(early_ss_handler & 0xffff)
+        SHORT(0x08)
+        BYTE(0)
+        BYTE(0x8e)
+        SHORT((early_ss_handler >> 16) & 0xffff)
+        LONG((early_ss_handler >> 32) & 0xffffffff)
+        LONG(0)
         SHORT(early_gp_handler & 0xffff)
         SHORT(0x08)
         BYTE(0)
@@ -83,7 +97,30 @@ SECTIONS {
         SHORT((early_pf_handler >> 16) & 0xffff)
         LONG((early_pf_handler >> 32) & 0xffffffff)
         LONG(0)
-        . += 17 * 16;
+        . += 16;
+        SHORT(early_mf_handler & 0xffff)
+        SHORT(0x08)
+        BYTE(0)
+        BYTE(0x8e)
+        SHORT((early_mf_handler >> 16) & 0xffff)
+        LONG((early_mf_handler >> 32) & 0xffffffff)
+        LONG(0)
+        SHORT(early_ac_handler & 0xffff)
+        SHORT(0x08)
+        BYTE(0)
+        BYTE(0x8e)
+        SHORT((early_ac_handler >> 16) & 0xffff)
+        LONG((early_ac_handler >> 32) & 0xffffffff)
+        LONG(0)
+        . += 16;
+        SHORT(early_xm_handler & 0xffff)
+        SHORT(0x08)
+        BYTE(0)
+        BYTE(0x8e)
+        SHORT((early_xm_handler >> 16) & 0xffff)
+        LONG((early_xm_handler >> 32) & 0xffffffff)
+        LONG(0)
+        . += 12 * 16;
         SHORT(timer_irq & 0xffff)
         SHORT(0x08)
         BYTE(3)

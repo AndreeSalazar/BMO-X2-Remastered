@@ -4,14 +4,14 @@
   "directory": "EFI/BMO-X2",
   "files": {
     "BOOTX64.EFI": "fd626947031dda41f0c2f972c17d0efa8d703a4ca8098dbf10b9af55da564c68",
-    "entry.elf": "03a8382a42e328e555074b69bba41521cdd54d1b92727e5de87359fe2bd33448",
-    "limine.conf": "e2e59e4e1e012a0380923dbb469606c681ec7308a9c38236983e7ab1151cae13"
+    "entry.elf": "392c5704afc9b708637f3020ed088b6c89ee9feefdbb40b294f699b5dd03a0f5",
+    "limine.conf": "9b1a525e289ef8d8748f823a2a1066d0f8d6134dd175ab4d55478907e8c20f21"
   },
   "firmware_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
   "vars_sha256": "5d2ac383371b408398accee7ec27c8c09ea5b74a0de0ceea6513388b15be5d1e",
   "launch": "OVMF shell, startup.nsh solo en el banco",
   "result": {
-    "image_sha256": "03a8382a42e328e555074b69bba41521cdd54d1b92727e5de87359fe2bd33448",
+    "image_sha256": "392c5704afc9b708637f3020ed088b6c89ee9feefdbb40b294f699b5dd03a0f5",
     "debug_marker": "KU",
     "marker_pixels": 1152,
     "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",

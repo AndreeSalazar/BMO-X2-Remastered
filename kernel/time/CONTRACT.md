@@ -44,7 +44,7 @@ y [PIT](https://wiki.osdev.org/Programmable_Interval_Timer).
   QMP coteja RIP 0x4004a2 o 0x4004a4, CS 0x23, IF, SS, RSP, IST3,
   contador no nulo e intervalo de al menos mil millones de ticks.
   Se descarta B para esta prueba. A devuelve timeout.
-- Fase 5. B falla con #PF, #UD o #GP antes de senalar. Se cancela la espera con denied.
+- Fase 5. B sufre una [excepcion contenida](../fault/CONTRACT.md) antes de senalar. Se cancela la espera con denied.
   El banco contrasta el diario separado y la pila de A.
 
 El temporizador limita la espera de A en este perfil. El banco carece de

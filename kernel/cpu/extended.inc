@@ -14,10 +14,10 @@ init_fx:
     mov rax, cr4
     test eax, 1 << 18
     jnz stop_client
-    or rax, 1 << 9
+    or rax, (1 << 9) | (1 << 10)   ; OSFXSR y OSXMMEXCPT tras CPUID SSE.
     mov cr4, rax
     fxrstor64 [fx_receiver]
-    jmp domain_launch
+    jmp enable_user_faults
 
 start_sender_fx:
     fxsave64 [fx_receiver]
