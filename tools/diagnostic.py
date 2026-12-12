@@ -11,6 +11,7 @@ from pathlib import Path
 from verify import ROOT, elf_payload, read_json, sha256
 from wake import boot, digest
 import visual
+from boot_cost import account, trap_legacy_io
 
 
 def main():
@@ -50,11 +51,23 @@ def main():
     sizes = visual.charge(layout, manifest["visual"])
     image = visual.build(case.parent, image, config.read_bytes(), manifest)
     hashes["entry.elf"] = sha256(image)
+    ledger = account(image, sizes)
+    trapped, sites = trap_legacy_io(image, ledger)
+    if sha256(trapped) != manifest["diagnostic_io_control_sha256"]:
+        raise ValueError("control de E/S sin verificar")
     result = boot(case, qemu, firmware, variables, efi, config, image, layout, "KP")
     missing = bytearray(image)
     missing[8192+272+16] ^= 1
     negative = boot(case.parent / "missing_hhdm/isolated", qemu, firmware, variables, efi,
                     config, bytes(missing), layout, "K!")
+    control = boot(case.parent / "trapped_io/isolated", qemu, firmware, variables, efi,
+                   config, trapped, layout, "KP")
+    for key in ("screenshot_sha256", "debug_marker", "pixels", "rax", "fault", "witness", "entries_checked"):
+        if control[key] != result[key]:
+            raise ValueError(f"el control de E/S difiere en {key}")
+    ledger["io_control"] = dict(state="qemu", sites=sites, sha256=sha256(trapped),
+                                debug_marker=control["debug_marker"], screenshot_sha256=control["screenshot_sha256"])
+    ledger["image_sha256"] = sha256(image)
     payload = case / "esp/EFI/BMO-X2"
     if {item.name: digest(item) for item in payload.iterdir()} != hashes:
         raise ValueError("el contenido de la carpeta ensayada ha cambiado")
@@ -71,6 +84,7 @@ def main():
                     image_mutations_rejected=5, interior_jump_rejected=True,
                     base_sha256=module["image_sha256"],
                     visual_bytes=manifest["visual"]["bytes"], image_bytes=len(image))
+    (target / "boot-cost.json").write_text(json.dumps(ledger, indent=2) + "\n", "ascii", newline="\n")
     shutil.copyfile(case / "screen.png", target / "diagnostic.png")
     (target / "diagnostic.json").write_text(json.dumps(evidence, indent=2) + "\n", "ascii", newline="\n")
     print(f"GREEN QEMU. Solo distribuir los tres archivos de {payload}")

@@ -501,6 +501,7 @@
       }
     }
   ],
+  "diagnostic_io_control_sha256": "150264996202e0a126e4af677d29b10fe63446fb5aa432291944832e70711f7f",
   "visual": {
     "source": "kernel/probes/visual.asm",
     "includes": [],

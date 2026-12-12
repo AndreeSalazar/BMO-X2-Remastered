@@ -202,7 +202,10 @@ fallo que evita. Se congela un perfil reproducible y su ABI exacto.
 5. **Identidad.** Ejecutar `python -B tools/checkpoint.py` y conservar
    las huellas del NASM, cliente, ELF y variantes. Repetir en Ryzen
    con un registro fisico identificable por caso. Una marca inicial de
-   framebuffer solo demuestra que se alcanzo esa instruccion.
+   framebuffer solo demuestra que se alcanzo esa instruccion. Registrar
+   por separado observacion fisica, huellas leidas despues del arranque
+   y estado interno comprobado por el monitor virtual. La evidencia de
+   una imagen anterior no se hereda al cambiar los archivos de arranque.
 6. **Cierre.** Revisar los resultados anteriores y registrar el commit,
    perfil, ABI, limites y evidencia metal juntos. Si cambia una huella,
    repetir las pruebas afectadas antes de volver a congelar.

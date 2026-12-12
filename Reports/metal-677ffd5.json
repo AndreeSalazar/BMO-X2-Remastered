@@ -1,0 +1,18 @@
+{
+  "state": "metal",
+  "scope": "Observacion visual de ocho marcas en el equipo del propietario, un arranque comunicado",
+  "commit": "677ffd50c639a9b281cd58939eb65aa52e8ea3a9",
+  "profile": "BMO-X2_R",
+  "platform": "Ryzen 5 5600X segun perfil del proyecto, sin identificacion de CPU en pantalla",
+  "observation": "Foto aportada por el propietario. Recuento visual de izquierda a derecha.",
+  "markers": 8,
+  "photo": "metal-677ffd5.png",
+  "photo_sha256": "c3491cb38c0761a38f7351c5ee8307e73c8f197230e59c606155a667a35f36bf",
+  "files_checked_after_boot": {
+    "BOOTX64.EFI": "fd626947031dda41f0c2f972c17d0efa8d703a4ca8098dbf10b9af55da564c68",
+    "entry.elf": "978cc78da624849623c11f3bc3c591b65db9f4e2f7d717263536b1ffa677c19c",
+    "limine.conf": "231a2a0d446d5f6c5a65e3cc7837dc8fed88bece5c4150b68baf8301494b4555"
+  },
+  "limits": "Sin atestacion de la imagen durante la ejecucion, volcado de registros, medida temporal, prueba de IRQ ni DMA.",
+  "frozen": false
+}

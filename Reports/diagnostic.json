@@ -27,8 +27,8 @@
     "cpl": 0,
     "hlt": true,
     "interrupts": false,
-    "qemu_to_observed_hlt_ms": 7469.0,
-    "host_cpu_seconds": 8.1719,
+    "qemu_to_observed_hlt_ms": 8390.0,
+    "host_cpu_seconds": 8.2344,
     "entries_checked": 3584,
     "active_cr3": "0x5dab000",
     "guard_pages": [
@@ -46,14 +46,14 @@
     "framebuffer_pa": "0x8000c000",
     "permission": "supervisor RW/NX",
     "stage_tsc_deltas": [
-      307655,
-      253080,
-      1859916,
-      242313,
-      40478,
-      649831
+      296999,
+      246642,
+      1868056,
+      240907,
+      41662,
+      653235
     ],
-    "short_wait_ticks": 66045,
+    "short_wait_ticks": 50801,
     "rax": [
       -4,
       -2,
@@ -93,7 +93,7 @@
     "hlt": true,
     "interrupts": false,
     "qemu_to_observed_hlt_ms": 7453.0,
-    "host_cpu_seconds": 8.375
+    "host_cpu_seconds": 8.2656
   },
   "code_bytes": 3900,
   "data_bytes": 57344,

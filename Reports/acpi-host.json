@@ -1,0 +1,77 @@
+{
+  "state": "host",
+  "source": "GetSystemFirmwareTable",
+  "kernel_delta_bytes": 0,
+  "tables": {
+    "APIC": {
+      "bytes": 350,
+      "sha256": "29d2736bc296fd7240036e61eb3fd37a1395ad76c24a6ee4242efa49f0ef4743",
+      "revision": 3
+    },
+    "IVRS": {
+      "bytes": 208,
+      "sha256": "d2b4e55ee37be93d6e764136059f140e847368118d447c345964ef21471202ec",
+      "revision": 2
+    },
+    "MCFG": {
+      "bytes": 60,
+      "sha256": "97d8f6868aa4cf47b91d0f6496d2685508ab4bab3eca06de47fc72d33c8a618f",
+      "revision": 1
+    },
+    "FACP": {
+      "bytes": 276,
+      "sha256": "922076a5681a26a095428f127af82afbda9e848a65945561dd4bdc80ea255e0d",
+      "revision": 6
+    },
+    "HPET": {
+      "bytes": 56,
+      "sha256": "94f795d6f4c76156931499985cab0085b2e80c0d84c5cd2209408e9efc36bf71",
+      "revision": 1
+    }
+  },
+  "madt": {
+    "io": [
+      {
+        "id": 13,
+        "address": "0xfec00000",
+        "gsi_base": 0
+      },
+      {
+        "id": 14,
+        "address": "0xfec01000",
+        "gsi_base": 24
+      }
+    ],
+    "isa": [
+      {
+        "irq": 0,
+        "gsi": 2,
+        "flags": 0
+      },
+      {
+        "irq": 9,
+        "gsi": 9,
+        "flags": 15
+      }
+    ],
+    "all_cpu_nmi": [
+      {
+        "lint": 1,
+        "flags": 5
+      }
+    ],
+    "lapic": "0xfee00000",
+    "enabled": 12,
+    "disabled": 20,
+    "unparsed": 0,
+    "inventory_bytes": 336
+  },
+  "permissions": [],
+  "unlinked_rx_bytes": 1942,
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "sources": {
+    "ring3/probes/madt.rs": "e5bbf7fe2bcac27b1cb8d35188308ebc6b3d14dbbd59ee7c6014270ba13fb6e5",
+    "tools/madt_host.rs": "4880ec635b5410d21d268b38d134c18670620cdf8f850d817e6dd36f7051435c"
+  },
+  "scope": "Solo MADT parcial. Las otras tablas solo tienen cabecera y suma verificadas."
+}

@@ -66,3 +66,13 @@ El [inventario](../Reports/resources.json) guarda motivo y caso por modulo,
 coste en RAM y medidas del banco. `python -B tools/checkpoint.py --record`
 renueva el informe al superar los controles. Conservar perfiles y huellas
 antes de comparar dos corridas.
+
+Para el perfil visual [boot_cost.py](../tools/boot_cost.py) exige que
+cada intervalo RX empiece en una instruccion y tenga un unico dueno.
+Cobrar HLT de relleno y rutas inactivas al modulo. No sumar el hueco
+de alineacion en disco a la holgura de la pagina RAM. Rechazar saltos
+o caidas al relleno. Clasificar por separado puertos de depuracion y
+escrituras PIC/PIT. El control UD2 se limita a QEMU. Un resultado
+positivo solo cubre ese recorrido. La [revision](../tools/check_boot.py)
+contrasta importes, identidad de los tres archivos y evidencias. Un
+cambio de imagen vuelve a amarillo la observacion fisica aplicable.

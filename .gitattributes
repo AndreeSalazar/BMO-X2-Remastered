@@ -4,4 +4,5 @@ kernel/**/*.ld text eol=lf
 kernel/boot/limine.conf text eol=lf
 kernel/boot/diagnostic.conf text eol=lf
 ring3/**/*.rs text eol=lf
+tools/madt_host.rs text eol=lf
 ring3/**/*.ld text eol=lf

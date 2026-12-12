@@ -5,7 +5,9 @@ UEFI con un Ring 0 pequeno escrito en NASM puro y verificado byte por byte.
 Su imagen de destino prescinde de Windows, Linux y macOS. El BMO-X2 original
 queda como referencia.
 
-**Estado actual: QEMU, un solo procesador de arranque (BSP).** La prioridad
+**Estado por perfil.** El [diagnostico de ocho marcas](Reports/metal-677ffd5.json)
+tiene una observacion en metal. El banco general sigue en QEMU con un solo
+procesador de arranque (BSP). Ring 0 permanece abierto. La prioridad
 es que dos servicios aislados intercambien eventos y que uno pueda seguir
 trabajando si el otro falla. El perfil general de IPC esta en diseno.
 **Primero se termina y se valida Ring 0.** La contencion de fallos
@@ -349,10 +351,11 @@ que provoco la excepcion prevista. La pantalla permanece fija.
 | 7 | Espera corta vencida por TSC, sin habilitar IRQ |
 | 8 | Lectura del kernel desde CPL3 rechazada por #PF en IST1 |
 
-El propietario observo una marca en el equipo fisico con el perfil anterior
-de `7ba489f`. La [sonda de ocho marcas](Reports/diagnostic.json) esta en
-**QEMU**. En ese perfil se verifican ademas 16 respuestas y 3584 entradas
-de paginacion. El control sin HHDM queda en una marca. Ver
+La [foto del equipo](Reports/metal-677ffd5.png) muestra los ocho bloques.
+Tras el arranque se cotejaron los tres archivos con `677ffd5`. El alcance
+en metal es visual. El [banco QEMU](Reports/diagnostic.json) verifica
+tambien 16 respuestas y 3584 entradas de paginacion. Sin HHDM se ve una
+marca. Con las 19 escrituras PIC/PIT sustituidas por trampas se ven ocho. Ver
 [interpretacion, costes y limites](Doc/ARRANQUE-UEFI.md#ocho-marcas).
 
 **Coste del diagnostico**. El ELF ocupa 42128 B. Ring 0 conserva 3900 B
@@ -361,6 +364,17 @@ ya existentes y usa 88 B libres del estado. En QEMU toma prestadas 19
 paginas de pantalla y escribe 36 KiB en total. El informe distingue tiempo
 del proceso QEMU y ticks del invitado. Vatios y temperatura sin medir.
 No hay driver grafico, USB fisico, escritorio ni reinicio automatico.
+
+La [cuenta del ELF](Reports/boot-cost.json) asigna cada byte a un
+intervalo. De los 3900 B RX, 332 B son relleno HLT cobrado al perfil.
+Los 3568 B restantes contienen 843 instrucciones estaticas. Quedan
+196 B hasta el limite critico. No usar el relleno como presupuesto libre.
+
+El [inventario en el anfitrion](Reports/acpi-host.json) identifica dos
+IOAPIC y una ruta declarada de IRQ0 a GSI 2. El lector Rust aun no corre
+en BMO-X2. Antes de activar interrupciones fisicas falta contrastar la
+[plataforma desde el propio arranque](Doc/PLATAFORMA.md) y verificar el
+rango de cada controlador. El mapa fijo de Q35 sigue bloqueado en metal.
 
 Para reproducirlo, pasar al [ensayo](tools/diagnostic.py) el directorio
 de la primera corrida de wake.py que imprime el checkpoint. Ver

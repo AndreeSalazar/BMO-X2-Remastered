@@ -1,0 +1,228 @@
+{
+  "file_bytes": {
+    "headers": 288,
+    "kernel_rx_alignment": 3808,
+    "kernel_rx": 3900,
+    "kernel_rw_alignment": 196,
+    "kernel_rw": 3040,
+    "client_reserve_alignment": 1056,
+    "client_reserve": 16384,
+    "domain_reserve_alignment": 0,
+    "domain_reserve": 12288,
+    "non_load_tail": 1168
+  },
+  "reserved_page_bytes": {
+    "kernel_rx": 4096,
+    "kernel_rw": 45056,
+    "client_reserve": 16384,
+    "domain_reserve": 12288
+  },
+  "modules": {
+    "entry": {
+      "ranges": [
+        [
+          0,
+          247
+        ]
+      ],
+      "rx_bytes": 247,
+      "fill_bytes": 0,
+      "instructions_excluding_fill": 66,
+      "port_io_sites": [
+        225,
+        242
+      ]
+    },
+    "memory": {
+      "ranges": [
+        [
+          247,
+          628
+        ]
+      ],
+      "rx_bytes": 381,
+      "fill_bytes": 0,
+      "instructions_excluding_fill": 72,
+      "port_io_sites": [
+        623
+      ]
+    },
+    "cpu": {
+      "ranges": [
+        [
+          628,
+          651
+        ]
+      ],
+      "rx_bytes": 23,
+      "fill_bytes": 0,
+      "instructions_excluding_fill": 5,
+      "port_io_sites": []
+    },
+    "fault": {
+      "ranges": [
+        [
+          651,
+          866
+        ]
+      ],
+      "rx_bytes": 215,
+      "fill_bytes": 0,
+      "instructions_excluding_fill": 53,
+      "port_io_sites": [
+        861
+      ]
+    },
+    "abi": {
+      "ranges": [
+        [
+          866,
+          1576
+        ]
+      ],
+      "rx_bytes": 710,
+      "fill_bytes": 0,
+      "instructions_excluding_fill": 176,
+      "port_io_sites": [
+        1571
+      ]
+    },
+    "time": {
+      "ranges": [
+        [
+          1576,
+          1719
+        ],
+        [
+          1725,
+          2079
+        ]
+      ],
+      "rx_bytes": 497,
+      "fill_bytes": 0,
+      "instructions_excluding_fill": 129,
+      "port_io_sites": [
+        1892
+      ]
+    },
+    "irq": {
+      "ranges": [
+        [
+          2079,
+          2372
+        ]
+      ],
+      "rx_bytes": 293,
+      "fill_bytes": 0,
+      "instructions_excluding_fill": 82,
+      "port_io_sites": [
+        2088,
+        2090,
+        2094,
+        2096,
+        2100,
+        2104,
+        2108,
+        2112,
+        2116,
+        2118,
+        2122,
+        2126,
+        2130,
+        2134,
+        2138,
+        2273,
+        2319
+      ]
+    },
+    "fx": {
+      "ranges": [
+        [
+          2372,
+          2502
+        ]
+      ],
+      "rx_bytes": 130,
+      "fill_bytes": 0,
+      "instructions_excluding_fill": 23,
+      "port_io_sites": []
+    },
+    "recovery": {
+      "ranges": [
+        [
+          2502,
+          2651
+        ]
+      ],
+      "rx_bytes": 149,
+      "fill_bytes": 0,
+      "instructions_excluding_fill": 27,
+      "port_io_sites": [
+        2571
+      ]
+    },
+    "visual": {
+      "ranges": [
+        [
+          1719,
+          1725
+        ],
+        [
+          2651,
+          3723
+        ]
+      ],
+      "rx_bytes": 1078,
+      "fill_bytes": 332,
+      "instructions_excluding_fill": 162,
+      "port_io_sites": [
+        2801
+      ]
+    },
+    "sender_exception": {
+      "ranges": [
+        [
+          3723,
+          3900
+        ]
+      ],
+      "rx_bytes": 177,
+      "fill_bytes": 0,
+      "instructions_excluding_fill": 48,
+      "port_io_sites": []
+    }
+  },
+  "rx_page_slack": 196,
+  "zero_fill_rw": 42016,
+  "reserved_bytes": 77824,
+  "file_total": 42128,
+  "rx_fill": 332,
+  "io_control": {
+    "state": "qemu",
+    "sites": [
+      1892,
+      2088,
+      2090,
+      2094,
+      2096,
+      2100,
+      2104,
+      2108,
+      2112,
+      2116,
+      2118,
+      2122,
+      2126,
+      2130,
+      2134,
+      2138,
+      2273,
+      2319,
+      2571
+    ],
+    "sha256": "150264996202e0a126e4af677d29b10fe63446fb5aa432291944832e70711f7f",
+    "debug_marker": "KP",
+    "screenshot_sha256": "21fa61fc2f6a43de7539c75f6b3a11c15a214285b12cb2ebc8e2c8fb14fd86ba"
+  },
+  "image_sha256": "978cc78da624849623c11f3bc3c591b65db9f4e2f7d717263536b1ffa677c19c"
+}

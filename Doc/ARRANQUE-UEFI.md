@@ -125,6 +125,13 @@ una copia de archivos, una comparacion de huellas ni un arranque de QEMU.
 
 ## Ocho marcas
 
+La [foto](../Reports/metal-677ffd5.png) del propietario muestra las ocho
+marcas del perfil de `677ffd5`. El [registro](../Reports/metal-677ffd5.json)
+conserva las huellas verificadas despues de la prueba. El arranque fue
+observado una vez. No hay lectura independiente de registros en metal.
+La [cuenta de la imagen](../Reports/boot-cost.json) identifica el ELF.
+La [revision de plataforma](PLATAFORMA.md) explica el siguiente paso.
+
 La [leyenda](../README.md#diagnostico-bmo-x2-junto-a-otra-instalacion)
 enumera los hitos. El ultimo bloque visible da un limite inferior al
 progreso. Sin imagen hay que distinguir la seleccion UEFI, la entrega y
@@ -181,7 +188,10 @@ base, ensambla dos veces, compara dependencias y contrato de bytes, rechaza
 mutaciones de codigo, datos, cliente y destino, y observa ocho bloques,
 `KP`, #PF 5, CR2 en la base del kernel, marco IST1, 16 respuestas y HLT.
 El control altera el identificador HHDM en otra copia y exige `K!`, una
-marca y CR3 original. Nunca distribuir la carpeta del control negativo.
+marca y CR3 original. En otra copia se sustituyen 19 instrucciones OUT
+de PIC y PIT por UD2. El banco exige las mismas marcas, respuestas,
+captura y fallo de usuario. Esto prueba que el recorrido ensayado no
+ejecuto esos sitios. Conservar ambos controles fuera del medio fisico.
 
 **Amarillo** para tiempo y repeticion en hardware. Los seis intervalos
 TSC van del inicio del dibujo 2 al del 8 e incluyen escrituras de pantalla.
