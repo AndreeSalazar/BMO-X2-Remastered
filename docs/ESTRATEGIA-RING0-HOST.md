@@ -1,8 +1,9 @@
 # Estrategia para iniciar Ring 0 y HOST
 
-Revision inicial del 11-12-2026. Los hallazgos sobre el banco describen
-el estado anterior a HOST v0. Las reglas vigentes, el presupuesto revisado
-y la secuencia de arranque estan en [Doc/REGLAS.md](../Doc/REGLAS.md).
+Revision inicial del 11-12-2026. Este documento conserva la propuesta
+anterior, en la que CASM iba a emitir el producto. ORQUESTADOR usa NASM
+para todo Ring 0 segun [Rule-RING0](../Doc/Rule-RING0.md). Los hallazgos
+sobre el banco describen el estado anterior a HOST v0.
 
 Alcance: arranque x86-64, CPU, memoria, excepciones,
 ABI y tiempo. Los proyectos anteriores aportan contratos y evidencia. El

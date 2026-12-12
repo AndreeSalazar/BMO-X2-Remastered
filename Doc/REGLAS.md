@@ -1,6 +1,6 @@
-# Reglas de BMO-X2 Remastered
+# Reglas de ORQUESTADOR
 
-BMO-X2 Remastered empieza con un Ring 0 propio, pequeno y medible. Del BMO-X2
+ORQUESTADOR empieza con un Ring 0 propio, pequeno y medible. Del BMO-X2
 original y de sus antecedentes se toman preguntas, contratos y evidencia. La
 procedencia y la estrategia estan en [la revision de proyectos](../docs/ESTRATEGIA-RING0-HOST.md).
 
@@ -25,9 +25,9 @@ hasta 2,048, y el conjunto hasta 8,192 de codigo y 16,384 de datos. El
 presupuesto ASM congelado de 4,096 bytes forma parte del total de codigo.
 Registrar pilas, tablas, BSS y demas reservas al medir la imagen enlazada.
 
-NASM 3.02 permite probar mecanismos y construir el nucleo congelado previsto
-en [AGENTS.md](../AGENTS.md). CASM K0 emite el producto. Cada entrega identifica
-su emisor y registra fuente, bytes, SHA-256, verificador y un caso negativo.
+NASM 3.02 ensambla todo el kernel. [Rule-RING0](Rule-RING0.md) fija el
+contrato de escrituras, dependencias y control de flujo. Cada entrega registra
+fuente, bytes, SHA-256, verificador y un caso negativo.
 La evidencia avanza por `diseno`, `host`, `qemu`, `metal`, `congelado`.
 La prueba fisica usa la misma imagen en el Ryzen 5 5600X. Solo `metal` y
 `congelado` cuentan como funciona.

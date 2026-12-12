@@ -2,17 +2,39 @@
   "schema": 1,
   "module": "halt",
   "result": "GREEN",
-  "generated": "2026-12-11T23:29:43+00:00",
-  "source": "kernel/boot/halt.asm",
-  "binary": "build/ring0/halt.bin",
-  "source_sha256": "8554d472b372e9bca92bf17c37f5dedb74b4259983e8309149f8a18177f3c963",
+  "generated": "2026-12-11T21:45:55-05:00",
+  "source": "kernel/probes/halt.asm",
+  "binary": "halt.bin",
+  "source_sha256": "094d1c9a8dc8d95136082e36563eed15cf42d551d949b251712b7565cf4c14ff",
+  "dependency_sha256": {
+    "kernel/probes/halt.asm": "094d1c9a8dc8d95136082e36563eed15cf42d551d949b251712b7565cf4c14ff"
+  },
   "binary_sha256": "9a545e0ea6252ff15db95ea87d4f4cb060402fe28277a6ca39448cab6a88af85",
   "bytes": 4,
+  "capstone": "5.0.7",
+  "negative": {
+    "hex": "FAF4EB00",
+    "errors": [
+      "destino de control invalido en 0x2",
+      "SHA-256 distinto del manifiesto"
+    ]
+  },
   "max_bytes": 64,
   "allowed": [
     "cli",
     "hlt",
     "jmp"
+  ],
+  "writes": [],
+  "special": [
+    {
+      "offset": 0,
+      "bytes": "fa"
+    },
+    {
+      "offset": 1,
+      "bytes": "f4"
+    }
   ],
   "instructions": [
     {

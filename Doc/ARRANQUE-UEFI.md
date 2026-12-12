@@ -10,7 +10,7 @@ pixeles y se detiene con HLT. El diagnostico de laboratorio usa el puerto
 
 | Medida | Bytes |
 |---|---:|
-| Codigo de entrada | 212 / 512 |
+| Codigo de entrada | 245 / 512 |
 | Pila propia | 4,096 |
 | Datos, alineacion y pila en el ELF | 4,224 |
 | Datos al redondear las paginas de la imagen | 8,192 / 16,384 |

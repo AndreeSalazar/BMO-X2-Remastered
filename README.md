@@ -1,16 +1,16 @@
-# BMO-X2 Remastered
+# ORQUESTADOR
 
-Reinicio de Ring 0 con dos reglas: **muy poco codigo** y **CASM como emisor**.
-
-BMO-X2 queda intacto como referencia. Este arbol empieza de cero para probar
-que un Ring 0 de pocos kilobytes, emitido por CASM y verificado byte por byte,
-puede sostener un Ring 3 real. El ASM se reserva para el nucleo congelado que
-CASM aun no puede emitir.
+Secuela independiente de BMO-X en el arbol BMO-X2 Remastered. Arranca desde
+UEFI con un Ring 0 pequeno escrito en NASM puro y verificado byte por byte.
+Su imagen de destino prescinde de Windows, Linux y macOS. El BMO-X2 original
+queda como referencia.
 
 ## Objetivo
 
-Las [reglas de construccion](Doc/REGLAS.md) fijan los cortes de arranque
-y la frontera entre Ring 0, Ring 3 y HOST. El
+El [contrato Rule-RING0](Doc/Rule-RING0.md) gobierna el
+[kernel organizado por modulos](kernel/README.md).
+Las [reglas de construccion](Doc/REGLAS.md) fijan la frontera entre los
+anillos y el HOST. El
 [ABI de Remastered](Doc/ABI.md) asigna WAIT a 0 e INVOKE a 1.
 
 Un nucleo x86-64 para AMD Ryzen 5 5600X (Zen 3, 6 nucleos, 12 hilos) con solo
@@ -40,8 +40,7 @@ medida del coste.
 
 ## Herramientas
 
-- **CASM** emite el producto Ring 0: fuente, IR, HEX, verificador y manifiesto.
-- **NASM 3.02** ensambla solo el nucleo congelado y los prototipos ASM.
+- **NASM 3.02** ensambla todo el kernel. LLD enlaza el ELF64.
 - **Python 3 + Capstone** verifican el binario emitido.
 - **Rust** construye el HOST que coordina el banco desde el anfitrion.
 - **QEMU 11.1** para evidencia de emulador.
@@ -49,19 +48,16 @@ medida del coste.
 
 ## Estado actual
 
-v0: prueba de herramienta. `kernel/boot/halt.asm` emite cuatro bytes
+v0: prueba de herramienta. `kernel/probes/halt.asm` emite cuatro bytes
 (`cli; hlt; jmp $`) y el verificador comprueba tamano, hash e instrucciones
-permitidas. **No es una imagen de arranque ni producto CASM.**
+permitidas. Es un vector plano de host.
 
 v1: el [despertar UEFI](Doc/ARRANQUE-UEFI.md) llega a CPL0 en QEMU, usa
-su pila de 4 KiB y dibuja una marca visible con 212 bytes de entrada.
-Es un prototipo ASM con evidencia `qemu`.
+su pila de 4 KiB y dibuja una marca visible con 245 bytes de entrada.
+La evidencia es `qemu`.
 
 El HOST v0 construye la sonda plana, verifica su identidad y su caso
 negativo y guarda los resultados por corrida en `build/host/`.
-
-CASM K0 esta en construccion. Su primera puerta es `data-layout` y
-`memory-access`; el detalle esta en `docs/RING0.md`.
 
 ```powershell
 python -m pip install capstone==5.0.7
@@ -75,11 +71,5 @@ Si Python esta fuera del PATH, pasar `-Python <ruta>` al script.
 Tras la entrada, el corte de CPU y excepciones instala tablas propias y
 comprueba primero #UD con vector y RIP observables.
 
-La [estrategia de arranque y HOST](docs/ESTRATEGIA-RING0-HOST.md) registra
-la evidencia de los cuatro proyectos y el orden propuesto para las sondas
-NASM, el HOST en Rust y la maduracion de CASM K0.
-
-K0-M1: registros, alineacion, arrays y acceso de memoria con ancho y volatilidad
-en CASM. Con eso se escriben GDT, IDT, TSS y tablas de pagina sin offsets
-magicos. El prototipo ELF64 ya fija un contrato de entrada para la futura
-salida CASM de `linking-image`.
+La [revision historica de arranque y HOST](docs/ESTRATEGIA-RING0-HOST.md)
+conserva la evidencia de los cuatro proyectos de referencia.

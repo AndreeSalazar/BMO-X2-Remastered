@@ -87,9 +87,14 @@ fn run() -> Result<(), Box<dyn Error>> {
         .filter(|module| module.profile == "flat")
     {
         let binary = run_dir.join(format!("{}.bin", module.id));
+        let dependencies = run_dir.join(format!("{}.d", module.id));
         checked(
             Command::new(&nasm)
-                .args(["-f", "bin", "-o"])
+                .args(["-Wall", "-Werror", "-f", "bin", "-I", "kernel/", "-MT"])
+                .arg(module.id)
+                .arg("-MD")
+                .arg(dependencies)
+                .arg("-o")
                 .arg(binary)
                 .arg(module.source),
         )?;

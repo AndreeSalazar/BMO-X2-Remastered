@@ -1,12 +1,13 @@
-# Trabajo en BMO-X2 Remastered
+# Trabajo en ORQUESTADOR
 
 - Este arbol es un reinicio de Ring 0. BMO-X2 queda como referencia y evidencia;
   no se copia su codigo ni se heredan sus nodos.
-- Ring 0 usa CASM como emisor del producto: fuente, IR, verificador y manifiesto.
-  ASM x86-64 solo en el nucleo congelado: entrada, GDT/IDT, CR/MSR, SYSCALL y
-  cambio de contexto, con limite de 4096 bytes, hash y caso negativo.
-- CASM aun no emite el perfil K0. Mientras madura, un prototipo ASM puede probar
-  un mecanismo, pero no se declara producto CASM.
+- ORQUESTADOR es la secuela independiente de BMO-X. NASM x86-64 ensambla todo
+  Ring 0. La imagen de destino arranca desde UEFI y tiene ABI propio.
+- Aplicar [Rule-RING0](Doc/Rule-RING0.md). Verificar dependencias, escrituras,
+  sitios especiales, destinos y limites sobre la imagen enlazada.
+- El subconjunto critico de entrada, GDT/IDT, CR/MSR, SYSCALL y cambio de
+  contexto tiene hasta 4096 bytes dentro del presupuesto de codigo global.
 - No C ni Rust dentro de Ring 0. LLVM no compila Ring 0; solo puede enlazar el
   ELF si hace falta.
 - Ring 0 es minimo: entrada, CPU, memoria, excepciones, ABI y tiempo. Un modulo

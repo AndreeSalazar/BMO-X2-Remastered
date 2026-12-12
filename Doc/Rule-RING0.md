@@ -1,0 +1,121 @@
+# Rule-RING0 de ORQUESTADOR
+
+ORQUESTADOR es la secuela de BMO-X. Su kernel x86-64 se construye desde cero
+en NASM puro. El sistema de destino arranca desde UEFI y usa su propio ABI.
+UEFI y el cargador provisional entregan la maquina al kernel. Las
+herramientas del anfitrion terminan su trabajo antes de esa entrega.
+
+La version operativa de estas reglas vive en el manifiesto, el enlazador y
+el verificador. Las pruebas de CPU completan lo que se puede comprobar en
+los bytes. Una regla escrita se considera pendiente hasta tener evidencia
+para el mecanismo concreto.
+
+## 1. Modulos y dependencias
+
+- Ring 0 contiene entrada, CPU, excepciones, memoria, ABI y tiempo. Cada
+  modulo existe por una necesidad privilegiada identificada y tiene un
+  propietario para su estado. Archivos, red, audio, UI, drivers, adaptacion
+  de aplicaciones y formatos de programas pertenecen a Ring 3 y al HOST
+  segun su funcion.
+- Cada modulo declara en `kernel/manifest.json` fuente, includes, enlace
+  cuando aplique, bytes, SHA-256, instrucciones, escrituras, sitios
+  especiales, evidencia y caso negativo. Las huellas cubren tambien los
+  archivos que realmente intervinieron en el ensamblado y enlace.
+- Un modulo llama por un punto de entrada declarado. La dependencia tiene
+  un sentido y una razon. Mantener el grafo aciclico, con contratos
+  compartidos bajo un dueno y dependencias de desarrollo fuera de la imagen.
+  Un include con codigo forma parte del presupuesto del modulo que lo
+  ensambla. Los ciclos o includes nuevos requieren cambiar el contrato.
+- Usar simbolos en ingles, fuentes ASCII, anchos definidos y nombres de
+  campos para offsets. Una macro que emite codigo declara efectos,
+  clobbers y coste en el modulo consumidor. Las rutas NASM del manifiesto
+  son relativas a la raiz, sin espacios y con nombres en minuscula.
+- Nada llega a la imagen por arrastre. Revisar simbolos, secciones,
+  relocaciones, permisos y destinos en el binario enlazado. El perfil
+  actual acepta dos segmentos de carga, RX y RW/NX, con entrada fija.
+
+## 2. Escrituras y prestamos
+
+Estas reglas usan ideas de ownership, prestamos y lifetimes de Rust.
+El contrato identifica el dueno y la vigencia de cada region. NASM y
+Capstone por si solos no prueban esos invariantes.
+
+- Una region mutable tiene un solo dueno o un protocolo de sincronizacion
+  explicito. Una vista compartida es de lectura. Un prestamo mutable
+  exclusivo termina antes de ceder, desmapear o reutilizar la region.
+  Un rango prestado por firmware o cargador tiene vigencia documentada.
+- Antes de acceder, definir origen, base, longitud, alineacion, ancho y
+  permisos. Comprobar suma y multiplicacion antes de formar el ultimo
+  byte o el extremo exclusivo. Usar comparaciones con signo solo donde
+  el contrato declare valores con signo. Si el dato viene de Ring 3,
+  tratarlo como no confiable y comprobar el rango completo y su dominio.
+- Toda escritura declara region, ancho, instruccion y sitio. Las
+  instrucciones con escritura implicita incluyen `call`, `push`,
+  operaciones de cadena y cambios de marco de CPU. Documentar DF y las
+  cotas de contador para las cadenas. Un `lea` forma una direccion.
+  Su resultado exige la misma revision de rango antes de usarlo.
+- Inicializar antes de leer o publicar. Limpiar marcos antes de cederlos
+  a Ring 3. Tras fallo, conservar el estado anterior o terminar el
+  contexto con una recuperacion definida. Una operacion publica el
+  estado final despues de validar todas sus precondiciones.
+- Los registros de dispositivo exigen ancho, alineacion, volatilidad,
+  orden y propiedad. Acceso atomico, barreras y DMA requieren pruebas
+  especificas cuando se introduzcan. IRQ y un segundo nucleo cambian
+  los invariantes de concurrencia. La base arranca con un BSP.
+
+## 3. Control, registros y pila
+
+- Cada rutina declara argumentos, resultado, clobbers, flags, registros
+  preservados, requisitos de IRQ y profundidad maxima de pila. Para
+  llamadas internas ordinarias, alinear RSP a 16 antes de `call`. La
+  entrada del callee observa RSP modulo 16 igual a 8. Toda rutina deja DF
+  limpio al cruzar una frontera. Ring 0 carece de red zone.
+- Las pilas de arranque, usuario y excepcion tienen dueno, limites y
+  contexto. La puerta privilegiada valida el marco y el retorno antes
+  de continuar. Activar una guarda exige tablas propias y una prueba
+  del acceso a la pagina de guarda.
+- Usar destinos directos para la base. Todo salto y llamada apunta al
+  inicio de una instruccion del modulo enlazado. Saltos indirectos,
+  retorno de excepcion y retorno a usuario requieren perfiles propios
+  con destinos y marcos validados antes de admitirse.
+- Inicializar CR, MSR y tablas por estado conocido. Comprobar CPUID antes
+  de activar una capacidad opcional. `sti` exige IDT, pila y ruta de
+  fallos instaladas. Las instrucciones privilegiadas y las trampas
+  deliberadas se declaran por sitio y bytes. `out 0xe9` pertenece al
+  diagnostico del banco de arranque.
+- Las esperas, reintentos y recorridos tienen cota, plazo o una razon
+  explicita para permanecer en `hlt`. Una excepcion prevista termina
+  en un estado registrado. Las rutas de `#UD`, `#GP`, `#PF` y
+  `#DF` declaran su marco, pila, codigo de error y politica de retorno.
+
+## 4. Limites y evidencia
+
+| Recurso | Tope |
+|---|---:|
+| Codigo total Ring 0 | 8,192 B |
+| Datos mapeados de Ring 0, incluidas pilas, tablas y BSS | 16,384 B |
+| Modulo normal | 2,048 B |
+| Entrada | 512 B |
+| Subconjunto critico al congelar entrada, tablas, CR/MSR y transiciones | 4,096 B dentro del total |
+
+La prueba de herramienta plana `halt` queda fuera de la imagen UEFI.
+El ensamblado y el enlace deben reproducir bytes. El verificador comprueba
+los bytes del ELF final y su huella. El caso adverso prueba la propiedad
+que se quiere proteger. Host, QEMU y metal registran sus resultados con
+la identidad del artefacto y el alcance de la prueba.
+
+| Regla aplicada hoy | Control |
+|---|---|
+| Cierre de includes | NASM emite `-MD`. El verificador compara las rutas observadas con el manifiesto y guarda las huellas de fuentes y guion de enlace. |
+| Destinos de control | Capstone verifica que llamadas y saltos directos apuntan a comienzos de instruccion dentro del segmento. |
+| Escrituras declaradas | Se comparan sitios, encodings, ancho y region del `call` a la pila y el `rep stosd` al framebuffer. Las escrituras comunes sin contrato se rechazan. |
+| Instrucciones especiales | Se cotejan sitio y encoding completo. Un cambio de puerto en `out` exige cambiar el contrato. |
+| Presupuesto y W^X | El ELF pasa por el verificador, incluido un caso RWX rechazado. |
+| Arranque y diagnostico | QEMU observa CPL0, RSP, retorno en la pila propia, marca visible y parada sin framebuffer. |
+
+La siguiente ampliacion del verificador debe modelar la semantica nueva
+antes de autorizar mas instrucciones. El contrato actual verifica forma,
+identidad y efectos declarados de esta imagen. La prueba de inicio no
+acredita todos los estados de memoria, aliasing, concurrencia ni metal.
+
+[Mapa del kernel](../kernel/README.md) y [orden de construccion](../docs/RING0.md).

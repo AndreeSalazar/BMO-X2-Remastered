@@ -2,8 +2,10 @@
 
 ## Regla de entrada
 
-Un mecanismo entra en Ring 0 solo si Ring 3 no puede resolverlo sin privilegio.
-Si puede, vive en Ring 3. No hay excepciones por comodidad.
+Un mecanismo entra en Ring 0 si un servicio de Ring 3 necesita privilegio
+para usarlo. Todo el codigo se ensambla con NASM segun
+[Rule-RING0](../Doc/Rule-RING0.md). El [mapa del kernel](../kernel/README.md)
+describe la composicion y el estado de cada carpeta.
 
 ## Orden de construccion
 
@@ -54,34 +56,9 @@ arranca en el Ryzen 5 5600X y la evidencia lo demuestra.
 El verificador se prueba con casos negativos: `syscall` inyectado, binario
 truncado y modulo sobredimensionado deben ser rechazados.
 
-## Madurez de CASM: perfil K0
-
-CASM no necesita ser un compilador de C completo. Necesita emitir el subconjunto
-que el nucleo exige, con IR, codificador, verificador y evidencia.
-
-Estado medido en BMO-X2 (11-12-2026): 49 elementos base del catalogo
-implementados; 7 capacidades del kernel planificadas; de 16 requisitos, 2
-heredados, 7 parciales y 7 requeridos.
-
-| Puerta | Capacidad | Cierre medible | Caso negativo |
-|---|---|---|---|
-| K0-M1 | `data-layout` + `memory-access` | records, arrays, alineacion, offsets, load/store 8-64, volatile | campo desalineado, alias o rango fuera de region rechazado |
-| K0-M2 | `privileged-cpu` | CPUID, CR0/CR3/CR4, EFER, GS, descriptores | MSR o CR no declarado rechazado; #GP contenido |
-| K0-M3 | `exceptions` | IDT, TSS, marco de entrada, `iretq`, IST | marco malformado rechazado |
-| K0-M4 | `linking-image` | simbolos, relocaciones, RX/RW/NX, entrada | simbolo sin resolver o region W+X rechazado |
-| K0-M5 | `privilege-transition` | SYSCALL/SYSRET, cambio de GS, pila de usuario | puntero de usuario al kernel rechazado |
-| K0-M6 | `mmio` + `atomics` + tiempo | APIC, TSC, `lock`, `cmpxchg`, barreras | acceso reordenado o sin barrera rechazado |
-
-Orden: M1, M2, M3, M4, M5, M6. Cada puerta exige fuente, IR, vector
-independiente, bytes, verificador, caso negativo y evidencia QEMU. El metal
-solo se declara al repetir la misma imagen en el Ryzen.
-
-El verificador no comparte tablas con el emisor. Cada instruccion nueva necesita
-su vector y su mutacion rechazada; una instruccion desensamblada no acredita su
-semantica.
-
-Lo que CASM **no** necesita para madurar: floats, varargs, heap, enlace
-dinamico, optimizacion, C completo ni toda la ISA x86-64.
+Las dependencias de NASM y las huellas de fuentes se registran por corrida.
+Las instrucciones nuevas exigen una justificacion de efectos y un caso
+adverso antes de ampliar el perfil del verificador.
 
 ## Ryzen 5 5600X
 

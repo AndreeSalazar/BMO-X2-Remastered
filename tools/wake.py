@@ -172,9 +172,9 @@ def main():
     print(f"Artefactos en {path}", flush=True)
     for name in ("entry", "repeat"):
         obj = path / f"{name}.o"
-        run(args.nasm, "-Wall", "-Werror", "-w-reloc-rel-dword",
-            "-f", "elf64", "-o", obj, module["source"])
-        run(args.linker, "-T", "kernel/boot/entry.ld", "-z", "max-page-size=4096",
+        run(args.nasm, "-Wall", "-Werror", "-w-reloc-rel-dword", "-I", "kernel/",
+            "-MD", path / f"{name}.d", "-MT", name, "-f", "elf64", "-o", obj, module["source"])
+        run(args.linker, "-T", module["linker_script"], "-z", "max-page-size=4096",
             "--build-id=none", "--strip-all", "-o", path / f"{name}.elf", obj)
     run(sys.executable, "-B", "tools/verify.py", "--profile", "elf64", "--run-dir", path)
     image = (path / "entry.elf").read_bytes()
