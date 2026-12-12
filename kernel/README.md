@@ -12,6 +12,7 @@ Contrato de implementacion en [Rule-RING0](../Doc/Rule-RING0.md).
 | `fault/` | Marcos y contencion de excepciones | #UD, #GP, #PF y #DF en QEMU, [relevo tras fallos del emisor B en TCG y WHPX](fault/CONTRACT.md) |
 | `abi/` | Puerta CPL3, capacidades y retorno | Tres concesiones, [autorizacion exacta](../Doc/INVOKE.md), WAIT e INVOKE en QEMU |
 | `time/` | Reloj, plazo, espera y cambio de contexto | PIT, IRQ0, TSC y WAIT de IRQ10 en perfiles separados de QEMU |
+| [`platform/`](../Doc/PLATAFORMA.md) | Perfil independiente ACPI, prestamo CPL3 y temporizador local de un disparo | QEMU |
 | `probes/` | Sondas independientes del banco | Host |
 
 El [mapa de memoria](memory/CONTRACT.md) y el [perfil CPL3](abi/CONTRACT.md)

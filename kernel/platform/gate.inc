@@ -1,0 +1,175 @@
+; Un solo cliente cerrado. BSP. IF=DF=0. Sin FX heredado ni pila de usuario en CPL0.
+wake_fault:
+    mov eax, 1
+    cpuid
+    and edx, 0x07010230
+    cmp edx, 0x07010230
+    jne fatal
+    mov eax, 0x80000001
+    cpuid
+    test edx, 1<<11
+    jz fatal
+    mov rax, cr0
+    test eax, 12
+    jnz fatal
+    mov rax, cr4
+    test eax, (1<<18) | (1<<21)
+    jnz fatal
+    or rax, 0x600
+    mov cr4, rax
+    fxrstor64 [clean_fx]
+    mov ecx, 0xc0000081
+    xor eax, eax
+    mov edx, 8
+    wrmsr
+    inc ecx
+    lea rax, [dispatch]
+    mov rdx, rax
+    shr rdx, 32
+    wrmsr
+    mov ecx, 0xc0000084
+    mov eax, 0x44700
+    xor edx, edx
+    wrmsr
+    mov ecx, 0xc0000080
+    rdmsr
+    bts eax, 0
+    wrmsr
+    mov al, 2
+    call draw
+    push 0x1b
+    push 0x402ff0
+    push 2
+    push 0x23
+    push 0x400000
+    xor eax, eax
+    xor ebx, ebx
+    xor ecx, ecx
+    xor edx, edx
+    xor esi, esi
+    xor edi, edi
+    xor ebp, ebp
+    xor r8d, r8d
+    xor r9d, r9d
+    xor r10d, r10d
+    xor r11d, r11d
+    xor r12d, r12d
+    xor r13d, r13d
+    xor r14d, r14d
+    xor r15d, r15d
+    iretq
+
+; Marco fijo, 40 B. Solo INVOKE RELEASE y WAIT de un disparo.
+dispatch:
+    mov r11, rsp
+    lea rsp, [stack_top]
+    cmp r11, 0x402ff0
+    jne fatal
+    cmp qword [owner], 1
+    jne fatal
+    test rdx, rdx
+    jnz fatal
+    push 0x1b
+    push r11
+    push 2
+    push 0x23
+    push rcx
+    cmp rcx, 0x400044
+    je .wait
+    cmp rcx, 0x400025
+    je .release
+    cmp rcx, 0x400031
+    jne fatal
+.release:
+    cmp rax, 1
+    jne fatal
+    cmp rsi, 2
+    jne fatal
+    cmp rdi, 0x10004
+    jne .deny
+    cmp [snapshot_grant], rdi
+    jne .deny
+    cmp qword [snapshot_grant+8], 0x40401
+    jne .deny
+    mov qword [snapshot_grant+8], 0
+    mov qword [client_pt+32], 0
+    invlpg [abs SNAP]
+    push rdi
+    push rsi
+    push rdx
+    mov al, 3
+    call draw
+    pop rdx
+    pop rsi
+    pop rdi
+    xor eax, eax
+    jmp .return
+.deny:
+    mov rax, -2
+.return:
+    xor ecx, ecx
+    xor r11d, r11d
+    iretq
+.wait:
+    test rax, rax
+    jnz fatal
+    test rsi, rsi
+    jnz fatal
+    cmp qword [snapshot_grant+8], 0
+    jne fatal
+    cmp qword [client_pt+32], 0
+    jne fatal
+    cmp rdi, 0x10005
+    jne .deny
+    cmp [timer_grant], rdi
+    jne .deny
+    cmp qword [timer_grant+8], 0x10501
+    jne .deny
+    mov qword [timer_grant+8], 0
+    mov al, 'R'
+    out 0xe9, al
+    push rbx
+    push rsi
+    push rdi
+    jmp arm_local
+
+; #PF de lectura CPL3 tras la retirada, 48 B en IST1. No reanudar.
+on_page:
+    cmp rsp, H+6*4096-48
+    jne fatal
+    cmp qword [rsp], 4
+    jne fatal
+    cmp qword [rsp+8], 0x40004f
+    jne fatal
+    cmp qword [rsp+16], 0x23
+    jne fatal
+    cmp qword [rsp+32], 0x402ff0
+    jne fatal
+    cmp qword [rsp+40], 0x1b
+    jne fatal
+    mov rax, cr2
+    cmp rax, SNAP
+    jne fatal
+    cmp qword [ticks], 1
+    jne fatal
+    mov al, 5
+    call draw
+    mov al, 'P'
+    jmp stop
+fatal:
+    cli
+    mov al, 'X'
+stop:
+    out 0xe9, al
+.halt:
+    hlt
+    jmp .halt
+
+section .state progbits alloc write align=16
+align 16, db 0
+clean_fx:
+    dw 0x037f
+    times 22 db 0
+    dd 0x1f80
+    times 484 db 0
+section .text

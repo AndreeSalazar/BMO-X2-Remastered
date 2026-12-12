@@ -371,14 +371,33 @@ Los 3568 B restantes contienen 843 instrucciones estaticas. Quedan
 196 B hasta el limite critico. No usar el relleno como presupuesto libre.
 
 El [inventario en el anfitrion](Reports/acpi-host.json) identifica dos
-IOAPIC y una ruta declarada de IRQ0 a GSI 2. El lector Rust aun no corre
-en BMO-X2. Antes de activar interrupciones fisicas falta contrastar la
-[plataforma desde el propio arranque](Doc/PLATAFORMA.md) y verificar el
-rango de cada controlador. El mapa fijo de Q35 sigue bloqueado en metal.
+IOAPIC y una ruta declarada de IRQ0 a GSI 2. Esa referencia no configura
+el equipo. El mapa fijo de Q35 sigue bloqueado en metal.
 
 Para reproducirlo, pasar al [ensayo](tools/diagnostic.py) el directorio
 de la primera corrida de wake.py que imprime el checkpoint. Ver
 [preparacion y limites](Doc/ARRANQUE-UEFI.md#diagnostico-independiente).
+
+### Perfil de plataforma ACPI y xAPIC
+
+**Verde en QEMU, pendiente en metal.** Este ELF independiente descubre
+RSDP y XSDT al arrancar. Un cliente Rust CPL3 analiza una copia de MADT,
+la devuelve y prueba un handle retirado. WAIT consume un permiso de reloj
+local. Se recibe una sola interrupcion y se comprueba el rechazo de la
+lectura tras retirar la copia. No se habilitan USB ni DMA.
+
+![Seis marcas del perfil de plataforma en QEMU](Reports/platform.png)
+
+Una marca turquesa y cinco verdes identifican este perfil. Las ocho
+marcas de `677ffd5` pertenecen al diagnostico anterior y se conservan
+en la instalacion fisica. La [prueba](Reports/platform.json) verifica el
+mismo ELF con una y dos CPU anunciadas. Solo ejecuta un BSP. El codigo
+NASM ocupa 2925 B, el cliente Rust 1912 B y la reserva de la imagen
+64 KiB. No sumar reservas de perfiles excluyentes.
+
+Para reproducir y preparar solo la carpeta local, ejecutar
+`python -B tools/platform_bench.py --record`. Ver [leyenda, costes,
+controles y limites](Doc/PLATAFORMA.md#perfil-de-arranque-independiente).
 
 ### Disposicion del banco habitual
 

@@ -652,5 +652,168 @@
       3668
     ],
     "halt_bytes": 333
+  },
+  "platform": {
+    "profile": "platform",
+    "base_revision": 4,
+    "source": "kernel/platform/boot.asm",
+    "binary": "entry.elf",
+    "evidence": "Reports/platform.json",
+    "negative": "RSDP ausente, MADT corrupta, token ajeno, plazo",
+    "image_sha256": "49ff2bd36c59a8bae4a54faa1be213099f669f3daa09975750beaa32c02435b6",
+    "bytes": 2925,
+    "data_bytes": 53248,
+    "client_bytes": 1912,
+    "client_sha256": "ff44c98084f59633bd77852f9038d5f59e8c736cde4884fc909dae60429b8a10",
+    "dependencies": {
+      "kernel/cpu/early_tables.inc": "96a9db7b7c1dbf9323cbc5b0ce2eaf0f35d09f94d2570ba17c418c8b50ef4a39",
+      "kernel/entry/limine.inc": "f051bf2adbf2e6c56f63de48bd13cd4326b60ce21b88d691f7e1372ebe8eff3b",
+      "kernel/entry/marker.inc": "4621372d365a69cd2fc2aba7bfec49d5620a8e8cfe14af9149ca73202f3fbc0a",
+      "kernel/memory/boot_stack.inc": "fe0e4af0dca35fe65a24b7811414debd4193c2f38fdc48ac3d958c2a642b8e78",
+      "kernel/memory/paging_root.inc": "1a42ab13cc47c2e4f319a19efb5f8ef7d735adaa605d794ae715686cd0ad099c",
+      "kernel/platform/boot.asm": "ed9d21c321f5fc3ba97be14b6bd9b2240c2645c2a59d51531db1f230a5db6599",
+      "kernel/platform/boot.ld": "492ff19457727ffb84e4533cb4d28b099fae10aa77e13aef5177605ad96a4c99",
+      "kernel/platform/gate.inc": "bbc948d200d77872bb32a8b45a26db4a81d5a60792aab40f5c006b3caad87b91",
+      "kernel/platform/map.inc": "c08ae7db7ed63bed24f8eaed25e6419d614973aca768080e45cd0edff468adc0",
+      "kernel/platform/state.inc": "882e40911bbfa2234a811582983fe25bbddddb49aea6b161a6179fe2c79f8da2",
+      "kernel/platform/tables.inc": "ef095ff2b0928c112bf94dd7e75be50db7cfa0648f91abe65c7e8edbe5954068",
+      "kernel/platform/tick.inc": "7232e087dfcfe088a4202677f5e21ca69d22eabd0e3f53b7d913ec934aa2cfe6",
+      "ring3/probes/madt.rs": "e5bbf7fe2bcac27b1cb8d35188308ebc6b3d14dbbd59ee7c6014270ba13fb6e5",
+      "ring3/probes/platform.ld": "35a0173b7635cc546c8533884dba2cc73b88d08796460a7a48251b9de73fc1b3",
+      "ring3/probes/platform.rs": "d7f6772a6e5921fe036bf7d879c1371dd530659ec8ba62f1e704edf3d48285f5"
+    },
+    "modules": {
+      "_start": {
+        "source": "kernel/platform/boot.asm",
+        "offset": 0,
+        "bytes": 239,
+        "sha256": "4293be92be101a3d9cb87e4a489bae940af63a6498d47269048e306caea9f043",
+        "purpose": "Validar entrega y marcar entrada",
+        "allowed": ["add", "cld", "cli", "cmp", "dec", "imul", "ja", "jb", "je", "jmp", "jne", "lea", "mov", "out", "rep stosd", "sub", "test", "xor"]
+      },
+      "install_paging_root": {
+        "source": "kernel/memory/paging_root.inc",
+        "offset": 239,
+        "bytes": 381,
+        "sha256": "2765a53107ed5c5193bc65d91e7c7a79bcd6b4a9250f0e4ba88ef86e9a2fa1c9",
+        "purpose": "Aislar cliente y dejar guardas",
+        "allowed": ["add", "bts", "cld", "cmp", "hlt", "ja", "jb", "je", "jmp", "jne", "lea", "mov", "out", "rdmsr", "rep stosq", "sub", "test", "xor"]
+      },
+      "domain_map": {
+        "source": "kernel/platform/tables.inc",
+        "offset": 620,
+        "bytes": 724,
+        "sha256": "abcba5c9a5db9767797962bb55237d973445ec3a1f15327555d86ee6bc5ff10d",
+        "purpose": "Validar mapa y copiar solo MADT",
+        "allowed": [
+          "add", "call", "cmp", "inc", "ja", "jae", "jb", "jbe", "je", "jmp", "jne", "lea", "loop", "mov", "movabs", "neg", "out", "pop",
+          "push", "rep movsb", "ret", "shr", "sub", "test", "xor"
+        ]
+      },
+      "map_platform": {
+        "source": "kernel/platform/map.inc",
+        "offset": 1344,
+        "bytes": 275,
+        "sha256": "bf5b29fb7a5c2fbcb2216bf5088050075349dbcec68594ed77395b9b284a248b",
+        "purpose": "Restringir las ventanas y la pantalla",
+        "allowed": [
+          "add", "and", "bts", "call", "cmp", "dec", "imul", "ja", "jb", "jmp", "jne", "lea", "loop", "mov", "movzx", "or", "rep stosd",
+          "ret", "shl", "shr", "stosq", "sub", "test"
+        ]
+      },
+      "install_early_tables": {
+        "source": "kernel/cpu/early_tables.inc",
+        "offset": 1619,
+        "bytes": 23,
+        "sha256": "ec453b11b80fc8bbbae72055b98ac649d59f208119a41cf4510a6293f4182fc5",
+        "purpose": "Cargar GDT IDT y TSS",
+        "allowed": ["jmp", "lgdt", "lidt", "ltr", "mov"]
+      },
+      "wake_fault": {
+        "source": "kernel/platform/gate.inc",
+        "offset": 1642,
+        "bytes": 604,
+        "sha256": "c0457c8cc447f6d589977035da40f17eead854ccbf2b19783c34a95d1499f537",
+        "purpose": "Retirar prestamo y proteger la puerta",
+        "allowed": [
+          "and", "bts", "call", "cli", "cmp", "cpuid", "fxrstor64", "hlt", "inc", "invlpg", "iretq", "je", "jmp", "jne", "lea", "mov",
+          "or", "out", "pop", "push", "rdmsr", "shr", "test", "wrmsr", "xor"
+        ]
+      },
+      "arm_local": {
+        "source": "kernel/platform/tick.inc",
+        "offset": 2246,
+        "bytes": 679,
+        "sha256": "b82d0ea4d7f9b501ce35cbf29db81474e7e6bbded4f1d758c74f2cd6edd0ebcb",
+        "purpose": "Entregar una interrupcion local y apagar la fuente",
+        "allowed": [
+          "add", "and", "bts", "call", "cli", "cmp", "inc", "invlpg", "iretq", "ja", "jae", "jb", "je", "jmp", "jne", "loop", "mov", "or",
+          "out", "pause", "pop", "rdmsr", "shr", "sti", "test", "xor"
+        ]
+      }
+    },
+    "writes": [
+      "215 rep stosd dword ptr [rdi], eax", "405 rep stosq qword ptr [rdi], rax", "422 mov qword ptr [rip + 0x5e4b], rax",
+      "435 mov qword ptr [rip + 0x6e36], rax", "448 mov qword ptr [rip + 0x6e39], rax", "459 mov qword ptr [rip + 0x7e2e], rax",
+      "477 mov qword ptr [rip + 0x7e24], rax", "490 mov qword ptr [rip + 0x7e37], rax", "503 mov qword ptr [rip + 0x7e1a], rax",
+      "516 mov qword ptr [rip + 0x7e2d], rax", "530 mov qword ptr [rip + 0x4de7], rax", "543 mov qword ptr [rip + 0x8dda], rax",
+      "556 mov qword ptr [rip + 0x9ddd], rax", "569 mov qword ptr [rip + 0xadc0], rax", "587 mov qword ptr [rip + 0xadbe], rax",
+      "600 mov qword ptr [rip + 0x7df9], rax", "846 call 0x49a", "895 call 0x52c", "905 call 0x52c", "919 call 0x49a",
+      "966 call 0x49a", "988 call 0x52c", "1005 call 0x49a", "1056 mov qword ptr [rip + 0x1001], rcx", "1066 call 0x49a",
+      "1071 call 0x52c", "1090 rep movsb byte ptr [rdi], byte ptr [rsi]", "1127 call 0x52c", "1135 mov qword ptr [rip + 0xfaa], rax",
+      "1247 push rbx", "1381 mov qword ptr [rip + 0xeac], rdx", "1457 call 0x49d", "1481 stosq qword ptr [rdi], rax",
+      "1498 mov qword ptr [rip + 0xe2f], rbx", "1517 mov qword ptr [rip + 0x7a4c], rax", "1530 mov qword ptr [rip + 0x7a77], rax",
+      "1543 mov qword ptr [rip + 0xaa12], rax", "1556 call 0x61b", "1609 rep stosd dword ptr [rdi], eax", "1792 call 0x61b",
+      "1797 push 0x1b", "1799 push 0x402ff0", "1804 push 2", "1806 push 0x23", "1808 push 0x400000", "1899 push 0x1b",
+      "1901 push r11", "1903 push 2", "1905 push 0x23", "1907 push rcx", "1994 mov qword ptr [rip + 0xc63], 0",
+      "2005 mov qword ptr [rip + 0xa840], 0", "2024 push rdi", "2025 push rsi", "2026 push rdx", "2029 call 0x61b",
+      "2132 mov qword ptr [rip + 0xbe9], 0", "2147 push rbx", "2148 push rsi", "2149 push rdi", "2229 call 0x61b",
+      "2316 mov qword ptr [rip + 0x774d], rax", "2404 mov dword ptr [rip + 0xafa], eax", "2438 mov dword ptr [rip + 0xadc], eax",
+      "2450 mov dword ptr [rip + 0xad8], eax", "2479 mov dword ptr [rbx + 0x350], eax", "2491 mov dword ptr [rip + 0xa9f], eax",
+      "2502 mov dword ptr [rbx + 0xf0], eax", "2508 mov dword ptr [rbx + 0x320], 0x100e0", "2518 mov dword ptr [rbx + 0x380], 0",
+      "2528 mov dword ptr [rbx + 0x3e0], 3", "2538 mov dword ptr [rbx + 0x320], 0xe0", "2548 mov dword ptr [rip + 0xa6e], 1",
+      "2558 mov dword ptr [rbx + 0x380], 0x10000", "2588 mov dword ptr [rbx + 0x320], 0x100e0", "2598 mov dword ptr [rbx + 0x380], 0",
+      "2608 mov dword ptr [rip + 0xa32], 0", "2624 mov dword ptr [rbx + 0x3e0], eax", "2636 mov dword ptr [rbx + 0x320], eax",
+      "2648 mov dword ptr [rbx + 0xf0], eax", "2676 mov dword ptr [rbx + 0x350], eax", "2682 mov qword ptr [rip + 0x75db], 0",
+      "2712 call 0x61b", "2865 mov dword ptr [rip + 0x931], 0", "2875 inc qword ptr [rip + 0x916]",
+      "2882 mov dword ptr [0xffffffff8000c320], 0x100e0", "2893 mov dword ptr [0xffffffff8000c0b0], 0",
+      "2904 mov dword ptr [rip + 0x912], 1", "2914 and qword ptr [rsp + 0x10], 0xfffffffffffffdff"
+    ],
+    "special": [
+      "0 cli", "228 out 0xe9, al", "239 mov r12, cr3", "255 mov rax, cr4", "269 mov rax, cr0", "288 rdmsr", "615 out 0xe9, al",
+      "617 hlt", "1171 out 0xe9, al", "1323 ret", "1336 ret", "1550 mov cr3, r13", "1618 ret", "1619 lgdt [rip + 0xb2e]",
+      "1626 lidt [rip + 0xb31]", "1637 ltr ax", "1647 cpuid", "1672 cpuid", "1686 mov rax, cr0", "1700 mov rax, cr4",
+      "1720 mov cr4, rax", "1723 fxrstor64 ptr [rip + 0xb4d]", "1743 wrmsr", "1761 wrmsr", "1775 wrmsr", "1782 rdmsr", "1788 wrmsr",
+      "1851 iretq", "2016 invlpg byte ptr [0x404000]", "2053 iretq", "2145 out 0xe9, al", "2206 mov rax, cr2", "2238 cli",
+      "2241 out 0xe9, al", "2243 hlt", "2251 rdmsr", "2295 rdmsr", "2323 invlpg byte ptr [0xffffffff8000c000]", "2573 sti",
+      "2574 pause", "2587 cli", "2693 invlpg byte ptr [0xffffffff8000c000]", "2722 out 0xe9, al", "2923 iretq"
+    ],
+    "edges": [
+      "19>232", "35>232", "46>232", "59>232", "71>232", "85>232", "96>232", "107>232", "116>232", "124>232", "130>232", "143>232",
+      "152>232", "160>232", "169>232", "175>232", "191>232", "219>226", "224>210", "230>239", "234>2241", "249>613", "263>613",
+      "277>613", "295>613", "311>613", "328>613", "344>613", "353>613", "367>613", "385>613", "608>620", "618>617", "630>1337",
+      "652>1337", "664>1337", "680>1337", "697>1337", "706>1337", "719>1337", "734>1337", "750>1337", "759>1337", "773>797",
+      "784>797", "791>1337", "802>727", "814>1337", "827>1337", "835>1337", "846>1178", "864>1337", "874>1337", "884>1337",
+      "895>1324", "905>1324", "919>1178", "930>1337", "945>1337", "954>1337", "966>1178", "982>1337", "988>1324", "1005>1178",
+      "1016>1142", "1026>1337", "1038>1337", "1050>1337", "1066>1178", "1071>1324", "1109>1337", "1121>1337", "1127>1324", "1149>997",
+      "1163>1337", "1173>1344", "1184>1337", "1196>1337", "1208>1337", "1221>1337", "1229>1241", "1237>1337", "1239>1307",
+      "1256>1306", "1261>1337", "1267>1337", "1276>1298", "1282>1304", "1288>1304", "1294>1337", "1296>1304", "1302>1337",
+      "1312>1214", "1317>1337", "1330>1326", "1334>1337", "1339>2241", "1352>1337", "1365>1337", "1374>1337", "1379>1337",
+      "1409>1337", "1414>1337", "1418>1337", "1457>1181", "1489>1481", "1556>1563", "1561>1619", "1616>1604", "1640>1642",
+      "1661>2238", "1680>2238", "1694>2238", "1708>2238", "1792>1563", "1870>2238", "1884>2238", "1893>2238", "1915>2055",
+      "1928>1943", "1937>2238", "1947>2238", "1957>2238", "1970>2041", "1979>2041", "1992>2041", "2029>1563", "2039>2048",
+      "2058>2238", "2067>2238", "2081>2238", "2095>2238", "2108>2041", "2117>2041", "2130>2041", "2150>2246", "2159>2238",
+      "2166>2238", "2177>2238", "2185>2238", "2196>2238", "2204>2238", "2215>2238", "2225>2238", "2229>1563", "2236>2241",
+      "2244>2243", "2255>2736", "2266>2736", "2284>2736", "2300>2736", "2346>2682", "2360>2682", "2381>2682", "2396>2371",
+      "2415>2682", "2426>2682", "2466>2485", "2583>2587", "2585>2574", "2674>2682", "2708>2736", "2712>1563", "2731>2048",
+      "2738>2241", "2750>2238", "2762>2238", "2775>2238", "2790>2238", "2804>2238", "2818>2238", "2831>2238", "2845>2238",
+      "2859>2238"
+    ],
+    "controls": {
+      "no_rsdp": "e49bb11951d5b894c99e4690a4003d0909679c36e764a4de752ca2b38dd54a3c",
+      "bad_copy": "21c2fd128821a8fbd93fc57428d7488de711d175ad393b56a7f6ac4161e0bf4b",
+      "wrong_token": "37f3708a52b49f652e67cf2448b16b767922928a251235571369ea53d5791479",
+      "timeout": "3bc7a586072db3308dc00b347ce87fac8b1eaf5f02d6b56d8c012080c7d3513a"
+    }
   }
 }

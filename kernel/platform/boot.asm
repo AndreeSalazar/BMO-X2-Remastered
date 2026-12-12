@@ -1,0 +1,44 @@
+bits 64
+default rel
+%include "entry/limine.inc"
+%define H 0xffffffff80000000
+%define APIC (H+0xc000)
+%define SNAP 0x404000
+
+section .text
+global _start
+_start:
+    cli
+    cld
+    lea rsp, [stack_top]
+    xor ebp, ebp
+    cmp qword [base_revision+16], 0
+    jne .no_framebuffer
+    mov rax, [framebuffer_response]
+    test rax, rax
+    jz .no_framebuffer
+    cmp qword [rax+8], 0
+    je .no_framebuffer
+    mov rax, [rax+16]
+    test rax, rax
+    jz .no_framebuffer
+    mov rax, [rax]
+    test rax, rax
+    jz .no_framebuffer
+    mov r15, rax
+    %include "entry/marker.inc"
+    mov al, 'K'
+    out 0xe9, al
+    jmp install_paging_root
+.no_framebuffer:
+    mov al, 'F'
+    jmp stop
+%include "memory/paging_root.inc"
+%include "platform/tables.inc"
+%include "platform/map.inc"
+%include "cpu/early_tables.inc"
+section .text
+%include "platform/gate.inc"
+%include "platform/tick.inc"
+%include "platform/state.inc"
+%include "memory/boot_stack.inc"

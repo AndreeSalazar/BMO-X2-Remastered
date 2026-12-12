@@ -44,8 +44,13 @@ y caso negativo.
   son relativas a la raiz, sin espacios y con nombres en minuscula.
 - Nada llega a la imagen por arrastre. Revisar simbolos, secciones,
   relocaciones, permisos y destinos en el binario enlazado. El perfil
-  actual exige cuatro cargas. RX y RW/NX de Ring 0, una R/NX para Rust
+  general exige cuatro cargas. RX y RW/NX de Ring 0, una R/NX para Rust
   y otra RW/NX para tablas de E/S y un marco de transferencia.
+  El perfil independiente [ACPI](PLATAFORMA.md) exige cinco cargas
+  verificadas. RX del kernel, estado y tablas RW/NX, cliente R/NX de
+  entrega, copia de MADT RW/NX de entrega e IDT R/NX. Tras CR3 solo el
+  cliente obtiene una vista R/NX temporal de la copia. Los perfiles no
+  se acumulan. Rechazar identidades, tamanos o permisos distintos.
   Solo el codigo NASM entra en el segmento RX del kernel. El cliente Rust
   tiene su propia huella y permisos de usuario tras el cambio de CR3.
 - Cada peticion de un driver debe expresarse primero con un recurso

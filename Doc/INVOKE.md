@@ -96,3 +96,21 @@ audio de Ring 3 interpreta el mensaje y valida la sesion del solicitante.
 Ring 0 solo necesita mediar el canal autorizado. La aplicacion no recibe
 el handle del dispositivo. La apertura del canal no autoriza al servicio
 a ejercer todos sus permisos en nombre del cliente.
+
+## Perfil aislado de plataforma
+
+[Puerta NASM](../kernel/platform/gate.inc). Un unico contexto supervisor
+identificado como 1, dos slots, sin delegacion ni reciclaje. El selector
+completo, el punto de retorno, RSP, propietario, token, derechos, objeto y
+argumentos se validan antes del efecto. El cliente nunca elige una PA.
+
+| Recurso | Llamada admitida | Efecto |
+|---|---|---|
+| Copia MADT, token 0x10004 | INVOKE, RSI=2 y RDX=0 | Retirar primero derechos, borrar PTE y ejecutar INVLPG. Repetir devuelve -2. |
+| Un evento de reloj, token 0x10005 | WAIT, RSI=0 y RDX=0 tras devolver la copia | Consumir concesion antes de armar, entregar RAX=0 y RDX=1 una sola vez. |
+
+La concesion inicial expone una copia fija en 0x404000. Un token ajeno
+se deniega antes de tocar el reloj. Fuera de las tres continuaciones de
+esta sonda o con argumentos incompatibles se detiene el perfil. El plazo
+sin IRQ termina tambien en parada controlada. Es un contrato de prueba
+de un solo uso. No ampliar las operaciones del ABI general por esta via.

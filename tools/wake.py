@@ -151,7 +151,9 @@ def observe_clients(monitor, case, paging):
     return results
 
 
-def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, usb_input=False, accelerator="tcg"):
+def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, usb_input=False, accelerator="tcg", observer=None, cpus=1):
+    if cpus != 1 and (cpus != 2 or observer is None or case.name != "isolated"):
+        raise ValueError("topologia experimental fuera del banco de plataforma")
     whpx = accelerator == "whpx"
     if whpx and (case.name not in faults.BY_NAME or expected != "KP" or usb_input):
         raise ValueError("WHPX solo para el banco adicional del emisor")
@@ -189,7 +191,7 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
         address = probe.getsockname()
     args = [
         qemu, "-machine", f"q35,accel={accelerator}", "-cpu", "qemu64", "-m", "128M",
-        "-smp", "1", "-nodefaults", "-device", "VGA", "-display", "none",
+        "-smp", str(cpus), "-nodefaults", "-device", "VGA", "-display", "none",
         "-no-reboot", "-no-shutdown",
         "-qmp", f"tcp:{address[0]}:{address[1]},server=on,wait=off",
         "-debugcon", "file:debug.log",
@@ -247,6 +249,8 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
                         ).strip().splitlines()
                     monitor.command("screendump", filename="screen.ppm")
                     monitor.command("screendump", filename="screen.png", format="png")
+                    if observer is not None:
+                        return observer(monitor, case, registers, debug.read_bytes(), elapsed)
                     if isolated:
                         from visual import observe
                         from resources import process_seconds
