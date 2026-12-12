@@ -69,12 +69,12 @@ def pixel_count(path):
     )
 
 
-def observe_paging(monitor, case, registers, layout):
+def observe_paging(monitor, case, registers, layout, strip=None):
     def reg(name):
         return int(re.search(rf"\b{name}=([0-9a-fA-F]+)", registers)[1], 16)
 
     old, root, base = reg("R12"), reg("CR3"), reg("R14")
-    if case.name in ("first_client", "irq_timeout", *SENDER_FAULTS, "authority"):
+    if strip or case.name in ("first_client", "irq_timeout", *SENDER_FAULTS, "authority"):
         # IRETQ entrega registros generales limpios.
         old, base = None, root - 5 * 4096
     elif old == root or root != reg("R13"):
@@ -86,6 +86,9 @@ def observe_paging(monitor, case, registers, layout):
     leaves = {0: base | 1, 1: base + 4096 | nx | 3, 3: base + 3 * 4096 | nx | 3,
               5: base + 2 * 4096 | nx | 3, 7: base + 4 * 4096 | nx | 3,
               11: base + 11 * 4096 | nx | 3}
+    if strip:
+        physical, pages = strip
+        leaves.update({16+i: (physical + i*4096) | nx | 0x1b for i in range(pages)})
     stack_frame = 14 if case.name == "first_client" else 13
     expected = ({511: root + 4096 | 3, 0: base + 9 * 4096 | 7},
                 {510: root + 8192 | 3}, {0: root + 12288 | 3}, leaves,
@@ -201,6 +204,7 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
             "-device", "usb-kbd,bus=input_xhci.0,id=input_keyboard",
             "-device", "usb-mouse,bus=input_xhci.0,id=input_mouse",
         ]
+    launched = time.monotonic_ns()
     with (case / "qemu.log").open("w") as log:
         with subprocess.Popen(
             args, cwd=case, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
@@ -235,6 +239,7 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
                         if time.monotonic() >= deadline:
                             raise ValueError(f"QEMU no alcanzo HLT: {case}")
                         time.sleep(0.05)
+                    elapsed = time.monotonic_ns() - launched
                     monitor.command("stop")
                     if usb_input:
                         usb_devices = monitor.command(
@@ -242,6 +247,11 @@ def boot(case, qemu, code, vars_template, efi, config, image, layout, expected, 
                         ).strip().splitlines()
                     monitor.command("screendump", filename="screen.ppm")
                     monitor.command("screendump", filename="screen.png", format="png")
+                    if isolated:
+                        from visual import observe
+                        from resources import process_seconds
+                        return observe(monitor, case, registers, layout, debug.read_bytes(), expected,
+                                       observe_paging, elapsed, process_seconds(process))
                     rsp = int(re.search(r"RSP=([0-9a-fA-F]+)", registers)[1], 16)
                     saved_rip = None if expected == "KM" else monitor.memory(rsp + error_bytes)
                     journal_rip = monitor.memory(cpu["journal"])

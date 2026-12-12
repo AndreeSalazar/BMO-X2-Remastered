@@ -4,90 +4,130 @@
   "directory": "EFI/BMO-X2",
   "files": {
     "BOOTX64.EFI": "fd626947031dda41f0c2f972c17d0efa8d703a4ca8098dbf10b9af55da564c68",
-    "entry.elf": "392c5704afc9b708637f3020ed088b6c89ee9feefdbb40b294f699b5dd03a0f5",
-    "limine.conf": "9b1a525e289ef8d8748f823a2a1066d0f8d6134dd175ab4d55478907e8c20f21"
+    "entry.elf": "978cc78da624849623c11f3bc3c591b65db9f4e2f7d717263536b1ffa677c19c",
+    "limine.conf": "231a2a0d446d5f6c5a65e3cc7837dc8fed88bece5c4150b68baf8301494b4555"
   },
   "firmware_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
   "vars_sha256": "5d2ac383371b408398accee7ec27c8c09ea5b74a0de0ceea6513388b15be5d1e",
   "launch": "OVMF shell, startup.nsh solo en el banco",
   "result": {
-    "image_sha256": "392c5704afc9b708637f3020ed088b6c89ee9feefdbb40b294f699b5dd03a0f5",
-    "debug_marker": "KU",
-    "marker_pixels": 1152,
-    "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
+    "debug_marker": "KP",
+    "pixels": [
+      1152,
+      1152,
+      1152,
+      1152,
+      1152,
+      1152,
+      1152,
+      1152
+    ],
+    "screenshot_sha256": "21fa61fc2f6a43de7539c75f6b3a11c15a214285b12cb2ebc8e2c8fb14fd86ba",
+    "rip": "0xffffffff80000360",
     "cpl": 0,
     "hlt": true,
-    "if": false,
-    "rip": "0xffffffff80000360",
-    "rsp": "0xffffffff80003fd8",
-    "paging": {
-      "old_cr3": "0x5d80000",
-      "active_cr3": "0x5c47000",
-      "image_base": "0x5c42000",
-      "owned_table_bytes": 28672,
-      "entries_checked": 3584,
-      "user_pages": {
-        "0x400000": "RX",
-        "0x401000": "absent",
-        "0x402000": "RW/NX"
-      },
-      "guard_pages": [
-        "0xffffffff80002000",
-        "0xffffffff80004000",
-        "0xffffffff80006000"
-      ],
-      "supervisor_pages": {
-        "0xffffffff80000000": {
-          "physical": "0x5c42000",
-          "permissions": "RX"
-        },
-        "0xffffffff80001000": {
-          "physical": "0x5c43000",
-          "permissions": "RW/NX"
-        },
-        "0xffffffff80003000": {
-          "physical": "0x5c45000",
-          "permissions": "RW/NX"
-        },
-        "0xffffffff80005000": {
-          "physical": "0x5c44000",
-          "permissions": "RW/NX"
-        },
-        "0xffffffff80007000": {
-          "physical": "0x5c46000",
-          "permissions": "RW/NX"
-        },
-        "0xffffffff8000b000": {
-          "physical": "0x5c4d000",
-          "permissions": "RW/NX"
-        }
-      }
+    "interrupts": false,
+    "qemu_to_observed_hlt_ms": 7469.0,
+    "host_cpu_seconds": 8.1719,
+    "entries_checked": 3584,
+    "active_cr3": "0x5dab000",
+    "guard_pages": [
+      "0xffffffff80002000",
+      "0xffffffff80004000",
+      "0xffffffff80006000"
+    ],
+    "user_pages": {
+      "0x400000": "RX",
+      "0x401000": "absent",
+      "0x402000": "RW/NX"
     },
-    "exception": {
-      "vector": 6,
-      "fault_rip": "0xffffffff800002bc",
-      "frame_rip": "0xffffffff800002bc",
-      "frame_rsp": "0xffffffff80004000",
-      "frame_cs": "0x28",
-      "handler_cs": "0x8",
-      "frame_error": null,
-      "journal_error": "0x0",
-      "frame_bytes": 40,
-      "gdtr": [
-        18446744071562072240,
-        71
-      ],
-      "idtr": [
-        18446744071562074416,
-        687
-      ],
-      "tr": [
-        56,
-        18446744071562072608,
-        103
-      ],
-      "tss_access": "0x8b",
-      "stack": "bsp"
-    }
-  }
+    "framebuffer_pages": 19,
+    "framebuffer_bytes": 77824,
+    "framebuffer_pa": "0x8000c000",
+    "permission": "supervisor RW/NX",
+    "stage_tsc_deltas": [
+      307655,
+      253080,
+      1859916,
+      242313,
+      40478,
+      649831
+    ],
+    "short_wait_ticks": 66045,
+    "rax": [
+      -4,
+      -2,
+      -1,
+      -3,
+      0,
+      0,
+      0,
+      -2,
+      -4,
+      -3,
+      -4,
+      -2,
+      -2,
+      -4,
+      -2,
+      -2
+    ],
+    "witness": "0x23424d4f32",
+    "fault": "CPL3 #PF 5, CR2=kernel"
+  },
+  "missing_hhdm": {
+    "debug_marker": "K!",
+    "pixels": [
+      1152,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "screenshot_sha256": "21a061e7b283e7bcc5581b5837bc00a7f11c8f10890bbb2220da3e1afb5c67b6",
+    "rip": "0xffffffff80000af4",
+    "cpl": 0,
+    "hlt": true,
+    "interrupts": false,
+    "qemu_to_observed_hlt_ms": 7453.0,
+    "host_cpu_seconds": 8.375
+  },
+  "code_bytes": 3900,
+  "data_bytes": 57344,
+  "rx_bytes_by_module": {
+    "entry": 247,
+    "memory": 381,
+    "cpu": 23,
+    "fault": 215,
+    "abi": 710,
+    "time": 497,
+    "irq": 293,
+    "fx": 130,
+    "recovery": 149,
+    "sender_exception": 177,
+    "visual": 1078
+  },
+  "guest_cpu_w": null,
+  "guest_cpu_c": null,
+  "assembly_sha256": "d8caa8c28413a1cbd75415385196e04670bc73fa2b68a8099b4f2166d026c456",
+  "stage_names": [
+    "entry",
+    "stack_and_strip",
+    "cr3",
+    "tables_and_fx",
+    "client",
+    "grant_revoked",
+    "wait_tsc",
+    "fault_ist1"
+  ],
+  "display_write_bytes": 36864,
+  "private_scratch_bytes": 88,
+  "image_mutations_rejected": 5,
+  "interior_jump_rejected": true,
+  "base_sha256": "392c5704afc9b708637f3020ed088b6c89ee9feefdbb40b294f699b5dd03a0f5",
+  "visual_bytes": 1078,
+  "image_bytes": 42128
 }

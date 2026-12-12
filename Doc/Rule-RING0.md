@@ -221,3 +221,36 @@ El perfil FX admite x87/MMX/SSE2 con dos areas distintas de 512 bytes y
 rechaza OSXSAVE activo. Admitir otro perfil exige medir su estado.
 `--record` actualiza evidencia host y QEMU. La promocion a metal y el
 congelado quedan fuera de ese comando.
+
+
+## Perfil de diagnostico visual
+
+La regla de prioridad 20/80 concentra el trabajo en los mecanismos cuyo
+fallo compromete todo el sistema. No asigna porcentajes de rendimiento.
+Antes de aceptar un componente, justificar que operacion privilegiada
+necesita el cliente, que pierde si se retira, cuanto cuesta y que caso
+adverso lo bloquea. Un componente de observacion solo entra en la imagen
+de prueba y se contabiliza aunque su ruta nunca se ejecute.
+
+1. Una entrada de firmware y un destino de diagnostico. No anadir espera
+   de seleccion ni dependencias del fabricante de GPU. Mantener aparte
+   el tiempo del firmware, el del cargador, el observado desde QEMU y los
+   intervalos TSC. Si un tramo no se mide, declararlo desconocido.
+2. El [contrato visual](../kernel/manifest.json) fija la base normal,
+   los dos fragmentos NASM, las dependencias, el ELF resultante, la
+   configuracion, los destinos y las escrituras. Cualquier cambio del
+   mapa requiere revisar los offsets y repetir el banco. Prohibido
+   acumular los dos perfiles o cobrar dos veces el mismo intervalo.
+3. Cobrar por separado bytes RX, estado privado, pila maxima, paginas
+   prestadas y bytes escritos. Retener solo una franja supervisora RW/NX
+   en el diagnostico terminal. Antes de reutilizar el mapa en un servicio
+   persistente se exigira retirada verificable. No entregar la franja a
+   CPL3 ni publicar direcciones de firmware como handles.
+4. La [prueba visual](ARRANQUE-UEFI.md#ocho-marcas) requiere un control
+   negativo. Una marca indica que se alcanzo un punto concreto. No
+   acredita IRQ, DMA, aislamiento general ni tiempos de hardware.
+   Conservar el perfil Q35 fuera del equipo fisico.
+5. HOST, CASA, adaptadores Rust, C y C++, formatos de ejecutable y
+   compatibilidad de PROTON-X permanecen en Ring 3. Necesitar una API
+   nueva en una aplicacion no otorga derechos al HOST. Mantener WAIT e
+   INVOKE con handles por objeto, propietario, generacion y derechos.

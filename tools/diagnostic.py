@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -9,6 +10,7 @@ from pathlib import Path
 
 from verify import ROOT, elf_payload, read_json, sha256
 from wake import boot, digest
+import visual
 
 
 def main():
@@ -31,7 +33,7 @@ def main():
     report = read_json(ROOT / "Reports/ring0-entry.json")
     hashes = {"BOOTX64.EFI": manifest["bootloader"]["efi_sha256"],
               "entry.elf": module["image_sha256"], "limine.conf": digest(config)}
-    # Solo el ELF normal del manifiesto. Ninguna variante con hardware Q35.
+    # Solo se admite como base el ELF normal ya verificado.
     if (digest(efi) != hashes["BOOTX64.EFI"] or sha256(image) != hashes["entry.elf"]
             or report["normal"]["image_sha256"] != sha256(image)
             or report["normal"]["debug_marker"] != "KU"
@@ -45,7 +47,14 @@ def main():
     firmware = qemu.parent / "share/edk2-x86_64-code.fd"
     variables = qemu.parent / "share/edk2-i386-vars.fd"
     case = Path(tempfile.mkdtemp(prefix="diagnostic-", dir=source.parent)) / "isolated"
-    result = boot(case, qemu, firmware, variables, efi, config, image, layout, "KU")
+    sizes = visual.charge(layout, manifest["visual"])
+    image = visual.build(case.parent, image, config.read_bytes(), manifest)
+    hashes["entry.elf"] = sha256(image)
+    result = boot(case, qemu, firmware, variables, efi, config, image, layout, "KP")
+    missing = bytearray(image)
+    missing[8192+272+16] ^= 1
+    negative = boot(case.parent / "missing_hhdm/isolated", qemu, firmware, variables, efi,
+                    config, bytes(missing), layout, "K!")
     payload = case / "esp/EFI/BMO-X2"
     if {item.name: digest(item) for item in payload.iterdir()} != hashes:
         raise ValueError("el contenido de la carpeta ensayada ha cambiado")
@@ -53,6 +62,16 @@ def main():
                 "files": hashes, "firmware_sha256": digest(firmware), "vars_sha256": digest(variables),
                 "launch": "OVMF shell, startup.nsh solo en el banco", "result": result}
     target = ROOT / "Reports" if args.record else case
+    evidence.update(missing_hhdm=negative, code_bytes=len(code), data_bytes=layout["data_bytes"],
+                    rx_bytes_by_module=sizes, guest_cpu_w=None, guest_cpu_c=None,
+                    assembly_sha256=manifest["visual"]["binary_sha256"],
+                    stage_names=["entry", "stack_and_strip", "cr3", "tables_and_fx",
+                                 "client", "grant_revoked", "wait_tsc", "fault_ist1"],
+                    display_write_bytes=8*48*24*4, private_scratch_bytes=88,
+                    image_mutations_rejected=5, interior_jump_rejected=True,
+                    base_sha256=module["image_sha256"],
+                    visual_bytes=manifest["visual"]["bytes"], image_bytes=len(image))
+    shutil.copyfile(case / "screen.png", target / "diagnostic.png")
     (target / "diagnostic.json").write_text(json.dumps(evidence, indent=2) + "\n", "ascii", newline="\n")
     print(f"GREEN QEMU. Solo distribuir los tres archivos de {payload}")
 

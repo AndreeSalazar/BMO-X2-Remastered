@@ -326,23 +326,41 @@ Todavia no hay medidas de IPC general ni garantia de rendimiento maximo.
 
 ### Diagnostico BMO-X2 junto a otra instalacion
 
-La [prueba independiente](Reports/diagnostic.json) comprueba en QEMU el
-directorio `EFI/BMO-X2`. Solo contiene `BOOTX64.EFI`, `limine.conf` y
-`entry.elf`. La [configuracion](kernel/boot/diagnostic.conf) local
-apunta al ELF normal. La carpeta puede coexistir con `EFI/ULTRA`.
-El ensayo no registra entradas en el firmware. En el equipo de desarrollo,
-la opcion UEFI `BMO-X2_R` apunta al cargador de esta carpeta y se agrega
-al final sin cambiar la prioridad de las entradas anteriores. El nombre
-del menu, la etiqueta FAT32 y el directorio son independientes.
+La opcion del firmware `BMO-X2_R` conserva su ruta `\EFI\BMO-X2\BOOTX64.EFI`.
+La carpeta contiene solo ese cargador, `limine.conf` y `entry.elf`. La
+[configuracion local](kernel/boot/diagnostic.conf) elige el unico ELF
+con `timeout: 0` y `quiet: yes`. Limine sigue entregando la maquina.
+El ensayo no cambia el orden UEFI, la etiqueta FAT32 ni otras entradas.
 
-En un firmware que permita elegir un archivo de esa particion FAT32,
-la ruta manual es `\EFI\BMO-X2\BOOTX64.EFI`. La etiqueta del volumen
-no garantiza que aparezca en el menu. El diagnostico muestra el menu de
-Limine con el nombre `BMO-X2_R - Diagnostico UEFI`, dibuja un rectangulo turquesa de 48 x 24 cerca de la esquina
-superior izquierda y se detiene a proposito. No hay escritorio, consola
-interactiva ni reinicio automatico. La marca por si sola no demuestra
-la entrega de #UD. El banco confirma por separado el vector 6 y HLT.
-No activar la variante de xHCI en el equipo fisico.
+![Ocho marcas de la sonda en QEMU](Reports/diagnostic.png)
+
+Contar los bloques turquesa de izquierda a derecha. **Ocho y parada**
+es el resultado esperado. El ultimo corresponde a un acceso prohibido
+que provoco la excepcion prevista. La pantalla permanece fija.
+
+| Marca | Ultima comprobacion alcanzada |
+|---:|---|
+| 1 | Entrega y primera escritura en el framebuffer |
+| 2 | Pila BSP en su extremo y franja de pantalla validada |
+| 3 | Escritura con CR3 propio |
+| 4 | GDT, IDT, TSS y estado inicial FX |
+| 5 | Cliente Rust CPL3 de vuelta en la puerta de espera larga |
+| 6 | Handle local reciclado con solo WAIT y evento borrado |
+| 7 | Espera corta vencida por TSC, sin habilitar IRQ |
+| 8 | Lectura del kernel desde CPL3 rechazada por #PF en IST1 |
+
+El propietario observo una marca en el equipo fisico con el perfil anterior
+de `7ba489f`. La [sonda de ocho marcas](Reports/diagnostic.json) esta en
+**QEMU**. En ese perfil se verifican ademas 16 respuestas y 3584 entradas
+de paginacion. El control sin HHDM queda en una marca. Ver
+[interpretacion, costes y limites](Doc/ARRANQUE-UEFI.md#ocho-marcas).
+
+**Coste del diagnostico**. El ELF ocupa 42128 B. Ring 0 conserva 3900 B
+de codigo y el presupuesto de 56 KiB de datos. La sonda sustituye 1078 B
+ya existentes y usa 88 B libres del estado. En QEMU toma prestadas 19
+paginas de pantalla y escribe 36 KiB en total. El informe distingue tiempo
+del proceso QEMU y ticks del invitado. Vatios y temperatura sin medir.
+No hay driver grafico, USB fisico, escritorio ni reinicio automatico.
 
 Para reproducirlo, pasar al [ensayo](tools/diagnostic.py) el directorio
 de la primera corrida de wake.py que imprime el checkpoint. Ver

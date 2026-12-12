@@ -44,11 +44,12 @@
     "kernel/fault/peer.inc": 44,
     "kernel/fault/sender.inc": 76,
     "kernel/link/entry.ld": 155,
-    "kernel/manifest.json": 504,
+    "kernel/manifest.json": 655,
     "kernel/memory/boot_stack.inc": 13,
     "kernel/memory/domain.inc": 176,
     "kernel/memory/paging_root.inc": 88,
     "kernel/probes/halt.asm": 9,
+    "kernel/probes/visual.asm": 213,
     "kernel/time/device_irq.inc": 117,
     "kernel/time/irq.inc": 98,
     "kernel/time/peer.inc": 146,
@@ -63,7 +64,7 @@
     "tools/authority.py": 95,
     "tools/build.ps1": 28,
     "tools/checkpoint.py": 124,
-    "tools/diagnostic.py": 61,
+    "tools/diagnostic.py": 80,
     "tools/domain_contract.py": 77,
     "tools/fault_contract.py": 94,
     "tools/host/src/main.rs": 115,
@@ -72,7 +73,8 @@
     "tools/usb_bench.py": 218,
     "tools/usb_session.py": 143,
     "tools/verify.py": 943,
-    "tools/wake.py": 569
+    "tools/visual.py": 186,
+    "tools/wake.py": 579
   },
   "modules": {
     "entry": {

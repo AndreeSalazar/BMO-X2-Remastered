@@ -112,13 +112,86 @@ en particiones fisicas ni modifica las variables del firmware real.
 La unidad de distribucion son solo los tres archivos del directorio
 `EFI/BMO-X2` publicado por el ensayo. Verificar sus SHA-256 contra
 [el informe](../Reports/diagnostic.json) tras copiarlos. No mezclar
-perfiles ni sustituir otros cargadores. El [menu local](../kernel/boot/diagnostic.conf)
-espera tres segundos y selecciona el ELF normal sin concesion DMA.
-Se espera la marca turquesa y una parada deliberada. El diagnostico
-no instala un sistema en disco y no tiene interfaz para salir.
+perfiles ni sustituir otros cargadores. La [configuracion local](../kernel/boot/diagnostic.conf)
+elige al instante el unico ELF de diagnostico. El menu del firmware
+permanece disponible. La entrega sigue dependiendo de Limine 12.11.3.
+El ensayo no instala un sistema en disco y no tiene interfaz para salir.
 
 Una particion FAT32 de datos puede no aparecer en el selector de
 archivos del firmware. Conservar el tipo de particion, orden de arranque
 y politica de firmas existentes. Si el firmware no la ofrece o rechaza
 el cargador, queda pendiente la prueba fisica. No contar como metal
 una copia de archivos, una comparacion de huellas ni un arranque de QEMU.
+
+## Ocho marcas
+
+La [leyenda](../README.md#diagnostico-bmo-x2-junto-a-otra-instalacion)
+enumera los hitos. El ultimo bloque visible da un limite inferior al
+progreso. Sin imagen hay que distinguir la seleccion UEFI, la entrega y
+el formato de pantalla. Con una sola marca pueden faltar las condiciones
+de paginacion, el formato ampliado o el desplazamiento HHDM. Cinco a siete
+se pintan durante la misma llamada tras diez respuestas. El sexto comprueba
+el estado de la concesion y el septimo lee el vencimiento previo. El banco
+comprueba las respuestas completas por separado. No inferir la causa de
+una parada solo por el numero de bloques.
+
+El propietario informo una marca fisica del perfil anterior de `7ba489f`.
+El ELF de referencia tenia SHA-256
+`392c5704afc9b708637f3020ed088b6c89ee9feefdbb40b294f699b5dd03a0f5`.
+La observacion acredita entrada, toma de pila y dibujo. No identifica
+la excepcion posterior. Registrar para cada nueva prueba la huella de la
+imagen instalada, equipo, modo de pantalla, numero de marcas y foto.
+No transferir evidencia de una version a otra.
+
+### Que se ejecuta y que cuesta
+
+- [visual.asm](../kernel/probes/visual.asm) sustituye en una copia del ELF
+  el intervalo de codigo [2651,3723) de dominio e IRQ de dispositivo y
+  [1719,1725) de la suspension. El resto sigue fijado por el ELF normal.
+  Son 1078 B incluidos en 3900 B, con relleno HLT para preservar destinos.
+  El desvio NASM devuelve pendiente sin armar el PIT ni lanzar al emisor.
+  El cliente conserva su codigo Rust y las dos puertas WAIT e INVOKE.
+- Solo este perfil mueve el final de las peticiones de 152 a 320 y coloca
+  HHDM en [272,320) de la pagina de estado. Mantiene intacta la GDT.
+  Selecciona la sonda CPL3 en el byte 537. Los 88 B [336,424) contienen
+  fila, paso, pagina fisica, cuenta y siete muestras TSC. El cargador y
+  sus descriptores forman parte de la base de confianza de este ensayo.
+- Antes de cambiar de mapa se verifica ancho de 512 pixeles o mas, paso
+  de 2048 a 16384 B multiplo de cuatro, HHDM alto alineado, extremo
+  fisico representable y ausencia de solapamiento con imagen y raiz
+  anterior. La PT supervisora desde el indice 16 cubre las paginas
+  contiguas entre la fila 16 y los primeros 512 pixeles de la fila 39.
+  El redondeo a pagina incluye margenes. PTE con P, RW, NX, PWT y PCD,
+  sin U/S. El alias queda reservado hasta la parada terminal. No se
+  reutiliza la memoria ni se entrega una direccion de pantalla al cliente.
+- Cada bloque escribe 4608 B. A 800x600 con paso 3200 se mapean 19 paginas
+  prestadas, 76 KiB de apertura de pantalla. La reserva del ELF permanece
+  en 19 paginas fisicas incluyendo usuario y marcos inactivos. Ambas
+  cantidades se contabilizan por separado. No hay nuevas paginas privadas.
+- BSP con IF y DF a cero. La rutina de dibujo consume RAX, RCX, RDX, RSI,
+  RDI y flags. Se entra con pila alineada antes de CALL. Picos del dibujo
+  de 8 B sobre la pila inicial, 72 B con el marco SYSCALL y 56 B en IST1
+  con el marco de #PF. El retorno de dibujo usa la pila supervisora.
+  No existe retorno del ultimo fallo al cliente.
+
+### Evidencia y semaforos
+
+**Verde en QEMU** cuando [diagnostic.py](../tools/diagnostic.py) verifica la
+base, ensambla dos veces, compara dependencias y contrato de bytes, rechaza
+mutaciones de codigo, datos, cliente y destino, y observa ocho bloques,
+`KP`, #PF 5, CR2 en la base del kernel, marco IST1, 16 respuestas y HLT.
+El control altera el identificador HHDM en otra copia y exige `K!`, una
+marca y CR3 original. Nunca distribuir la carpeta del control negativo.
+
+**Amarillo** para tiempo y repeticion en hardware. Los seis intervalos
+TSC van del inicio del dibujo 2 al del 8 e incluyen escrituras de pantalla.
+No equivalen a ciclos de CPU ni a milisegundos. El reloj del anfitrion
+incluye QEMU, OVMF, la consola virtual y el sondeo hasta observar HLT.
+Los segundos de CPU pertenecen al proceso QEMU. Falta medir con sensores
+para informar vatios o temperatura. Comparar solo perfiles equivalentes.
+
+**Rojo** para entregar dispositivos reales con el mapa Q35. El siguiente
+paso tras confirmar las marcas es identificar la plataforma en modo de
+lectura y validar las rutas de reloj e interrupciones antes de activarlas.
+El framebuffer prestado basta para esta prueba tanto con RTX como con AMD
+si la entrega satisface el contrato. El controlador grafico vendra en CPL3.
