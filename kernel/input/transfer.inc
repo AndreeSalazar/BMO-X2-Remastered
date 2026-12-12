@@ -25,9 +25,13 @@ map_reader:
     btr dword [paused], 1
     jc restore_slice
     cmp byte [waiting], 0
-    jne .resume
+    jne resume_wait
     cmp qword [ticket], 0
     jne domain_stop
+    jmp first_reader
+reader_entry:
+    fxrstor64 [reader_fx]
+first_reader:
     lea rsp, [stack_top-512]
     push 0x1b
     push 0x402ff8
@@ -35,7 +39,7 @@ map_reader:
     push 0x23
     push 0x400010
     jmp zero_regs
-.resume:
+resume_wait:
     xor eax, eax
     xchg al, [waiting]
     lea rsp, [stack_top-512-128]

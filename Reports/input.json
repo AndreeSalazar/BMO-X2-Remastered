@@ -1,25 +1,25 @@
 {
   "state": "qemu",
-  "state_page_used": 4032,
-  "state_page_free": 64,
-  "resume_map_bytes": 928,
+  "state_page_used": 4048,
+  "state_page_free": 48,
+  "resume_map_bytes": 944,
   "nasm": "NASM version 3.02 compiled on Jun 28 2026",
   "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
   "qemu": "QEMU emulator version 11.1.0 (v11.1.0-12130-ge470268ff4)",
   "machine": "q35 TCG qemu64 128 MiB, INTx AMD-Vi xAPIC HPET MSI, variantes en input_inventory.py",
-  "kernel_bytes": 7835,
+  "kernel_bytes": 8043,
   "data_bytes": 57344,
-  "critical_bytes": 3974,
+  "critical_bytes": 3997,
   "reserved_bytes": 94208,
-  "elf_bytes": 58128,
+  "elf_bytes": 58312,
   "clients": {
     "driver": {
       "bytes": 6440,
       "sha256": "f340bbab4e36f3262b203d630391a78f8d52c0b6b1a163e4297dbbed0ff49305"
     },
     "reader": {
-      "bytes": 912,
-      "sha256": "05d725d99fa53c6b3c64c3fc39f63e43d5029398d7b5ac826f005dd4f8b3861a"
+      "bytes": 1032,
+      "sha256": "845181085709ab0c65185d26b3da2eee101ed85136cf61195f4002cf7ef0ace6"
     }
   },
   "cpu_w": null,
@@ -58,23 +58,23 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 390325,
+        "period": 390436,
         "rescues": 0,
-        "slices": 2615,
+        "slices": 2576,
         "preempt_driver": 0,
         "preempt_reader": 0,
-        "ticket": 2587,
+        "ticket": 2586,
         "external": 1,
         "late": 0,
         "stale": 3,
         "wait_words": 2575,
-        "timeouts": 10,
+        "timeouts": 9,
         "cancelled": 0,
-        "ticks": 2615,
+        "ticks": 2576,
         "samples": [
-          390007,
-          390586,
-          390325
+          390030,
+          390604,
+          390436
         ],
         "reply": 0,
         "receiver": 1
@@ -107,19 +107,19 @@
       "reader_digest": "a0f4d4356a3b8f5b2b4aad24bf95bd7e1a34aac83efd3bdd86c9b9976d8735a0",
       "controller_recoveries": 0,
       "idle": {
-        "wall_seconds": 0.218,
+        "wall_seconds": 0.219,
         "ticks": 35,
-        "qemu_cpu_seconds": 0.0156
+        "qemu_cpu_seconds": 0.0
       },
       "load": {
         "cycles": 1024,
-        "wall_seconds": 15.7389,
-        "qemu_cpu_seconds": 4.6719,
+        "wall_seconds": 15.8331,
+        "qemu_cpu_seconds": 5.4531,
         "cycle_qmp_us": {
-          "p50": 13312.2,
-          "p95": 21531.2,
-          "p99": 23404.2,
-          "p100": 31167.0
+          "p50": 13819.0,
+          "p95": 26291.4,
+          "p99": 28934.6,
+          "p100": 32977.2
         }
       },
       "sent": 2576,
@@ -127,19 +127,19 @@
       "blocked": 2,
       "denied": 11,
       "cancelled": 0,
-      "timeouts": 10,
-      "irq_count": 2001,
-      "turns": 2587,
+      "timeouts": 9,
+      "irq_count": 1964,
+      "turns": 2586,
       "expired": 0,
-      "spurious": 54,
-      "image_sha256": "dfe52ea424e53b5ffc3935493886e170a29487944cf126f1616ff5caa70da393",
+      "spurious": 91,
+      "image_sha256": "27516a649f10efcb9dc73342f645d85269f43591d75b6d68788aeaa97144da8d",
       "invalidations": 0,
       "rejected_dma": []
     },
     "no_msi": {
       "debug": "KC!",
       "clock": false,
-      "image_sha256": "dfe52ea424e53b5ffc3935493886e170a29487944cf126f1616ff5caa70da393",
+      "image_sha256": "27516a649f10efcb9dc73342f645d85269f43591d75b6d68788aeaa97144da8d",
       "invalidations": 0,
       "rejected_dma": []
     },
@@ -175,9 +175,9 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 390563,
+        "period": 390542,
         "rescues": 0,
-        "slices": 92,
+        "slices": 96,
         "preempt_driver": 0,
         "preempt_reader": 0,
         "ticket": 18,
@@ -187,11 +187,11 @@
         "wait_words": 7,
         "timeouts": 9,
         "cancelled": 0,
-        "ticks": 92,
+        "ticks": 96,
         "samples": [
-          390168,
-          390563,
-          390575
+          390171,
+          390542,
+          390550
         ],
         "reply": 0,
         "receiver": 1
@@ -226,7 +226,7 @@
       "idle": {
         "wall_seconds": 0.219,
         "ticks": 35,
-        "qemu_cpu_seconds": 0.0156
+        "qemu_cpu_seconds": 0.0
       },
       "load": null,
       "sent": 8,
@@ -239,42 +239,50 @@
       "turns": 18,
       "expired": 0,
       "spurious": 0,
-      "image_sha256": "dfe52ea424e53b5ffc3935493886e170a29487944cf126f1616ff5caa70da393",
+      "image_sha256": "27516a649f10efcb9dc73342f645d85269f43591d75b6d68788aeaa97144da8d",
       "invalidations": 0,
       "rejected_dma": []
     },
     "dual": {
       "debug": "KA!",
       "authorized": false,
-      "image_sha256": "dfe52ea424e53b5ffc3935493886e170a29487944cf126f1616ff5caa70da393",
+      "image_sha256": "27516a649f10efcb9dc73342f645d85269f43591d75b6d68788aeaa97144da8d",
       "invalidations": 0,
       "rejected_dma": []
     },
     "no_hpet": {
       "debug": "KA!",
       "authorized": false,
-      "image_sha256": "dfe52ea424e53b5ffc3935493886e170a29487944cf126f1616ff5caa70da393",
+      "image_sha256": "27516a649f10efcb9dc73342f645d85269f43591d75b6d68788aeaa97144da8d",
       "invalidations": 0,
       "rejected_dma": []
     },
     "no_ivrs": {
       "debug": "KA!",
       "authorized": false,
-      "image_sha256": "dfe52ea424e53b5ffc3935493886e170a29487944cf126f1616ff5caa70da393",
+      "image_sha256": "27516a649f10efcb9dc73342f645d85269f43591d75b6d68788aeaa97144da8d",
       "invalidations": 0,
       "rejected_dma": []
     },
     "duplicate_usb": {
       "debug": "KP!",
       "authorized": false,
-      "image_sha256": "dfe52ea424e53b5ffc3935493886e170a29487944cf126f1616ff5caa70da393",
+      "image_sha256": "27516a649f10efcb9dc73342f645d85269f43591d75b6d68788aeaa97144da8d",
       "invalidations": 0,
       "rejected_dma": []
     },
     "high_rid": {
       "debug": "KP!",
       "authorized": false,
-      "image_sha256": "dfe52ea424e53b5ffc3935493886e170a29487944cf126f1616ff5caa70da393",
+      "image_sha256": "27516a649f10efcb9dc73342f645d85269f43591d75b6d68788aeaa97144da8d",
+      "invalidations": 0,
+      "rejected_dma": []
+    },
+    "bridged": {
+      "debug": "KP!",
+      "authorized": false,
+      "usb_bus": 1,
+      "image_sha256": "27516a649f10efcb9dc73342f645d85269f43591d75b6d68788aeaa97144da8d",
       "invalidations": 0,
       "rejected_dma": []
     },
@@ -310,23 +318,23 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 390566,
+        "period": 390557,
         "rescues": 0,
-        "slices": 97,
+        "slices": 93,
         "preempt_driver": 0,
         "preempt_reader": 0,
-        "ticket": 24,
+        "ticket": 23,
         "external": 2,
         "late": 0,
         "stale": 5,
         "wait_words": 10,
-        "timeouts": 10,
+        "timeouts": 9,
         "cancelled": 1,
-        "ticks": 97,
+        "ticks": 93,
         "samples": [
-          389922,
-          390597,
-          390566
+          390005,
+          390557,
+          390600
         ],
         "reply": 0,
         "receiver": 2
@@ -360,9 +368,9 @@
       "reader_digest": "a2c7f73d11b2b3b451df43ab2c1d81db8896ee8c85f92c67ab6d29f27b7f4412",
       "controller_recoveries": 0,
       "idle": {
-        "wall_seconds": 0.234,
-        "ticks": 36,
-        "qemu_cpu_seconds": 0.0
+        "wall_seconds": 0.219,
+        "ticks": 35,
+        "qemu_cpu_seconds": 0.0156
       },
       "load": null,
       "sent": 11,
@@ -370,12 +378,12 @@
       "blocked": 2,
       "denied": 25,
       "cancelled": 1,
-      "timeouts": 10,
+      "timeouts": 9,
       "irq_count": 6,
-      "turns": 24,
+      "turns": 23,
       "expired": 0,
       "spurious": 0,
-      "image_sha256": "9c7d6c1f01b9899c50a43b4bffca85e776e7fc2ebdafae103dca9a76813d64a7",
+      "image_sha256": "9a8f99273530b765e6a983e545bcd06b203fdca6336eb85eeecf576e1068eae8",
       "invalidations": 2,
       "rejected_dma": []
     },
@@ -400,34 +408,34 @@
       },
       "ipc": {
         "space_due": 0,
-        "space_waits": 2591,
-        "space_ok": 2591,
+        "space_waits": 2592,
+        "space_ok": 2592,
         "space_late": 0,
         "space_cancel": 0,
-        "overlap": 2590,
+        "overlap": 2591,
         "discarded": 0,
         "quota_denied": 0,
         "resumed": 0,
         "rx_abort": 0
       },
       "timing": {
-        "period": 390424,
+        "period": 390192,
         "rescues": 0,
-        "slices": 2762,
-        "preempt_driver": 1,
+        "slices": 2510,
+        "preempt_driver": 0,
         "preempt_reader": 0,
-        "ticket": 2604,
+        "ticket": 2603,
         "external": 2,
         "late": 0,
         "stale": 5,
-        "wait_words": 2591,
+        "wait_words": 2590,
         "timeouts": 9,
         "cancelled": 1,
-        "ticks": 2762,
+        "ticks": 2510,
         "samples": [
-          390050,
-          390424,
-          390442
+          390192,
+          390426,
+          390123
         ],
         "reply": 0,
         "receiver": 2
@@ -467,13 +475,13 @@
       },
       "load": {
         "cycles": 1024,
-        "wall_seconds": 16.6769,
-        "qemu_cpu_seconds": 4.6406,
+        "wall_seconds": 15.1063,
+        "qemu_cpu_seconds": 4.4062,
         "cycle_qmp_us": {
-          "p50": 15306.4,
-          "p95": 22681.7,
-          "p99": 25166.8,
-          "p100": 27334.5
+          "p50": 15377.1,
+          "p95": 20583.7,
+          "p99": 23800.1,
+          "p100": 28856.1
         }
       },
       "sent": 2592,
@@ -482,11 +490,270 @@
       "denied": 25,
       "cancelled": 1,
       "timeouts": 9,
-      "irq_count": 2008,
-      "turns": 2604,
+      "irq_count": 2004,
+      "turns": 2603,
       "expired": 0,
-      "spurious": 43,
-      "image_sha256": "71135e5c438241be7b83ee3b31362be236a1322ad1dabbb797406bae5829b74a",
+      "spurious": 49,
+      "image_sha256": "6d7024d5aba0973bb3db42dbfb738ef74f39835611a2231fbdd450df7d2f9245",
+      "invalidations": 2,
+      "rejected_dma": []
+    },
+    "reader_twice": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "ed37a6ee5e8a0c8393821e8923300e4ea00b18b954b9561cc8f15f008853b434",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 40,
+        "bdf": "00:05.0",
+        "bar": "0xc000000000",
+        "irq": 10
+      },
+      "debug": "KLQRZ",
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 10,
+        "space_ok": 10,
+        "space_late": 0,
+        "space_cancel": 0,
+        "overlap": 9,
+        "discarded": 0,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 0
+      },
+      "frames": [
+        98635776,
+        98648064
+      ],
+      "reader_words": 6,
+      "replaced": 5,
+      "dma_leaves": 0,
+      "user_leaves": 0,
+      "handles": 0,
+      "image_sha256": "8be0fe92dae116afd52c786d1830040cc0dd3440d15ac9559de23c2e40f03025",
+      "invalidations": 3,
+      "rejected_dma": []
+    },
+    "renew_reader": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "ed37a6ee5e8a0c8393821e8923300e4ea00b18b954b9561cc8f15f008853b434",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 40,
+        "bdf": "00:05.0",
+        "bar": "0xc000000000",
+        "irq": 10
+      },
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 2585,
+        "space_ok": 2585,
+        "space_late": 0,
+        "space_cancel": 0,
+        "overlap": 2584,
+        "discarded": 0,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 0,
+        "replaced": 5
+      },
+      "timing": {
+        "period": 390037,
+        "rescues": 0,
+        "slices": 2559,
+        "preempt_driver": 0,
+        "preempt_reader": 0,
+        "ticket": 2597,
+        "external": 2,
+        "late": 0,
+        "stale": 5,
+        "wait_words": 2584,
+        "timeouts": 10,
+        "cancelled": 0,
+        "ticks": 2559,
+        "samples": [
+          390002,
+          390037,
+          390630
+        ],
+        "reply": 0,
+        "receiver": 1
+      },
+      "debug": "KLQR",
+      "frames": [
+        98635776,
+        98648064
+      ],
+      "seed": 22597,
+      "retired_dma": "185f1881c2ae2b5045ee4a20d508e02762ab380b30208cd4f3cf6603c5885bff",
+      "before": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "after": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "reader_words": 2581,
+      "reader_digest": "fc9080aab82a4af1945204d12527f9be6c861b97ba951e80143f3bab8eff337a",
+      "controller_recoveries": 0,
+      "idle": {
+        "wall_seconds": 0.219,
+        "ticks": 36,
+        "qemu_cpu_seconds": 0.0
+      },
+      "load": {
+        "cycles": 1024,
+        "wall_seconds": 15.646,
+        "qemu_cpu_seconds": 4.7187,
+        "cycle_qmp_us": {
+          "p50": 14540.0,
+          "p95": 25066.7,
+          "p99": 28399.3,
+          "p100": 30874.2
+        }
+      },
+      "sent": 2585,
+      "received": 2585,
+      "blocked": 2,
+      "denied": 27,
+      "cancelled": 0,
+      "timeouts": 10,
+      "irq_count": 1969,
+      "turns": 2597,
+      "expired": 0,
+      "spurious": 86,
+      "image_sha256": "0432d6c6171cf1763165a56b9663741b298ed0a70b3197adc6c3f63402fcc2c9",
+      "invalidations": 2,
+      "rejected_dma": []
+    },
+    "renew_stall": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "ed37a6ee5e8a0c8393821e8923300e4ea00b18b954b9561cc8f15f008853b434",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 40,
+        "bdf": "00:05.0",
+        "bar": "0xc000000000",
+        "irq": 10
+      },
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 13,
+        "space_ok": 13,
+        "space_late": 0,
+        "space_cancel": 0,
+        "overlap": 12,
+        "discarded": 0,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 0,
+        "replaced": 5
+      },
+      "timing": {
+        "period": 390421,
+        "rescues": 0,
+        "slices": 122,
+        "preempt_driver": 0,
+        "preempt_reader": 0,
+        "ticket": 25,
+        "external": 2,
+        "late": 0,
+        "stale": 5,
+        "wait_words": 12,
+        "timeouts": 10,
+        "cancelled": 0,
+        "ticks": 122,
+        "samples": [
+          390150,
+          390421,
+          390553
+        ],
+        "reply": 0,
+        "receiver": 1
+      },
+      "debug": "KLQR",
+      "frames": [
+        98635776,
+        98648064
+      ],
+      "seed": null,
+      "retired_dma": "185f1881c2ae2b5045ee4a20d508e02762ab380b30208cd4f3cf6603c5885bff",
+      "before": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "after": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "reader_words": 9,
+      "reader_digest": "30b4d7ac50e79f641e5b4b16644cdc7e404b1cd248419063015934c2ef676d45",
+      "controller_recoveries": 0,
+      "idle": {
+        "wall_seconds": 0.218,
+        "ticks": 35,
+        "qemu_cpu_seconds": 0.0
+      },
+      "load": null,
+      "sent": 13,
+      "received": 13,
+      "blocked": 2,
+      "denied": 27,
+      "cancelled": 0,
+      "timeouts": 10,
+      "irq_count": 8,
+      "turns": 25,
+      "expired": 1,
+      "spurious": 0,
+      "image_sha256": "41dcfbdf4d03163d5edb8bcbb62f6b98b3e148c361f8584da309f36d97fecc73",
       "invalidations": 2,
       "rejected_dma": []
     },
@@ -522,23 +789,23 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 390571,
+        "period": 390554,
         "rescues": 0,
-        "slices": 95,
+        "slices": 89,
         "preempt_driver": 0,
         "preempt_reader": 0,
-        "ticket": 20,
+        "ticket": 19,
         "external": 1,
         "late": 0,
         "stale": 3,
         "wait_words": 8,
-        "timeouts": 10,
+        "timeouts": 9,
         "cancelled": 0,
-        "ticks": 95,
+        "ticks": 89,
         "samples": [
-          389563,
-          390571,
-          390587
+          389767,
+          390554,
+          390597
         ],
         "reply": 0,
         "receiver": 1
@@ -572,7 +839,7 @@
       "controller_recoveries": 0,
       "idle": {
         "wall_seconds": 0.219,
-        "ticks": 36,
+        "ticks": 35,
         "qemu_cpu_seconds": 0.0
       },
       "load": null,
@@ -581,12 +848,12 @@
       "blocked": 0,
       "denied": 23,
       "cancelled": 0,
-      "timeouts": 10,
-      "irq_count": 3,
-      "turns": 20,
+      "timeouts": 9,
+      "irq_count": 4,
+      "turns": 19,
       "expired": 0,
-      "spurious": 1,
-      "image_sha256": "08a58f1d2c5c179724c72506bf7d34dca0ec2b48740048662ab781d39f4e995d",
+      "spurious": 0,
+      "image_sha256": "21e1e191d65aa519f70abcd344793c8656c0034f3e330b3a4ca6f5ff4a2137c8",
       "invalidations": 2,
       "rejected_dma": []
     },
@@ -622,9 +889,9 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 390153,
+        "period": 390165,
         "rescues": 0,
-        "slices": 90,
+        "slices": 88,
         "preempt_driver": 0,
         "preempt_reader": 0,
         "ticket": 20,
@@ -634,11 +901,11 @@
         "wait_words": 8,
         "timeouts": 8,
         "cancelled": 1,
-        "ticks": 90,
+        "ticks": 88,
         "samples": [
-          390153,
-          390462,
-          390033
+          390037,
+          390600,
+          390165
         ],
         "reply": 0,
         "receiver": 2
@@ -671,8 +938,8 @@
       "reader_digest": "d67dfe266a8e448da809a70a0b99e1ffa72b62e577a423d0a4ae20f43ddb70fb",
       "controller_recoveries": 0,
       "idle": {
-        "wall_seconds": 0.219,
-        "ticks": 36,
+        "wall_seconds": 0.218,
+        "ticks": 35,
         "qemu_cpu_seconds": 0.0
       },
       "load": null,
@@ -686,7 +953,7 @@
       "turns": 20,
       "expired": 0,
       "spurious": 0,
-      "image_sha256": "2012cb408c49e8ef2f34db5b69c3bccdcf6c8a4acddfcf70c6fda4eba49eaec6",
+      "image_sha256": "e6588b0da80228f9d344d39af462c1ba398a620a58d34da486d11905b705c268",
       "invalidations": 2,
       "rejected_dma": []
     },
@@ -722,23 +989,23 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 390576,
+        "period": 389958,
         "rescues": 0,
-        "slices": 92,
+        "slices": 87,
         "preempt_driver": 1,
         "preempt_reader": 1,
-        "ticket": 20,
+        "ticket": 19,
         "external": 2,
         "late": 0,
         "stale": 5,
         "wait_words": 9,
-        "timeouts": 8,
+        "timeouts": 7,
         "cancelled": 0,
-        "ticks": 92,
+        "ticks": 87,
         "samples": [
-          389600,
-          390576,
-          390624
+          389958,
+          389840,
+          390578
         ],
         "reply": 0,
         "receiver": 2
@@ -773,7 +1040,7 @@
       "idle": {
         "wall_seconds": 0.219,
         "ticks": 35,
-        "qemu_cpu_seconds": 0.0156
+        "qemu_cpu_seconds": 0.0
       },
       "load": null,
       "sent": 10,
@@ -781,12 +1048,12 @@
       "blocked": 2,
       "denied": 24,
       "cancelled": 0,
-      "timeouts": 8,
+      "timeouts": 7,
       "irq_count": 4,
-      "turns": 21,
+      "turns": 20,
       "expired": 0,
       "spurious": 0,
-      "image_sha256": "cf577efb619b0d13d25d09896906c30b298e9cec235e8a290e37391efac29dfd",
+      "image_sha256": "ec0445a35ac2a4d657db124e702e779f0d92b3f7e9dec9f39a9f1a41ffe82fab",
       "invalidations": 2,
       "rejected_dma": []
     },
@@ -822,23 +1089,23 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 390042,
+        "period": 389976,
         "rescues": 0,
-        "slices": 94,
+        "slices": 91,
         "preempt_driver": 0,
         "preempt_reader": 0,
-        "ticket": 80,
+        "ticket": 79,
         "external": 1,
         "late": 0,
         "stale": 3,
         "wait_words": 68,
-        "timeouts": 10,
+        "timeouts": 9,
         "cancelled": 0,
-        "ticks": 94,
+        "ticks": 91,
         "samples": [
-          390042,
-          390022,
-          390604
+          389976,
+          390618,
+          389849
         ],
         "reply": 0,
         "receiver": 1
@@ -872,7 +1139,7 @@
       "controller_recoveries": 0,
       "idle": {
         "wall_seconds": 0.219,
-        "ticks": 36,
+        "ticks": 35,
         "qemu_cpu_seconds": 0.0
       },
       "load": null,
@@ -886,7 +1153,7 @@
       "turns": 79,
       "expired": 0,
       "spurious": 0,
-      "image_sha256": "b2096651d86b87e784ef1e6b4d9c297f5e7e432d6b63b67a736e1df8e9485269",
+      "image_sha256": "10c2e6eaec2eada3c616dcd20d5082d72035a263ce198369b3a7c1198c750f8d",
       "invalidations": 0,
       "rejected_dma": []
     },
@@ -923,9 +1190,9 @@
         "rust_timeouts": 2
       },
       "timing": {
-        "period": 390457,
+        "period": 390050,
         "rescues": 0,
-        "slices": 92,
+        "slices": 87,
         "preempt_driver": 0,
         "preempt_reader": 1,
         "ticket": 17,
@@ -935,213 +1202,11 @@
         "wait_words": 7,
         "timeouts": 8,
         "cancelled": 0,
-        "ticks": 92,
+        "ticks": 87,
         "samples": [
-          389957,
-          390496,
-          390457
-        ],
-        "reply": 0,
-        "receiver": 1
-      },
-      "debug": "K",
-      "frames": [
-        98635776
-      ],
-      "seed": null,
-      "retired_dma": null,
-      "before": {
-        "usuario": 7,
-        "dma": 1,
-        "handles": 4,
-        "pendientes": 0,
-        "esperas": 1,
-        "propietario": 1,
-        "buzon": 0
-      },
-      "after": {
-        "usuario": 7,
-        "dma": 1,
-        "handles": 4,
-        "pendientes": 0,
-        "esperas": 1,
-        "propietario": 1,
-        "buzon": 0
-      },
-      "reader_words": 8,
-      "reader_digest": "ac542aa0ef8222ce6acb6b64963dc454cf6d6f699bfa226cd852845907df07a2",
-      "controller_recoveries": 0,
-      "idle": {
-        "wall_seconds": 0.219,
-        "ticks": 35,
-        "qemu_cpu_seconds": 0.0
-      },
-      "load": null,
-      "sent": 8,
-      "received": 8,
-      "blocked": 2,
-      "denied": 11,
-      "cancelled": 0,
-      "timeouts": 7,
-      "irq_count": 4,
-      "turns": 17,
-      "expired": 0,
-      "spurious": 0,
-      "image_sha256": "23c526d491450e5d9234184eba9f4e2d8062e4252c45f4eab6a4d009c23d9b4a",
-      "invalidations": 0,
-      "rejected_dma": []
-    },
-    "space_equal": {
-      "hardware": {
-        "rsdp": "0x777e014",
-        "xsdt": "0x777d0e8",
-        "tables": {
-          "APIC": "0x7778000",
-          "HPET": "0x7777000",
-          "IVRS": "0x7775000"
-        },
-        "digest": "ed37a6ee5e8a0c8393821e8923300e4ea00b18b954b9561cc8f15f008853b434",
-        "lapic": "0xfee00000",
-        "hpet": "0xfed00000",
-        "amd": 16,
-        "iommu": "0xfed80000",
-        "rid": 40,
-        "bdf": "00:05.0",
-        "bar": "0xc000000000",
-        "irq": 10
-      },
-      "ipc": {
-        "space_due": 0,
-        "space_waits": 8,
-        "space_ok": 0,
-        "space_late": 8,
-        "space_cancel": 0,
-        "overlap": 7,
-        "discarded": 0,
-        "quota_denied": 0,
-        "resumed": 0,
-        "rx_abort": 0,
-        "rust_timeouts": 8
-      },
-      "timing": {
-        "period": 390032,
-        "rescues": 0,
-        "slices": 93,
-        "preempt_driver": 0,
-        "preempt_reader": 0,
-        "ticket": 18,
-        "external": 1,
-        "late": 0,
-        "stale": 3,
-        "wait_words": 7,
-        "timeouts": 9,
-        "cancelled": 0,
-        "ticks": 93,
-        "samples": [
-          389380,
-          390032,
-          390459
-        ],
-        "reply": 0,
-        "receiver": 1
-      },
-      "debug": "K",
-      "frames": [
-        98635776
-      ],
-      "seed": null,
-      "retired_dma": null,
-      "before": {
-        "usuario": 7,
-        "dma": 1,
-        "handles": 4,
-        "pendientes": 0,
-        "esperas": 1,
-        "propietario": 1,
-        "buzon": 0
-      },
-      "after": {
-        "usuario": 7,
-        "dma": 1,
-        "handles": 4,
-        "pendientes": 0,
-        "esperas": 1,
-        "propietario": 1,
-        "buzon": 0
-      },
-      "reader_words": 8,
-      "reader_digest": "ac542aa0ef8222ce6acb6b64963dc454cf6d6f699bfa226cd852845907df07a2",
-      "controller_recoveries": 0,
-      "idle": {
-        "wall_seconds": 0.219,
-        "ticks": 35,
-        "qemu_cpu_seconds": 0.0156
-      },
-      "load": null,
-      "sent": 8,
-      "received": 8,
-      "blocked": 2,
-      "denied": 11,
-      "cancelled": 0,
-      "timeouts": 9,
-      "irq_count": 4,
-      "turns": 18,
-      "expired": 0,
-      "spurious": 0,
-      "image_sha256": "dcdd7deabb82291f1982f3fff8e2c970b77a43c664c84fec5a5008bdc47c84c3",
-      "invalidations": 0,
-      "rejected_dma": []
-    },
-    "space_after": {
-      "hardware": {
-        "rsdp": "0x777e014",
-        "xsdt": "0x777d0e8",
-        "tables": {
-          "APIC": "0x7778000",
-          "HPET": "0x7777000",
-          "IVRS": "0x7775000"
-        },
-        "digest": "ed37a6ee5e8a0c8393821e8923300e4ea00b18b954b9561cc8f15f008853b434",
-        "lapic": "0xfee00000",
-        "hpet": "0xfed00000",
-        "amd": 16,
-        "iommu": "0xfed80000",
-        "rid": 40,
-        "bdf": "00:05.0",
-        "bar": "0xc000000000",
-        "irq": 10
-      },
-      "ipc": {
-        "space_due": 0,
-        "space_waits": 8,
-        "space_ok": 0,
-        "space_late": 8,
-        "space_cancel": 0,
-        "overlap": 7,
-        "discarded": 0,
-        "quota_denied": 0,
-        "resumed": 0,
-        "rx_abort": 0,
-        "rust_timeouts": 8
-      },
-      "timing": {
-        "period": 390425,
-        "rescues": 0,
-        "slices": 84,
-        "preempt_driver": 0,
-        "preempt_reader": 0,
-        "ticket": 18,
-        "external": 1,
-        "late": 0,
-        "stale": 3,
-        "wait_words": 7,
-        "timeouts": 9,
-        "cancelled": 0,
-        "ticks": 84,
-        "samples": [
-          389993,
-          390579,
-          390425
+          390045,
+          390050,
+          390605
         ],
         "reply": 0,
         "receiver": 1
@@ -1184,12 +1249,214 @@
       "blocked": 2,
       "denied": 11,
       "cancelled": 0,
+      "timeouts": 8,
+      "irq_count": 4,
+      "turns": 18,
+      "expired": 0,
+      "spurious": 0,
+      "image_sha256": "4a112dbcc31fc964aa99260d00e8bc2c9f1fa98c2d9d027ac9e0649d0762f9c7",
+      "invalidations": 0,
+      "rejected_dma": []
+    },
+    "space_equal": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "ed37a6ee5e8a0c8393821e8923300e4ea00b18b954b9561cc8f15f008853b434",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 40,
+        "bdf": "00:05.0",
+        "bar": "0xc000000000",
+        "irq": 10
+      },
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 8,
+        "space_ok": 0,
+        "space_late": 8,
+        "space_cancel": 0,
+        "overlap": 7,
+        "discarded": 0,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 0,
+        "rust_timeouts": 8
+      },
+      "timing": {
+        "period": 390546,
+        "rescues": 0,
+        "slices": 89,
+        "preempt_driver": 0,
+        "preempt_reader": 0,
+        "ticket": 18,
+        "external": 1,
+        "late": 0,
+        "stale": 3,
+        "wait_words": 7,
+        "timeouts": 9,
+        "cancelled": 0,
+        "ticks": 89,
+        "samples": [
+          390368,
+          390572,
+          390546
+        ],
+        "reply": 0,
+        "receiver": 1
+      },
+      "debug": "K",
+      "frames": [
+        98635776
+      ],
+      "seed": null,
+      "retired_dma": null,
+      "before": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "after": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "reader_words": 8,
+      "reader_digest": "ac542aa0ef8222ce6acb6b64963dc454cf6d6f699bfa226cd852845907df07a2",
+      "controller_recoveries": 0,
+      "idle": {
+        "wall_seconds": 0.219,
+        "ticks": 35,
+        "qemu_cpu_seconds": 0.0
+      },
+      "load": null,
+      "sent": 8,
+      "received": 8,
+      "blocked": 2,
+      "denied": 11,
+      "cancelled": 0,
       "timeouts": 9,
       "irq_count": 4,
       "turns": 18,
       "expired": 0,
       "spurious": 0,
-      "image_sha256": "b515f518effd27bf6d4901ee92b9e55d0ac3a8fce25166f02f528e6f776ab601",
+      "image_sha256": "98b93c4f2dbd319e975774143edd0d833347118f13f0cf4963114083fa56e388",
+      "invalidations": 0,
+      "rejected_dma": []
+    },
+    "space_after": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "ed37a6ee5e8a0c8393821e8923300e4ea00b18b954b9561cc8f15f008853b434",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 40,
+        "bdf": "00:05.0",
+        "bar": "0xc000000000",
+        "irq": 10
+      },
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 8,
+        "space_ok": 0,
+        "space_late": 8,
+        "space_cancel": 0,
+        "overlap": 7,
+        "discarded": 0,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 0,
+        "rust_timeouts": 8
+      },
+      "timing": {
+        "period": 390597,
+        "rescues": 0,
+        "slices": 86,
+        "preempt_driver": 0,
+        "preempt_reader": 0,
+        "ticket": 18,
+        "external": 1,
+        "late": 0,
+        "stale": 3,
+        "wait_words": 7,
+        "timeouts": 9,
+        "cancelled": 0,
+        "ticks": 86,
+        "samples": [
+          389992,
+          390600,
+          390597
+        ],
+        "reply": 0,
+        "receiver": 1
+      },
+      "debug": "K",
+      "frames": [
+        98635776
+      ],
+      "seed": null,
+      "retired_dma": null,
+      "before": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "after": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "reader_words": 8,
+      "reader_digest": "ac542aa0ef8222ce6acb6b64963dc454cf6d6f699bfa226cd852845907df07a2",
+      "controller_recoveries": 0,
+      "idle": {
+        "wall_seconds": 0.234,
+        "ticks": 35,
+        "qemu_cpu_seconds": 0.0
+      },
+      "load": null,
+      "sent": 8,
+      "received": 8,
+      "blocked": 2,
+      "denied": 11,
+      "cancelled": 0,
+      "timeouts": 9,
+      "irq_count": 3,
+      "turns": 18,
+      "expired": 0,
+      "spurious": 1,
+      "image_sha256": "1c30f015c9eba1d92c3a7a8d1648c89c75a2cf2ba39246b18b91e49c351dbddf",
       "invalidations": 0,
       "rejected_dma": []
     },
@@ -1234,7 +1501,7 @@
       "dma_leaves": 0,
       "user_leaves": 0,
       "handles": 0,
-      "image_sha256": "6eba4f8b730a066fd37c7f1e85b969c7dbc57275b6266ff0df66ae4b094a6de5",
+      "image_sha256": "7beaf8b2ecdfd4eb6af40f462b4432593b37d82ba2ccb9847a29c8984a57d804",
       "invalidations": 3,
       "rejected_dma": []
     },
@@ -1259,34 +1526,34 @@
       },
       "ipc": {
         "space_due": 0,
-        "space_waits": 2558,
-        "space_ok": 2558,
+        "space_waits": 2559,
+        "space_ok": 2559,
         "space_late": 0,
         "space_cancel": 0,
-        "overlap": 2557,
+        "overlap": 2558,
         "discarded": 0,
         "quota_denied": 0,
         "resumed": 0,
         "rx_abort": 0
       },
       "timing": {
-        "period": 390152,
+        "period": 390366,
         "rescues": 0,
-        "slices": 3188,
-        "preempt_driver": 60,
+        "slices": 3003,
+        "preempt_driver": 59,
         "preempt_reader": 0,
-        "ticket": 2631,
+        "ticket": 2630,
         "external": 2,
         "late": 0,
         "stale": 5,
         "wait_words": 2558,
-        "timeouts": 69,
+        "timeouts": 68,
         "cancelled": 1,
-        "ticks": 3188,
+        "ticks": 3003,
         "samples": [
-          390152,
-          390463,
-          390149
+          389463,
+          390458,
+          390366
         ],
         "reply": 0,
         "receiver": 2
@@ -1320,19 +1587,19 @@
       "reader_digest": "2c1ea6fb54f6ce28fcd6d528e2b3116ae64159271e47b68821f73207939a6ea4",
       "controller_recoveries": 0,
       "idle": {
-        "wall_seconds": 0.219,
+        "wall_seconds": 0.218,
         "ticks": 35,
-        "qemu_cpu_seconds": 0.0
+        "qemu_cpu_seconds": 0.0156
       },
       "load": {
         "cycles": 1024,
-        "wall_seconds": 16.1334,
-        "qemu_cpu_seconds": 4.7656,
+        "wall_seconds": 14.9832,
+        "qemu_cpu_seconds": 5.1406,
         "cycle_qmp_us": {
-          "p50": 14273.9,
-          "p95": 22282.4,
-          "p99": 24649.0,
-          "p100": 37636.2
+          "p50": 15624.6,
+          "p95": 20046.2,
+          "p99": 21980.7,
+          "p100": 27817.5
         }
       },
       "sent": 2559,
@@ -1341,11 +1608,11 @@
       "denied": 25,
       "cancelled": 1,
       "timeouts": 68,
-      "irq_count": 2002,
+      "irq_count": 2018,
       "turns": 2630,
       "expired": 1,
-      "spurious": 48,
-      "image_sha256": "d1e1d6cc6cf744bdc8af84c3e64787f9b5161a118f28647aa5e52a8c0e816a77",
+      "spurious": 35,
+      "image_sha256": "03b02beb06fd5a73d7e39e456ac75762dad89c5004d320b8ce2dee6d3ca0ada5",
       "invalidations": 2,
       "rejected_dma": []
     },
@@ -1381,9 +1648,9 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 390005,
+        "period": 390459,
         "rescues": 0,
-        "slices": 100,
+        "slices": 93,
         "preempt_driver": 0,
         "preempt_reader": 0,
         "ticket": 23,
@@ -1393,11 +1660,11 @@
         "wait_words": 10,
         "timeouts": 9,
         "cancelled": 1,
-        "ticks": 100,
+        "ticks": 93,
         "samples": [
-          390005,
-          390601,
-          389939
+          390008,
+          390459,
+          390471
         ],
         "reply": 0,
         "receiver": 2
@@ -1431,7 +1698,7 @@
       "reader_digest": "a2c7f73d11b2b3b451df43ab2c1d81db8896ee8c85f92c67ab6d29f27b7f4412",
       "controller_recoveries": 0,
       "idle": {
-        "wall_seconds": 0.234,
+        "wall_seconds": 0.219,
         "ticks": 36,
         "qemu_cpu_seconds": 0.0
       },
@@ -1446,7 +1713,7 @@
       "turns": 23,
       "expired": 0,
       "spurious": 0,
-      "image_sha256": "71135e5c438241be7b83ee3b31362be236a1322ad1dabbb797406bae5829b74a",
+      "image_sha256": "6d7024d5aba0973bb3db42dbfb738ef74f39835611a2231fbdd450df7d2f9245",
       "invalidations": 2,
       "rejected_dma": []
     },
@@ -1482,9 +1749,9 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 390087,
+        "period": 390369,
         "rescues": 0,
-        "slices": 94,
+        "slices": 91,
         "preempt_driver": 0,
         "preempt_reader": 0,
         "ticket": 23,
@@ -1494,11 +1761,11 @@
         "wait_words": 10,
         "timeouts": 9,
         "cancelled": 1,
-        "ticks": 94,
+        "ticks": 91,
         "samples": [
-          389723,
-          390479,
-          390087
+          390043,
+          390369,
+          390439
         ],
         "reply": 0,
         "receiver": 2
@@ -1533,7 +1800,7 @@
       "controller_recoveries": 0,
       "idle": {
         "wall_seconds": 0.219,
-        "ticks": 35,
+        "ticks": 36,
         "qemu_cpu_seconds": 0.0
       },
       "load": null,
@@ -1543,11 +1810,11 @@
       "denied": 25,
       "cancelled": 1,
       "timeouts": 9,
-      "irq_count": 5,
+      "irq_count": 6,
       "turns": 23,
       "expired": 0,
-      "spurious": 1,
-      "image_sha256": "39f70bb8ee9937c01c256480d41876f86766b0dd3a16476d3d59717720bde1b2",
+      "spurious": 0,
+      "image_sha256": "453e23811539ece12168c77af8c10d083c3217933acb9460a32a281b32d472be",
       "invalidations": 2,
       "rejected_dma": []
     },
@@ -1594,7 +1861,7 @@
       "dma_leaves": 0,
       "user_leaves": 0,
       "handles": 0,
-      "image_sha256": "5c0a8fbb70c8ae007e661b7cb69d69038f593f0dc0b14ba290466ece1c4882b4",
+      "image_sha256": "4b3711fb3c02005ea188ddcb96b380cee83d67b6efd45eedfafccb9127267ffb",
       "invalidations": 1,
       "rejected_dma": []
     },
@@ -1650,7 +1917,7 @@
       "dma_leaves": 0,
       "user_leaves": 0,
       "handles": 0,
-      "image_sha256": "911d863219253da9d381527c530b6f61d5ecfb801b111f7c68f52086124c005f",
+      "image_sha256": "c515bbee8ddd8b4995f8c89b44e8d297469699f0e0cea88208c9bd22de95d02a",
       "invalidations": 1,
       "rejected_dma": []
     },
@@ -1697,42 +1964,42 @@
       "dma_leaves": 0,
       "user_leaves": 0,
       "handles": 0,
-      "image_sha256": "7850b8f5c2cc90da5b7aff6ff8166031cc0d7857c9708ca4dbe62e747675462c",
+      "image_sha256": "d92b3298efc32403f6f689a5158945f460c8d2accebec68c8ff9ed2c243d3564",
       "invalidations": 1,
       "rejected_dma": []
     },
     "no_rsdp": {
       "debug": "KA!",
       "authorized": false,
-      "image_sha256": "5f54d3147a1537e2c458478e6afd8ab90aad4ee254f833ef31a512c2132d9b12",
+      "image_sha256": "99f096efcdb12c1ad0a9ca1ff17a0b1427bfb875428d1fd37cb0e3c12179f7ea",
       "invalidations": 0,
       "rejected_dma": []
     },
     "bad_sum": {
       "debug": "KA!",
       "authorized": false,
-      "image_sha256": "ad2c157a07756e83bb0b57017768b0c15aa7be02cd14ce1d4b655d5b9b678030",
+      "image_sha256": "d0a4d10583b4f457d21907831d7ba45bed3f7f980f5cca46b60e3ce292d25061",
       "invalidations": 0,
       "rejected_dma": []
     },
     "bad_span": {
       "debug": "KA!",
       "authorized": false,
-      "image_sha256": "0061f78d24842dbff6dbc20f59389bbe49722d6c4d9b39e2b377d32e41bac09a",
+      "image_sha256": "06a5b441e3a9a8d6e25d9c053e46a2eea18b4630a7b27a5c074237bd487d01e9",
       "invalidations": 0,
       "rejected_dma": []
     },
     "bad_rid": {
       "debug": "KI!",
       "authorized": false,
-      "image_sha256": "e14a993734871faa797906b3d1432699f971ebe5700f02ebd1b4edfcccc6f057",
+      "image_sha256": "773ec0d2d4b7de954bf2a22b374964c9957e22e359cbe1b8d7f2f01c388705a5",
       "invalidations": 0,
       "rejected_dma": []
     },
     "alias_mmio": {
       "debug": "KW!",
       "authorized": false,
-      "image_sha256": "2ac7db8c6687a83e96ef51b2103533e7ab3eb5c6160689b7c741060911535c64",
+      "image_sha256": "a5dbf26f9dae43b36154021a7cf67e0654015a72743370c11993c96a6b3b6ee5",
       "invalidations": 0,
       "rejected_dma": []
     },
@@ -1773,7 +2040,7 @@
       "dma_leaves": 0,
       "user_leaves": 0,
       "handles": 0,
-      "image_sha256": "420565c36a31ac8f37aec665a06091cbaea87f32a7a234b770b5435682e2c66b",
+      "image_sha256": "639169399a187942a37c10ab1b47defa2457768ab2e60e94226490274b726526",
       "invalidations": 1,
       "rejected_dma": []
     },
@@ -1809,9 +2076,9 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 390126,
+        "period": 390150,
         "rescues": 0,
-        "slices": 87,
+        "slices": 90,
         "preempt_driver": 5,
         "preempt_reader": 3,
         "ticket": 16,
@@ -1821,11 +2088,11 @@
         "wait_words": 7,
         "timeouts": 7,
         "cancelled": 0,
-        "ticks": 87,
+        "ticks": 90,
         "samples": [
-          390126,
-          390600,
-          389973
+          389871,
+          390150,
+          390597
         ],
         "reply": 0,
         "receiver": 1
@@ -1858,7 +2125,7 @@
       "reader_digest": "ac542aa0ef8222ce6acb6b64963dc454cf6d6f699bfa226cd852845907df07a2",
       "controller_recoveries": 0,
       "idle": {
-        "wall_seconds": 0.219,
+        "wall_seconds": 0.218,
         "ticks": 36,
         "qemu_cpu_seconds": 0.0
       },
@@ -1873,7 +2140,7 @@
       "turns": 19,
       "expired": 0,
       "spurious": 0,
-      "image_sha256": "6a7ea3771a87e44e884f9003581c7d841444c21510da483cab86ac7300b274fb",
+      "image_sha256": "7585f46515975fcadebf1643934359f32a12dd5c7ac233b44a6f41443cbc863b",
       "invalidations": 0,
       "rejected_dma": []
     },
@@ -1909,7 +2176,7 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 390440,
+        "period": 390081,
         "rescues": 20,
         "slices": 0,
         "preempt_driver": 2,
@@ -1923,9 +2190,9 @@
         "cancelled": 0,
         "ticks": 20,
         "samples": [
-          390044,
-          390440,
-          390555
+          389973,
+          390081,
+          390219
         ],
         "reply": 0,
         "receiver": 1
@@ -1958,7 +2225,7 @@
       "reader_digest": "ac542aa0ef8222ce6acb6b64963dc454cf6d6f699bfa226cd852845907df07a2",
       "controller_recoveries": 0,
       "idle": {
-        "wall_seconds": 0.219,
+        "wall_seconds": 0.218,
         "ticks": 8,
         "qemu_cpu_seconds": 0.0
       },
@@ -1973,7 +2240,7 @@
       "turns": 16,
       "expired": 0,
       "spurious": 0,
-      "image_sha256": "09d4c589bd6a7e5749a658b69bbf11ca81328b6e905e49786e4ded4829906de9",
+      "image_sha256": "6f74e35ec5bdce7b26acb49f3e7bcaaca088c3d40df4f3e93d81bc97600a87bc",
       "invalidations": 0,
       "rejected_dma": []
     },
@@ -2009,9 +2276,9 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 390434,
+        "period": 390465,
         "rescues": 0,
-        "slices": 91,
+        "slices": 86,
         "preempt_driver": 0,
         "preempt_reader": 0,
         "ticket": 18,
@@ -2021,11 +2288,11 @@
         "wait_words": 7,
         "timeouts": 10,
         "cancelled": 0,
-        "ticks": 91,
+        "ticks": 86,
         "samples": [
-          389428,
-          390557,
-          390434
+          389945,
+          390465,
+          390604
         ],
         "reply": -5,
         "receiver": 0
@@ -2073,7 +2340,7 @@
       "turns": 18,
       "expired": 0,
       "spurious": 0,
-      "image_sha256": "aa0409bff680a893d7d8baa7b0367ddeae908f797e8be011d8ed9228e2f290bf",
+      "image_sha256": "2898ff0fa6c9a4a58df649c85a071985fe8b93608b45d3f43a18ca37aebbc44e",
       "invalidations": 0,
       "rejected_dma": []
     },
@@ -2109,9 +2376,9 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 390073,
+        "period": 390055,
         "rescues": 0,
-        "slices": 87,
+        "slices": 85,
         "preempt_driver": 0,
         "preempt_reader": 0,
         "ticket": 18,
@@ -2121,11 +2388,11 @@
         "wait_words": 7,
         "timeouts": 10,
         "cancelled": 0,
-        "ticks": 87,
+        "ticks": 85,
         "samples": [
-          389959,
-          390073,
-          390555
+          390055,
+          390257,
+          390025
         ],
         "reply": -5,
         "receiver": 0
@@ -2158,8 +2425,8 @@
       "reader_digest": "ac542aa0ef8222ce6acb6b64963dc454cf6d6f699bfa226cd852845907df07a2",
       "controller_recoveries": 0,
       "idle": {
-        "wall_seconds": 0.234,
-        "ticks": 36,
+        "wall_seconds": 0.218,
+        "ticks": 35,
         "qemu_cpu_seconds": 0.0
       },
       "load": null,
@@ -2173,7 +2440,7 @@
       "turns": 18,
       "expired": 0,
       "spurious": 0,
-      "image_sha256": "6b8430ad4f1307e21eac5a5bb54a5f26b6b07d690d972d0d175c73c408252803",
+      "image_sha256": "e63ba1068aec675eacc7dcde0465ea6c8921b4e376d91cc6acbda30913f1358e",
       "invalidations": 0,
       "rejected_dma": []
     },
@@ -2209,9 +2476,9 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 389886,
+        "period": 390459,
         "rescues": 0,
-        "slices": 90,
+        "slices": 91,
         "preempt_driver": 0,
         "preempt_reader": 0,
         "ticket": 23,
@@ -2221,11 +2488,11 @@
         "wait_words": 10,
         "timeouts": 9,
         "cancelled": 1,
-        "ticks": 90,
+        "ticks": 91,
         "samples": [
-          390166,
-          389863,
-          389886
+          390176,
+          390584,
+          390459
         ],
         "reply": 0,
         "receiver": 2
@@ -2261,7 +2528,7 @@
       "idle": {
         "wall_seconds": 0.219,
         "ticks": 36,
-        "qemu_cpu_seconds": 0.0
+        "qemu_cpu_seconds": 0.0156
       },
       "load": null,
       "sent": 11,
@@ -2274,7 +2541,7 @@
       "turns": 23,
       "expired": 0,
       "spurious": 0,
-      "image_sha256": "9c7d6c1f01b9899c50a43b4bffca85e776e7fc2ebdafae103dca9a76813d64a7",
+      "image_sha256": "9a8f99273530b765e6a983e545bcd06b203fdca6336eb85eeecf576e1068eae8",
       "invalidations": 2,
       "rejected_dma": []
     },
@@ -2310,23 +2577,23 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 390547,
+        "period": 390143,
         "rescues": 0,
-        "slices": 205,
+        "slices": 208,
         "preempt_driver": 16,
         "preempt_reader": 0,
-        "ticket": 38,
+        "ticket": 37,
         "external": 2,
         "late": 0,
         "stale": 5,
         "wait_words": 12,
-        "timeouts": 22,
+        "timeouts": 21,
         "cancelled": 1,
-        "ticks": 205,
+        "ticks": 208,
         "samples": [
-          389813,
-          390558,
-          390547
+          390143,
+          390412,
+          390120
         ],
         "reply": 0,
         "receiver": 2
@@ -2360,7 +2627,7 @@
       "reader_digest": "28d447dbc3242e9055d335bb18f27cf575a700c4e0571cdb42afc91458f39478",
       "controller_recoveries": 1,
       "idle": {
-        "wall_seconds": 0.219,
+        "wall_seconds": 0.234,
         "ticks": 35,
         "qemu_cpu_seconds": 0.0
       },
@@ -2370,12 +2637,12 @@
       "blocked": 2,
       "denied": 25,
       "cancelled": 1,
-      "timeouts": 22,
+      "timeouts": 21,
       "irq_count": 0,
-      "turns": 38,
+      "turns": 37,
       "expired": 0,
       "spurious": 0,
-      "image_sha256": "48d8ffa719e4d722faa88becef4f48d217d51714e3c9bdb52de53af757873f51",
+      "image_sha256": "23fc57d58506f647296a347f3d34a5c6c41ba635a700102ceeed95ec33194e18",
       "invalidations": 2,
       "rejected_dma": [
         "0x2080",
@@ -2429,7 +2696,7 @@
       "dma_leaves": 0,
       "user_leaves": 0,
       "handles": 0,
-      "image_sha256": "e6036db61162d7b8d77627a6cd076e18e46514be7db8c6597c42b472d2f55dee",
+      "image_sha256": "0b84ad67a61422843e0bd90853d6da612ef97f3818ddb96c893daa83671e0fe4",
       "invalidations": 3,
       "rejected_dma": []
     },
@@ -2465,23 +2732,23 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 390609,
+        "period": 390233,
         "rescues": 0,
-        "slices": 91,
+        "slices": 89,
         "preempt_driver": 0,
         "preempt_reader": 0,
-        "ticket": 18,
+        "ticket": 17,
         "external": 1,
         "late": 0,
         "stale": 3,
         "wait_words": 7,
-        "timeouts": 9,
+        "timeouts": 8,
         "cancelled": 0,
-        "ticks": 91,
+        "ticks": 89,
         "samples": [
-          390142,
-          390609,
-          390609
+          390049,
+          390554,
+          390233
         ],
         "reply": 0,
         "receiver": 1
@@ -2524,12 +2791,12 @@
       "blocked": 2,
       "denied": 11,
       "cancelled": 0,
-      "timeouts": 9,
+      "timeouts": 8,
       "irq_count": 0,
-      "turns": 18,
+      "turns": 17,
       "expired": 0,
       "spurious": 0,
-      "image_sha256": "c72135d9a969d98f5d7bdb103a83f0c792b3e9bd66d4bdd579151e7c3acebd13",
+      "image_sha256": "ae98f12d75127c4ff7c6bc02656c71b156183965047a6fe72515e2e68bef75b4",
       "invalidations": 0,
       "rejected_dma": []
     },
@@ -2565,23 +2832,23 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 390411,
+        "period": 390454,
         "rescues": 0,
-        "slices": 120,
+        "slices": 119,
         "preempt_driver": 8,
         "preempt_reader": 0,
-        "ticket": 22,
+        "ticket": 21,
         "external": 1,
         "late": 0,
         "stale": 3,
         "wait_words": 7,
-        "timeouts": 13,
+        "timeouts": 12,
         "cancelled": 0,
-        "ticks": 120,
+        "ticks": 119,
         "samples": [
-          390241,
-          390411,
-          390537
+          390003,
+          390454,
+          390577
         ],
         "reply": 0,
         "receiver": 1
@@ -2615,7 +2882,7 @@
       "controller_recoveries": 1,
       "idle": {
         "wall_seconds": 0.219,
-        "ticks": 36,
+        "ticks": 35,
         "qemu_cpu_seconds": 0.0
       },
       "load": null,
@@ -2624,12 +2891,12 @@
       "blocked": 2,
       "denied": 11,
       "cancelled": 0,
-      "timeouts": 13,
+      "timeouts": 12,
       "irq_count": 4,
-      "turns": 22,
+      "turns": 21,
       "expired": 0,
       "spurious": 0,
-      "image_sha256": "f2309179691ed2b1736056f4d8d7903817d041ff62b5275723659a5bb1326e99",
+      "image_sha256": "ace0f69e203a6b6e07c2406da0dcbd4622fa67d758e97766e69c750a1355b2e1",
       "invalidations": 0,
       "rejected_dma": [
         "0x2080",
@@ -2641,7 +2908,7 @@
     "missing": {
       "debug": "K!",
       "authorized": false,
-      "image_sha256": "bac70e100861e67de6af3ad436325872aacf8bfcd0d674e404afd4ea7e54fb3a",
+      "image_sha256": "f9cb1e4529acf66172e0c7e42f53826a6dab631a08b2654f6abb466990462730",
       "invalidations": 0,
       "rejected_dma": []
     },
@@ -2682,7 +2949,7 @@
       "dma_leaves": 0,
       "user_leaves": 0,
       "handles": 0,
-      "image_sha256": "b2b620e76380c88765071b1c8f7805b9a33e9d5a1fde98c4b557ffe835ceec91",
+      "image_sha256": "bca04239d25bd39a4f7b5291958e1453f43360b45130f77a624001ecc5941ed8",
       "invalidations": 1,
       "rejected_dma": []
     },
@@ -2723,7 +2990,7 @@
       "dma_leaves": 0,
       "user_leaves": 0,
       "handles": 0,
-      "image_sha256": "89def1031e142352bdf91a241927e01cc07e16b8798a65e4ce4e702a7716e3dd",
+      "image_sha256": "7b03453065076a6f827a76dd4a98a33fa5c62f7cfb7682ab969463b3efcb34fe",
       "invalidations": 1,
       "rejected_dma": []
     },
@@ -2764,7 +3031,7 @@
       "dma_leaves": 0,
       "user_leaves": 0,
       "handles": 0,
-      "image_sha256": "af46161e660fbb1aeeea77cbf32a4908bdb3e0c5ff9475982f6a53a0552b8cb6",
+      "image_sha256": "83963da338ac2eb5ceb6c92f2e3a213c45a02b7585f4b0233a188dd53bdc6439",
       "invalidations": 1,
       "rejected_dma": []
     },
@@ -2805,7 +3072,7 @@
       "dma_leaves": 0,
       "user_leaves": 0,
       "handles": 0,
-      "image_sha256": "77c0b837bb3d113ec3f01589a30a7902c665a2edee75577e10ecce73b3437fbf",
+      "image_sha256": "398429082f36231b2a2ee14952e9c3eec35128e381de934029062e70b5c5544f",
       "invalidations": 1,
       "rejected_dma": []
     },
@@ -2846,7 +3113,7 @@
       "dma_leaves": 0,
       "user_leaves": 0,
       "handles": 0,
-      "image_sha256": "8a66099963d3d07f21229c9d24908dd22cfbe226bec3d15603f4ca43ec82576c",
+      "image_sha256": "e03851921bea04d25c84616e54bd2ccc59b1736845bd9c81a08610984cb5cc31",
       "invalidations": 1,
       "rejected_dma": []
     },
@@ -2887,7 +3154,7 @@
       "dma_leaves": 0,
       "user_leaves": 0,
       "handles": 0,
-      "image_sha256": "d007931e15e885f666a35eda998b453288fa6559dc12857b03c5e0b06662f060",
+      "image_sha256": "ce6a0ccf5f26e54e3b9176caa7fe6991351ac55e93fa74486cc2c706f40c66a2",
       "invalidations": 1,
       "rejected_dma": []
     }

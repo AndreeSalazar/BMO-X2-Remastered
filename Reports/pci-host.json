@@ -1,0 +1,48 @@
+{
+  "state": "host",
+  "source": "Windows PnP + GetSystemFirmwareTable",
+  "sources_lf": {
+    "tools/inspect_acpi.py": "1badf2b5aa75896ed04f03ef79ef94aea97371797aa502204df9461ed5b5f4f8",
+    "tools/usb_topology.ps1": "095c6b1f738a503f0fc2683645c468a66dad806203408e579f20f83a45228a01",
+    "tools/pci_review.py": "f97445ccb655f32a0d6eafb7644a7c0554f184a07357a1cfee7361166ff1099f"
+  },
+  "tables": {
+    "MCFG": "97d8f6868aa4cf47b91d0f6496d2685508ab4bab3eca06de47fc72d33c8a618f",
+    "IVRS": "d2b4e55ee37be93d6e764136059f140e847368118d447c345964ef21471202ec"
+  },
+  "segment": 0,
+  "last_bus": 127,
+  "ivhd_ranges": [
+    {
+      "first": 8,
+      "last": 65534,
+      "alias": null
+    },
+    {
+      "first": 65280,
+      "last": 65535,
+      "alias": 165
+    }
+  ],
+  "usb": [
+    {
+      "model": "1022:43BC",
+      "path": "PCIROOT(0)#PCI(0103)#PCI(0000)",
+      "bdf": "03:00.0",
+      "rid": 768,
+      "bridges": 1,
+      "dense_pages": 7
+    },
+    {
+      "model": "1022:149C",
+      "path": "PCIROOT(0)#PCI(0801)#PCI(0003)",
+      "bdf": "2b:00.3",
+      "rid": 11011,
+      "bridges": 1,
+      "dense_pages": 87
+    }
+  ],
+  "permissions": [],
+  "kernel_delta_bytes": 0,
+  "scope": "Comparacion parcial. No prueba rutas, aislamiento ni capacidad de AMD-Vi."
+}

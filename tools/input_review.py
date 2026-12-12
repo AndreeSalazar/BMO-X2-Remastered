@@ -15,7 +15,10 @@ def journal(seed, restarted):
     boot = [0, (1 << 64) - 1, 0x10003]
     key = [0x10104, 0x10004]
     mouse = [0x20100, 0x3fc07, 0x20000]
-    if restarted:
+    if seed == 0x5845:
+        # Nuevo diario del lector. El estado perdido no se copia.
+        words = [0x40000] + boot[:2] + [0x20003] + key + mouse
+    elif restarted:
         # Al perder el emisor el lector libera tecla y boton por su cuenta.
         words = boot + key[:1] + mouse[:2] + key[1:] + mouse[2:] + boot[:2] + [0x20003] + key
     else:
@@ -60,6 +63,21 @@ def review_ipc(cases):
         require(ipc["space_late"] == ipc["rust_timeouts"] > 0 and row["received"] == 8
                 and (row["timing"]["preempt_reader"] > 0 if name == "space_tick" else not ipc["space_ok"]),
                 name + " plazo")
+    bridge = cases["bridged"]
+    require(0 < bridge["usb_bus"] <= 255 and bridge["authorized"] is False, "puente PCI")
+    for name in ("renew_reader", "renew_stall"):
+        row = cases[name]
+        require(row["debug"] == "KLQR" and row["ipc"]["replaced"] == 5 and row["invalidations"] == 2
+                and row["expired"] == int(name == "renew_stall") and row["timing"]["receiver"] == 1
+                and row["timing"]["external"] == 2 and row["before"] == row["after"]
+                and row["sent"] == row["received"] == row["reader_words"] + 4 and row["cancelled"] == 0
+                and len(set(row["frames"])) == len(row["frames"]) == 2
+                and row["retired_dma"] and not row["rejected_dma"], name + " lector renovado")
+    stall = [0x40000, *first, 0x20003, *events]
+    require(cases["renew_stall"]["reader_digest"] == sha256(struct.pack("<9Q", *stall)),
+            "diario tras bloqueo")
+    twice = cases["reader_twice"]
+    require(twice["replaced"] == 5 and twice["reader_words"] == 6, "segunda baja del lector")
     require(cases["reader_gp"]["ipc"]["space_cancel"] == 1 and
             cases["reset_dma"]["ipc"]["rx_abort"] == 1, "retirada de esperas")
 
@@ -79,14 +97,14 @@ def review(report, pin, controls):
         row = cases[name]
         require(row["debug"] == marker and not row["invalidations"] and not row["rejected_dma"], name)
     for name, seed, marker in (("persistent", 0x5842, "K"), ("active_spin", 0x5843, "KFQR"),
-                               ("moved_fault", 0x5844, "KGFQR")):
+                               ("moved_fault", 0x5844, "KGFQR"), ("renew_reader", 0x5845, "KLQR")):
         row = cases[name]
         restarted = name != "persistent"
         count, digest = journal(seed, restarted)
         require(row["debug"] == marker and row["seed"] == seed and row["load"]["cycles"] == 1024
                 and (row["reader_words"], row["reader_digest"]) == (count, digest), name + " diario")
-        require(row["sent"] == row["received"] == count - 2*restarted and
-                row["cancelled"] == int(restarted) and row["expired"] == int(name == "active_spin")
+        require(row["sent"] == row["received"] == count + (4 if name == "renew_reader" else -2*restarted) and
+                row["cancelled"] == int(restarted and name != "renew_reader") and row["expired"] == int(name == "active_spin")
                 and row["before"] == row["after"] == dict(usuario=7, dma=1, handles=4,
                     pendientes=0, esperas=1, propietario=1, buzon=0), name + " recursos")
         require(len(set(row["frames"])) == len(row["frames"]) == 1 + restarted
@@ -96,10 +114,10 @@ def review(report, pin, controls):
             all(cases["persistent"]["hardware"][k] != cases["moved_fault"]["hardware"][k]
                 for k in ("rid", "amd", "irq", "bar")), "topologia")
     for name, marker in (("reset_dma", "KFQPZ"), ("reset_spin", "KFQZ"),
-                         ("reset_live", "KFQZ"), ("active_twice", "KFQRFZ")):
+                         ("reset_live", "KFQZ"), ("active_twice", "KFQRFZ"), ("reader_twice","KLQRZ")):
         row = cases[name]
         require(row["debug"] == marker and not any(row[k] for k in ("handles","user_leaves","dma_leaves"))
-                and row["invalidations"] == (3 if name == "active_twice" else 1), name)
+                and row["invalidations"] == (3 if name in ("active_twice","reader_twice") else 1), name)
     require(cases["reset_spin"]["quarantine"] == dict(leaves=[2,3,4,6], dma_leaves=0,
             driver_grant="0x20007") and cases["reset_dma"]["cr2"] == "0x405000", "cuarentena")
 

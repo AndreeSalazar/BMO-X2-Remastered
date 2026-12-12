@@ -83,3 +83,47 @@ de traducciones con la funcion y el marco de cada generacion.
   de PCI. La linea PCI y MADT no demuestran el cableado de otro equipo.
   Quedan fuera AML, _PRT, remapeo de interrupciones y drenaje ante una
   caida arbitraria. El perfil USB aislado conserva su mapa de regresion.
+
+## Contraste con el anfitrion Ryzen
+
+El [inventario PCI](../Reports/pci-host.json) esta en estado host.
+La [consulta de Windows](../tools/usb_topology.ps1) lee modelo,
+[bus](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/devpkey-device-busnumber),
+[direccion PCI](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/ne-wdm-device_registry_property)
+y ruta. La palabra alta de la direccion da el dispositivo y la baja
+la funcion. Se contrasta el ultimo salto de la ruta. El programa
+[de revision](../tools/pci_review.py) coteja MCFG e IVRS con dos
+lecturas ACPI. Se limita a la forma observada en este equipo.
+
+~~~powershell
+./tools/usb_topology.ps1 | python -B tools/pci_review.py --record
+~~~
+
+MCFG contiene una ventana del segmento 0 para buses 0 a 127. Los
+[formatos de IVHD](https://github.com/acpica/acpica/blob/master/source/include/actbl2.h)
+10h y 11h coinciden en unidad, capacidad, base y rangos. Ambos RID USB
+caen en 0008h..fffeh. Hay ademas un rango con alias ff00h..ffffh
+hacia 00a5h. Los rangos se solapan lejos de estos dos RID. El analisis
+omite los destinos especiales 48h. No establece grupos de aislamiento.
+Los controles rechazan tamano cero, truncamientos, rango abierto,
+ruta inconsistente y BDF repetida.
+
+| Modelo | BDF hexadecimal | RID decimal | Paginas de tabla hasta ese RID | Incremento sobre 1 pagina |
+|---|---|---:|---:|---:|
+| 1022:43BC | 03:00.0 | 768 | 7 | 24 KiB |
+| 1022:149C | 2b:00.3 | 11011 | 87 | 344 KiB |
+
+Para una tabla lineal de entradas de 32 B, el indice se calcula como
+(bus << 8) + (dispositivo << 3) + funcion. Se requieren al menos
+1 + piso(RID / 128) paginas. Para ambos indices juntos son 348 KiB,
+sin sumar las dos filas. Es una cota de representacion. La plataforma
+puede exigir mas cobertura. El inventario cuesta 0 B al kernel y se
+ejecuta solo en el anfitrion. CPU, potencia y temperatura sin medir.
+
+- Verde en QEMU para el rechazo temprano de `bridged`. QMP encuentra
+  xHCI en un bus secundario. La traza da KP! sin programar el dominio.
+- Amarillo en host para la correlacion parcial PnP, MCFG e IVRS.
+- Rojo en metal. Antes de habilitar DMA hay que resolver seleccion de
+  BSP, puentes, alias, grupos, enrutamiento de IRQ y confirmacion de
+  retirada en AMD-Vi. Ni la pertenencia al rango ni la simulacion de
+  un puente autorizan a entregar el controlador.

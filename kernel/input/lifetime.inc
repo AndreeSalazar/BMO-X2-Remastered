@@ -55,7 +55,7 @@ driver_trap:
     je .driver
     cmp byte [closed], 0
     jne terminal
-    jmp domain_fault
+    jmp reader_loss
 .driver:
     cmp qword [rsp], 0x403008
     jne client_loss
@@ -66,7 +66,7 @@ driver_trap:
     jmp retire_driver
 client_loss:
     cmp byte [owner], 1
-    jne domain_fault
+    jne reader_loss
     cmp byte [closed], 0
     jne domain_fault
     mov al, 'F'
@@ -102,6 +102,8 @@ clear_channel:
     lea rdi, [saved_pt]
     mov ecx, 6
     rep stosq
+    cmp byte [closed], 4
+    je rebuild_reader
     cmp byte [owner], 1
     jne terminal
     cmp byte [closed], 1

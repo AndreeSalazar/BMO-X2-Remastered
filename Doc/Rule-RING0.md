@@ -238,6 +238,14 @@ Estas condiciones se verifican por perfil antes de ampliar la ABI.
   Cortar IRQ, bus master, MMIO y traducciones. Confirmar la retirada
   antes de reanudar al lector. El buzon sin consumir se descarta y
   contabiliza una vez. El lector libera las entradas en Rust.
+- Al perder el lector usar el mismo cupo de reinicio que el emisor.
+  Exigir primera generacion abierta, dueno lector, una epoca anterior
+  y ninguna recepcion pendiente. Descartar ambos contextos. Tras retirar
+  el dominio, limpiar pila y FX del lector, entregar solo RX nuevo y
+  volver por la entrada verificada. Rust debe rechazar el permiso
+  anterior y marcar una sesion sin teclas ni botones heredados. Probar
+  excepcion, bloqueo y cierre terminal en la segunda baja. Conservar
+  epocas y contadores del kernel aunque se pierda el diario del cliente.
 - Verificar en [el informe de entrada](../Reports/input.json) la suma
   de entregas y descartes frente a envios, y la suma de resultados
   frente a esperas armadas. Contar por separado un cierre terminal

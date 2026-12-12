@@ -25,6 +25,7 @@ MODULES = [
     ("check_windows","input/pci.inc","Separar MMIO de RAM y publicar DTE por RID","alias_mmio"),
     ("reset_only","input/reset.inc","Acotar reset Rust sin DMA antes de renovar","reset_dma"),
     ("enqueue","input/queue.inc","Acotar credito y resolver WAIT de espacio","quota"),
+    ("reader_loss","input/rebuild.inc","Renovar el lector sin heredar estado","reader_twice"),
 ]
 
 
@@ -191,7 +192,16 @@ def variants(image,labels):
     stamp=aux("wait_space.busy")
     limit=image.index(struct.pack("<I",5_000_000),stamp,aux("resolve_space"))
     slow[limit:limit+4]=struct.pack("<I",1_250_000)
-    return dict(virgin=patch(virgin,first[:2],ud),queued=bytes(queued),paused=bytes(paused),
+    # En la segunda baja el control debe cerrar aun con la pila limpia.
+    reader=image[10*PAGE:11*PAGE]
+    guard=bytes.fromhex("0fb604255820400083f802")
+    require(reader.count(guard)==1,"testigo del lector")
+    pos=reader.index(guard)
+    again=10*PAGE+reader.index(bytes.fromhex("83f801"),pos,pos+24)+2
+    return dict(reader_twice=patch(again,b"\1",b"\0"),
+                renew_reader=patch(11*PAGE+88,b"\0",b"\1"),
+                renew_stall=patch(11*PAGE+88,b"\0",b"\2"),
+                virgin=patch(virgin,first[:2],ud),queued=bytes(queued),paused=bytes(paused),
                 quota=patch(4*PAGE+84,b"\0",b"\1"),space_tick=bytes(slow),
                 space_equal=patch(decision,read,due),space_after=patch(decision,read,after),
                 active_twice=bytes(repeated),active_spin=crash(spin),active_fault=crash(bytes.fromhex("fa")),
@@ -376,6 +386,30 @@ def analyze(image,clients,labels,deps):
     require(len(restore)==5 and all(touches(op,key) and op.operands[1].imm==value
             for op,(key,value) in zip(restore,(("paused",2),("paused",0),("waiting",1),
                                                ("ticket",0),("waiting",0)))),"origen del lector")
+    # Solo se reconstruye el lector desde el cierre de la primera sesion.
+    loss=[i for i in ops if labels["reader_loss"]<=i.address<labels["rebuild_reader"]]
+    checks=(("owner",2),("generation",1),("closed",0),("waiting",0),("ticket",0))
+    require(len(loss)==12 and all(op.mnemonic=="cmp" and touches(op,key)
+            and op.operands[1].imm==value for op,(key,value) in zip(loss[::2],checks))
+            and [i.mnemonic for i in loss[1::2]]==["jne"]*4+["je","jmp"]
+            and [i.operands[0].imm for i in loss[1::2]]==[labels["domain_stop"]]+[labels["domain_fault"]]*5
+            and loss[-2].mnemonic=="mov" and touches(loss[-2],"closed")
+            and loss[-2].operands[1].imm==4,"baja del lector")
+    fresh=[i for i in ops if i.address>=labels["rebuild_reader"]]
+    require(len(fresh)==18 and fresh[0].mnemonic=="xor" and fresh[0].op_str=="eax, eax"
+            and touches(fresh[1],"paused") and touches(fresh[2],"reader_budget")
+            and fresh[3].op_str=="edi, 0x402000" and fresh[4].op_str=="ecx, 0x200"
+            and fresh[6].mnemonic=="lea" and fresh[6].operands[0].reg==cs.x86.X86_REG_RDI
+            and touches(fresh[6],"reader_fx") and fresh[7].op_str=="ecx, 0x40"
+            and fresh[5].mnemonic==fresh[8].mnemonic=="rep stosq","limpieza del lector")
+    require(all(op.mnemonic=="mov" and touches(op,key) and op.operands[1].imm==value
+                for op,(key,value) in zip(fresh[11:14],(("closed",1),("generation",2),("rx",0x20005))))
+            and fresh[14].mnemonic=="mov" and fresh[14].op_str=="dword ptr [0x402008], 0x20005"
+            and fresh[-1].mnemonic=="jmp" and fresh[-1].operands[0].imm==labels["reader_entry"],
+            "nuevo permiso RX")
+    entry=next(i for i in ops if i.address==labels["reader_entry"])
+    require(entry.mnemonic=="fxrstor64" and touches(entry,"reader_fx")
+            and entry.address+entry.size==labels["first_reader"],"FX del lector")
     windows={labels[k] for k in ("device_resume","sample_resume")}
     require({i.address+2 for i in ops if i.mnemonic=="sti"}==windows,"ventana IF")
     for addr in windows:

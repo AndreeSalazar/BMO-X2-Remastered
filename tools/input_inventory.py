@@ -3,10 +3,10 @@ import struct
 from platform_contract import PAGE, require, sha256
 
 
-TOPOLOGIES = ("relocated", "dual", "no_hpet", "no_ivrs", "duplicate_usb", "high_rid")
+TOPOLOGIES = ("relocated", "dual", "no_hpet", "no_ivrs", "duplicate_usb", "high_rid", "bridged")
 REJECT = {
     "no_rsdp": "KA!", "bad_sum": "KA!", "bad_span": "KA!", "dual": "KA!",
-    "no_hpet": "KA!", "no_ivrs": "KA!", "duplicate_usb": "KP!", "high_rid": "KP!",
+    "no_hpet": "KA!", "no_ivrs": "KA!", "duplicate_usb": "KP!", "high_rid": "KP!", "bridged": "KP!",
     "bad_rid": "KI!", "alias_mmio": "KW!", "missing": "K!",
 }
 
@@ -21,6 +21,10 @@ def configure(args, name):
         index = next(i for i, arg in enumerate(args) if str(arg).startswith("qemu-xhci,"))
         slot = "10" if name == "high_rid" else "06"
         args[index] = args[index].replace("addr=05.0", f"addr={slot}.0")
+    if name == "bridged":
+        index = next(i for i, arg in enumerate(args) if str(arg).startswith("qemu-xhci,"))
+        args[index] = args[index].replace("addr=05.0", "bus=port1,addr=00.0")
+        args[index-1:index-1] = ["-device", "pcie-root-port,id=port1,slot=5,addr=05.0"]
     if name == "dual":
         args[args.index("-smp")+1] = "2"
     if name == "no_hpet":

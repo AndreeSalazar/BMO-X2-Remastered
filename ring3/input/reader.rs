@@ -19,6 +19,13 @@ pub extern "C" fn start() -> ! {
     let mut cancelled = 0u64;
     let mut keys = [0u64; 4];
     let mut buttons = 0u8;
+    // La pila de reemplazo contiene solo el handle renovado. El diario
+    // local empieza con una orden de soltar toda la entrada anterior.
+    if unsafe { core::ptr::read_volatile(0x402008 as *const u32) } == 0x20005 {
+        expect(request(handle, 0, 0, 0), -2);
+        handle = 0x20005;
+        record(&mut count, 0x40000);
+    }
     expect(request(0x10004, 1, 0, 1), -2);
     expect(request(0x10003, 0, 0, 0), -2);
     // Si se perdio el emisor antes del primer turno, el token ya caduco.
@@ -65,6 +72,17 @@ pub extern "C" fn start() -> ! {
                     _ => {}
                 }
                 record(&mut count, word);
+                // Control de QEMU con tecla y boton pulsados. La nueva
+                // pila no hereda el indicador salvo la sonda de repeticion.
+                if word == 0x20100 {
+                    let mode = unsafe { core::ptr::read_volatile(0x402058 as *const u8) };
+                    if mode == 1 {
+                        unsafe { core::arch::asm!("ud2", options(noreturn)) }
+                    }
+                    if mode == 2 {
+                        loop { core::hint::spin_loop() }
+                    }
+                }
             }
             -6 if word == 0 => {
                 cancelled += 1;

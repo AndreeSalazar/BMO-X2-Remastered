@@ -20,9 +20,10 @@ from input_inventory import configure, inventory, REJECT, TOPOLOGIES
 
 
 EARLY=("virgin","queued","paused")
-STRESS={"persistent":0x5842,"active_spin":0x5843,"moved_fault":0x5844}
+STRESS={"persistent":0x5842,"active_spin":0x5843,"moved_fault":0x5844,"renew_reader":0x5845}
 FORCED={"moved_fault":"KGFQR","active_twice":"KFQR","active_spin":"KFQR","active_fault":"KGFQR","active_page":"KPFQR"}
 FAILED={"reset_dma":"KFQPZ","reset_spin":"KFQZ","reset_live":"KFQZ"}
+REBUILD=("renew_reader","renew_stall","reader_twice")
 RESTART=("restart","relocated_restart","combined","exhaust",*FORCED,*FAILED)
 
 
@@ -75,6 +76,11 @@ def inspect(m,case,proc,name,labels):
 
     if name in REJECT:
         require(debug()==REJECT[name] and "HLT=1" in regs(),f"{name}: rechazo inesperado {debug()}")
+        if name=="bridged":
+            ports=[d["pci_bridge"] for d in m.command("query-pci")[0]["devices"] if "pci_bridge" in d]
+            downstream=[d for port in ports for d in port.get("devices",[]) if d["qdev_id"]=="input_xhci"]
+            require(len(downstream)==1 and downstream[0]["bus"]>0,"sin xHCI tras puente")
+            return dict(debug=debug(),authorized=False,usb_bus=downstream[0]["bus"])
         return dict(debug=debug(),authorized=False)
     base=int(re.search(r"CR3=([0-9a-fA-F]+)",regs())[1],16)-5*PAGE
     require(0<base<=0xfffe9000 and not base%PAGE,"CR3 invalido")
@@ -99,7 +105,7 @@ def inspect(m,case,proc,name,labels):
     if name=="no_msi":
         require(debug()=="KC!" and "HLT=1" in regs() and not field("period"),"HPET sin MSI")
         return dict(debug=debug(),clock=False)
-    retired=name.startswith("reader_") or name in ("driver_spin","bad_resume")
+    retired=(name.startswith("reader_") and name not in REBUILD) or name in ("driver_spin","bad_resume")
     if retired:
         wait(lambda: debug().endswith("Z"), "retirada")
     hardware=inventory(m,case,field,page,retired)
@@ -174,8 +180,11 @@ def inspect(m,case,proc,name,labels):
         expect(0,2**64-1,0x10003,*([0x80000000+n for n in range(61)] if name=="quota" else []))
     controller=int(name in ("recovery","combined"))
     require(struct.unpack_from("<I",page(13),48)[0]==controller,"recuperacion inicial")
-    def accounting():
+    def accounting(final=False):
         # Un tick puede entrar entre la observacion y la pausa de QMP.
+        if final:
+            # El credito se repone al despertar, no al entrar en HLT.
+            wait(lambda: asleep() and field("credits","b")==64,"cuota tras despertar")
         for _ in range(8):
             online(3)
             m.command("stop")
@@ -214,7 +223,41 @@ def inspect(m,case,proc,name,labels):
     retired_dma=sha256(page(18)) if early else None
     inject(m,0)
     expect(down)
-    if name in RESTART:
+    replaced=0
+    if name in REBUILD:
+        # La pila del lector anterior desaparece. No leer datos residuales.
+        inject(m,2)
+        wait(lambda: debug()=="KLQR" and field("sent")>=8,"reentrada del lector")
+        frames.append(tables(2))
+        retired_dma=sha256(page(18))
+        replaced=len(words)+1
+        words.clear()
+        expect(0x40000,0,2**64-1,0x20003)
+        wait(lambda: struct.unpack_from("<Q",page(20),24)[0]==1,"primer plazo del lector nuevo")
+        stack=page(20)
+        require(struct.unpack_from("<Q",stack,8)[0]==0x20005 and
+                not any(stack[32:256]+stack[288:1536]),"pila antigua del lector")
+        require(not field("cancelled") and field("generation","b")==2,"cierre duplicado")
+        inject(m,1)
+        inject(m,3)
+        inject(m,0)
+        expect(down)
+        if name=="reader_twice":
+            inject(m,2)
+            wait(lambda: debug()=="KLQRZ","segunda baja del lector")
+            expect(press)
+            require(not any(page(11)+page(17)) and not any(field(k) for k in
+                    ("tx","rx","cancel_grant","domain_handle","mail")),"autoridad residual")
+            inventory(m,case,field,page,True)
+            return dict(hardware=hardware,debug=debug(),ipc=ledger(True),frames=frames,
+                        reader_words=len(words),replaced=replaced,dma_leaves=0,user_leaves=0,handles=0)
+        inject(m,1)
+        expect(up)
+        inject(m,2)
+        expect(press,motion)
+        inject(m,3)
+        expect(release)
+    elif name in RESTART:
         inject(m,2)
         if name in FAILED:
             quarantine=None
@@ -329,7 +372,7 @@ def inspect(m,case,proc,name,labels):
     if retired_dma is not None:
         require(retired_dma==sha256(page(18)),"escritura en marco retirado")
     tables(len(frames)+int(early))
-    final=accounting()
+    final=accounting(True)
     require(initial==final,"fuga de recursos")
     expect()
     status=struct.unpack_from("<I",page(13),48)[0]
@@ -346,9 +389,10 @@ def inspect(m,case,proc,name,labels):
         require(ipc["space_late"]==replies>0 and
                 (name=="space_tick" or not ipc["space_ok"]),"plazo TX")
         ipc["rust_timeouts"]=replies
-    require(stats["received"]==len(words)-2*(len(frames)-1)
+    delivered=len(words)+replaced-1 if replaced else len(words)-2*(len(frames)-1)
+    require(stats["received"]==delivered
             and stats["blocked"]==(0 if name=="virgin" else 2) and not field("mail")
-            and stats["denied"]>=5 and stats["expired"]==int(name=="active_spin"),"contabilidad IPC")
+            and stats["denied"]>=5 and stats["expired"]==int(name in ("active_spin","renew_stall")),"contabilidad IPC")
     require((stats["irq_count"]==0)==(name in ("silent","combined")),"ruta de interrupcion")
     m.command("stop")
     meta=page(1)
@@ -364,7 +408,7 @@ def inspect(m,case,proc,name,labels):
     require(timing["ticks"]==timing["slices"]+timing["rescues"],"doble tick")
     overdue=int(name in ("cancel_equal","cancel_after"))
     require(timing["late"]==overdue and timing["reply"]==-5*overdue and
-            timing["external"]==timing["receiver"]==len(frames)+int(name in ("queued","paused"))-overdue and
+            timing["external"]==timing["receiver"]+bool(replaced)==len(frames)+int(name in ("queued","paused"))-overdue and
             timing["stale"]==1+2*(len(frames)+int(name in ("queued","paused"))),"cancelacion obsoleta o duplicada")
     require(struct.unpack_from("<Q",page(20),24)[0]==1,"sin timeout del receptor")
     if name in ("preempt","lost_slice"):
@@ -372,6 +416,8 @@ def inspect(m,case,proc,name,labels):
     require((timing["slices"]==0)==(name=="lost_slice") and timing["ticks"]>0,"fuente de turno")
     if name=="space_tick":
         require(timing["preempt_reader"]>0,"falta desalojo por plazo TX")
+    if replaced:
+        ipc["replaced"]=replaced
     return dict(hardware=hardware,ipc=ipc,timing=timing,debug=debug(),frames=frames,seed=seed,retired_dma=retired_dma,
                 before=initial,after=final,reader_words=len(words),reader_digest=sha256(struct.pack(f"<{len(words)}Q",*words)),
                 controller_recoveries=status,idle=idle,load=load,**stats)
@@ -390,13 +436,13 @@ def verify_trace(case,name,result):
     require(faults==(["0x2080","0x2084","0x2088","0x208c"] *({"combined":2,"recovery":1}.get(name,0))),"fallos DMA")
     invalid=re.findall(r"amdvi_pages_inval .*?domain (0x\w+)",trace)
     retired=name in FAILED or name.startswith("reader_") or name in ("driver_spin","bad_resume")
-    count=3 if name in ("exhaust","active_twice") else 1 if retired else 2 if name in RESTART+EARLY else 0
+    count=3 if name in ("exhaust","active_twice","reader_twice") else 1 if retired else 2 if name in RESTART+EARLY+REBUILD else 0
     require(invalid==["0x1"]*count,"retiro DMA")
     segments=trace.split("amdvi_pages_inval")
     targets=[]
     for index,part in enumerate(segments):
         addresses=set()
-        if (name in RESTART and index==1) or (name in EARLY and index<2):
+        if (name in RESTART+REBUILD and index==1) or (name in EARLY and index<2):
             require("amdvi_translation_result" not in part,"DMA durante cuarentena")
         for dev,io,phys in re.findall(r"amdvi_translation_result devid: (\S+) gpa (0x\w+) hpa (0x\w+)",part):
             require(dev==bdf,"traduccion para otra funcion")
@@ -434,7 +480,9 @@ def main():
         require(contract==pin and sites==(ROOT/pin["sites"]).read_bytes(),"contrato sin autorizar")
     reset=13*PAGE+labels["reset_only"]-22*PAGE
     command=image.index(bytes.fromhex("66b8020466ef"),reset)+2
-    checks=(command,PAGE+labels["space_due"],PAGE+labels["credits"],
+    fresh=13*PAGE+labels["rebuild_reader"]-22*PAGE
+    checks=(fresh+16,fresh+31,fresh+95,PAGE+labels["reader_entry"]+4,
+            13*PAGE+labels["reader_loss"]-22*PAGE+6,command,PAGE+labels["space_due"],PAGE+labels["credits"],
             PAGE+labels["clear_client"]+6,PAGE+labels["retire_driver"]+6,
             13*PAGE+labels["resolve_space.compare"]-22*PAGE+7)
     for offset in (*checks,reset+40,68,PAGE+labels["memory_response"]-24,PAGE+labels["lapic_pa"],6*PAGE,PAGE+labels["pair_gate"],PAGE+labels["idt"]+14*16,

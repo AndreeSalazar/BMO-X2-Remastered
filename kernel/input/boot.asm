@@ -91,6 +91,7 @@ aux_begin:
 %include "input/pci.inc"
 %include "input/reset.inc"
 %include "input/queue.inc"
+%include "input/rebuild.inc"
 aux_end:
 ; Limine base 4. El RSDP es virtual. Los enlaces de XSDT son fisicos.
 section .limine_requests progbits alloc write align=8
