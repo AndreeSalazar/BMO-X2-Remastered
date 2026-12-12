@@ -8,11 +8,15 @@ queda como referencia.
 **Estado actual: QEMU, un solo procesador de arranque (BSP).** La prioridad
 es que dos servicios aislados intercambien eventos y que uno pueda seguir
 trabajando si el otro falla. El perfil general de IPC esta en diseno.
+**Primero se termina y se valida Ring 0.** El siguiente trabajo es
+contener los fallos de CPL3. La ampliacion del HOST para aplicaciones y
+los servicios de compatibilidad quedan para despues del cierre del perfil.
 
 - [Pendientes y orden de trabajo](#camino-al-congelado)
 - [Comunicacion entre procesos](#ipc-para-el-escritorio)
 - [FAT32 y primera prueba fisica](#fat32-y-uefi)
 - [Criterios para cerrar la primera version](#cierre-del-perfil-v1)
+- [Futuro de HOST, PROTON-X y CASA en Rust](#host-proton-x-y-casa-en-rust)
 
 ## Por que congelar Ring 0
 
@@ -357,8 +361,79 @@ Si falta evidencia de aislamiento, el dispositivo queda sin conceder.
   generales, GPU, audio, red, archivos, compatibilidad de aplicaciones y
   escritorio completo. SMP y estado extendido requieren perfiles de CPU
   propios. Los servicios y la interfaz se desarrollan en Ring 3. El
-  HOST Rust prepara artefactos y adaptadores para C, C++ y Rust segun
-  los [perfiles de compilacion](Doc/REGLAS.md).
+  HOST Rust de aplicaciones preparara artefactos y adaptadores para C,
+  C++ y Rust segun los [perfiles de compilacion](Doc/REGLAS.md).
+
+## HOST, PROTON-X y CASA en Rust
+
+**Estado de Remastered: diseno de aplicaciones.** Ya existe el
+[HOST v0](tools/host/src/main.rs) para el banco de desarrollo. Las
+sondas Rust y el servicio USB de QEMU sirven para validar el kernel.
+La admision general de programas, el cargador Win64 y CASA todavia
+no forman parte de la imagen. Sus pruebas no condicionan el cierre
+de Ring 0 v1.
+
+| Componente futuro | Responsabilidad | Dependencias principales |
+|---|---|---|
+| [HOST](Doc/HOST.md) | Inventariar, validar, enlazar cuando corresponda y empaquetar. Registrar dependencias y permisos solicitados. | Adaptadores de productores, lectores ELF64, COFF y PE32+, perfiles de ABI, verificador independiente. |
+| Cargador nativo de Ring 3 | Validar de nuevo el paquete y preparar el inicio del programa o de su runtime. | SDK de Remastered, memoria, contextos y concesiones acotadas. |
+| [PROTON-X](Doc/PROTON-X-CASA.md) | Preparar la imagen PE32+ x86-64 y resolver DLL, simbolos, relocalizaciones, TLS y entrada. | Lector PE, modulos admitidos, exportaciones de CASA y cargador de Ring 3. |
+| CASA | Implementar funciones compatibles con Win64 en Rust, agrupadas por API. | Una interfaz de Plataforma con implementaciones de prueba y de destino. |
+| Plataforma de Remastered | Traducir las operaciones permitidas a servicios de Ring 3. | [IPC](Doc/IPC.md), handles por instancia, plazos y cuotas. |
+
+```text
+Desarrollo    Compiladores -> HOST Rust -> paquete e inventario
+                                              |
+Ring 3                          Cargador de Remastered
+                                  /                \
+                        Programa nativo          PE Win64
+                             |               PROTON-X + CASA
+                             |                     |
+                             |                 Plataforma
+                             +----------+----------+
+                                        |
+                             Servicios Rust e IPC
+                                        |
+                                WAIT / INVOKE
+Ring 0                    NASM, aislamiento y autoridad
+```
+
+Un EXE que importe `MessageBoxW` necesita una implementacion compatible
+en CASA y un canal autorizado hacia la interfaz grafica. Detectar la
+importacion en el HOST solo acredita el inventario. El programa nativo
+puede usar directamente el SDK. Ambas rutas respetan las
+[reglas de Ring 3](Doc/Rule-RING3.md). No existe root, permiso por
+identidad ni una puerta especial para Win32.
+
+### Orden posterior al congelado
+
+1. Publicar el SDK y probar un cliente nativo con permiso concedido,
+   denegado y retirado. Mantener estable el ABI de dos llamadas.
+2. Ampliar el HOST por perfiles. Empezar con ELF64 estatico de Rust,
+   C y C++ con rustc, GCC y Clang/LLVM. Incorporar objetos de NASM y
+   COFF de MSVC o clang-cl con enlace y adaptadores comprobados.
+   Evaluar Zig por el formato que emita. Probar PE32+ sin dependencias
+   externas antes de abordar aplicaciones Windows.
+3. Evaluar un paquete propio (SBEF v2 es una propuesta). Separar la
+   version del paquete, la del ABI y la de cada servicio. Rechazar una
+   dependencia obligatoria desconocida antes de ejecutar codigo.
+4. Validar PROTON-X y CASA con un EXE pequeno, una DLL y una funcion
+   ausente. Ampliar bibliotecas, archivos, hilos, ventanas, audio, red
+   y graficos por casos reproducibles. Medir por separado CPU y GPU.
+5. Construir el escritorio con servicios nativos. Llevar el HOST a
+   Ring 3 y despues las herramientas necesarias para reconstruir el
+   sistema desde BMO-X2. Demostrar esa autonomia con un arranque de
+   la imagen reconstruida y un registro completo de dependencias.
+
+**Coste previsto en Ring 0 por formato, compilador o API: 0 B nuevos.**
+La memoria de cada proceso, el estado de sus handles y sus tiempos de
+CPU se presupuestan y miden por separado. Si falta un mecanismo
+privilegiado comun, se mantiene pendiente el perfil que lo requiere y
+se revisa el congelado antes de cambiar el kernel.
+
+Los [resultados anteriores y sus limites](Doc/PROTON-X-CASA.md#evidencia-de-referencia)
+incluyen la introduccion de Cyberpunk en BMO-X y las pruebas de EXE,
+DLL y StarCraft en BMO-X2. Son referencias para elegir pruebas nuevas.
 
 La [revision historica de arranque y HOST](docs/ESTRATEGIA-RING0-HOST.md)
 conserva la evidencia de los cuatro proyectos de referencia.

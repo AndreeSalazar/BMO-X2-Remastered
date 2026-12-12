@@ -39,10 +39,15 @@ La prueba fisica usa la misma imagen en el Ryzen 5 5600X. Solo `metal` y
 
 ## HOST y Ring 3
 
-El HOST en Rust corre en el anfitrion de desarrollo. Recibe artefactos de
-compiladores, comprueba el perfil y produce una imagen o paquete para el
-destino. En el equipo de destino, el cargador aplica el mapa admitido, Ring 0
-impone privilegios y capacidades, y Ring 3 ejecuta aplicaciones y servicios.
+Primero cerrar el [perfil de Ring 0](Rule-RING0.md#5-criterio-de-congelado).
+El HOST v0 sigue ayudando a comprobar el kernel. La ampliacion para
+aplicaciones se rige por [HOST](HOST.md), [Rule-RING3](Rule-RING3.md)
+y [PROTON-X y CASA](PROTON-X-CASA.md). Estado de diseno.
+
+El HOST en Rust recibira artefactos en el anfitrion de desarrollo,
+comprobara el perfil y preparara la imagen o paquete. En el equipo de
+destino, el cargador solicitara el mapa admitido y Ring 0 impondra
+privilegios y capacidades. Ring 3 ejecutara aplicaciones y servicios.
 Drivers, archivos, red, audio, UI y compatibilidad viven en Ring 3.
 
 La admision depende del formato, el ABI y las dependencias reales del

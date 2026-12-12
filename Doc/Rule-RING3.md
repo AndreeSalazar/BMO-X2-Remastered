@@ -1,0 +1,100 @@
+# Rule-RING3 de ORQUESTADOR
+
+Estado `diseno` para aplicaciones y compatibilidad. Primero completar el
+[cierre de Ring 0](Rule-RING0.md#5-criterio-de-congelado). Las sondas
+existentes conservan sus contratos de prueba. El perfil de una aplicacion
+solo avanza con evidencia propia en Remastered.
+
+## 1. Limite entre anillos
+
+Ring 0 permanece en NASM x86-64 con [WAIT = 0 e INVOKE = 1](ABI.md).
+El kernel impone aislamiento, tiempo y autoridad sobre recursos. El
+[HOST](HOST.md) interpreta artefactos. El cargador y los servicios Rust
+de Ring 3 interpretan paquetes, formatos, protocolos y bibliotecas.
+[PROTON-X y CASA](PROTON-X-CASA.md) son clientes de esos mecanismos.
+
+- Un formato, compilador, DLL, API grafica o aplicacion nueva debe
+  poder incorporarse con cero codigo y cero tablas propias en Ring 0.
+  Prohibido aumentar el despacho con nombres de API, rutas, filtros de
+  ejecutables o comandos de dispositivos.
+- Verificar la misma huella del codigo privilegiado y sus contratos en
+  las dos rutas. Una imagen completa puede cambiar al sustituir el
+  cliente. Registrar ambas identidades y explicar las diferencias.
+- Cobrar los marcos, tablas, handles y esperas a la instancia que los
+  necesita. Un perfil sin recursos suficientes falla antes de iniciar.
+  Si falta un mecanismo privilegiado comun, documentar consumidor, coste,
+  efecto, retirada y prueba adversa. Reabrir el perfil bajo
+  [Rule-RING0](Rule-RING0.md) antes de modificarlo.
+
+## 2. Autoridad de una instancia
+
+1. El manifiesto del paquete declara necesidades. Un servicio de politica
+   de Ring 3 puede consultar al usuario, reducirlas o denegarlas.
+   Ring 0 comprueba cada concesion efectiva. Ningun permiso se obtiene
+   por ser HOST, cargador, runtime, escritorio, proceso padre o administrador.
+2. Entregar solo los extremos de [IPC](IPC.md) y objetos necesarios.
+   Aplicar [INVOKE](INVOKE.md) a cada uso. Sin root, comodin, herencia
+   implicita ni delegacion fuera del perfil demostrado. Un argumento
+   numerico en un mensaje no transfiere un handle.
+3. Mantener separados los identificadores Win64, los objetos del
+   servicio y las capacidades del kernel. Resolver un identificador en
+   la tabla de su instancia y comprobar tipo, vigencia y operacion.
+   Cerrar dos veces o presentar un valor de otro proceso debe fallar.
+4. Tratar al programa y al runtime que comparte su espacio de direcciones
+   como una misma unidad de confianza. Una comprobacion dentro de CASA
+   no protege al servicio frente a un cliente que la omite. El servicio
+   receptor valida la autoridad del canal y el alcance de la solicitud.
+   Mantener fuera de ese espacio los privilegios de otros clientes.
+5. Respetar cuotas de memoria, hilos, canales, mensajes y tiempo. Resolver
+   saturacion y cancelacion con plazos y errores declarados. Retirar los
+   extremos, resolver esperas y limpiar estado al morir el cliente. El
+   reinicio recibe una identidad nueva. Probar los tokens anteriores.
+
+## 3. Rust, memoria y dependencias
+
+- Separar lectores puros de la parte que ejecuta, escribe o usa servicios.
+  Reservar `std` para los perfiles que lo soporten. En destino declarar
+  la necesidad de `no_std`, asignador, pila, TLS, estado de CPU y politica
+  de panico. No incluir una dependencia del anfitrion por accidente.
+- Cada bloque `unsafe` requiere un contrato local de origen, longitud,
+  alineacion, propiedad, alias, vigencia y errores, segun corresponda.
+  Encapsular la frontera de llamadas externas. No dejar escapar un
+  panico Rust por Win64 ni desenrollar marcos sin soporte comprobado.
+- Comprobar aritmetica, rangos completos, permisos y terminadores antes
+  de interpretar datos externos. No conservar prestamos sobre memoria
+  mutable ajena al esperar o llamar a codigo de la aplicacion. Copiar
+  entradas inestables a una reserva acotada antes de validarlas y usarlas.
+- Aplicar W^X tambien durante la carga. Preparar en datos no ejecutables,
+  retirar alias de escritura y comprobar permisos finales antes de
+  callbacks o entrada. Datos, pila y monton quedan NX. Denegar acceso a
+  MMIO, IRQ y DMA salvo concesion de [driver](DRIVERS-RING3.md) comprobada.
+- Registrar por modulo consumidor, dueno, interfaz, dependencias directas
+  y transitivas, versiones, caracteristicas, licencia, procedencia y
+  huellas. Revisar scripts de construccion y macros de compilacion como
+  codigo del anfitrion. Mantener separados perfiles de prueba y destino.
+  Rechazar ciclos entre componentes y dependencias sin justificacion.
+- BMO-X y BMO-X2 son evidencia historica. Disenar contratos propios.
+  No enlazar sus arboles, importar sus nodos ni copiar su codigo.
+
+## 4. Pruebas de admision
+
+| Caso | Evidencia minima |
+|---|---|
+| Programa nativo y PE compatible | Un servicio concede la misma operacion a ambos y la deniega al retirar el handle. |
+| Solicitud directa al servicio sin pasar por CASA | El cliente sigue limitado por el canal y por el servicio. No obtiene el recurso de otro proceso. |
+| Entrada truncada, puntero invalido o callback que falla | Error acotado o retirada de la instancia. Otro cliente sigue progresando. |
+| Cliente lento o servicio perdido | Plazo, cancelacion o cierre observable. No se filtran marcos, handles ni mensajes al reiniciar. |
+| Dependencia ausente o ABI distinto | Rechazo antes de ejecutar el paquete. Registrar la dependencia exacta y el motivo. |
+| Nueva API o productor | Mismo codigo privilegiado y mismo ABI. Medir cambios de espacio y tiempo por componente. |
+
+Aplicar [semaforos y modularidad](SEMAFOROS.md). El umbral es 1000 lineas
+por fuente, salvo excepcion individual justificada y registrada. Cada
+modulo declara prueba positiva y adversa, bytes de codigo, RAM reservada
+y pico usado, CPU en reposo y carga, latencia y coste de IPC. Separar
+coste del HOST, emulador, aplicacion y servicios. Sin medida fiable de
+energia, potencia o temperatura registrar `null`.
+
+Rojo bloquea el uso afectado ante autoridad indebida, W+X, corrupcion o
+presupuesto excedido. Amarillo identifica evidencia incompleta. Verde
+solo acredita el caso y el perfil ensayados. Mantener la secuencia
+`diseno -> host -> qemu -> metal -> congelado`.
