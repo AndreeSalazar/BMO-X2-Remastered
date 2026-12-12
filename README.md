@@ -19,7 +19,8 @@ queda como referencia.
 **Estado por perfil.** El [diagnostico de ocho marcas](Reports/metal-677ffd5.json)
 tiene una observacion en metal. El banco general sigue en QEMU con un solo
 procesador de arranque (BSP). Ring 0 permanece abierto. El [perfil de entrada Q35](Doc/ENTRADA-IPC.md)
-ejecuta xAPIC, USB e IPC en el mismo arranque. El driver y el lector
+descubre [ACPI y PCI](Doc/INVENTARIO-ACPI.md) y ejecuta xAPIC, USB e IPC
+en el mismo arranque. El driver y el lector
 Rust se alternan por interrupcion. El driver puede cancelar una espera
 del lector con un permiso independiente y el numero de esa espera.
 El lector conserva su estado durante un reinicio controlado del emisor.
@@ -222,11 +223,17 @@ python -B tools/wake.py --efi build/limine/limine-binary/BOOTX64.EFI --usb-servi
 
 El [banco integrado](Doc/ENTRADA-IPC.md) ejecuta ambos clientes en un
 mismo arranque. El driver tiene xHCI, envio y control de cancelacion.
-El lector solo recibe palabras. En el [informe de 19 casos](Reports/input.json)
-se prueban saturacion, accesos denegados, espera con IRQ10 silenciada,
+El lector solo recibe palabras. En el [informe de 31 casos](Reports/input.json)
+se prueban saturacion, accesos denegados, espera con INTx silenciada,
 desconexion y reconexion, cierre y reinicio con una tecla y un boton
 pulsados. Los casos de bloqueo de CPU del lector y del driver comprueban
 el cierre del banco y la retirada de autoridad.
+
+El mismo ELF arranco sin recompilar al cambiar xHCI de 00:05.0 a
+00:06.0, la linea de IRQ10 a IRQ11, el BAR de 0xc000000000 a 0x800000000
+y AMD-Vi de 00:02.0 a 00:03.0. El [inventario](Doc/INVENTARIO-ACPI.md)
+exige que IVRS cubra el identificador PCI que usa la tabla de DMA.
+La sonda USB aislada conserva su configuracion original para regresion.
 
 El [planificador](kernel/input/schedule.inc) usa turnos xAPIC nominales
 de 6,25 ms y HPET como referencia y respaldo. En la prueba de carga de
@@ -239,16 +246,16 @@ El permiso de envio por si solo no permite cancelar.
 
 | Recurso o medida | Resultado del perfil integrado |
 |---|---|
-| NASM RX y datos de Ring 0 | 5264 de 8192 B de codigo. El bloque critico usa 4002 de 4096 B. Datos de 56 KiB con 224 B libres en la pagina de estado |
+| NASM RX y datos de Ring 0 | 6926 de 8192 B de codigo. El bloque critico usa 3755 de 4096 B. Datos de 56 KiB con 128 B libres en la pagina de estado |
 | Rust en Ring 3 | 5894 B de driver y 912 B de lector. Reserva total de usuario de 28 KiB con pilas y dos marcos DMA |
-| ELF y reserva total | 55456 B en disco, 92 KiB en RAM incluidas las dos paginas RX de Ring 0 |
+| ELF y reserva total | 57440 B en disco, 92 KiB en RAM incluidas las dos paginas RX de Ring 0 |
 | 1024 ciclos de teclado o mouse, semilla 0x5842 | 2576 palabras enviadas y recibidas en el caso completo. Al inicio y al final quedan 7 hojas de usuario activas, una DMA, 4 handles, una espera y cero pendientes |
-| CPU del proceso QEMU durante la carga | 5.8437 s de CPU en 16.0087 s de reloj. Sin medicion de vatios ni temperatura |
-| Ciclo completo visto por el monitor | p50 de 16.02 ms, p95 de 25.70 ms, p99 de 28.54 ms y maximo de 34.43 ms |
+| CPU del proceso QEMU durante la carga | 5.2031 s de CPU en 14.3462 s de reloj. Sin medicion de vatios ni temperatura |
+| Ciclo completo visto por el monitor | p50 de 13.43 ms, p95 de 21.41 ms, p99 de 24.90 ms y maximo de 41.04 ms |
 
 Los tiempos incluyen QMP, USB emulado, entrega y observacion del diario
 por el anfitrion. La latencia propia del IPC queda sin medir. En reposo
-hubo 35 ticks en 218 ms. Un contador de CPU sin incremento en ese
+hubo 35 ticks en 219 ms. Un contador de CPU sin incremento en ese
 intervalo corto tampoco acredita consumo nulo.
 
 ```powershell
@@ -259,7 +266,7 @@ python -B tools/input_bench.py --record
 
 | Carril | Estado y alcance |
 |---|---|
-| Critico | Verde en Q35 para las concesiones fijas, el dominio DMA, IRQ10, WAIT y la retirada terminal. Rojo para usar ese mapa fijo en hardware fisico. |
+| Critico | Verde en Q35 para las dos configuraciones de ACPI, PCI, INTx y DMA, WAIT y retirada terminal. Rojo para entregar hardware fisico. |
 | Fallos de B | Verde en WHPX para las siete excepciones por RSP0 durante WAIT. En TCG, cinco verdes y dos amarillas (#AC y #XM). El caso #PF usa IST1 y se prueba aparte en TCG. |
 | Integracion | Verde en Q35 para reconexion, recuperacion de xHCI y un reinicio tras parada confirmada. Amarillo para hubs, caidas arbitrarias y supervisor general. |
 | Recursos | Verde para limites de RAM y codigo. Amarillo para CPU por modulo, potencia y temperatura. |
@@ -268,17 +275,17 @@ python -B tools/input_bench.py --record
 
 **Ring 0 sigue abierto.** El perfil de entrada resuelve el conflicto de
 la pila B con la cola AMD-Vi mediante [tres marcos de usuario adicionales](kernel/memory/CONTRACT.md).
-El planificador xAPIC del perfil integrado usa otra pagina RX para el
-reloj y las interrupciones. El [banco de plataforma](Doc/PLATAFORMA.md)
-mantiene su propio ELF de descubrimiento ACPI. Falta sustituir las
-direcciones y rutas fijas de Q35 en el arranque integrado.
+El planificador xAPIC comparte la segunda pagina RX con el inventario
+y las interrupciones. El [banco de plataforma](Doc/PLATAFORMA.md)
+conserva sus pruebas independientes. El perfil integrado exige un BSP,
+bus PCI raiz y una sola unidad AMD-Vi con seleccion explicita de xHCI.
 
 | Orden de integracion | Evidencia disponible | Condicion que falta |
 |---|---|---|
 | 1. Contextos y plazos | Preempcion entre driver y lector, respaldo HPET, cancelacion por permiso y epoca antes del plazo y rechazo al vencer | Ampliar la continuidad tras fallos recuperables y comprobar varias esperas concurrentes |
 | 2. IPC | Un emisor, un lector, una palabra, presion y tokens por generacion | Validar cuotas y plazos generales, comparar latencia de buzon y entrega directa antes de ampliar el ABI |
 | 3. Entrada | Prueba combinada de IRQ silenciosa, fallo DMA, reinicio del driver y reconexion | Acreditar drenaje ante caida no cooperativa y definir una politica de recuperacion en Ring 3 |
-| 4. Plataforma y resistencia | 1024 ciclos mixtos y contabilidad estable en Q35 | Integrar descubrimiento de topologia, rutas IRQ y dominio DMA con el servicio. Repetir cargas largas y fallos con varias semillas |
+| 4. Plataforma y resistencia | Dos configuraciones Q35 y 1024 ciclos mixtos con recursos estables en la inicial | Validar puentes, alias, grupos de aislamiento y rutas de interrupcion del destino. Repetir cargas largas con varias semillas |
 | 5. Metal y cierre | Observacion fisica del diagnostico de ocho marcas | En una fase posterior probar el perfil integrado en Ryzen, registrar equipo y resultados y fijar ABI y commit |
 
 La tabla siguiente detalla las pruebas de salida. Repetir las regresiones
@@ -538,7 +545,7 @@ La primera sonda fisica debe limitarse a entrada y diagnostico sin DMA
 de dispositivo. La marca visible acredita solo que se alcanzo ese punto.
 La imagen normal del banco provoca #UD a proposito.
 
-**Rojo en metal para el perfil USB fijo de Q35.** Antes de entregar un
+**Rojo en metal para los dos perfiles USB de Q35.** Antes de entregar un
 dispositivo, identificar ACPI, MADT, IVRS, dispositivos y alias PCI/PCIe,
 rangos MMIO, grupos de aislamiento AMD-Vi y rutas de interrupcion
 APIC/IOAPIC. Validar reloj, capacidades de CPU, permisos de memoria,

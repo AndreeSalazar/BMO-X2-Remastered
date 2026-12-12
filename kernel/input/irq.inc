@@ -1,10 +1,11 @@
-; IRQ10 via PIC ExtINT. Un reloj independiente sigue activo al dormir.
+; INTx via PIC ExtINT. Un reloj independiente sigue activo al dormir.
 sleep_input:
     mov qword [driver_budget], 0
     mov byte [reason], 0
     cmp byte [silent], 0
     jne .nap
-    mov al, 0xfb
+    mov al, [irq_bit]
+    not al
     out 0xa1, al
 .nap:
     sti
@@ -36,6 +37,11 @@ device_irq:
     jne domain_stop
     mov al, 0xff
     out 0xa1, al
+    mov al, 0x0b
+    out 0xa0, al
+    in al, 0xa0
+    cmp al, [irq_bit]
+    jne domain_stop
     mov al, 0x20
     out 0xa0, al
     out 0x20, al

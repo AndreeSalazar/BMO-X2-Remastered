@@ -16,6 +16,7 @@ from input_contract import (analyze, assemble, dependencies, variants, H, PAGE, 
 from resources import source_lines, process_seconds
 from usb_bench import controller_args, inject
 from wake import Monitor
+from input_inventory import configure, inventory, REJECT, TOPOLOGIES
 
 
 def boot(case,image,observe):
@@ -30,7 +31,7 @@ def boot(case,image,observe):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1",0))
         addr=sock.getsockname()
-    args=controller_args(q)+["-display","none","-no-shutdown","-trace","enable=amdvi_*,file=trace","-qmp",f"tcp:127.0.0.1:{addr[1]},server=on,wait=off"]
+    args=configure(controller_args(q),case.name)+["-display","none","-no-shutdown","-trace","enable=amdvi_*,file=trace","-qmp",f"tcp:127.0.0.1:{addr[1]},server=on,wait=off"]
     if case.name != "no_msi":
         args += ["-global", "hpet.msi=on"]
     with subprocess.Popen(args,cwd=case) as proc:
@@ -65,6 +66,9 @@ def inspect(m,case,proc,name,labels):
     def debug():
         return (case/"debug.log").read_text("ascii")
 
+    if name in REJECT:
+        require(debug()==REJECT[name] and "HLT=1" in regs(),f"{name}: rechazo inesperado {debug()}")
+        return dict(debug=debug(),authorized=False)
     base=int(re.search(r"CR3=([0-9a-fA-F]+)",regs())[1],16)-5*PAGE
     require(0<base<=0xfffe9000 and not base%PAGE,"CR3 invalido")
 
@@ -88,16 +92,16 @@ def inspect(m,case,proc,name,labels):
     if name=="no_msi":
         require(debug()=="KC!" and "HLT=1" in regs() and not field("period"),"HPET sin MSI")
         return dict(debug=debug(),clock=False)
-    if name=="missing":
-        require(debug()=="K!" and "HLT=1" in regs(),"dominio sin token")
-        return dict(debug=debug(),authorized=False)
-    if name.startswith("reader_") or name in ("driver_spin","bad_resume"):
+    retired=name.startswith("reader_") or name in ("driver_spin","bad_resume")
+    if retired:
         wait(lambda: debug().endswith("Z"), "retirada")
+    hardware=inventory(m,case,field,page,retired)
+    if retired:
         target={"reader_kernel":H,"reader_mmio":0x406000,"reader_dma":0x405000,"reader_spin":0,"reader_gp":0,"driver_spin":0,"bad_resume":0}[name]
         require(debug()==("KPZ" if target else "KGZ" if name=="reader_gp" else "KVZ" if name=="bad_resume" else "KZ") and field("last_fault")==target,"destino")
         require(field("expired")==int(name.endswith("_spin")) and not any(page(11)+page(17)),"paginas residuales")
         require(not any(field(k) for k in ("tx","rx","cancel_grant","domain_handle","mail")),"handles residuales")
-        return dict(debug=debug(),cr2=hex(target) if target else None,expired=field("expired"),
+        return dict(hardware=hardware,debug=debug(),cr2=hex(target) if target else None,expired=field("expired"),
                     dma_leaves=0,user_leaves=0,handles=0)
 
     words=[]
@@ -121,15 +125,15 @@ def inspect(m,case,proc,name,labels):
         online(3)
         dma=18 if gen==1 else 21
         nx=1<<63
-        leaves={2:nx|base+13*PAGE|7,3:base+12*PAGE|5,4:base+15*PAGE|5,5:nx|base+dma*PAGE|7}
-        leaves.update({6+i:nx|0xc000000000+i*PAGE|31 for i in range(3)})
+        leaves={2:nx|base+13*PAGE|7,3:base+12*PAGE|5,4:base+14*PAGE|5,5:nx|base+dma*PAGE|7}
+        leaves.update({6+i:nx|int(hardware["bar"],16)+i*PAGE|31 for i in range(3)})
         for i,pte in enumerate(struct.unpack("<512Q",page(11))):
             require((pte & ~0x60 if i in leaves else pte)==leaves.get(i,0),f"PTE {i}")
         expected=bytearray(PAGE)
         struct.pack_into("<Q",expected,8,0x6000000000000001|base+dma*PAGE)
         require(page(17)==expected,"alias DMA")
         dte=bytearray(struct.pack("<4Q",1,0,0,0)*128)
-        struct.pack_into("<QQ",dte,40*32,0x6000000000000203|base+17*PAGE,1)
+        struct.pack_into("<QQ",dte,hardware["rid"]*32,0x6000000000000203|base+17*PAGE,1)
         require(page(16)==dte,"DTE")
         require([field(k) for k in ("domain_handle","tx","rx","cancel_grant")]==[(gen<<16)+i for i in (3,4,5,6)],"tokens")
         return base+dma*PAGE
@@ -180,7 +184,7 @@ def inspect(m,case,proc,name,labels):
     load=None
     inject(m,0)
     expect(down)
-    if name in ("restart","combined","exhaust"):
+    if name in ("restart","relocated_restart","combined","exhaust"):
         inject(m,2)
         wait(lambda: debug()=="KR" and field("sent")>=9,"reinicio")
         frames.append(tables(2))
@@ -197,7 +201,7 @@ def inspect(m,case,proc,name,labels):
             require(field("cancelled")==2 and field("generation","b")==2,"generacion reciclada")
             require(not any(page(11)+page(17)) and not any(field(k) for k in
                     ("tx","rx","cancel_grant","domain_handle","mail")),"autoridad residual")
-            return dict(debug=debug(),frames=frames,reader_words=len(words),cancelled=2,
+            return dict(hardware=hardware,debug=debug(),frames=frames,reader_words=len(words),cancelled=2,
                         dma_leaves=0,user_leaves=0,handles=0)
         if name=="combined":
             m.command("device_del",id="kbd")
@@ -288,23 +292,30 @@ def inspect(m,case,proc,name,labels):
     if name in ("preempt","lost_slice"):
         require(min(timing["preempt_driver"],timing["preempt_reader"])>0,"falta relevo bidireccional")
     require((timing["slices"]==0)==(name=="lost_slice") and timing["ticks"]>0,"fuente de turno")
-    return dict(timing=timing,debug=debug(),frames=frames,seed=seed if name=="persistent" else None,
+    return dict(hardware=hardware,timing=timing,debug=debug(),frames=frames,seed=seed if name=="persistent" else None,
                 before=initial,after=final,reader_words=len(words),reader_digest=sha256(struct.pack(f"<{len(words)}Q",*words)),
                 controller_recoveries=status,idle=idle,load=load,**stats)
 
 
 def verify_trace(case,name,result):
     trace=(case/"trace").read_text("ascii")
+    if name in REJECT or name=="no_msi":
+        require(not re.search(r"amdvi_(?:devtab_inval|pages_inval|translation_result|page_fault|mmio_write )",trace),
+                "actividad de dominio tras rechazo")
+        result.update(invalidations=0,rejected_dma=[])
+        return
+    bdf=result["hardware"]["bdf"]
+    require(re.findall(r"amdvi_devtab_inval .*?devid: (\S+)",trace)==[bdf],"RID de invalidacion")
     faults=re.findall(r"amdvi_page_fault .*?address (0x[0-9a-f]+)",trace)
     require(faults==(["0x2080","0x2084","0x2088","0x208c"] *({"combined":2,"recovery":1}.get(name,0))),"fallos DMA")
-    require(("amdvi_devtab_inval" in trace)==(name not in ("missing","no_msi")),"invalidacion DTE")
     invalid=re.findall(r"amdvi_pages_inval .*?domain (0x\w+)",trace)
-    require(invalid==["0x1"]*(3 if name=="exhaust" else 2 if name in ("restart","combined") else int(name.startswith("reader_") or name in ("driver_spin","bad_resume"))),"retiro DMA")
+    require(invalid==["0x1"]*(3 if name=="exhaust" else 2 if name in ("restart","relocated_restart","combined") else int(name.startswith("reader_") or name in ("driver_spin","bad_resume"))),"retiro DMA")
     segments=trace.split("amdvi_pages_inval")
     targets=[]
     for part in segments:
         addresses=set()
-        for io,phys in re.findall(r"amdvi_translation_result devid: 00:05.0 gpa (0x\w+) hpa (0x\w+)",part):
+        for dev,io,phys in re.findall(r"amdvi_translation_result devid: (\S+) gpa (0x\w+) hpa (0x\w+)",part):
+            require(dev==bdf,"traduccion para otra funcion")
             if io in faults:
                 require(not int(phys,16),"traduccion indebida")
             else:
@@ -337,7 +348,7 @@ def main():
         deps=dependencies(build)
         contract,sites=analyze(image,clients,labels,deps)
         require(contract==pin and sites==(ROOT/pin["sites"]).read_bytes(),"contrato sin autorizar")
-    for offset in (68,PAGE+labels["pair_gate"],PAGE+labels["idt"]+14*16,
+    for offset in (68,PAGE+labels["memory_response"]-24,PAGE+labels["lapic_pa"],6*PAGE,PAGE+labels["pair_gate"],PAGE+labels["idt"]+14*16,
                    PAGE+labels["idt"]+49*16,13*PAGE,13*PAGE+labels["sample_resume"]-22*PAGE-2,
                    PAGE+labels["early_tss"]+36,PAGE+labels["reader_limit"]+6,3*PAGE,5*PAGE+20,10*PAGE):
         changed=bytearray(image)
@@ -350,16 +361,22 @@ def main():
     report=dict(state="qemu",state_page_used=labels["state_end"]-PAGE,
                 state_page_free=2*PAGE-labels["state_end"],resume_map_bytes=labels["state_end"]-labels["driver_limit"],nasm=nasm,rustc=run("rustc","--version"),
                 qemu=run(LLVM.parent.parent/"qemu/qemu-system-x86_64.exe","--version").splitlines()[0],
-                machine="q35 TCG qemu64 128 MiB BSP xHCI 00:05.0 INTx AMD-Vi xAPIC HPET MSI salvo no_msi",
+                machine="q35 TCG qemu64 128 MiB, INTx AMD-Vi xAPIC HPET MSI, variantes en input_inventory.py",
                 kernel_bytes=pin["bytes"],data_bytes=pin["data_bytes"],critical_bytes=pin["critical_bytes"],reserved_bytes=23*PAGE,
                 elf_bytes=len(image),clients=pin["clients"],cpu_w=None,cpu_c=None,repeat=True,cases={})
-    for name,blob in {"persistent":image,"no_msi":image,**variants(image,labels)}.items():
+    probes=variants(image,labels)
+    cases={"persistent":image,"no_msi":image,**dict.fromkeys(TOPOLOGIES,image),
+           "relocated_restart":probes["restart"],**probes}
+    for name,blob in cases.items():
         case=folder/name
         result=boot(case,blob,lambda m,c,p: inspect(m,c,p,name,labels))
         result["image_sha256"]=sha256(blob)
         verify_trace(case,name,result)
         report["cases"][name]=result
         print("GREEN",name,result.get("reader_words"),result["debug"],flush=True)
+    baseline=report["cases"]["persistent"]["hardware"]
+    moved=report["cases"]["relocated"]["hardware"]
+    require(all(baseline[k]!=moved[k] for k in ("bar","rid","irq","amd")),"topologia sin cambio")
     out=ROOT/"Reports" if args.record else folder
     (out/"input.json").write_text(json.dumps(report,indent=2)+"\n","ascii",newline="\n")
 

@@ -1,9 +1,11 @@
-; Q35 BSP 0, IF=0. APIC y HPET UC/RW/NX. Preserva R13/R14 y pila.
+; Un BSP, IF=0. APIC y HPET UC/RW/NX. Preserva R13/R14 y pila.
 ; RAX/RBX/RCX/RDX/RSI/RDI y flags volatiles. Tres intervalos de HPET.
 clock_open:
     mov rbx, APIC
     mov rsi, HPET
-    cmp dword [rbx+0x20], 0
+    mov eax, [rbx+0x20]
+    shr eax, 24
+    cmp al, [bsp_id]
     jne .fail
     cmp dword [rbx+0x80], 0
     jne .fail
@@ -20,6 +22,8 @@ clock_open:
     cmp dword [rsi+4], 10000000
     jne .fail
     mov eax, [rsi]
+    cmp eax, [hpet_id]
+    jne .fail
     and eax, 0x3f00
     cmp eax, 0x2200
     jne .fail
@@ -39,7 +43,12 @@ clock_open:
     mov dword [rbx+0xf0], 0x13f
     mov dword [rbx+0x350], 0x700
     mov dword [rbx+0x3e0], 3
-    mov rax, 0xfee0000000000030
+    ; Prefijo MSI x86. El destino fisico proviene de MADT y del ID local.
+    movzx eax, byte [bsp_id]
+    shl eax, 12
+    or eax, 0xfee00000
+    shl rax, 32
+    or al, 48
     mov [rsi+0x150], rax
     mov dword [rsi+0x10], 1
     xor edi, edi

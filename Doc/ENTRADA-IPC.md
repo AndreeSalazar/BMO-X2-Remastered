@@ -2,31 +2,32 @@
 
 Estado `qemu`. [Informe](../Reports/input.json), [contrato](../kernel/manifest.json)
 bajo `input_pair` y [sitios y dependencias](../kernel/input/sites.json).
-Solo Q35, un BSP, xHCI 00:05.0, AMD-Vi, IRQ10, xAPIC y HPET.
-El planificador se ejecuta junto a los servicios USB e IPC. El inventario
-ACPI de [plataforma](PLATAFORMA.md) sigue en su propio ELF. Este ensayo
-presupone direcciones y rutas fijas de Q35. No toca discos fisicos.
+En Q35 un BSP ejecuta el [inventario ACPI y PCI](INVENTARIO-ACPI.md)
+antes de cambiar CR3. El mismo ELF descubre xAPIC, HPET, AMD-Vi y
+xHCI, verifica la linea INTx y ejecuta el planificador con USB e IPC.
+La sonda de [plataforma](PLATAFORMA.md) se conserva como regresion.
+El ensayo usa discos virtuales.
 
 ## Separacion y coste
 
 | Marcos desde la imagen | Propiedad y acceso |
 |---|---|
-| 0 | NASM supervisor RX. 4002 B de entrada, proteccion y cambios de contexto |
+| 0 | NASM supervisor RX. 3755 B de entrada, proteccion y cambios de contexto |
 | 1 a 11 | Estado, tres pilas de kernel y siete tablas. 44 KiB |
-| 12 y 15 | Driver Rust RX en 0x403000 y 0x404000. 5894 B |
+| 12 y 14 | Driver Rust RX en 0x403000 y 0x404000. 5894 B |
 | 13 | Pila del driver RW/NX, VA 0x402000 |
-| 14 | Cola AMD-Vi, nunca pila del consumidor |
+| 15 | Cola AMD-Vi RW/NX. El inventario escribe el RID en la primera orden |
 | 16 y 17 | DTE y PT de E/S. Junto a la cola suman 12 KiB |
 | 18 | DMA RW/NX de la primera instancia. Cuarentena tras retirada |
 | 19 y 20 | Consumidor Rust RX de 912 B en 0x400000 y pila privada RW/NX en 0x402000 |
 | 21 | DMA RW/NX de reserva para una sola instancia nueva |
-| 22 | NASM supervisor RX. 1262 B de calibracion, reloj e IRQ |
+| 22 | NASM supervisor RX. 3171 B de inventario, calibracion, reloj e IRQ |
 
 La reserva total es de 23 paginas o 92 KiB. Se cobran 56 KiB de datos
 a Ring 0 y 28 KiB a Ring 3, incluidos los dos buffers DMA. Las dos paginas RX del
-kernel suman 5264 B de codigo. Frente al banco de entrada anterior se
-agrega una pagina de codigo. El estado ocupa 3872 B de su pagina, con
-864 B de limites y mapas de retorno de los clientes. Quedan 224 B.
+kernel suman 6926 B de codigo. Frente a 6055cf6 el inventario y sus
+controles cuestan 1662 B netos y cero paginas. El estado ocupa 3968 B, con
+864 B de limites y mapas de retorno de los clientes. Quedan 128 B.
 Las ventanas MMIO de supervisor y usuario no son RAM privada.
 
 La [puerta](../kernel/input/gate.inc) usa dos zonas disjuntas de la pila
@@ -50,7 +51,7 @@ de trabajo. No hay asignaciones por evento. Los formatos HID viven en
 | INVOKE, RAX=1 | RDI=tx, RSI=1, RDX=palabra de 64 bits. Devuelve cero al aceptar o -4 si el buzon esta lleno |
 | WAIT, RAX=0 | RDI=rx, RSI=0 consulta o 1 espera. RDX=0 al entrar. Devuelve la palabra solo en exito |
 | WAIT, RAX=0 | RDI=tx, RSI=0 consulta espacio o 1 cede al lector si hay palabra o relevo pendiente. RDX=0 |
-| WAIT, RAX=0 | RDI=dispositivo, RSI=RDX=0. Dormir con IRQ10, xAPIC y respaldo HPET |
+| WAIT, RAX=0 | RDI=dispositivo, RSI=RDX=0. Dormir con la IRQ de xHCI, xAPIC y respaldo HPET |
 | WAIT, RAX=0 | RDI=control, RSI=2, RDX=0. Devuelve la epoca activa en RDX o -4 si no existe |
 | INVOKE, RAX=1 | RDI=control, RSI=2, RDX=epoca. Solo cancela el WAIT del lector de su propio canal |
 
@@ -94,7 +95,7 @@ de 6,25 ms. El vector 49 marca turnos. El comparador 2 del HPET entrega
 MSI al vector 48 cada 25 ms y rescata el turno si han pasado al menos
 12,5 ms desde el ultimo. Ambos dependen de poder entregar una IRQ al BSP.
 Falta cobertura si se pierden los dos. El PIT permanece enmascarado.
-El PIC entrega IRQ10 por ExtINT solo en WAIT. El vector 63 es espurio
+El PIC entrega la linea validada por ExtINT solo en WAIT. El vector 63 es espurio
 del APIC. En CPL0 solo se habilita IF en los dos STI, HLT, CLI verificados.
 
 El [planificador](../kernel/input/schedule.inc) cede al lector si tiene

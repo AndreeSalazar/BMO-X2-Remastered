@@ -19,6 +19,10 @@ MODULES = [
     ("schedule","input/schedule.inc","Conservar y alternar marcos CPL3","driver_spin"),
     ("clock_open","input/clock.inc","Calibrar xAPIC con HPET y armar rescate","no_msi"),
     ("sleep_input","input/irq.inc","Dormir, rescatar y limitar CPU","reader_spin"),
+    ("inventory","input/acpi.inc","Admitir RSDP XSDT MADT HPET e IVRS","bad_sum"),
+    ("find_usb","input/pci.inc","Descubrir una funcion xHCI y su ruta INTx","duplicate_usb"),
+    ("check_ivrs","input/pci.inc","Exigir cobertura y cotejar IOMMU con PCI","bad_rid"),
+    ("check_windows","input/pci.inc","Separar MMIO de RAM y publicar DTE por RID","alias_mmio"),
 ]
 
 
@@ -127,7 +131,20 @@ def variants(image,labels):
     rescue[PAGE+labels["lost"]]=1
     bad=bytearray(patch(3*PAGE+16,image[3*PAGE+16:3*PAGE+18],bytes.fromhex("ebfe")))
     bad[PAGE+labels["driver_limit"]+6] &= 0xfe
-    return dict(bad_resume=bytes(bad),preempt=bytes(pressure),lost_slice=bytes(rescue),
+    def aux(label):
+        return 13*PAGE+labels[label]-22*PAGE
+
+    # Controles de corrupcion locales, nunca escrituras sobre el firmware.
+    inventory=image[aux("find_usb"):aux("check_ivrs")]
+    rid=bytes.fromhex("0fb6c74189c4")
+    require(inventory.count(rid)==1,"origen del RID")
+    rsdp=PAGE+labels["rsdp_response"]-24
+    return dict(no_rsdp=patch(rsdp,b"C",b"B"),
+                bad_sum=patch(aux("table_sum"),bytes.fromhex("31c0"),bytes.fromhex("b001")),
+                bad_span=patch(aux("inventory.scan"),bytes.fromhex("488b03"),bytes.fromhex("31c090")),
+                bad_rid=patch(aux("find_usb")+inventory.index(rid),rid,bytes.fromhex("41bc7f000000")),
+                alias_mmio=patch(aux("check_windows.window"),bytes.fromhex("488b04ee"),bytes.fromhex("488b0690")),
+                bad_resume=bytes(bad),preempt=bytes(pressure),lost_slice=bytes(rescue),
                 cancel_equal=patch(PAGE+at,read,boundary),
                 cancel_after=patch(PAGE+at,read,after),
                 restart=patch(4*PAGE+68,b"\0",b"\1"), combined=bytes(mixed), exhaust=exhaust,
@@ -146,11 +163,24 @@ def analyze(image,clients,labels,deps):
     size=struct.unpack_from("<Q",image,96)[0]
     aux=labels["aux_end"]-22*PAGE
     require(0<aux<=PAGE and labels["clock_open"]==22*PAGE and labels["critical_end"]==size and 0<size<=PAGE and labels["_start"]==0 and labels["state_end"]<=2*PAGE,"presupuesto")
-    layout=[(5,1,0,size,size),(6,2,1,labels["state_end"]-PAGE,11*PAGE),(4,3,12,4*PAGE,4*PAGE),
-            (6,7,16,3*PAGE,3*PAGE),(4,10,19,3*PAGE,3*PAGE),(5,13,22,aux,aux)]
+    layout=[(5,1,0,size,size),(6,2,1,labels["state_end"]-PAGE,11*PAGE),(4,3,12,3*PAGE,3*PAGE),
+            (6,6,15,4*PAGE,4*PAGE),(4,10,19,3*PAGE,3*PAGE),(5,13,22,aux,aux)]
     for i,(flags,off,va,n,m) in enumerate(layout):
         require(struct.unpack_from("<II6Q",image,64+56*i)==
                 (1,flags,off*PAGE,H+va*PAGE,H+va*PAGE,n,m,PAGE),"segmento incorrecto")
+    require(struct.unpack_from("<Q",image,2*PAGE+48)[0]==4,"Limine v4")
+    for n,(name,a,b) in enumerate((
+        ("direct_response",0x48dcf1cb8ad2b852,0x63984e959a98244b),
+        ("memory_response",0x67cf3d9d378a806f,0xe304acdfc50c3c62),
+        ("rsdp_response",0xc5e77b6b397e7b43,0x27637845accdcf3c))):
+        require(labels[name]==PAGE+192+48*n and
+                struct.unpack_from("<6Q",image,PAGE+labels[name]-40)==
+                (0xc7b1dd30df4c8b88,0x0a82e883a194f07b,a,b,0,0),"peticion de inventario")
+    require(labels["commands"]==15*PAGE and labels["devices"]==16*PAGE and
+            labels["io_pt"]==17*PAGE and labels["dma_frame"]==18*PAGE,"dominio")
+    require([labels[k] for k in ("lapic_pa","hpet_pa","iommu_pa","bar_pa","ioapic_pa")]==
+            [labels["lapic_pa"]+8*i for i in range(5)],"orden de ventanas")
+    require(not any(image[PAGE+labels["lapic_pa"]:PAGE+labels["spin_probe"]]),"inventario inicial")
     require(struct.unpack_from("<HQ",image,PAGE+labels["idt_pointer"])==(1023,H+labels["idt"]),"IDTR")
     tss=PAGE+labels["early_tss"]
     require(struct.unpack_from("<Q",image,tss+4)[0]==H+4*PAGE-1536 and
@@ -163,8 +193,8 @@ def analyze(image,clients,labels,deps):
     d,r=clients["driver"],clients["reader"]
     require(PAGE<len(d)<=2*PAGE and 0<len(r)<=PAGE and d[:6]==r[:6]==bytes.fromhex("4889c80f05c3")
             and d[8:10]==b"\x0f\x0b","entradas de CPL3")
-    cmd=struct.pack("<QQ",0x2000000000000028,0)+3*struct.pack("<QQ",0x3000000100000000,4096)
-    require(image[3*PAGE:7*PAGE]==d[:PAGE]+bytes(PAGE)+cmd.ljust(PAGE,b"\0")+d[PAGE:].ljust(PAGE,b"\0")
+    cmd=struct.pack("<QQ",0x2000000000000000,0)+3*struct.pack("<QQ",0x3000000100000000,4096)
+    require(image[3*PAGE:7*PAGE]==d[:PAGE]+bytes(PAGE)+d[PAGE:].ljust(PAGE,b"\0")+cmd.ljust(PAGE,b"\0")
             and image[10*PAGE:13*PAGE]==r.ljust(3*PAGE,b"\0"),"pila, carga o invalidacion")
     require(image[7*PAGE:10*PAGE]==struct.pack("<4Q",1,0,0,0)*128+bytes(2*PAGE),"dominio inicial")
     code=image[PAGE:PAGE+size]
@@ -177,7 +207,7 @@ def analyze(image,clients,labels,deps):
     for n in range(64):
         key,ist={0:("client_fault",0),12:("client_error",0),13:("client_error",0),
                  16:("client_fault",0),17:("client_error",0),19:("client_fault",0),6:("driver_trap",0),8:("domain_stop",2),14:("page_fault",1),
-                 48:("watch_irq",3),49:("timer_irq",3),63:("ghost_apic",3),39:("ghost_master",3),42:("device_irq",3),47:("ghost_slave",3)}.get(n,("domain_stop",0))
+                 48:("watch_irq",3),49:("timer_irq",3),63:("ghost_apic",3),39:("ghost_master",3),41:("device_irq",3),42:("device_irq",3),43:("device_irq",3),47:("ghost_slave",3)}.get(n,("domain_stop",0))
         at=PAGE+labels["idt"]+n*16
         require(labels[key] in starts and image[at:at+16]==
                 struct.pack("<HHBBHII",labels[key]&65535,8,ist,0x8e,0x8000+(labels[key]>>16),0xffffffff,0),"IDT")
@@ -218,6 +248,32 @@ def analyze(image,clients,labels,deps):
     require(all(i.address<PAGE for i in ops if i.mnemonic in
                 ("wrmsr","rdmsr","lgdt","lidt","ltr","fxsave64","fxrstor64","retfq")
                 or "cr" in i.op_str),"operacion fuera del bloque critico")
+    # Solo estos tres auxiliares pueden volver por RET a su CALL.
+    helpers={labels[k] for k in ("acpi_span","table_sum","pci_read")}
+    calls=[i for i in ops if i.mnemonic=="call"]
+    require({i.operands[0].imm for i in calls}==helpers and
+            all(i.address+i.size in starts for i in calls),"llamadas de inventario")
+    require({i.address+i.size for i in ops if i.mnemonic=="ret"}==
+            {labels[k] for k in ("table_sum","bad_acpi","check_ivrs")} and
+            all(labels["inventory"]<=i.address<labels["acpi_span"] or
+                labels["find_usb"]<=i.address<labels["pci_read"] or
+                labels["check_ivrs"]<=i.address<labels["check_windows"] for i in calls),
+            "retorno o llamada anidada")
+    # Excluir tambien direcciones incrustadas en PTE con NX y atributos.
+    fixed={0xfee00000,0xfed00000,0xfed80000,0xfed82000,0xfec00000,
+           0xc000000000,0xc000001000,0xc000002000}
+    msi=[]
+    for i in ops:
+        for arg in i.operands:
+            if arg.type!=cs.CS_OP_IMM:
+                continue
+            page=arg.imm & 0xffffffffff000
+            if page in fixed:
+                require(labels["clock_open"]<=i.address<labels["sample_resume"] and
+                        i.mnemonic=="or" and i.op_str=="eax, 0xfee00000","MMIO fijo")
+                msi.append(i.address)
+            require(arg.imm & ~255 not in (0x80001000,0x80002800),"selector PCI fijo")
+    require(len(msi)==1,"prefijo MSI")
     windows={labels[k] for k in ("device_resume","sample_resume")}
     require({i.address+2 for i in ops if i.mnemonic=="sti"}==windows,"ventana IF")
     for addr in windows:

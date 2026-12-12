@@ -52,6 +52,7 @@ SECTIONS {
     ASSERT(. <= _start + 8192, "estado")
     .bss ALIGN(4096) (NOLOAD) : { *(.bss) } :data
     .payload ALIGN(4096) : { *(.payload) } :client
+    .commands ALIGN(4096) : { *(.commands) } :domain
     .domain ALIGN(4096) : { *(.domain) } :domain
     .reader ALIGN(4096) : { *(.reader) } :reader
     ASSERT(. == _start + 22 * 4096, "reserva")

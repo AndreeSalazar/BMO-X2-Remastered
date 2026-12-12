@@ -7,7 +7,7 @@ clear_client:
     mov dword [abs 0x402020], 2
     or word [rsp+16], 512
     fxrstor64 [driver_fx]
-    ; Solo cascada del PIC para IRQ10. El PIT queda enmascarado.
+    ; Solo cascada del PIC para INTx. El PIT queda enmascarado.
 zero_regs:
     xor eax, eax
     xor ebx, ebx

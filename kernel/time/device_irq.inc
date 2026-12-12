@@ -1,4 +1,4 @@
-; Q35, INTx en IRQ10, BSP, IF=0. Se conserva la ruta PCI del firmware.
+; Q35, INTx via PIC, BSP, IF=0. Se conserva la ruta PCI del firmware.
 ; Inicializacion exclusiva del dominio. RAX/RCX/RDX y flags volatiles.
 ; No exponer el PIC a CPL3. Solo WAIT abre la ventana de interrupcion.
 global device_irq
@@ -6,7 +6,13 @@ section .text
 device_setup:
     cfg_select DEVICE + 0x3c
     in eax, dx
+%ifdef INPUT_PAIR
+    cmp ah, 1
+    jne domain_stop
+    cmp al, [irq_line]
+%else
     cmp ax, 0x010a
+%endif
     jne domain_stop
     mov al, 0xff
     out 0x21, al
@@ -30,7 +36,11 @@ device_setup:
     out 0xa1, al
     mov dx, 0x4d1
     in al, dx
+%ifdef INPUT_PAIR
+    or al, [irq_bit]
+%else
     or al, 4
+%endif
     out dx, al
     mov al, 0xfb
     out 0x21, al

@@ -1,5 +1,26 @@
 ; Solo supervisor. La direccion del contexto no se acepta como argumento.
 section .pair progbits alloc write align=16
+; Inventario privado. VA fijas, PA descubiertas antes de publicar CR3.
+lapic_pa: dq 0
+hpet_pa: dq 0
+iommu_pa: dq 0
+bar_pa: dq 0
+ioapic_pa: dq 0
+rsdp_pa: dq 0
+xsdt_pa: dq 0
+madt_pa: dq 0
+ivrs_pa: dq 0
+hpet_table: dq 0
+pci_device: dd 0
+pci_amd: dd 0
+irq_line: db 0
+irq_bit: db 0
+iso_map: dw 0
+iso_seen: dw 0
+bsp_seen: db 0
+bsp_id: db 0
+hpet_id: dd 0
+align 8, db 0
 spin_probe: db 3
 generation: db 1
 owner: db 1
@@ -60,7 +81,7 @@ align 16, db 0
 idt:
 %assign n 0
 %macro gate 2
-%if n == 39 || n == 42 || n == 47 || n == 48 || n == 49 || n == 63
+%if n == 39 || (n >= 41 && n <= 43) || n == 47 || n == 48 || n == 49 || n == 63
     dw %1-aux_begin+0x6000,8
     db %2,0x8e
     dw 0x8001
@@ -82,7 +103,7 @@ idt:
     gate watch_irq,3
 %elif n == 63
     gate ghost_apic,3
-%elif n == 42
+%elif (n >= 41 && n <= 43)
     gate device_irq,3
 %elif n == 6
     gate driver_trap,0
@@ -108,12 +129,14 @@ global idt
 section .payload progbits alloc noexec align=4096
 incbin "driver.bin",0,4096
 times 4096 db 0
-; Marco 14 exclusivo AMD-Vi. Invalidar DTE y despues E/S en cada cierre y alta.
-dq 0x2000000000000028,0
+incbin "driver.bin",4096
+times 12288-($-$$) db 0
+; Marco 15 RW/NX durante la entrega. El inventario completa el RID.
+section .commands progbits alloc noexec write align=4096
+commands:
+dq 0x2000000000000000,0
 times 3 dq 0x3000000100000000,0x1000
 times 4096-64 db 0
-incbin "driver.bin",4096
-times 16384-($-$$) db 0
 section .reader progbits alloc noexec align=4096
 incbin "reader.bin"
 times 12288-($-$$) db 0

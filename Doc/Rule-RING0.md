@@ -53,7 +53,8 @@ y caso negativo.
   se acumulan. Rechazar identidades, tamanos o permisos distintos.
   El perfil [input_pair](ENTRADA-IPC.md) exige seis cargas. RX y
   RW/NX del kernel, entrega R/NX del driver, dominio RW/NX y entrega
-  R/NX del lector y reserva, mas RX auxiliar del reloj. Antes de cada IRETQ instalar solo las hojas
+  R/NX del lector y reserva, mas RX auxiliar de inventario, reloj e IRQ.
+  Antes de cada IRETQ instalar solo las hojas
   del dueno activo. La cola de AMD-Vi nunca se utiliza como pila.
   Solo el codigo NASM entra en los segmentos RX del kernel. El cliente Rust
   tiene su propia huella y permisos de usuario tras el cambio de CR3.
@@ -132,8 +133,9 @@ Solo se admite una excepcion por ruta exacta con justificacion y evidencia.
 No existe un segundo limite de lineas para esa excepcion. Siguen vigentes
 todos los limites binarios, permisos y controles de recursos.
 La reserva maxima incluye los 12 KiB bajo autoridad de AMD-Vi en Q35.
-La cola de comandos ocupa el marco de la segunda pila solo cuando no
-existe el segundo cliente. No sumar ese marco dos veces. El driver Rust
+En la sonda USB aislada el marco 14 cambia de pila a cola. En el perfil
+integrado el marco 15 es exclusivo de la cola y el 20 pertenece a la
+pila del lector. No sumar un marco dos veces. El driver Rust
 y la pagina que el dispositivo puede escribir se cobran a Ring 3.
 
 La prueba de herramienta plana `halt` queda fuera de la imagen UEFI.
@@ -151,7 +153,7 @@ la identidad del artefacto y el alcance de la prueba.
 | Presupuesto y W^X | El ELF pasa por el verificador, incluido un caso RWX rechazado. |
 | Arranque y diagnostico | QEMU observa CPL0, GDTR, IDTR, selector de puerta y coincidencia entre los marcos #UD, #GP, #PF y #DF y el diario. Se observan las dos pilas de usuario por direccion fisica. Sin framebuffer, el banco observa la ruta de parada temprana. |
 
-En el perfil de entrada se comprueba ademas el ELF de cuatro segmentos,
+En el perfil USB aislado se comprueba ademas el ELF de cuatro segmentos,
 el driver Rust, las tablas iniciales, la secuencia AMD-Vi, los MMIO y el
 handle de arranque. La concesion USB es exclusiva. La puerta WAIT comprueba el token, RSP
 y continuacion fija. Solo STI seguido de HLT admite IRQ10. El vector 42
@@ -184,7 +186,20 @@ Estas condiciones se verifican por perfil antes de ampliar la ABI.
   integracion. Comparar latencia, rendimiento, progreso y coste con los
   mismos controles activos. Registrar por separado QEMU y metal.
 
-### Canal fijo de entrada Q35
+### Inventario y canal de entrada Q35
+
+- Antes de CR3 validar la entrega del cargador, los rangos completos,
+  longitudes, sumas y unicidad de MADT, HPET e IVRS. Acotar recorridos
+  y pila. Rechazar datos ausentes, ambiguos o incompatibles. Prohibir
+  volver a las bases, funciones PCI o IRQ del banco USB aislado.
+- Cruzar MADT con el BSP y la linea PCI, HPET con su identidad e IVRS
+  con la capacidad PCI de AMD-Vi. Comprobar ancho fisico y separacion
+  de ventanas respecto a RAM, tablas y otras ventanas antes de usarlas.
+  Reservar IOAPIC sin concederlo. Un solo RID debe determinar selector
+  de xHCI, DTE e invalidacion. Prohibir truncarlo para que quepa.
+- Repetir el mismo ELF con xHCI y AMD-Vi reubicados. Contrastar mapa
+  y traza con el [inventario](INVENTARIO-ACPI.md). Ante rechazo del
+  inventario exigir cero activaciones y traducciones de dominio.
 
 - El buzon distingue ocupacion y valor. Validar selector, contexto,
   generacion, extremo y operacion antes de acceder a los datos. Un envio
@@ -197,7 +212,8 @@ Estas condiciones se verifican por perfil antes de ampliar la ABI.
   solo y generacion anterior. En el limite exacto gana el plazo.
 - En el BSP de entrada usar la mediana de tres muestras y comprobar
   la hora HPET al resolver. El vector local 49 reparte turnos. El 48
-  rescata la perdida de la alarma. El 42 queda reservado a IRQ10.
+  rescata la perdida de la alarma. Los vectores 41 a 43 admiten solo la linea
+  seleccionada en el PIC. Verificar su bit en ISR.
   Permitir IF en CPL0 solo en las dos ventanas STI, HLT, CLI verificadas.
   Comprobar TSS, IST3, ISR, propietarios y las dos trayectorias de retorno.
 - Cada interrupcion de turno desde CPL3 comprueba selector, flags, pila

@@ -3,15 +3,26 @@
 ; RAX, RCX, RDX, RDI y flags volatiles. No hay pila adicional salvo IRETQ.
 %define PCI_SELECT 0xcf8
 %define PCI_DATA 0xcfc
-%define DEVICE 0x80002800
-%define DEVID 40
 %define DMA_TOKEN 0x10003
-%define AMD_BASE 0xfed80000
-%define BAR_PA 0xc000000000
+%ifdef INPUT_PAIR
+    ; El selector de la instancia se resuelve en el inventario.
+    %define DEVICE 0
+%else
+    ; Valores exclusivos de la sonda USB aislada anterior.
+    %define DEVICE 0x80002800
+    %define DEVID 40
+    %define AMD_BASE 0xfed80000
+    %define BAR_PA 0xc000000000
+%endif
 %define NX (1 << 63)
 %macro cfg_select 1
     mov dx, PCI_SELECT
+%ifdef INPUT_PAIR
+    mov eax, [pci_device]
+    or al, %1
+%else
     mov eax, %1
+%endif
     out dx, eax
     mov dx, PCI_DATA
 %endmacro
@@ -37,11 +48,10 @@ domain_map:
     jb domain_stop
     lea rax, [r14+22*PAGE+1]
     mov [paging_pt+22*8], rax
-    mov rax, NX | 0xfee0001b
-    mov [paging_pt+15*8], rax
-    mov rax, NX | 0xfed0001b
-    mov [paging_pt+16*8], rax
-%endif
+    cmp qword [domain_handle], DMA_TOKEN
+    jne domain_stop
+    jmp inventory
+%else
     cmp byte [spin_probe], 3
     jne .publish
     cmp qword [domain_handle], DMA_TOKEN
@@ -89,6 +99,8 @@ domain_map:
     mov [paging_pt + 14*8], rax
 
 .publish:
+%endif
+publish_domain:
     mov cr3, r13
     jmp install_early_tables
 
@@ -103,8 +115,12 @@ domain_launch:
     mov [_start + 12*PAGE], rax
     cmp [_start + 12*PAGE], rax
     jne domain_stop
-    ; La pagina del segundo cliente no entra en CPL3 en este perfil.
+    ; La cola de comandos es exclusiva del dominio.
+%ifdef INPUT_PAIR
+    lea rax, [r14 + 15*PAGE]
+%else
     lea rax, [r14 + 14*PAGE]
+%endif
     bts rax, 59
     mov [_start + 12*PAGE + 8], rax
     mov qword [_start + 12*PAGE + 0x18], 0x1001
@@ -120,9 +136,15 @@ domain_ready:
     lea rax, [r14 + 12*PAGE + 5]
     mov [client_pt + 3*8], rax
     ; Publicar solo codigo RX, DMA RW/NX y tres paginas del BAR sin MSI-X.
+%ifdef INPUT_PAIR
+    lea rax, [r14 + 14*PAGE + 5]
+    mov [client_pt + 4*8], rax
+    add rax, 4*PAGE + 2
+%else
     lea rax, [r14 + 15*PAGE + 5]
     mov [client_pt + 4*8], rax
     add rax, 3*PAGE + 2
+%endif
 %ifdef INPUT_PAIR
     cmp byte [generation], 1
     je .first
@@ -131,7 +153,13 @@ domain_ready:
 %endif
     bts rax, 63
     mov [client_pt + 5*8], rax
+%ifdef INPUT_PAIR
+    mov rax, [bar_pa]
+    or al, 0x1f
+    bts rax, 63
+%else
     mov rax, NX | BAR_PA | 0x1f
+%endif
     mov [client_pt + 6*8], rax
     add rax, PAGE
     mov [client_pt + 7*8], rax

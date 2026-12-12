@@ -1,8 +1,9 @@
 # USB xHCI con AMD-Vi en Q35
 
 El [banco de entrada integrado](ENTRADA-IPC.md) agrega otro proceso Rust,
-IPC, preempcion xAPIC, rescate HPET y retirada con un reinicio. Este documento describe
-solo el perfil USB aislado.
+[inventario ACPI y PCI](INVENTARIO-ACPI.md), IPC, preempcion xAPIC,
+rescate HPET y retirada con un reinicio. Las direcciones y la IRQ fijas
+de este documento pertenecen al perfil USB aislado.
 
 Estado `qemu`. La variante del [banco](../tools/usb_bench.py) usa un BSP,
 TCG, qemu64 y 128 MiB. El ELF normal queda sin concesion. La sonda USB
