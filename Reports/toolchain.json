@@ -4,6 +4,7 @@
     "parked_bench": "tools.amd.parked_bench",
     "ryzen_bench": "tools.amd.ryzen_bench",
     "ryzen_inventory": "tools.amd.ryzen_inventory",
+    "survey_bench": "tools.amd.survey_bench",
     "test_ryzen": "tools.amd.test_ryzen",
     "check_boot": "tools.boot.check_boot",
     "diagnostic": "tools.boot.diagnostic",
@@ -65,6 +66,20 @@
     "tools.amd.ryzen_prt": [
       "tools.platform.inspect_acpi",
       "tools.platform.pci_review"
+    ],
+    "tools.amd.survey_bench": [
+      "tools.amd.amd_bench",
+      "tools.amd.parked_bench",
+      "tools.amd.survey_contract",
+      "tools.core.resources",
+      "tools.input.input_bench",
+      "tools.metal.metal_bench",
+      "tools.metal.metal_contract",
+      "tools.platform.platform_contract"
+    ],
+    "tools.amd.survey_contract": [
+      "tools.metal.metal_contract",
+      "tools.platform.platform_contract"
     ],
     "tools.amd.test_ryzen": [
       "tools.amd.ryzen_inventory",
@@ -307,6 +322,7 @@
     "tools.boot.diagnostic",
     "tools.checkpoint",
     "tools.platform.platform_bench",
+    "tools.amd.survey_contract",
     "tools.metal.metal_host",
     "tools.input.input_contract",
     "tools.review_ring0",
@@ -320,6 +336,7 @@
     "tools.amd.parked_bench",
     "tools.closure",
     "tools.metal.usb_b_controls",
+    "tools.amd.survey_bench",
     "tools.metal.quarantine_bench",
     "tools.metal.usb_b_bench"
   ],
@@ -654,6 +671,25 @@
       "reports": [
         "Reports/parked.json"
       ]
+    },
+    "ryzen_survey": {
+      "sources": [
+        "kernel/boot/ryzen_survey.conf",
+        "kernel/cpu/amd/ryzen_5_5600x/parked.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/survey.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/survey.ld",
+        "kernel/entry/limine.inc",
+        "kernel/entry/requests.inc",
+        "kernel/metal/acpi.inc",
+        "kernel/metal/boot.asm",
+        "kernel/metal/display.inc",
+        "kernel/metal/font.inc"
+      ],
+      "sites": "kernel/cpu/amd/ryzen_5_5600x/survey-sites.json",
+      "elf_sha256": "7bd6aaf9193bb9d3b2b747338f25039f2a033fa443d407fa077c1bca73c89fb0",
+      "reports": [
+        "Reports/ryzen-survey.json"
+      ]
     }
   },
   "review": [
@@ -707,6 +743,10 @@
     ],
     [
       "parked_bench",
+      "--review"
+    ],
+    [
+      "survey_bench",
       "--review"
     ],
     [

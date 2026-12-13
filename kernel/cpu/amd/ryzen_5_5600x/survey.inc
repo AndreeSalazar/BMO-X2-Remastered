@@ -1,0 +1,223 @@
+; Solo BSP, IF=DF=0. Mapa de entrega, pila propia, sin peticion MP.
+; Estado privado de un escritor. No hay CPL3, IPI, PCI, MMIO ni WRMSR.
+; RAX..RDX y R8..R12 volatiles. RSI recorre la MADT ya acotada.
+%include "cpu/amd/ryzen_5_5600x/parked.inc"
+survey:
+    mov byte [stage], 3
+    check_vendor
+    cmp eax, 1
+    jb .reject_map
+    mov r12d, eax
+    mov eax, 1
+    cpuid
+    mov [signature], eax
+    mov [features], edx
+    mov r11d, ecx
+    shr ebx, 24
+    mov [bsp_id], ebx
+    cmp eax, 0x00a20f12
+    jne .reject_map
+    test ebx, ebx
+    jnz .reject_map
+    not edx
+    test edx, 0x07810261
+    jnz .reject_map
+    mov eax, 0x80000000
+    cpuid
+    mov [max_leaf], eax
+    cmp eax, 0x80000001
+    jb .reject_map
+    mov eax, 0x80000001
+    cpuid
+    mov [extended], edx
+    mov [amd_flags], ecx
+    not edx
+    test edx, 0x20100800
+    jnz .reject_map
+    mov byte [stage], 4
+    mov rsi, [madt]
+    test rsi, rsi
+    jz .reject_map
+    mov ebp, [rsi+4]
+    mov [length], ebp
+    sub ebp, 44
+    jbe .reject_map
+    mov eax, [rsi+40]
+    mov [flags], eax
+    cmp eax, 1
+    jne .reject_map
+    mov ecx, 0x1b
+    rdmsr
+    mov [apic_lo], eax
+    mov [apic_hi], edx
+    xor eax, 0x900
+    cmp eax, [rsi+36]
+    jne .reject_map
+    test edx, edx
+    jnz .reject_map
+    jmp .walk
+.reject_map:
+    jmp finish
+.walk:
+    mov byte [stage], 5
+    add rsi, 44
+    xor r8d, r8d
+.next:
+    cmp ebp, 2
+    jb .reject_madt
+    movzx ecx, byte [rsi+1]
+    cmp ecx, 2
+    jb .reject_madt
+    cmp ecx, ebp
+    ja .reject_madt
+    mov al, [rsi]
+    test al, al
+    jz .cpu
+    cmp al, 1
+    je .io
+    cmp al, 2
+    je .iso
+    cmp al, 4
+    jne .reject_madt
+    cmp ecx, 6
+    jne .reject_madt
+    cmp byte [rsi+5], 1
+    jne .reject_madt
+    jmp .advance
+.io:
+    cmp ecx, 12
+    jne .reject_madt
+    inc dword [io_count]
+    jmp .advance
+.iso:
+    cmp ecx, 10
+    jne .reject_madt
+    jmp .advance
+.reject_madt:
+    jmp finish
+.cpu:
+    cmp ecx, 8
+    jne .reject_madt
+    cmp dword [rsi+4], 0
+    jne .enabled
+    inc dword [disabled]
+    jmp .advance
+.enabled:
+    collect_lapic
+    inc dword [enabled]
+    mov [mask], r8d
+.advance:
+    add rsi, rcx
+    sub ebp, ecx
+    jnz .next
+    cmp r8d, 0xfff
+    jne .reject_madt
+
+; TopologyExtensions es obligatoria en metal. La hoja 0Bh solo es de control.
+topology:
+    mov byte [stage], 6
+    bt dword [amd_flags], 22
+    jnc .virtual
+    cmp dword [max_leaf], 0x8000001e
+    jb .reject
+    mov eax, 0x8000001e
+    mov [origin], eax
+    cpuid
+    mov [topo_id], eax
+    mov [topo_core], ebx
+    mov [topo_node], ecx
+    test eax, eax
+    jnz .reject
+    cmp ebx, 0x100
+    jne .reject
+    test ecx, 0x7ff
+    jnz .reject
+    shr ebx, 8
+    inc ebx
+    mov [smt], ebx
+    jmp .done
+.reject:
+    jmp finish
+.virtual:
+    bt r11d, 31
+    jnc .reject
+    cmp r12d, 11
+    jb .reject
+    mov byte [stage], 7
+    mov eax, 11
+    mov [origin], eax
+    xor ecx, ecx
+    cpuid
+    cmp eax, 1
+    jne .reject
+    cmp ebx, 2
+    jne .reject
+    mov [smt], ebx
+    cmp ecx, 0x100
+    jne .reject
+    test edx, edx
+    jnz .reject
+    mov eax, 11
+    mov ecx, 1
+    cpuid
+    cmp eax, 4
+    jne .reject
+    cmp ebx, 12
+    jne .reject
+    cmp ecx, 0x201
+    jne .reject
+    test edx, edx
+    jnz .reject
+.done:
+    mov byte [stage], 9
+    jmp finish
+%include "metal/display.inc"
+code_end:
+
+section .data align=8
+fb: dq 0
+stride: dq 0
+madt: dq 0
+results:
+stage: dd 1
+origin: dd 0
+signature: dd 0
+bsp_id: dd 0
+features: dd 0
+extended: dd 0
+apic_lo: dd 0
+apic_hi: dd 0
+length: dd 0
+flags: dd 0
+enabled: dd 0
+disabled: dd 0
+mask: dd 0
+io_count: dd 0
+max_leaf: dd 0
+amd_flags: dd 0
+topo_id: dd 0
+topo_core: dd 0
+topo_node: dd 0
+smt: dd 0
+results_end:
+panel:
+    db ' BMO-X2_R / RYZEN 5 5600X       '
+    db ' BSP / SONDA 01 / HEX           '
+    db ' FASE HOJA   -------- --------  '
+    db ' FIRMA BSP   -------- --------  '
+    db ' EDX EXT     -------- --------  '
+    db ' APIC LO HI  -------- --------  '
+    db ' MADT FLAGS  -------- --------  '
+    db ' ON OFF      -------- --------  '
+    db ' MASK IO     -------- --------  '
+    db ' MAX ECX     -------- --------  '
+    db ' ID CORE     -------- --------  '
+    db ' NODE SMT    -------- --------  '
+    db ' SIN DMA / SIN INICIAR AP       '
+    db ' PARADA / REVISAR FASE          '
+%include "metal/font.inc"
+complete: db ' FIN / BSP VERIFICADO           '
+state_end:
+section .bss align=4096
+stack: resb PAGE
+stack_top:

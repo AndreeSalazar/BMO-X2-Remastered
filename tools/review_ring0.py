@@ -106,6 +106,7 @@ def main():
     run("quarantine_bench", "--review")
     run("amd_bench", "--review")
     run("parked_bench", "--review")
+    run("survey_bench", "--review")
     run("closure")
     require(manifest["unified"]["clients"]["driver"] == manifest["input_bridge"]["clients"]["driver"],
             "driver de servicios distinto del autorizado")

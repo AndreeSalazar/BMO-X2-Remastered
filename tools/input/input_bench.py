@@ -28,7 +28,7 @@ REBUILD=("renew_reader","renew_stall","reader_twice")
 RESTART=("restart","relocated_restart","combined","exhaust",*FORCED,*FAILED)
 
 
-def boot(case,image,observe,bridge=False,local=False,configure_machine=configure,parked=False):
+def boot(case,image,observe,bridge=False,local=False,configure_machine=configure,parked=False,survey=False):
     esp=case/"esp"
     loader=esp/("EFI/BMO-X2" if local else "EFI/BOOT")
     loader.mkdir(parents=True)
@@ -36,6 +36,9 @@ def boot(case,image,observe,bridge=False,local=False,configure_machine=configure
     target=loader if local else esp
     require(not parked or (bridge and not local),"perfil BSP exclusivo de Q35 con puente")
     config="ryzen_5_5600x.conf" if parked else "diagnostic.conf" if local else "limine.conf"
+    if survey:
+        require(local and not bridge and not parked,"sonda BSP local sin dispositivos")
+        config="ryzen_survey.conf"
     shutil.copyfile(ROOT/"kernel/boot"/config,target/"limine.conf")
     (target/"entry.elf").write_bytes(image)
     if local:

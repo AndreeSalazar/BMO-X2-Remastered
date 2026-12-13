@@ -115,6 +115,11 @@ inventory:
     mov ecx, 36
     call span
     mov eax, [rsi]
+%ifdef CPU_SURVEY
+    lea r12, [madt]
+    cmp eax, 'APIC'
+    jne .skip
+%else
     lea r12, [ivrs]
     cmp eax, 'IVRS'
     je .keep
@@ -127,6 +132,7 @@ inventory:
     lea r12, [fadt]
     cmp eax, 'FACP'
     jne .skip
+%endif
 .keep:
     cmp qword [r12], 0
     jne finish
@@ -142,6 +148,9 @@ inventory:
     add rbx, 8
     sub ebp, 8
     jnz .next
+%ifdef CPU_SURVEY
+    jmp survey
+%else
     mov byte [stage], 3
     mov rax, [mcfg]
     test rax, rax
@@ -184,6 +193,7 @@ inventory:
     cmp byte [profile], 0
     jne match_prt
     jmp paging
+%endif
 
 ; RAX fisica, ECX cantidad 1..27833. Devuelve RSI y conserva RCX.
 span:

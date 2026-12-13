@@ -1,0 +1,163 @@
+"""Sonda visual del BSP en una ESP virtual con la ruta del equipo."""
+import argparse
+import json
+import re
+import shutil
+import struct
+import tempfile
+from pathlib import Path
+
+from tools.amd.amd_bench import configure, host_check
+from tools.amd.parked_bench import parked, registers
+from tools.amd.survey_contract import REPORT, analyze
+from tools.core.resources import process_seconds, source_lines
+from tools.input.input_bench import boot
+from tools.metal.metal_bench import validate_screen
+from tools.metal.metal_contract import EFI, SURVEY_CONFIG, assemble
+from tools.platform.platform_contract import H, LLVM, PAGE, ROOT, require, run, sha256
+
+SCREEN = ROOT/"Reports/ryzen-survey.png"
+
+
+def machine(args,name,bridge):
+    args = configure(args,name,bridge)
+    if name=="inactive":
+        args[args.index("-smp")+1] = "12,maxcpus=32,sockets=1,cores=16,threads=2"
+    return args
+
+
+def probes(image,l):
+    def patch(key,n,old,new):
+        a = PAGE+l[key]+n
+        require(image[a:a+len(old)]==old and len(new)==len(old),"control "+key)
+        return image[:a]+new+image[a+len(new):]
+    zero = bytes.fromhex("31c09090909090")
+    host = json.loads((ROOT/"Reports/amd-mp.json").read_bytes())["host"]
+    host_check(host)
+    bsp = next(r for r in host["rows"] if not r["apic"])
+    def replay(core):
+        # Solo copias de control. Preparar EBX y ECX y sustituir CPUID por EAX=0.
+        pos = PAGE+l["topology"]+15
+        old = image[pos:pos+27]
+        require(old[:2]==b"\x73\x4e" and old[-2:]==b"\x0f\xa2" and bsp["extended"]==0,"replay")
+        return patch("topology",15,old,b"\xbb"+struct.pack("<I",core)+b"\xb9"+
+                     struct.pack("<I",bsp["ecx"])+b"\x90"*4+old[14:-2]+b"\x31\xc0")
+    return dict(normal=(image,"9"),repeat=(image,"9"),inactive=(image,"7"),
+                replay=(replay(bsp["ebx"]),"9"),bad_core=(replay(0),"6"),
+                vendor=(image,"3"),model=(image,"3"),single=(image,"5"),no_smt=(image,"7"),
+                no_topology=(image,"6"),
+                duplicate=(patch("survey.enabled",8,bytes.fromhex("0fb64603"),zero[:4]),"5"),
+                no_fb=(patch("_start",23,bytes.fromhex("488b0542100000"),zero),"F"),
+                no_rsdp=(patch("inventory.root",0,bytes.fromhex("488b05690f0000"),zero),"2"))
+
+
+def sample(m,c,p,blob,l,status):
+    m.command("stop")
+    regs = registers(m,0)
+    def reg(key):
+        return int(re.search(key+"=([0-9a-fA-F]+)",regs)[1],16)
+    debug = (c/"debug.log").read_text("ascii")
+    require(debug==status and "CPL=0" in regs and "HLT=1" in regs and not reg("RFL")&0x600
+            and reg("RIP")==H+l["halt.idle"]+1 and reg("RSP")==H+l["stack_top"],c.name+" "+debug)
+    row = dict(debug=debug,cpu_seconds=process_seconds(p))
+    if status=="F":
+        return row
+    exe = m.memory(H+l["executable_address_response"])
+    base = m.memory(exe+8)
+    require(0x100000<=base<=128*1024*1024-3*PAGE and not base%PAGE,"base fisica")
+    m.command("pmemsave",val=base,size=3*PAGE,filename="ram.bin")
+    mem = (c/"ram.bin").read_bytes()
+    require(mem[:l["code_end"]]==blob[PAGE:PAGE+l["code_end"]] and not any(mem[2*PAGE:-8]),
+            "codigo o pila")
+    values = list(struct.unpack_from("<20I",mem,l["results"]))
+    for ext in ("ppm","png"):
+        m.command("screendump",filename="screen."+ext,format=ext)
+    if c.name in ("normal","repeat"):
+        row["halted_aps"] = len(parked(m))
+    return dict(**row,values=values,screen_sha256=validate_screen(c,blob,l,values))
+
+
+def validate(name,row,blob,status):
+    require(row["debug"]==status and row["sha256"]==sha256(blob) and row["amdvi_events"]==0,name)
+    if status=="F":
+        return
+    v = row["values"]
+    require(len(v)==20 and v[0]==int(status) and len(row["screen_sha256"])==64,name)
+    if status=="9" or name=="inactive":
+        require(v[2:4]==[0xa20f12,0] and v[4]&0x07810261==0x07810261 and v[5]&0x20100800==0x20100800
+                and v[6:8]==[0xfee00900,0] and v[9:14]==[1,12,20 if name=="inactive" else 0,4095,1]
+                and v[19]==2 and v[1]==(0x8000001e if name=="replay" else 11),name+" perfil "+str(v))
+        if name=="replay":
+            require(v[16:19]==[0,256,0],"hoja AMD de control")
+        if name in ("normal","repeat"):
+            require(row["halted_aps"]==11,"AP activos")
+    elif name in ("single","duplicate"):
+        require(v[10]==v[12]==1,"recuento parcial")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--record",action="store_true")
+    modes.add_argument("--review",action="store_true")
+    args = parser.parse_args()
+    source_lines(ROOT)
+    manifest = json.loads((ROOT/"kernel/manifest.json").read_bytes())
+    host = ROOT/"build/host"
+    host.mkdir(parents=True,exist_ok=True)
+    folder = Path(tempfile.mkdtemp(prefix="survey-",dir=host))
+    print(folder,flush=True)
+    image,l,deps = assemble(folder/"first",survey=True)
+    require((image,l,deps)==assemble(folder/"repeat-build",survey=True),"enlace distinto")
+    pin,sites = analyze(image,l,deps)
+    require(pin==manifest["ryzen_survey"] and sites==(ROOT/pin["sites"]).read_bytes(),"contrato")
+    changes = [68,124,2*PAGE+48,PAGE+l["survey.enabled"],PAGE+l["halt"],PAGE+l["draw.store"],
+               PAGE+image[PAGE:PAGE+l["code_end"]].index(b"\x0f\x32")]
+    for offset in changes:
+        copy = bytearray(image)
+        copy[offset] ^= 1
+        try:
+            other,_ = analyze(bytes(copy),l,deps)
+        except ValueError:
+            continue
+        require(other!=pin,"mutacion aceptada")
+    files = {"entry.elf":pin["sha256"],"BOOTX64.EFI":sha256((ROOT/EFI).read_bytes()),
+             "limine.conf":deps[SURVEY_CONFIG]}
+    cases = probes(image,l)
+    require(files["BOOTX64.EFI"]==manifest["bootloader"]["efi_sha256"]
+            and all(m["negative"] in cases for m in pin["modules"].values()),"EFI o controles")
+    header = dict(state="qemu",files=files,profile="ryzen_survey",permissions=[],frozen=False,
+                  code_bytes=pin["bytes"],data_bytes=pin["data_bytes"],elf_bytes=len(image),
+                  panel_pixels=512*336,mutations=len(changes),cpu_w=None,cpu_c=None)
+    if args.review:
+        report = json.loads((ROOT/REPORT).read_bytes())
+        require(all(report[k]==v for k,v in header.items()) and set(report["cases"])==set(cases)
+                and report["cases"]["normal"]["screen_sha256"]==sha256(SCREEN.read_bytes()),"evidencia")
+    else:
+        report = dict(**header,cases={},nasm=run("nasm","-v"),
+                      qemu=run(LLVM.parent.parent/"qemu/qemu-system-x86_64.exe","--version").splitlines()[0])
+    require(report["nasm"].startswith("NASM version 3.02 "),"NASM")
+    for name,(blob,status) in cases.items():
+        if not args.review:
+            case = folder/name
+            def capture(m,c,p):
+                return sample(m,c,p,blob,l,status)
+            row = boot(case,blob,capture,local=True,configure_machine=machine,survey=True)
+            actual = {p.name:sha256(p.read_bytes()) for p in (case/"esp/EFI/BMO-X2").iterdir()}
+            require(actual==dict(files,**{"entry.elf":sha256(blob)}),"ESP "+name)
+            report["cases"][name] = dict(**row,sha256=sha256(blob),
+                                          amdvi_events=(case/"trace").read_text().count("amdvi_"))
+            print(name,row.get("values",status),flush=True)
+        validate(name,report["cases"][name],blob,status)
+    require(report["cases"]["normal"]["screen_sha256"]==report["cases"]["repeat"]["screen_sha256"],
+            "panel inestable")
+    if not args.review:
+        if args.record:
+            shutil.copyfile(folder/"normal/screen.png",SCREEN)
+        target = ROOT/REPORT if args.record else folder/"survey.json"
+        target.write_text(json.dumps(report,indent=2)+"\n","ascii",newline="\n")
+    print("GREEN QEMU BSP visual",len(cases),"casos sin entrega")
+
+
+if __name__=="__main__":
+    main()

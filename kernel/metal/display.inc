@@ -8,6 +8,7 @@ finish:
     lea rsi, [complete]
     mov ecx, COLS
     rep movsb
+%ifndef CPU_SURVEY
     cmp dword [branch_a], 2
     ja .shared
     cmp dword [branch_b], 2
@@ -17,6 +18,7 @@ finish:
     lea rsi, [shared]
     mov ecx, COLS
     rep movsb
+%endif
 .numbers:
     lea rsi, [results]
     lea rdi, [panel+2*COLS+13]
@@ -45,12 +47,14 @@ finish:
     dec ebp
     jnz .row
     call draw
+%ifndef CPU_SURVEY
     ; Cerrado el prestamo, sin hojas de pantalla ni UC en la parada.
     mov rax, [closed_root]
     test rax, rax
     jz .stop
     mov cr3, rax
 .stop:
+%endif
     mov al, [stage]
     add al, '0'
     jmp halt

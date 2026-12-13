@@ -132,7 +132,7 @@ observado una vez. No hay lectura independiente de registros en metal.
 La [cuenta de la imagen](../Reports/boot-cost.json) identifica el ELF.
 La [revision de plataforma](PLATAFORMA.md) explica el siguiente paso.
 
-La [leyenda](../README.md#diagnostico-bmo-x2-junto-a-otra-instalacion)
+La [leyenda](../REFERENCE.es.md#diagnostico-bmo-x2-junto-a-otra-instalacion)
 enumera los hitos. El ultimo bloque visible da un limite inferior al
 progreso. Sin imagen hay que distinguir la seleccion UEFI, la entrega y
 el formato de pantalla. Con una sola marca pueden faltar las condiciones

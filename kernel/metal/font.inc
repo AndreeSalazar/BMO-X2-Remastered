@@ -1,3 +1,4 @@
+%ifndef CPU_SURVEY
 panel:
     db ' BMO-X2_R  /  PCI  AMD-VI  IRQ  '
 %ifdef FENCE
@@ -34,6 +35,7 @@ panel:
 %endif
     db ' BMO / CERO CONCESIONES DMA     '
     db ' PARADA / REVISAR FASE          '
+%endif
 glyphs:
     db 0x00,0x00,0x00,0x00,0x00
     db 0x00,0x00,0x00,0x00,0x00
@@ -96,5 +98,7 @@ glyphs:
     db 0x61,0x51,0x49,0x45,0x43
     times 20 db 0
     times 5 db 0x40
+%ifndef CPU_SURVEY
 complete: db ' FIN / INVENTARIO COMPLETO      '
 shared: db ' FIN / RAMA COMPARTIDA          '
+%endif

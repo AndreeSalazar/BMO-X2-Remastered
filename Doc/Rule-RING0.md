@@ -63,6 +63,22 @@ y caso negativo.
   vive en CPL3. La [frontera de drivers](DRIVERS-RING3.md) fija las
   condiciones para MMIO, IRQ, DMA y retirada.
 
+### Sonda del BSP para el Ryzen
+
+- La [sonda visual](SONDA-BSP.md) usa el perfil AMD del Ryzen 5 5600X.
+  El ABI sigue independiente del fabricante. Ninguna firma de CPU
+  concede acceso a un recurso. No agregar rutas Intel a este perfil.
+- Solo el BSP, sin peticion MP, IPI, PCI ni cambios de CR o MSR. Verificar
+  las condiciones de CPUID antes de leer APIC_BASE. Conservar la entrega
+  del cargador durante la muestra. La unica salida de puerto es 0xE9.
+  Limitar las escrituras a estado, pila y panel GOP comprobado.
+- Dos cargas, una RX de hasta 4096 B y otra RW/NX de dos paginas.
+  Rechazar otra firma, BSP distinto de cero, LAPIC habilitado repetido
+  o mascara incompleta. Separar la hoja 0Bh del ensayo virtual y los
+  datos reproducidos de la hoja AMD que se debe observar en la placa.
+- La sonda no acredita el estado individual de los AP en metal. No
+  trasladar los resultados a SMP ni a la entrega de USB B.
+
 ### Inventario PCI para prueba fisica
 
 - El [diagnostico metal_probe](PRUEBA-PCI.md) consume 32 KiB de datos
@@ -320,7 +336,7 @@ acredita todos los estados de memoria, aliasing, concurrencia ni metal.
 
 ### Admision de servicios independientes
 
-Aplicar el [orden de maduracion](../README.md#camino-al-congelado)
+Aplicar el [orden de maduracion](../REFERENCE.es.md#camino-al-congelado)
 y el [contrato propuesto de IPC](IPC.md) cuando se incorpore un canal.
 Estas condiciones se verifican por perfil antes de ampliar la ABI.
 

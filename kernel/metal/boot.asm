@@ -2,7 +2,9 @@
 bits 64
 default rel
 %define PAGE 4096
-%ifdef USB_B
+%ifdef CPU_SURVEY
+    %define ROWS 14
+%elifdef USB_B
     %define ROWS 23
     %ifdef FENCE
         %define FRAMES 10
@@ -74,6 +76,9 @@ halt:
     jmp .idle
 
 %include "metal/acpi.inc"
+%ifdef CPU_SURVEY
+%include "cpu/amd/ryzen_5_5600x/survey.inc"
+%else
 %include "metal/prt.inc"
 %include "metal/paging.inc"
 %include "metal/devices.inc"
@@ -164,4 +169,5 @@ section .aux progbits alloc exec nowrite align=16
 %include "usb_b/prepare.inc"
 %endif
 aux_end:
+%endif
 %endif

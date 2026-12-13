@@ -30,7 +30,7 @@ def validate_screen(case, image, labels, values):
         pos = 32*(2+n)+13
         panel[pos:pos+17] = f"{values[n*2]:08X} {values[n*2+1]:08X}".encode()
     if values[0]==9:
-        panel[-32:] = data("shared" if max(values[8],values[12])>2 else "complete",32)
+        panel[-32:] = data("shared" if "shared" in labels and max(values[8],values[12])>2 else "complete",32)
     header,dimensions,maximum,pixels = (case/"screen.ppm").read_bytes().split(b"\n",3)
     require((header,dimensions,maximum)==(b"P6",b"800 600",b"255") and len(pixels)==800*600*3,"captura")
     for y in range(lines*24):

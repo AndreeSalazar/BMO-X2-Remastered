@@ -37,11 +37,19 @@ F_MODULES = [
 ]
 
 
-def assemble(folder, usb_b=False, fence=False):
+SURVEY = "kernel/cpu/amd/ryzen_5_5600x/"
+SURVEY_CONFIG = "kernel/boot/ryzen_survey.conf"
+
+
+def assemble(folder, usb_b=False, fence=False, survey=False):
     folder.mkdir(parents=True)
     obj = folder/"kernel.o"
     ld = "kernel/usb_b/boot.ld" if usb_b else LD
     options = ["-DUSB_B=1"] if usb_b else []
+    if survey:
+        require(not usb_b and not fence,"sonda de CPU sin PCI")
+        ld = SURVEY+"survey.ld"
+        options.append("-DCPU_SURVEY=1")
     if fence:
         require(usb_b,"se requiere el inventario de cinco miembros")
         ld = "kernel/quarantine/boot.ld"
@@ -52,12 +60,15 @@ def assemble(folder, usb_b=False, fence=False):
     expected = [ASM,"kernel/entry/limine.inc","kernel/entry/requests.inc",
                 *["kernel/metal/"+m[1] for m in MODULES[1:]],
                 "kernel/metal/profiles.inc","kernel/metal/font.inc"]
+    if survey:
+        expected = expected[:4]+[SURVEY+"survey.inc",SURVEY+"parked.inc",
+                                "kernel/metal/display.inc","kernel/metal/font.inc"]
     if usb_b:
         expected.extend(B_FILES)
     if fence:
         expected[-1:] = ["kernel/quarantine/"+m[1] for m in F_MODULES[1:]]
     require(deps==expected,"dependencias NASM")
-    hashes = {f:sha256((ROOT/f).read_bytes()) for f in deps+[ld,CONFIG]}
+    hashes = {f:sha256((ROOT/f).read_bytes()) for f in deps+[ld,SURVEY_CONFIG if survey else CONFIG]}
     args = [LLVM/"ld.lld.exe","-T",ld,"-z","max-page-size=4096","--build-id=none",obj]
     run(*args,"-o",folder/"symbols.elf")
     run(*args,"--strip-all","-o",folder/"entry.elf")
