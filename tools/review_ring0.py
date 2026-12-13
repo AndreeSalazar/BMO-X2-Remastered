@@ -95,6 +95,8 @@ def main():
             "los clientes USB difieren entre topologias")
     run("services_bench", "--review")
     run("unified_bench", "--review")
+    run("test_ryzen")
+    run("ryzen_bench", "--review")
     require(manifest["unified"]["clients"]["driver"] == manifest["input_bridge"]["clients"]["driver"],
             "driver de servicios distinto del autorizado")
     print("Informes cotejados. El diagnostico de ocho marcas solo acredita su propio arranque.")

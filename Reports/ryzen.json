@@ -1,0 +1,206 @@
+{
+  "state": "qemu",
+  "machine": "Q35 TCG, BSP, 128 MiB, captura Ryzen",
+  "image_sha256": "f48885fbe5f1ca6554bb744c5a4ce73507e26f96f6746c048e1ea3a5e0bf7e73",
+  "elf_bytes": 9440,
+  "critical_bytes": 707,
+  "state_bytes": 816,
+  "data_bytes": 151552,
+  "dte_bytes": 147456,
+  "permissions": [],
+  "mutations": 6,
+  "cpu_w": null,
+  "cpu_c": null,
+  "cases": {
+    "ryzen": {
+      "debug": "D",
+      "base": 98545664,
+      "fields": {
+        "masks": [
+          4278190088,
+          515396079616
+        ],
+        "pins": [
+          8,
+          9,
+          10,
+          11,
+          13,
+          14,
+          15,
+          12
+        ],
+        "sources": [
+          160,
+          1,
+          160
+        ],
+        "bases": [
+          98553856,
+          98582528,
+          98676736,
+          98680832,
+          98684928,
+          98689024,
+          98693120,
+          98697216
+        ],
+        "pages": [
+          7,
+          23,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "dte_sha256": "017658323f5ee9684d364e6252fa19e3caf77f11bad44edd8be09c674a1f3645",
+      "cpu_seconds": 4.9688,
+      "image_sha256": "f48885fbe5f1ca6554bb744c5a4ce73507e26f96f6746c048e1ea3a5e0bf7e73",
+      "amdvi_mmio_writes": 0
+    },
+    "no_segments": {
+      "debug": "E",
+      "base": 98545664,
+      "fields": {},
+      "dte_sha256": "8123c216413f82bbaa0339c27a43d9822c2a043e20662b27c97874429b996e9a",
+      "cpu_seconds": 5.3125,
+      "image_sha256": "cb198d37ee1ef4beaa1cb46127bdae2e7623b22921fc93d0a6932812f0be0baa",
+      "amdvi_mmio_writes": 0
+    },
+    "orphan": {
+      "debug": "G",
+      "base": 98545664,
+      "fields": {},
+      "dte_sha256": "8123c216413f82bbaa0339c27a43d9822c2a043e20662b27c97874429b996e9a",
+      "cpu_seconds": 5.2344,
+      "image_sha256": "174ed9546f92b9031266f09ec19e1e7bff5403523e7c2964f0178d2813963e2a",
+      "amdvi_mmio_writes": 0
+    },
+    "alias": {
+      "debug": "G",
+      "base": 98545664,
+      "fields": {},
+      "dte_sha256": "8123c216413f82bbaa0339c27a43d9822c2a043e20662b27c97874429b996e9a",
+      "cpu_seconds": 4.8125,
+      "image_sha256": "7d1e84e8c970673966e3644b57b958fcf208d322492bf85738ed8c0edd39850e",
+      "amdvi_mmio_writes": 0
+    },
+    "duplicate_rid": {
+      "debug": "G",
+      "base": 98545664,
+      "fields": {},
+      "dte_sha256": "8123c216413f82bbaa0339c27a43d9822c2a043e20662b27c97874429b996e9a",
+      "cpu_seconds": 4.375,
+      "image_sha256": "cf5ff8e7e35b6c08c549cba9958c21a870d35d27c95f198daadce0b49f2f866a",
+      "amdvi_mmio_writes": 0
+    },
+    "no_irq": {
+      "debug": "I",
+      "base": 98545664,
+      "fields": {},
+      "dte_sha256": "8123c216413f82bbaa0339c27a43d9822c2a043e20662b27c97874429b996e9a",
+      "cpu_seconds": 4.6562,
+      "image_sha256": "654349bb6bb00816f05d5ed0cb3841a5470461b4897385180beff1041c790692",
+      "amdvi_mmio_writes": 0
+    },
+    "shared_pin": {
+      "debug": "I",
+      "base": 98545664,
+      "fields": {},
+      "dte_sha256": "8123c216413f82bbaa0339c27a43d9822c2a043e20662b27c97874429b996e9a",
+      "cpu_seconds": 4.4688,
+      "image_sha256": "e6eb935ce590b791dc9c86f7f6631575b6698aed0a9cb03cc47777b7cec53394",
+      "amdvi_mmio_writes": 0
+    },
+    "low_gsi": {
+      "debug": "I",
+      "base": 98545664,
+      "fields": {},
+      "dte_sha256": "8123c216413f82bbaa0339c27a43d9822c2a043e20662b27c97874429b996e9a",
+      "cpu_seconds": 4.6875,
+      "image_sha256": "efc202c96e0b7250cd682e33400934148ded67c6376341ee961f773cdfd68614",
+      "amdvi_mmio_writes": 0
+    },
+    "duplicate_id": {
+      "debug": "I",
+      "base": 98545664,
+      "fields": {},
+      "dte_sha256": "8123c216413f82bbaa0339c27a43d9822c2a043e20662b27c97874429b996e9a",
+      "cpu_seconds": 4.8281,
+      "image_sha256": "badc6f1e975291b603ff9486e7596c6f3cd53aea6daa9394ca37318513603ac2",
+      "amdvi_mmio_writes": 0
+    },
+    "unknown_source": {
+      "debug": "I",
+      "base": 98545664,
+      "fields": {},
+      "dte_sha256": "8123c216413f82bbaa0339c27a43d9822c2a043e20662b27c97874429b996e9a",
+      "cpu_seconds": 4.6406,
+      "image_sha256": "aeb4f6eba90c4a96e88b45ec79409a5215908f67cd37dd6306c484137da15f61",
+      "amdvi_mmio_writes": 0
+    },
+    "permuted": {
+      "debug": "D",
+      "base": 98545664,
+      "fields": {
+        "masks": [
+          4278190088,
+          515396079616
+        ],
+        "pins": [
+          8,
+          9,
+          10,
+          11,
+          13,
+          14,
+          15,
+          12
+        ],
+        "sources": [
+          160,
+          1,
+          160
+        ],
+        "bases": [
+          98553856,
+          98582528,
+          98676736,
+          98680832,
+          98684928,
+          98689024,
+          98693120,
+          98697216
+        ],
+        "pages": [
+          7,
+          23,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "dte_sha256": "017658323f5ee9684d364e6252fa19e3caf77f11bad44edd8be09c674a1f3645",
+      "cpu_seconds": 5.125,
+      "image_sha256": "1393de4a1cefe7eb29647e03e0db545c2275300b9d3c3ae2aee3016f711020ea",
+      "amdvi_mmio_writes": 0
+    },
+    "over_budget": {
+      "debug": "M",
+      "base": 98545664,
+      "fields": {},
+      "dte_sha256": "8123c216413f82bbaa0339c27a43d9822c2a043e20662b27c97874429b996e9a",
+      "cpu_seconds": 4.625,
+      "image_sha256": "6310ac482c67b027be7d50205375786e0f04dbaf8569f04b525693b44b466221",
+      "amdvi_mmio_writes": 0
+    }
+  },
+  "nasm": "NASM version 3.02 compiled on Jun 28 2026",
+  "qemu": "QEMU emulator version 11.1.0 (v11.1.0-12130-ge470268ff4)"
+}

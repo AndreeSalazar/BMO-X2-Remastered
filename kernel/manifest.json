@@ -977,5 +977,21 @@
     },
     "sites": "kernel/unified/sites.json",
     "sites_sha256": "fd9d8f3dbb5a1742d7ad6d270e9f8ff77ad44bc1c2b359f38c348b1d33c97c7e"
+  },
+  "ryzen_probe": {
+    "bytes": 707,
+    "critical_bytes": 707,
+    "data_bytes": 151552,
+    "state_bytes": 816,
+    "sha256": "f48885fbe5f1ca6554bb744c5a4ce73507e26f96f6746c048e1ea3a5e0bf7e73",
+    "dependencies": {"kernel/ryzen/boot.asm": "629d682fc4c114073d44629b29c6720ce0cfaf0e37959ad997d6e66fa948197a", "kernel/entry/requests.inc": "f71a638e3eae32deeafbce279d6e4e922d2ea65e38f73337d271d0104090e1cd", "kernel/ryzen/groups.inc": "610dea6e84e2282e902458b9c6c1fa508734b232e7038dc23b79f0bbc0492843", "kernel/ryzen/routes.inc": "5338123b55c39715a31d24161a716b1d2eaa429599022f8f776834d3c6cf3dff", "kernel/ryzen/tables.inc": "d981a41b24a83d3b2617c00a69bae4f5f93d053dc04ea839f40a724713ffbfe1", "kernel/ryzen/boot.ld": "217e94cf3ff570e2bb5a4232eaedba7667ad150f6243e6d44d53f3ae1a55f4cd", "snapshot.bin": "f944c3853b399525017a2337aca603090a2669a2fa25a85a0718c442d319eaee", "Reports/ryzen-host.json": "0f783c04c77dc7f0cb3e30250300db36994b5eb9a6ce5f13d527b4d8b03b7cfa"},
+    "modules": {
+      "_start": {"source": "kernel/ryzen/boot.asm", "binary": "entry.elf", "offset": 0, "bytes": 104, "sha256": "895334bec14d60adbb5fb6a3c17258c6c96193c8a846e9be33fcaed50f05f0d2", "purpose": "Validar entrega y capacidad anunciada", "negative": "no_segments", "evidence": "Reports/ryzen.json", "allowed": ["and", "cld", "cli", "cmp", "hlt", "ja", "jb", "je", "jmp", "jne", "lea", "mov", "out", "test"]},
+      "group_scan": {"source": "kernel/ryzen/groups.inc", "binary": "entry.elf", "offset": 104, "bytes": 288, "sha256": "02fbb15b15207eb483387f22f328a6eb1001b9d7dc5368bcb0654571549e7135", "purpose": "Agrupar por rama sin asumir ACS", "negative": "orphan", "evidence": "Reports/ryzen.json", "allowed": ["and", "bts", "cmp", "dec", "inc", "ja", "jae", "jb", "jbe", "je", "jmp", "jne", "lea", "mov", "movzx", "shr", "test", "xor"]},
+      "route_scan": {"source": "kernel/ryzen/routes.inc", "binary": "entry.elf", "offset": 392, "bytes": 207, "sha256": "894745c8b14d5f66a473eab114b1d4ca949dda12b4314d80faabdca9aca6a743", "purpose": "Cotejar fuentes especiales con MADT y HPET", "negative": "duplicate_id", "evidence": "Reports/ryzen.json", "allowed": ["add", "bts", "cmp", "dec", "inc", "jae", "jb", "je", "jne", "lea", "mov", "movzx", "sub", "xor"]},
+      "prepare_tables": {"source": "kernel/ryzen/tables.inc", "binary": "entry.elf", "offset": 599, "bytes": 108, "sha256": "82ead8960a84f5c15c1b14dea6949b14b982d2d2d1983a750f20145c7aaa504f", "purpose": "Preparar ocho tablas sin permisos", "negative": "over_budget", "evidence": "Reports/ryzen.json", "allowed": ["add", "cmp", "inc", "jb", "jmp", "jne", "lea", "loop", "mov", "movzx", "rep stosq", "shl", "xor"]}
+    },
+    "sites": "kernel/ryzen/sites.json",
+    "sites_sha256": "8c181ee3904183da17d23f8a34834c47a8af6190f518a9decc7eb57d535738c7"
   }
 }

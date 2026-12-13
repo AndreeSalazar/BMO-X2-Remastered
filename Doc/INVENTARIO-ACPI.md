@@ -245,3 +245,12 @@ al final del rango IVRS, 2 MiB. No se suman estos escenarios.
   BSP, puentes, alias, grupos, enrutamiento de IRQ y confirmacion de
   retirada en AMD-Vi. Ni la pertenencia al rango ni la simulacion de
   un puente autorizan a entregar el controlador.
+
+
+### Reproduccion del inventario completo observado
+
+La [sonda Ryzen](RYZEN.md) extiende el calculo a las 39 funciones
+presentes y coteja las entradas especiales de IVHD con MADT y HPET.
+La copia de DSDT permite enumerar ocho rutas INTx candidatas.
+La reserva de 148 KiB pertenece solo al ensayo en QEMU. Las imagenes
+USB conservan su presupuesto y siguen pendientes de validacion fisica.

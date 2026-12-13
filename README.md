@@ -37,6 +37,12 @@ gestiona dos trabajadores aislados para teclado y raton. Las
 del driver y del gestor, fallos de un trabajador y progreso del otro.
 Se conservan WAIT=0 e INVOKE=1. El perfil es para QEMU con puente.
 
+**[Memoria y rutas del Ryzen](Doc/RYZEN.md).** Sonda independiente en
+QEMU con el inventario de 39 funciones PCI del anfitrion. 707 B de NASM,
+148 KiB de datos autorizados solo para el ensayo. Las ocho tablas suman
+144 KiB. Se verifican 4608 entradas sin permisos y ocho rutas candidatas
+de interrupcion. Ambos xHCI siguen bloqueados para DMA en metal.
+
 **[Servicios en Q35](Doc/SERVICIOS.md).** En un arranque independiente,
 un gestor Rust puede crear dos instancias de una imagen Rust verificada,
 enviar una palabra a cada una y prestarles paginas distintas. Ring 0
@@ -321,10 +327,10 @@ En el [inventario del anfitrion](Doc/INVENTARIO-ACPI.md#contraste-con-el-anfitri
 los dos controladores USB estan tras puentes. Sus indices PCI requieren
 al menos 87 paginas (348 KiB) para una tabla lineal conjunta del formato
 actual. El firmware anuncia ocho segmentos. El [modelo de memoria](Doc/INVENTARIO-ACPI.md#capacidad-de-la-tabla-en-ryzen)
-para esos dos indices baja a 144 KiB, 204 KiB menos. Falta cotejar la
-capacidad con el registro fisico, los alias y el grupo de cada puerto.
-Ninguna de las dos imagenes cubre esos indices. Ambas siguen
-bloqueadas para metal.
+para esos dos indices baja a 144 KiB, 204 KiB menos. En la
+[sonda separada](Reports/ryzen.json) ese coste cubre tambien el resto
+del inventario presente y los origenes especiales. Las imagenes USB de
+Q35 conservan su propio limite y siguen bloqueadas para metal.
 La sonda USB aislada conserva su configuracion original para regresion.
 
 El [planificador](kernel/input/schedule.inc) usa turnos xAPIC nominales
@@ -434,18 +440,19 @@ Repetir con `python -B tools/unified_bench.py`. Revisar el informe
 con `python -B tools/unified_bench.py --review`. El ELF de QEMU usa
 la marca K por el puerto de depuracion. Sin instalacion en metal.
 
-**Siguiente paso para el cierre.** Resolver el mapa de la IOMMU y las
-rutas de interrupcion de la maquina. En el [modelo del Ryzen](Doc/INVENTARIO-ACPI.md#capacidad-de-la-tabla-en-ryzen)
-las DTE requieren al menos 144 KiB para los dos RID observados con la
-segmentacion anunciada. El perfil Q35 reserva 16 KiB de DTE. Verificar
-aislamiento y drenaje en el destino antes de activar DMA.
+**Siguiente paso para el cierre.** Contrastar desde BMO el EFR de AMD-Vi,
+los limites de los buses, alias y ACS en cada salto de las dos ramas
+[observadas en Ryzen](Reports/ryzen-host.json). Leer el pin PCI y los
+limites de IOAPIC o acreditar el remapeo MSI. Exigir prueba de entrega,
+retirada y drenaje antes de habilitar DMA. Las cuatro paginas de DTE
+de Q35 siguen siendo exclusivas de ese perfil.
 
 | Orden de integracion | Evidencia disponible | Condicion que falta |
 |---|---|---|
 | 1. Contextos y plazos | Preempcion entre driver y lector, respaldo HPET, cancelacion por permiso y epoca antes del plazo y rechazo al vencer | Validar que futuros consumidores de Ring 3 suelten la entrada al cambiar la sesion del lector |
 | 2. IPC y memoria | Entrada con dos esperas y cuota de 64 envios. Servicios con dos canales, prestamos revocables y reciclaje de cuatro marcos | Comparar latencia del buzon y entrega directa con la misma carga y controles |
 | 3. Entrada | Recuperacion tras #GP, #PF o bloqueo con xHCI activo. Cierre al fallar el reset, faltar el recibo AMD-Vi o agotar la segunda instancia | Acreditar drenaje fisico y definir la politica general del supervisor Rust |
-| 4. Plataforma y resistencia | Dos imagenes Q35, 4096 ciclos por imagen con cuatro semillas y recursos estables | Validar puentes, alias, grupos de aislamiento y rutas de interrupcion del destino |
+| 4. Plataforma y resistencia | Dos imagenes Q35, 4096 ciclos por imagen con cuatro semillas. Sonda Ryzen separada con tablas y rutas candidatas | Validar EFR, ACS, alias y entrega de IRQ en el destino |
 | 5. Metal y cierre | Observacion fisica del diagnostico de ocho marcas | En una fase posterior probar el perfil integrado en Ryzen, registrar equipo y resultados y fijar ABI y commit |
 
 La tabla siguiente detalla las pruebas de salida. Repetir las regresiones

@@ -1,0 +1,486 @@
+{
+  "state": "host",
+  "rows": [
+    {
+      "model": "1022:1480",
+      "bus": 0,
+      "address": 0,
+      "path": "PCIROOT(0)#PCI(0000)",
+      "class": "060000"
+    },
+    {
+      "model": "1022:1482",
+      "bus": 0,
+      "address": 65536,
+      "path": "PCIROOT(0)#PCI(0100)",
+      "class": "060000"
+    },
+    {
+      "model": "1022:1483",
+      "bus": 0,
+      "address": 65537,
+      "path": "PCIROOT(0)#PCI(0101)",
+      "class": "060400"
+    },
+    {
+      "model": "1022:1483",
+      "bus": 0,
+      "address": 65539,
+      "path": "PCIROOT(0)#PCI(0103)",
+      "class": "060400"
+    },
+    {
+      "model": "1022:1482",
+      "bus": 0,
+      "address": 131072,
+      "path": "PCIROOT(0)#PCI(0200)",
+      "class": "060000"
+    },
+    {
+      "model": "1022:1482",
+      "bus": 0,
+      "address": 196608,
+      "path": "PCIROOT(0)#PCI(0300)",
+      "class": "060000"
+    },
+    {
+      "model": "1022:1483",
+      "bus": 0,
+      "address": 196609,
+      "path": "PCIROOT(0)#PCI(0301)",
+      "class": "060400"
+    },
+    {
+      "model": "1022:1482",
+      "bus": 0,
+      "address": 262144,
+      "path": "PCIROOT(0)#PCI(0400)",
+      "class": "060000"
+    },
+    {
+      "model": "1022:1482",
+      "bus": 0,
+      "address": 327680,
+      "path": "PCIROOT(0)#PCI(0500)",
+      "class": "060000"
+    },
+    {
+      "model": "1022:1482",
+      "bus": 0,
+      "address": 458752,
+      "path": "PCIROOT(0)#PCI(0700)",
+      "class": "060000"
+    },
+    {
+      "model": "1022:1484",
+      "bus": 0,
+      "address": 458753,
+      "path": "PCIROOT(0)#PCI(0701)",
+      "class": "060400"
+    },
+    {
+      "model": "1022:1482",
+      "bus": 0,
+      "address": 524288,
+      "path": "PCIROOT(0)#PCI(0800)",
+      "class": "060000"
+    },
+    {
+      "model": "1022:1484",
+      "bus": 0,
+      "address": 524289,
+      "path": "PCIROOT(0)#PCI(0801)",
+      "class": "060400"
+    },
+    {
+      "model": "1022:790B",
+      "bus": 0,
+      "address": 1310720,
+      "path": "PCIROOT(0)#PCI(1400)",
+      "class": "0C0500"
+    },
+    {
+      "model": "1022:790E",
+      "bus": 0,
+      "address": 1310723,
+      "path": "PCIROOT(0)#PCI(1403)",
+      "class": "060100"
+    },
+    {
+      "model": "1022:1440",
+      "bus": 0,
+      "address": 1572864,
+      "path": "PCIROOT(0)#PCI(1800)",
+      "class": "060000"
+    },
+    {
+      "model": "1022:1441",
+      "bus": 0,
+      "address": 1572865,
+      "path": "PCIROOT(0)#PCI(1801)",
+      "class": "060000"
+    },
+    {
+      "model": "1022:1442",
+      "bus": 0,
+      "address": 1572866,
+      "path": "PCIROOT(0)#PCI(1802)",
+      "class": "060000"
+    },
+    {
+      "model": "1022:1443",
+      "bus": 0,
+      "address": 1572867,
+      "path": "PCIROOT(0)#PCI(1803)",
+      "class": "060000"
+    },
+    {
+      "model": "1022:1444",
+      "bus": 0,
+      "address": 1572868,
+      "path": "PCIROOT(0)#PCI(1804)",
+      "class": "060000"
+    },
+    {
+      "model": "1022:1445",
+      "bus": 0,
+      "address": 1572869,
+      "path": "PCIROOT(0)#PCI(1805)",
+      "class": "060000"
+    },
+    {
+      "model": "1022:1446",
+      "bus": 0,
+      "address": 1572870,
+      "path": "PCIROOT(0)#PCI(1806)",
+      "class": "060000"
+    },
+    {
+      "model": "1022:1447",
+      "bus": 0,
+      "address": 1572871,
+      "path": "PCIROOT(0)#PCI(1807)",
+      "class": "060000"
+    },
+    {
+      "model": "2646:5017",
+      "bus": 1,
+      "address": 0,
+      "path": "PCIROOT(0)#PCI(0101)#PCI(0000)",
+      "class": "010802"
+    },
+    {
+      "model": "1022:43BC",
+      "bus": 3,
+      "address": 0,
+      "path": "PCIROOT(0)#PCI(0103)#PCI(0000)",
+      "class": "0C0330",
+      "irq_count": 8,
+      "support": 7,
+      "maximum": 8
+    },
+    {
+      "model": "1022:43B8",
+      "bus": 3,
+      "address": 1,
+      "path": "PCIROOT(0)#PCI(0103)#PCI(0001)",
+      "class": "010601"
+    },
+    {
+      "model": "1022:43B3",
+      "bus": 3,
+      "address": 2,
+      "path": "PCIROOT(0)#PCI(0103)#PCI(0002)",
+      "class": "060400"
+    },
+    {
+      "model": "1022:43B4",
+      "bus": 32,
+      "address": 262144,
+      "path": "PCIROOT(0)#PCI(0103)#PCI(0002)#PCI(0400)",
+      "class": "060400"
+    },
+    {
+      "model": "1022:43B4",
+      "bus": 32,
+      "address": 327680,
+      "path": "PCIROOT(0)#PCI(0103)#PCI(0002)#PCI(0500)",
+      "class": "060400"
+    },
+    {
+      "model": "1022:43B4",
+      "bus": 32,
+      "address": 393216,
+      "path": "PCIROOT(0)#PCI(0103)#PCI(0002)#PCI(0600)",
+      "class": "060400"
+    },
+    {
+      "model": "1022:43B4",
+      "bus": 32,
+      "address": 458752,
+      "path": "PCIROOT(0)#PCI(0103)#PCI(0002)#PCI(0700)",
+      "class": "060400"
+    },
+    {
+      "model": "10EC:8168",
+      "bus": 37,
+      "address": 0,
+      "path": "PCIROOT(0)#PCI(0103)#PCI(0002)#PCI(0400)#PCI(0000)",
+      "class": "020000"
+    },
+    {
+      "model": "10DE:2504",
+      "bus": 41,
+      "address": 0,
+      "path": "PCIROOT(0)#PCI(0301)#PCI(0000)",
+      "class": "030000"
+    },
+    {
+      "model": "10DE:228E",
+      "bus": 41,
+      "address": 1,
+      "path": "PCIROOT(0)#PCI(0301)#PCI(0001)",
+      "class": "040300"
+    },
+    {
+      "model": "1022:148A",
+      "bus": 42,
+      "address": 0,
+      "path": "PCIROOT(0)#PCI(0701)#PCI(0000)",
+      "class": "130000"
+    },
+    {
+      "model": "1022:1485",
+      "bus": 43,
+      "address": 0,
+      "path": "PCIROOT(0)#PCI(0801)#PCI(0000)",
+      "class": "130000"
+    },
+    {
+      "model": "1022:1486",
+      "bus": 43,
+      "address": 1,
+      "path": "PCIROOT(0)#PCI(0801)#PCI(0001)",
+      "class": "108000"
+    },
+    {
+      "model": "1022:149C",
+      "bus": 43,
+      "address": 3,
+      "path": "PCIROOT(0)#PCI(0801)#PCI(0003)",
+      "class": "0C0330",
+      "irq_count": 8,
+      "support": 7,
+      "maximum": 8
+    },
+    {
+      "model": "1022:1487",
+      "bus": 43,
+      "address": 4,
+      "path": "PCIROOT(0)#PCI(0801)#PCI(0004)",
+      "class": "040300"
+    }
+  ],
+  "firmware": {
+    "prt": {
+      "dsdt": "a8fde27ced98df8e118f766620088951be6554961fec8af2967de137bdd6ffb1",
+      "apic": [
+        [
+          32,
+          33,
+          34,
+          35
+        ],
+        [
+          37,
+          38,
+          39,
+          36
+        ]
+      ]
+    },
+    "tables": {
+      "APIC": "29d2736bc296fd7240036e61eb3fd37a1395ad76c24a6ee4242efa49f0ef4743",
+      "MCFG": "97d8f6868aa4cf47b91d0f6496d2685508ab4bab3eca06de47fc72d33c8a618f",
+      "HPET": "94f795d6f4c76156931499985cab0085b2e80c0d84c5cd2209408e9efc36bf71",
+      "IVRS": "d2b4e55ee37be93d6e764136059f140e847368118d447c345964ef21471202ec"
+    },
+    "scopes": "0308000004feff004300ff0000a5000004ffff00000000004800000000a00002480000d70da00001480000000e010001",
+    "efr": "0x58f77ef22294a5a",
+    "hpet": 0,
+    "unit": 2
+  },
+  "branches": [
+    {
+      "usb": 768,
+      "port": 11,
+      "members": [
+        11,
+        768,
+        769,
+        770,
+        8224,
+        8232,
+        8240,
+        8248,
+        9472
+      ],
+      "mask": "0xff000008",
+      "acs_verified": false,
+      "private": false,
+      "intx_gsi": null,
+      "msi_remapping_verified": false,
+      "apic_candidates": {
+        "bridge": "GPP2",
+        "device": "PTXH",
+        "package": "AR03",
+        "pin_abcd": [
+          32,
+          33,
+          34,
+          35
+        ],
+        "ioapic_candidate": 14,
+        "offsets": [
+          8,
+          9,
+          10,
+          11
+        ]
+      }
+    },
+    {
+      "usb": 11011,
+      "port": 65,
+      "members": [
+        65,
+        11008,
+        11009,
+        11011,
+        11012
+      ],
+      "mask": "0x7800001000",
+      "acs_verified": false,
+      "private": false,
+      "intx_gsi": null,
+      "msi_remapping_verified": false,
+      "apic_candidates": {
+        "bridge": "GP13",
+        "device": "XHC0",
+        "package": "AR14",
+        "pin_abcd": [
+          37,
+          38,
+          39,
+          36
+        ],
+        "ioapic_candidate": 14,
+        "offsets": [
+          13,
+          14,
+          15,
+          12
+        ]
+      }
+    }
+  ],
+  "routes": [
+    {
+      "kind": "ioapic",
+      "id": 13,
+      "address": "0xfec00000",
+      "gsi_base": 0,
+      "source": 160,
+      "flags": 215
+    },
+    {
+      "kind": "ioapic",
+      "id": 14,
+      "address": "0xfec01000",
+      "gsi_base": 24,
+      "source": 1,
+      "flags": 0
+    },
+    {
+      "kind": "hpet",
+      "id": 0,
+      "source": 160,
+      "flags": 0
+    }
+  ],
+  "pages": [
+    [
+      87
+    ],
+    [
+      87,
+      1
+    ],
+    [
+      87,
+      1,
+      1,
+      1
+    ],
+    [
+      7,
+      23,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ]
+  ],
+  "represented": [
+    0,
+    1,
+    2,
+    8,
+    9,
+    11,
+    16,
+    24,
+    25,
+    32,
+    40,
+    56,
+    57,
+    64,
+    65,
+    160,
+    163,
+    165,
+    192,
+    193,
+    194,
+    195,
+    196,
+    197,
+    198,
+    199,
+    256,
+    768,
+    769,
+    770,
+    8224,
+    8232,
+    8240,
+    8248,
+    9472,
+    10496,
+    10497,
+    10752,
+    11008,
+    11009,
+    11011,
+    11012
+  ],
+  "permissions": [],
+  "sources": {
+    "tools/ryzen_prt.py": "82ad53adfa554b8005a10e08384d345a1872cb506609bd5df73221976dafb1a7",
+    "tools/ryzen_topology.ps1": "8c7e09f4b0a48e2abd0204c061ee93c2f0e916733f3975d89f137fc3d7d83885",
+    "tools/ryzen_inventory.py": "11f31f09123c328037e29ca457bf1451475d29aa6e9ec095f1acb523235d4fc3"
+  }
+}

@@ -63,6 +63,24 @@ y caso negativo.
   vive en CPL3. La [frontera de drivers](DRIVERS-RING3.md) fija las
   condiciones para MMIO, IRQ, DMA y retirada.
 
+### Sonda Ryzen en QEMU
+
+- Excepcion autorizada solo para [ryzen_probe](RYZEN.md). Dos cargas
+  ELF, una RX y otra RW/NX. Todo el codigo cuenta como critico. Los
+  148 KiB incluyen el inventario, la pila y la BSS. No acumular con
+  servicios ni transferir el limite al perfil unificado o a metal.
+- Fijar huellas de captura y dependencias, revisar las escrituras, los
+  saltos y las dos cargas. La unica salida es el testigo en 0xe9.
+  Sin STI, llamadas, activacion de unidad, escritura PCI o concesiones.
+- Rechazar una captura distinta, un RID ambiguo, ciclos de puentes,
+  fuentes sin pareja, indices fuera del intervalo y desbordamientos.
+  Validar por memoria fisica cada base y cada DTE. Conservar las ramas
+  completas hasta disponer de evidencia de aislamiento.
+- Una ruta _PRT candidata no acredita el pin PCI, la entrada del IOAPIC
+  ni la entrega del vector. Los recursos de Windows no asignan GSI.
+  Antes de usar el dominio, validar EFR vivo, cobertura de RID y alias,
+  aislamiento de la ruta, retirada y remapeo de interrupciones.
+
 ### Perfil de servicios Q35
 
 - El [perfil services](SERVICIOS.md) exige cinco cargas ELF. Verificar
@@ -170,6 +188,7 @@ Capstone por si solos no prueban esos invariantes.
 | Codigo total Ring 0 | 8,192 B |
 | Datos mapeados de Ring 0, incluidas pilas, tablas y BSS | 57,344 B |
 | Datos solo en input_bridge Q35 y su variante unified con un puerto, incluidas cuatro paginas DTE | 69,632 B |
+| Solo ryzen_probe en QEMU sin DMA, una pagina privada y 36 de DTE | 151,552 B |
 | Modulo normal | 2,048 B |
 | Entrada | 512 B |
 | Subconjunto critico al congelar entrada, tablas, CR/MSR y transiciones | 4,096 B dentro del total |
