@@ -45,13 +45,14 @@ def resume_map(role,blob,end):
     return struct.pack("<I",end)+bits
 
 
-def assemble(folder, bridge=False):
+def assemble(folder, bridge=False, unified=False):
     ld=LLVM/"ld.lld.exe"
     clients={}
     limits=[]
     for role,base in (("driver",0x403000),("reader",0x400000)):
         raw=folder/(role+".bin")
-        run("rustc","--out-dir",folder,"--crate-type=lib","--edition=2024","--target","x86_64-unknown-none","-Dwarnings",
+        flags=["--cfg","unified"] if unified and role=="reader" else []
+        run("rustc",*flags,"--out-dir",folder,"--crate-type=lib","--edition=2024","--target","x86_64-unknown-none","-Dwarnings",
             "-Copt-level=z","-Cpanic=abort","-Crelocation-model=static",
             f"--emit=dep-info={folder/(role+'.d')},obj={folder/(role+'.o')}",f"ring3/input/{role}.rs")
         layout=folder/(role+".map")
@@ -65,6 +66,9 @@ def assemble(folder, bridge=False):
         limits.append(f"-D{role.upper()}_BYTES={end}")
         (folder/(role+".bits")).write_bytes(resume_map(role,clients[role],end))
     obj=folder/"kernel.o"
+    if unified:
+        require(bridge,"servicios requieren puente")
+        limits.append("-DINPUT_UNIFIED=1")
     if bridge:
         limits.append("-DINPUT_BRIDGE=1")
     run("nasm",*limits,"-Wall","-w-reloc-rel-dword","-w-reloc-abs-dword","-Werror","-f","elf64","-I","kernel/",
@@ -96,6 +100,7 @@ def dependencies(folder):
 
 def variants(image,labels):
     extra = 3 if "bridge_selector" in labels else 0
+    unified = "service_gate" in labels
     def patch(pos,before,after):
         require(len(before)==len(after) and image[pos:pos+len(before)]==before,"mutacion inesperada")
         return image[:pos]+after+image[pos+len(before):]
@@ -141,7 +146,7 @@ def variants(image,labels):
     bad=bytearray(patch(3*PAGE+16,image[3*PAGE+16:3*PAGE+18],bytes.fromhex("ebfe")))
     bad[PAGE+labels["driver_limit"]+6] &= 0xfe
     def aux(label):
-        return (13+extra)*PAGE+labels[label]-(22+extra)*PAGE
+        return labels[label]-9*PAGE
 
     # Controles de corrupcion locales, nunca escrituras sobre el firmware.
     inventory=image[aux("find_usb"):aux("check_ivrs")]
@@ -226,7 +231,11 @@ def variants(image,labels):
         # apertura que termina antes del BAR. Mantener las ramas reales.
         read_window = labels["bridge_route"]+4
         load = bytes.fromhex("8b15")+struct.pack("<i",labels["bridge_window"]-read_window-6)
-        controls["bad_window"] = patch(PAGE+read_window,load,bytes.fromhex("ba0000000090"))
+        controls["bad_window"] = patch(aux("bridge_route")+4 if unified else PAGE+read_window,load,bytes.fromhex("ba0000000090"))
+    if unified:
+        from unified_contract import FAULTS
+        for i,case in enumerate(FAULTS,1):
+            controls[case]=patch((11+extra)*PAGE+96,b"\0",bytes([i]))
     return dict(**controls,no_receipt=patch(store,b"\xf9",b"\xf8"),stale_dma=stale(crash(ud),64),
                 stale_reopen=stale(crash(ud),96),stale_final=stale(bytes(repeated),128),
                 reader_twice=patch(again,b"\1",b"\0"),
@@ -365,15 +374,20 @@ def check_inventory_and_cleanup(ops, labels):
     sequence("reset_only.blocked", ["mov al, 0x54", "out 0xe9, al", ("jmp","domain_fault")],
              "reset_only.ready")
     sequence("reset_only.ready", [("mov","qword ptr {}, 0x20007",labels["domain_handle"])])
-    aux_frame = 25 if "bridge_selector" in labels else 22
+    unified = "service_gate" in labels
+    aux_frame = 29 if unified else 25 if "bridge_selector" in labels else 22
     extent = (aux_frame+1)*PAGE
-    sequence("domain_map", [
-        f"mov eax, {2**32-extent:#x}", "cmp r14, rax", ("ja", "domain_stop"),
-        "mov rax, r12", "sub rax, r14", f"cmp rax, {extent:#x}", ("jb", "domain_stop"),
-        f"lea rax, [r14 + {aux_frame*PAGE+1:#x}]",
-        ("mov", "qword ptr {}, rax", labels["paging_pt"]+8*aux_frame),
-        ("cmp", "qword ptr {}, 0x10003", labels["domain_handle"]),
-        ("jne", "domain_stop"), ("jmp", "inventory")])
+    if unified:
+        from unified_contract import check_mapping
+        check_mapping(labels, ops, sequence)
+    else:
+        sequence("domain_map", [
+            f"mov eax, {2**32-extent:#x}", "cmp r14, rax", ("ja", "domain_stop"),
+            "mov rax, r12", "sub rax, r14", f"cmp rax, {extent:#x}", ("jb", "domain_stop"),
+            f"lea rax, [r14 + {aux_frame*PAGE+1:#x}]",
+            ("mov", "qword ptr {}, rax", labels["paging_pt"]+8*aux_frame),
+            ("cmp", "qword ptr {}, 0x10003", labels["domain_handle"]),
+            ("jne", "domain_stop"), ("jmp", "inventory")])
     sequence("find_usb", ["mov ebx, 0x80000000"], "find_usb.scan")
     if "bridge_selector" in labels:
         from bridge_contract import check_bridge
@@ -412,34 +426,43 @@ def check_inventory_and_cleanup(ops, labels):
     sequence(masks[0], ["mov ecx, 0xc0000084", "mov eax, 0x44700", "xor edx, edx", "wrmsr"])
     sequence("domain_fault.retired", [("mov", "qword ptr {}, 0", labels["domain_handle"]),
         "mov rax, cr3", "mov cr3, rax", ("jmp", "channel_close")])
-    sequence("channel_close", [("jmp", "ledger_close")])
+    if not unified:
+        sequence("channel_close", [("jmp", "ledger_close")])
     require([labels[k] for k in ("tx", "rx", "cancel_grant", "mail", "sent")] ==
             [labels["tx"] + i*8 for i in range(5)], "orden del canal")
     for start, target, count in ((labels["clear_channel"], labels["tx"], 4),
                                  (labels["domain_fault.clear_usb"]-2, labels["client_pt"]+24, 6)):
         address = sequence(start, ["xor eax, eax"] + (["cld"] if count == 6 else []))
-        sequence(address, [("lea", "rdi, {}", target),
+        base = "lea rdi, [rbp - 0x70]" if unified and count==4 else ("lea", "rdi, {}", target)
+        sequence(address, [base,
                            f"mov ecx, {count}", bytes.fromhex("f348ab")])
 
 
 def analyze(image,clients,labels,deps):
     bridge = "bridge_selector" in labels
     extra = 3 if bridge else 0
+    unified = "service_gate" in labels
+    pool = 4 if unified else 0
     definitions = MODULES.copy()
     if bridge:
         names = [item[0] for item in definitions]
         definitions.insert(names.index("clock_open"),
                            ("bridge_route","input/route.inc","Cotejar BAR e INTx con el puerto","bad_window"))
+        if unified:
+            route=definitions.pop(names.index("clock_open"))
+            definitions.insert(names.index("clock_open"),
+                               ("service_gate","unified/gate.inc","Aislar servicios del lector USB","other_loan"))
+            definitions.append(route)
         usb = next(index for index,item in enumerate(definitions) if item[0]=="find_usb")
         definitions[usb] = (
             "find_usb","input/bridge.inc","Admitir solo un puerto y un hijo","shared_group")
     require(image[:7]==b"\x7fELF\x02\x01\x01" and struct.unpack_from("<HHIQQ",image,16)==(2,62,1,H,64)
             and struct.unpack_from("<HHH",image,52)==(64,56,6),"cabecera ELF")
     size=struct.unpack_from("<Q",image,96)[0]
-    aux=labels["aux_end"]-(22+extra)*PAGE
-    require(0<aux<=PAGE and labels["clock_open"]==(22+extra)*PAGE and labels["critical_end"]==size and 0<size<=PAGE and labels["_start"]==0 and labels["state_end"]<=2*PAGE,"presupuesto")
+    aux=labels["aux_end"]-(22+extra+pool)*PAGE
+    require(0<aux<=PAGE and labels["clock_open"]==(22+extra+pool)*PAGE and labels["critical_end"]==size and 0<size<=PAGE and labels["_start"]==0 and labels["state_end"]<=2*PAGE,"presupuesto")
     layout=[(5,1,0,size,size),(6,2,1,labels["state_end"]-PAGE,11*PAGE),(4,3,12,3*PAGE,3*PAGE),
-            (6,6,15,(4+extra)*PAGE,(4+extra)*PAGE),(4,10+extra,19+extra,3*PAGE,3*PAGE),(5,13+extra,22+extra,aux,aux)]
+            (6,6,15,(4+extra)*PAGE,(4+extra)*PAGE),(4,10+extra,19+extra,(3+pool)*PAGE,(3+pool)*PAGE),(5,13+extra+pool,22+extra+pool,aux,aux)]
     for i,(flags,off,va,n,m) in enumerate(layout):
         require(struct.unpack_from("<II6Q",image,64+56*i)==
                 (1,flags,off*PAGE,H+va*PAGE,H+va*PAGE,n,m,PAGE),"segmento incorrecto")
@@ -482,13 +505,13 @@ def analyze(image,clients,labels,deps):
                      (0x3000000100000000,4096) ),0x1000000000000000,tail)
                  for tail in (32,64,96,128))
     require(image[3*PAGE:7*PAGE]==d[:PAGE]+bytes(PAGE)+d[PAGE:].ljust(PAGE,b"\0")+cmd.ljust(PAGE,b"\0")
-            and image[(10+extra)*PAGE:(13+extra)*PAGE]==r.ljust(3*PAGE,b"\0"),"pila, carga o invalidacion")
+            and image[(10+extra)*PAGE:(13+extra+pool)*PAGE]==r.ljust((3+pool)*PAGE,b"\0"),"pila, carga o invalidacion")
     require(image[7*PAGE:(10+extra)*PAGE]==struct.pack("<4Q",1,0,0,0)*(128*(1+extra))+bytes(2*PAGE),"dominio inicial")
     code=image[PAGE:PAGE+size]
     cpu=cs.Cs(cs.CS_ARCH_X86,cs.CS_MODE_64)
     cpu.detail=True
     ops=list(cpu.disasm(code,0))
-    ops.extend(cpu.disasm(image[(13+extra)*PAGE:(13+extra)*PAGE+aux],(22+extra)*PAGE))
+    ops.extend(cpu.disasm(image[(13+extra+pool)*PAGE:(13+extra+pool)*PAGE+aux],(22+extra+pool)*PAGE))
     starts={i.address for i in ops}
     require(sum(i.size for i in ops)==size+aux,"hueco RX")
     for n in range(64):
@@ -547,7 +570,7 @@ def analyze(image,clients,labels,deps):
                 labels["check_ivrs"]<=i.address<labels["check_windows"] or
                 (labels["reset_only.cap"]<=i.address<labels["reset_only.pending"]
                  and i.operands[0].imm==labels["pci_read"]) or
-                (bridge and labels["bridge_route"]<=i.address<size and i.operands[0].imm==labels["pci_read"])
+                (bridge and labels["bridge_route"]<=i.address<(labels["aux_end"] if unified else size) and i.operands[0].imm==labels["pci_read"])
                 for i in calls),
             "retorno o llamada anidada")
     # Excluir tambien direcciones incrustadas en PTE con NX y atributos.
@@ -582,6 +605,8 @@ def analyze(image,clients,labels,deps):
         return any(a.type==cs.CS_OP_MEM and a.mem.base==cs.x86.X86_REG_RIP and
                    op.address+op.size+a.mem.disp==labels[field] for a in op.operands)
 
+    if unified:
+        labels=dict(labels,reader_fx=labels["reader_fx_addr"])
     check_inventory_and_cleanup(ops,labels)
     check_completion(ops,labels,touches)
     credit=[i for i in ops if touches(i,"credits")]
@@ -612,16 +637,22 @@ def analyze(image,clients,labels,deps):
             and [i.operands[0].imm for i in loss[1::2]]==[labels["domain_stop"]]+[labels["domain_fault"]]*5
             and loss[-2].mnemonic=="mov" and touches(loss[-2],"closed")
             and loss[-2].operands[1].imm==4,"baja del lector")
-    fresh=[i for i in ops if i.address>=labels["rebuild_reader"]]
-    require(len(fresh)==18 and fresh[0].mnemonic=="xor" and fresh[0].op_str=="eax, eax"
+    fresh=[i for i in ops if labels["rebuild_reader"]<=i.address<
+           (labels["bridge_route"] if unified else labels["aux_end"])]
+    if unified:
+        from unified_contract import check_tasks
+        check_tasks(image, labels, ops, fresh, touches)
+    else:
+        require(len(fresh)==18 and fresh[0].mnemonic=="xor" and fresh[0].op_str=="eax, eax"
             and touches(fresh[1],"paused") and touches(fresh[2],"reader_budget")
             and fresh[3].op_str=="edi, 0x402000" and fresh[4].op_str=="ecx, 0x200"
             and fresh[6].mnemonic=="lea" and fresh[6].operands[0].reg==cs.x86.X86_REG_RDI
             and touches(fresh[6],"reader_fx") and fresh[7].op_str=="ecx, 0x40"
             and fresh[5].mnemonic==fresh[8].mnemonic=="rep stosq","limpieza del lector")
+    start=10 if unified else 11
     require(all(op.mnemonic=="mov" and touches(op,key) and op.operands[1].imm==value
-                for op,(key,value) in zip(fresh[11:14],(("closed",1),("generation",2),("rx",0x20005))))
-            and fresh[14].mnemonic=="mov" and fresh[14].op_str=="dword ptr [0x402008], 0x20005"
+                for op,(key,value) in zip(fresh[start:start+3],(("closed",1),("generation",2),("rx",0x20005))))
+            and fresh[start+3].mnemonic=="mov" and fresh[start+3].op_str=="dword ptr [0x402008], 0x20005"
             and fresh[-1].mnemonic=="jmp" and fresh[-1].operands[0].imm==labels["reader_entry"],
             "nuevo permiso RX")
     entry=next(i for i in ops if i.address==labels["reader_entry"])
@@ -630,22 +661,22 @@ def analyze(image,clients,labels,deps):
     windows={labels[k] for k in ("device_resume","sample_resume")}
     require({i.address+2 for i in ops if i.mnemonic=="sti"}==windows,"ventana IF")
     for addr in windows:
-        off=(13+extra)*PAGE+addr-(22+extra)*PAGE
+        off=(13+extra+pool)*PAGE+addr-(22+extra+pool)*PAGE
         require(image[off-2:off+1]==b"\xfb\xf4\xfa","reposo fuera del contrato")
     modules={}
     limits=[labels[n] for n,*_ in definitions]+[labels["aux_end"]]
     for (name,path,purpose,negative),a,b in zip(definitions,limits,limits[1:]):
-        if b==(22+extra)*PAGE:
+        if b==(22+extra+pool)*PAGE:
             b=size
         require(a in starts and 0<b-a<=(512 if not a else 2048),"tamano de modulo")
-        pos=PAGE+a if a<PAGE else (13+extra)*PAGE+a-(22+extra)*PAGE
+        pos=PAGE+a if a<PAGE else (13+extra+pool)*PAGE+a-(22+extra+pool)*PAGE
         modules[name]=dict(source="kernel/"+path,binary="entry.elf",offset=a,bytes=b-a,
                            sha256=sha256(image[pos:pos+b-a]),purpose=purpose,negative=negative,
-                           evidence="Reports/input-bridge.json" if bridge else "Reports/input.json",allowed=sorted({i.mnemonic for i in ops if a<=i.address<b}))
+                           evidence="Reports/unified.json" if unified else "Reports/input-bridge.json" if bridge else "Reports/input.json",allowed=sorted({i.mnemonic for i in ops if a<=i.address<b}))
     require(sum(m["bytes"] for m in modules.values())==size+aux,"modulos")
     sites=dict(writes=writes,special=special,edges=edges,dependencies=deps,
                controls={k:sha256(v) for k,v in variants(image,labels).items()})
     data=(json.dumps(sites,indent=2)+"\n").encode("ascii")
     return dict(image_sha256=sha256(image),bytes=size+aux,critical_bytes=size,data_bytes=(14+extra)*PAGE,
                 clients={n:dict(bytes=len(x),sha256=sha256(x)) for n,x in clients.items()},
-                modules=modules,sites="kernel/input/bridge-sites.json" if bridge else "kernel/input/sites.json",sites_sha256=sha256(data)),data
+                modules=modules,sites="kernel/unified/sites.json" if unified else "kernel/input/bridge-sites.json" if bridge else "kernel/input/sites.json",sites_sha256=sha256(data)),data

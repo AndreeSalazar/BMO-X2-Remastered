@@ -12,34 +12,42 @@ schedule:
     cmp qword [rsp+24], 0x402ff8
     ja .bad
     push rax
+%ifdef INPUT_UNIFIED
+    push rbx
+    lea rbx, [tx+112]
+    %define tick(x) rbx+(x-tx-112)
+    mov rax, [rsp+16]
+%else
+    %define tick(x) x
     mov rax, [rsp+8]
-    cmp byte [owner], 1
+%endif
+    cmp byte [tick(owner)], 1
     jne .reader
     sub rax, 0x403000
     cmp rax, DRIVER_BYTES
     jae .bad
     bt dword [driver_bits], eax
     jnc .bad
-    inc qword [driver_budget]
-    cmp byte [closed], 3
+    inc qword [tick(driver_budget)]
+    cmp byte [tick(closed)], 3
     jne .normal
-    cmp qword [driver_budget], 16
+    cmp qword [tick(driver_budget)], 16
     jb .same
     jmp .expired
 .normal:
-    cmp qword [driver_budget], 512
+    cmp qword [tick(driver_budget)], 512
     jae .expired
-    cmp byte [paused], 2
+    cmp byte [tick(paused)], 2
     je .driver
-    cmp byte [waiting], 1
+    cmp byte [tick(waiting)], 1
     jne .same
-    cmp byte [full], 0
+    cmp byte [tick(full)], 0
     jne .driver
     mov rax, [abs HPET+0xf0]
-    cmp rax, [due]
+    cmp rax, [tick(due)]
     jb .same
 .driver:
-    inc qword [preempt_driver]
+    inc qword [tick(preempt_driver)]
     mov eax, 1
     jmp .save
 .bad:
@@ -47,24 +55,32 @@ schedule:
     out 0xe9, al
     jmp domain_fault
 .reader:
-    cmp byte [owner], 2
+%ifndef INPUT_UNIFIED
+    cmp byte [tick(owner)], 2
     jne domain_stop
+%endif
     sub rax, 0x400000
     cmp rax, READER_BYTES
     jae .bad
     bt dword [reader_bits], eax
     jnc .bad
-    inc qword [reader_budget]
-    cmp qword [reader_budget], 16
+%ifdef INPUT_UNIFIED
+    cmp byte [tick(owner)], 3
+    je service_tick
+%endif
+    inc qword [tick(reader_budget)]
+    cmp qword [tick(reader_budget)], 16
     jae .expired
-    cmp byte [paused], 1
+    cmp byte [tick(paused)], 1
     jne check_space_tick
 .yield_reader:
-    inc qword [preempt_reader]
+    inc qword [tick(preempt_reader)]
     mov eax, 2
 .save:
-    or [paused], al
+    or [tick(paused)], al
+%ifndef INPUT_UNIFIED
     push rbx
+%endif
     push rcx
     push rdx
     push rsi
@@ -78,6 +94,7 @@ schedule:
     push r13
     push r14
     push r15
+    hot_base
     mov rsi, rsp
     lea rdi, [stack_top-160]
     cmp al, 1
@@ -90,9 +107,12 @@ schedule:
     je to_reader
     jmp to_driver
 .expired:
-    inc qword [expired]
+    inc qword [tick(expired)]
     jmp client_loss
 .same:
+%ifdef INPUT_UNIFIED
+    pop rbx
+%endif
     pop rax
     iretq
 restore_slice:

@@ -26,10 +26,16 @@ rebuild_reader:
     mov ecx, 512
     rep stosq
     lea rdi, [reader_fx]
+%ifdef INPUT_UNIFIED
+    lea rsi, [blank_fx]
+    mov cl, 64
+    rep movsq
+%else
     mov ecx, 64
     rep stosq
     mov word [reader_fx], 0x37f
     mov dword [reader_fx+24], 0x1f80
+%endif
     mov byte [closed], 1
     mov byte [generation], 2
     mov qword [rx], 0x20005

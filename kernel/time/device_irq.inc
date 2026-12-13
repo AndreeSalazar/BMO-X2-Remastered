@@ -45,6 +45,7 @@ device_setup:
     mov al, 0xfb
     out 0x21, al
 
+%ifndef INPUT_UNIFIED
     mov eax, 0x80000000
     cpuid
     cmp eax, 0x80000001
@@ -53,6 +54,7 @@ device_setup:
     cpuid
     test edx, 1 << 11
     jz domain_stop
+%endif
     mov ecx, 0xc0000081
     xor eax, eax
     mov edx, 8

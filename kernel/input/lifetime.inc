@@ -10,12 +10,19 @@ clear_client:
     fxrstor64 [driver_fx]
     ; Solo cascada del PIC para INTx. El PIT queda enmascarado.
 zero_regs:
+%ifdef INPUT_UNIFIED
+    xor esi, esi
+    xor edi, edi
+worker_regs:
+%endif
     xor eax, eax
     xor ebx, ebx
     xor ecx, ecx
     xor edx, edx
+%ifndef INPUT_UNIFIED
     xor esi, esi
     xor edi, edi
+%endif
     xor ebp, ebp
     xor r8d, r8d
     xor r9d, r9d
@@ -53,6 +60,10 @@ driver_trap:
     jne bad_client_frame
     cmp byte [owner], 1
     je .driver
+%ifdef INPUT_UNIFIED
+    cmp byte [owner], 3
+    je service_fault
+%endif
     cmp byte [closed], 0
     jne terminal
     jmp reader_loss
@@ -67,6 +78,10 @@ driver_trap:
 bad_client_frame:
     jmp domain_stop
 client_loss:
+%ifdef INPUT_UNIFIED
+    cmp byte [owner], 3
+    je service_fault
+%endif
     cmp byte [owner], 1
     jne reader_loss
     cmp byte [closed], 0
@@ -94,38 +109,48 @@ retire_driver:
     jmp domain_fault
 
 channel_close:
+    hot_base
+%ifdef INPUT_UNIFIED
+    ; Solo despues del retiro de DMA. No borrar la cuarentena.
+    xor eax, eax
+    mov [service_slots+8], rax
+    mov [service_slots+24], rax
+    mov rdi, POOL
+    mov ecx, 4*PAGE/8
+    rep stosq
+%endif
     jmp ledger_close
 clear_channel:
     xor eax, eax
     ; Cuatro qwords consecutivos. El verificador fija orden y limite.
-    lea rdi, [tx]
+    lea rdi, [hot(tx)]
     mov ecx, 4
     rep stosq
-    mov [full], al
+    mov [hot(full)], al
     lea rdi, [saved_pt]
     mov ecx, 6
     rep stosq
-    cmp byte [closed], 4
+    cmp byte [hot(closed)], 4
     je rebuild_reader
-    cmp byte [owner], 1
+    cmp byte [hot(owner)], 1
     jne terminal
-    cmp byte [closed], 1
+    cmp byte [hot(closed)], 1
     jne terminal
-    cmp byte [generation], 1
+    cmp byte [hot(generation)], 1
     je .renew
     ; Sin tercera instancia. Despertar solo para cancelar y liberar entrada.
-    mov byte [closed], 2
+    mov byte [hot(closed)], 2
     jmp map_reader
 .renew:
     ; El viejo WAIT recibe denegacion. Un token nuevo es necesario para rearmar.
-    mov byte [generation], 2
-    mov qword [rx], 0x20005
+    mov byte [hot(generation)], 2
+    mov qword [hot(rx)], 0x20005
     jmp map_reader
 
 restart:
-    cmp byte [generation], 2
+    cmp byte [hot(generation)], 2
     jne domain_stop
-    cmp byte [closed], 1
+    cmp byte [hot(closed)], 1
     jne domain_stop
     mov cr3, rax
 clean_driver:
@@ -135,10 +160,16 @@ clean_driver:
     mov ecx, 512
     rep stosq
     lea rdi, [driver_fx]
+%ifdef INPUT_UNIFIED
+    lea rsi, [blank_fx]
+    mov cl, 64
+    rep movsq
+%else
     mov ecx, 64
     rep stosq
     mov word [driver_fx], 0x37f
     mov dword [driver_fx+24], 0x1f80
+%endif
     mov r13, cr3
     lea r14, [r13-5*PAGE]
     cmp byte [closed], 1
@@ -165,12 +196,16 @@ dma_reopen:
 reset_enter:
     mov cr3, r13
     lea rsp, [stack_top]
+%ifdef INPUT_UNIFIED
+    jmp driver_frame
+%else
     push 0x1b
     push 0x402ff8
     push 2
     push 0x23
     push 0x403010
     jmp clear_client
+%endif
 terminal:
     mov qword [rx], 0
     cmp byte [waiting], 0

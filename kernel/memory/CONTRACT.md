@@ -1,5 +1,11 @@
 # Memoria temprana
 
+En [unified](../../Doc/UNIFICADO.md#memoria-y-coste) el perfil de
+puente crece a 30 paginas. Los marcos 25 a 28 se reservan para dos
+pilas y dos prestamos de Ring 3. La RX auxiliar se mueve a 29. Las DTE
+y ambos marcos DMA mantienen su posicion. Los primeros 1024 B de la
+reserva de pila BSP alojan dos bloques FX fuera de los marcos activos.
+
 En [servicios](../../Doc/SERVICIOS.md#marcos) se reservan 17 paginas
 para la imagen y cuatro del mapa de RAM util. Los prestamos son de CPU y
 solo la instancia vigente puede leer el suyo. La baja retira la vista y

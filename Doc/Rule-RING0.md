@@ -81,6 +81,30 @@ y caso negativo.
   drenaje de un dispositivo. Prohibir trasladar su evidencia al perfil
   de entrada o activar estas ventanas Q35 en metal.
 
+### Variante unified de input_bridge
+
+- Aplicar el [contrato unificado](UNIFICADO.md). Solo en Q35 con el
+  mismo puente y las mismas cuatro paginas de DTE. El limite de datos
+  de 68 KiB incluye las tres paginas extra de DTE. Ninguna otra funcion
+  puede usarlas. La reserva de 30 paginas incluye 11 de usuario.
+- Comprobar la extension completa antes de escribir tablas. La RX
+  auxiliar ocupa el marco 29. Los marcos 25 a 28 pertenecen a servicios
+  de CPU. Prohibir referencias desde la PT de E/S. Verificar durante
+  ambos turnos las tres vistas de usuario, NX, RO y ausencia de BAR.
+- Declarar el uso de RBP y RBX como bases de estado tras guardar el
+  original del cliente. El primer KiB de la reserva BSP contiene solo
+  FX inicial y FX del gestor. Mantener disjuntos ambos marcos de
+  interrupcion, el retorno del gestor y la entrada del trabajador.
+- Resolver el slot y generacion completos. Un INVOKE del gestor puede
+  tener una sola respuesta en curso. Rechazar al trabajador que use el
+  token USB o el del vecino. Limitar el turno a 50 ms con el reloj del
+  perfil. Restaurar al gestor tras error y conservar al vecino.
+- En la baja individual invalidar la vista antes de limpiar el par.
+  Al cerrar USB retirar tambien los prestamos. Verificar el borrado
+  completo, la nueva generacion, el diario de entrada y el recibo AMD-Vi.
+  Probar las dos capturas y repetir las cargas de cuatro semillas.
+  La marca K sin framebuffer es exclusiva de esta variante de banco.
+
 ## 2. Escrituras y prestamos
 
 Estas reglas usan ideas de ownership, prestamos y lifetimes de Rust.
@@ -145,7 +169,7 @@ Capstone por si solos no prueban esos invariantes.
 |---|---:|
 | Codigo total Ring 0 | 8,192 B |
 | Datos mapeados de Ring 0, incluidas pilas, tablas y BSS | 57,344 B |
-| Datos solo en input_bridge Q35 con un puerto, incluidas cuatro paginas DTE | 69,632 B |
+| Datos solo en input_bridge Q35 y su variante unified con un puerto, incluidas cuatro paginas DTE | 69,632 B |
 | Modulo normal | 2,048 B |
 | Entrada | 512 B |
 | Subconjunto critico al congelar entrada, tablas, CR/MSR y transiciones | 4,096 B dentro del total |

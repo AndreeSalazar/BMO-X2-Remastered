@@ -8,7 +8,14 @@ default rel
 %else
     %define DTE_EXTRA 0
 %endif
-%define AUX_FRAME (22+DTE_EXTRA)
+%ifdef INPUT_UNIFIED
+    %define AUX_FRAME 29
+    %define POOL (H+25*4096)
+    %define reader_fx (stack_bottom+512)
+    %define blank_fx stack_bottom
+%else
+    %define AUX_FRAME (22+DTE_EXTRA)
+%endif
 %define INPUT_FRAMES (AUX_FRAME+1)
 %define H 0xffffffff80000000
 %define APIC (H+15*4096)
@@ -17,6 +24,24 @@ default rel
 %define reader_bits (reader_limit+4)
 %define QUANTUM 625000
 %define DEADLINE (8*QUANTUM)
+; Ventana de estado compacta. Solo despues de salvar el RBP del cliente.
+%ifdef INPUT_UNIFIED
+    %define hot(x) rbp+(x-tx-112)
+    %macro hot_base 0
+        lea rbp, [tx+112]
+    %endmacro
+    %macro status 1
+        push byte %1
+        pop rax
+    %endmacro
+%else
+    %define hot(x) x
+    %macro hot_base 0
+    %endmacro
+    %macro status 1
+        mov rax, %1
+    %endmacro
+%endif
 %include "entry/q35.inc"
 %include "memory/domain.inc"
 %include "time/device_irq.inc"
@@ -24,7 +49,9 @@ default rel
 %include "input/transfer.inc"
 %include "input/lifetime.inc"
 %include "input/schedule.inc"
-%ifdef INPUT_BRIDGE
+%ifdef INPUT_UNIFIED
+%include "unified/gate.inc"
+%elifdef INPUT_BRIDGE
 %include "input/route.inc"
 %endif
 critical_end:
@@ -37,6 +64,9 @@ aux_begin:
 %include "input/reset.inc"
 %include "input/queue.inc"
 %include "input/rebuild.inc"
+%ifdef INPUT_UNIFIED
+%include "input/route.inc"
+%endif
 aux_end:
 %include "entry/requests.inc"
 %include "memory/boot_stack.inc"

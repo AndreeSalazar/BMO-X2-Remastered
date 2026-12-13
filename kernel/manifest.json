@@ -573,7 +573,7 @@
       "kernel/entry/limine.inc": "f051bf2adbf2e6c56f63de48bd13cd4326b60ce21b88d691f7e1372ebe8eff3b",
       "kernel/entry/marker.inc": "4621372d365a69cd2fc2aba7bfec49d5620a8e8cfe14af9149ca73202f3fbc0a",
       "kernel/memory/boot_stack.inc": "fe0e4af0dca35fe65a24b7811414debd4193c2f38fdc48ac3d958c2a642b8e78",
-      "kernel/memory/paging_root.inc": "1a42ab13cc47c2e4f319a19efb5f8ef7d735adaa605d794ae715686cd0ad099c",
+      "kernel/memory/paging_root.inc": "ce892d1a0b2fa6b2647b18f021b106f1bc8e1c0af091de11696ba7afbe42b7be",
       "kernel/platform/blocked.inc": "8dafefd30f456cf928171e0eaa50dbf05588d5c3574372457da5b6472ddebfde",
       "kernel/platform/boot.asm": "2d6dd14a70ed75d1953788aaa346e0a23c21dca4c15c0205b4fdd325b68aa17c",
       "kernel/platform/boot.ld": "fac9fd0bbea905898a209b9ffba0f6881b201404ff03f7e9afeb8572b5abedb1",
@@ -884,7 +884,7 @@
       "reader_loss": {"source": "kernel/input/rebuild.inc", "binary": "entry.elf", "offset": 93844, "bytes": 185, "sha256": "b98dd4c1a7f805b81b15aa4358aa96f47cd7256152cbfa60f205a5d7890cb2d3", "purpose": "Renovar el lector sin heredar estado", "negative": "reader_twice", "evidence": "Reports/input.json", "allowed": ["cmp", "je", "jmp", "jne", "lea", "mov", "out", "rep stosq", "xor"]}
     },
     "sites": "kernel/input/sites.json",
-    "sites_sha256": "791f47e4de7073895d05205ede4cb01a57a45f27efc5a3c6ac2c0258149f3a77"
+    "sites_sha256": "b8c55e13127da5269d06a9d7c21f3ad0202c84de1ecdbd902104d2baea3e86c6"
   },
   "input_bridge": {
     "image_sha256": "a8f41eba7921030ab87d125c8731f40c28e71f3fcc6e049da9d5f8ffa0c84f1e",
@@ -915,7 +915,7 @@
       "reader_loss": {"source": "kernel/input/rebuild.inc", "binary": "entry.elf", "offset": 106309, "bytes": 185, "sha256": "4b27c601cc2becb7b18eaa2db88c941dd11abc91124b1db79c7991deddbd6c12", "purpose": "Renovar el lector sin heredar estado", "negative": "reader_twice", "evidence": "Reports/input-bridge.json", "allowed": ["cmp", "je", "jmp", "jne", "lea", "mov", "out", "rep stosq", "xor"]}
     },
     "sites": "kernel/input/bridge-sites.json",
-    "sites_sha256": "493bc6cf98247c8952506947ed35f193db938bd4d5a14a10ba9c742ad67dbe2a"
+    "sites_sha256": "a7536f2663926c317151c79adc8614851fbab0930b3d28182af018b35d1501b3"
   },
   "services": {
     "image_sha256": "98a4c20bf08456992955830f0c942484db55eb5b32cc1037333db7c9e1d72404",
@@ -944,6 +944,38 @@
       "map_services": {"source": "kernel/services/map.inc", "binary": "entry.elf", "offset": 66960, "bytes": 301, "sha256": "29e27332ec93b622c5936b9f8b9d73f1af0b36c3f3709334e88c992e85552de5", "purpose": "Reservar cuatro marcos fisicos libres", "negative": "no_pool", "evidence": "Reports/services.json", "allowed": ["add", "bts", "cmp", "inc", "ja", "jae", "jb", "jbe", "je", "jmp", "jne", "lea", "loop", "mov", "movabs", "or", "stosq", "sub", "test", "xor"]}
     },
     "sites": "kernel/services/sites.json",
-    "sites_sha256": "8bbc895d80e027ddd2656fd09db5cfb34068d4ddfd99096c57b2440d4c587cfe"
+    "sites_sha256": "023851ce4636bed4a051ea7b8c4b025415e6cdf3912d25b3ba3a8eea77f0d433"
+  },
+  "unified": {
+    "image_sha256": "7640d61aed2012014085a03f1e657e649f2167796dbb687150af361962e9221f",
+    "bytes": 8164,
+    "critical_bytes": 4090,
+    "data_bytes": 69632,
+    "clients": {"driver": {"bytes": 6440, "sha256": "f340bbab4e36f3262b203d630391a78f8d52c0b6b1a163e4297dbbed0ff49305"}, "reader": {"bytes": 2208, "sha256": "f7756946db247c810ab645fbb4a71eec577242a2ded3c9176f0b5fa587a2647f"}},
+    "modules": {
+      "_start": {"source": "kernel/entry/q35.inc", "binary": "entry.elf", "offset": 0, "bytes": 75, "sha256": "c1f5597023b8796754e3e5903f44f3b12e8694b0e80ab6fd664e53e0330efe42", "purpose": "Entrega, pila, marca y requisitos CPUID", "negative": "no_syscall", "evidence": "Reports/unified.json", "allowed": ["cld", "cli", "cmp", "cpuid", "jmp", "jne", "lea", "mov", "not", "out", "test"]},
+      "install_paging_root": {"source": "kernel/memory/paging_root.inc", "binary": "entry.elf", "offset": 75, "bytes": 381, "sha256": "54b35ace0f9ab4af2fdedd865cd2c3f465031c4e63ae0684ad8d331cb3edf0cf", "purpose": "Separar CPL y guardas", "negative": "reader_kernel", "evidence": "Reports/unified.json", "allowed": ["add", "bts", "cld", "cmp", "hlt", "ja", "jb", "je", "jmp", "jne", "lea", "mov", "out", "rdmsr", "rep stosq", "sub", "test", "xor"]},
+      "install_early_tables": {"source": "kernel/cpu/early_tables.inc", "binary": "entry.elf", "offset": 456, "bytes": 23, "sha256": "33b3788f9118981c1bf92a39a545c42df6d91ba7719703ef29266adda7fd8f73", "purpose": "Instalar GDT, IDT y TSS", "negative": "reader_dma", "evidence": "Reports/unified.json", "allowed": ["jmp", "lgdt", "lidt", "ltr", "mov"]},
+      "wake_fault": {"source": "kernel/entry/q35.inc", "binary": "entry.elf", "offset": 479, "bytes": 107, "sha256": "a6de7d02ea237ff109120dfb6957febd06e2b8ee32c7942ea4058b2a8cd7e31d", "purpose": "Validar estado FX", "negative": "reader_spin", "evidence": "Reports/unified.json", "allowed": ["cmp", "jmp", "jne", "lea", "mov", "or", "push", "rdmsr", "retfq", "shr", "test", "xor"]},
+      "domain_map": {"source": "kernel/memory/domain.inc", "binary": "entry.elf", "offset": 586, "bytes": 591, "sha256": "1fe016f22f6081bddda65aa44bfb4fd739cc76aef6ab160ef2a953459d1638d6", "purpose": "Confirmar cada lote AMD-Vi y retirar PCI", "negative": "stale_dma", "evidence": "Reports/unified.json", "allowed": ["add", "bts", "cld", "cmp", "hlt", "in", "je", "jmp", "jne", "lea", "loop", "mov", "or", "out", "pause", "push", "rep movsq", "rep stosq", "stosq", "sub", "test", "xor"]},
+      "device_setup": {"source": "kernel/time/device_irq.inc", "binary": "entry.elf", "offset": 1177, "bytes": 152, "sha256": "1513ce7dffae9d455b2d86a2f59be1720b12f21e172a82feebe8950bae370921", "purpose": "Preparar PIC y puerta", "negative": "silent", "evidence": "Reports/unified.json", "allowed": ["bts", "cmp", "in", "jmp", "jne", "lea", "mov", "or", "out", "rdmsr", "shr", "wrmsr", "xor"]},
+      "pair_gate": {"source": "kernel/input/gate.inc", "binary": "entry.elf", "offset": 1329, "bytes": 560, "sha256": "fdeb1cc2d1a5e34652ef96b262bcd824039a51c45a116a5464b80e54367a3d14", "purpose": "Resolver tokens y buzon", "negative": "persistent", "evidence": "Reports/unified.json", "allowed": ["add", "cmp", "inc", "iretq", "ja", "jae", "jb", "je", "jmp", "jne", "lea", "mov", "or", "pop", "push", "sub", "test", "xor"]},
+      "to_reader": {"source": "kernel/input/transfer.inc", "binary": "entry.elf", "offset": 1889, "bytes": 538, "sha256": "548f66fdc4c0e9b0389f14eefccc32a4db28fd28b519d17e486e4e9141fffae3", "purpose": "Separar PT, FX y esperas", "negative": "reader_mmio", "evidence": "Reports/unified.json", "allowed": ["add", "btr", "bts", "cmp", "fxrstor64", "fxsave64", "inc", "jae", "jb", "je", "jmp", "jne", "lea", "mov", "pop", "push", "rep movsq", "rep stosq", "xchg", "xor"]},
+      "clear_client": {"source": "kernel/input/lifetime.inc", "binary": "entry.elf", "offset": 2427, "bytes": 783, "sha256": "0c4cb6e181f18eefc3626ddcee0e8dd86c427ee3d69394fd9fac554be3d4dad6", "purpose": "Retirar y reiniciar una vez", "negative": "restart", "evidence": "Reports/unified.json", "allowed": ["add", "bts", "cld", "cmp", "fxrstor64", "inc", "iretq", "je", "jmp", "jne", "lea", "mov", "movzx", "or", "out", "rep movsq", "rep stosq", "test", "xor"]},
+      "schedule": {"source": "kernel/input/schedule.inc", "binary": "entry.elf", "offset": 3210, "bytes": 390, "sha256": "4b394bba16ae60f25337a0c6f7b73cef7be024eedaac3efcfb1cb91e140e8bf0", "purpose": "Conservar y alternar marcos CPL3", "negative": "driver_spin", "evidence": "Reports/unified.json", "allowed": ["bt", "cld", "cmp", "inc", "iretq", "ja", "jae", "jb", "je", "jmp", "jne", "lea", "mov", "or", "out", "pop", "push", "rep movsq", "sub", "test"]},
+      "service_gate": {"source": "kernel/unified/gate.inc", "binary": "entry.elf", "offset": 3600, "bytes": 490, "sha256": "ab030c7868bcf24948f5ed665a145bacf52e75425bec39536af2418e05bc245e", "purpose": "Aislar servicios del lector USB", "negative": "other_loan", "evidence": "Reports/unified.json", "allowed": ["add", "and", "bts", "cmp", "dec", "fxrstor64", "fxsave64", "imul", "inc", "jae", "jb", "je", "jmp", "jne", "lea", "mov", "or", "rep stosq", "shl", "shr", "sub", "test", "xor"]},
+      "clock_open": {"source": "kernel/input/clock.inc", "binary": "entry.elf", "offset": 118784, "bytes": 553, "sha256": "d3f78ab56f590e87c895cc2e762fb33ccf84f4d2672fdd3f113e02925867c68d", "purpose": "Calibrar xAPIC con HPET y armar rescate", "negative": "no_msi", "evidence": "Reports/unified.json", "allowed": ["add", "and", "cli", "cmova", "cmovb", "cmp", "div", "hlt", "imul", "inc", "ja", "jae", "jb", "jbe", "je", "jmp", "jne", "lea", "mov", "movzx", "or", "out", "shl", "shr", "sti", "sub", "test", "xchg", "xor"]},
+      "sleep_input": {"source": "kernel/input/irq.inc", "binary": "entry.elf", "offset": 119337, "bytes": 601, "sha256": "bd4140061db28b00c2c201441a31c2bb1e9f6eaf17457b070e357df607ea92a1", "purpose": "Dormir, rescatar y limitar CPU", "negative": "reader_spin", "evidence": "Reports/unified.json", "allowed": ["add", "and", "cli", "cmp", "hlt", "in", "inc", "iretq", "jae", "jb", "je", "jmp", "jne", "lea", "mov", "not", "out", "pop", "push", "sti", "sub", "test"]},
+      "inventory": {"source": "kernel/input/acpi.inc", "binary": "entry.elf", "offset": 119938, "bytes": 821, "sha256": "845120655f1e2d6fb0527edc129192776c844e51ad575dbe612024ff8ce30e55", "purpose": "Admitir RSDP XSDT MADT HPET e IVRS", "negative": "bad_sum", "evidence": "Reports/unified.json", "allowed": ["add", "bts", "call", "cmp", "inc", "ja", "jb", "jbe", "je", "jmp", "jne", "lea", "loop", "mov", "movabs", "movzx", "out", "ret", "shr", "sub", "test", "xor"]},
+      "find_usb": {"source": "kernel/input/bridge.inc", "binary": "entry.elf", "offset": 120759, "bytes": 358, "sha256": "765d9eda417967809bb6ad0accd8e88372e98da5cf231ad64f575dfce92ac13e", "purpose": "Admitir solo un puerto y un hijo", "negative": "shared_group", "evidence": "Reports/unified.json", "allowed": ["add", "and", "bt", "call", "cmp", "in", "ja", "jae", "jb", "je", "jmp", "jne", "lea", "mov", "movzx", "or", "out", "ret", "shl", "shr", "sub", "test"]},
+      "check_ivrs": {"source": "kernel/input/pci.inc", "binary": "entry.elf", "offset": 121117, "bytes": 387, "sha256": "878d67f7dcb58c13e8823498b8b1142f19ec6c40287c8a7c82242ebcb4f8c586", "purpose": "Exigir cobertura y cotejar IOMMU con PCI", "negative": "bad_rid", "evidence": "Reports/unified.json", "allowed": ["add", "and", "bts", "call", "cmp", "inc", "ja", "jae", "jb", "je", "jmp", "jne", "lea", "mov", "movabs", "movzx", "or", "out", "shl", "sub", "test", "xor"]},
+      "check_windows": {"source": "kernel/input/pci.inc", "binary": "entry.elf", "offset": 121504, "bytes": 381, "sha256": "822e224b39e38e3f07dbbf9b9bffa4b6674c965134cdb27985651836f8c2fee8", "purpose": "Separar MMIO de RAM y publicar DTE por RID", "negative": "alias_mmio", "evidence": "Reports/unified.json", "allowed": ["add", "bts", "cmp", "cpuid", "in", "inc", "ja", "jae", "jb", "jbe", "je", "jmp", "jne", "lea", "loop", "mov", "movabs", "or", "out", "shl", "test", "xor"]},
+      "reset_only": {"source": "kernel/input/reset.inc", "binary": "entry.elf", "offset": 121885, "bytes": 326, "sha256": "534619d4477322c93dd5061d08facd00209b5b80e7759fce8111d6bd272c767c", "purpose": "Impedir reset con PCIe pendiente y acotar Rust sin DMA", "negative": "dma_pending", "evidence": "Reports/unified.json", "allowed": ["add", "and", "bt", "bts", "call", "cmp", "in", "jae", "jmp", "jne", "lea", "mov", "or", "out", "test"]},
+      "enqueue": {"source": "kernel/input/queue.inc", "binary": "entry.elf", "offset": 122211, "bytes": 385, "sha256": "b3ab8bf1995a8b3e1815fc134dfd8ae0c1263ada9b43df5b68ab3a8a70bf9693", "purpose": "Acotar credito y resolver WAIT de espacio", "negative": "quota", "evidence": "Reports/unified.json", "allowed": ["add", "cmp", "dec", "inc", "jae", "jb", "je", "jmp", "jne", "mov", "pop", "push", "test"]},
+      "reader_loss": {"source": "kernel/input/rebuild.inc", "binary": "entry.elf", "offset": 122596, "bytes": 170, "sha256": "0ea989dda9b453cd6dc43cd67da1307c79447f36b7aefab39daa61f2cf046e07", "purpose": "Renovar el lector sin heredar estado", "negative": "reader_twice", "evidence": "Reports/unified.json", "allowed": ["cmp", "je", "jmp", "jne", "lea", "mov", "out", "rep movsq", "rep stosq", "xor"]},
+      "bridge_route": {"source": "kernel/input/route.inc", "binary": "entry.elf", "offset": 122766, "bytes": 92, "sha256": "e711e6c7fb579c9842149e8b9e4f231291659b3c7f04d324a903697a654fd834", "purpose": "Cotejar BAR e INTx con el puerto", "negative": "bad_window", "evidence": "Reports/unified.json", "allowed": ["and", "call", "cmp", "ja", "jb", "jmp", "jne", "lea", "mov", "movzx", "shr"]}
+    },
+    "sites": "kernel/unified/sites.json",
+    "sites_sha256": "fd9d8f3dbb5a1742d7ad6d270e9f8ff77ad44bc1c2b359f38c348b1d33c97c7e"
   }
 }

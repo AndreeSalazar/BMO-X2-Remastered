@@ -94,7 +94,15 @@ align 16, db 0
     times 484 db 0
 %endmacro
 driver_fx: clean
+%ifdef INPUT_UNIFIED
+; Dos canales. Limite de vida y prestamo por instancia.
+reader_fx_addr equ reader_fx
+service_slots: times 4 dq 0
+active_service: dq 0
+service_due: dq 0
+%else
 reader_fx: clean
+%endif
 align 16, db 0
 idt:
 %assign n 0
@@ -171,3 +179,6 @@ times 4096-128 db 0
 section .reader progbits alloc noexec align=4096
 incbin "reader.bin"
 times 12288-($-$$) db 0
+%ifdef INPUT_UNIFIED
+service_pool: times 4*PAGE db 0
+%endif

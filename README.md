@@ -31,6 +31,12 @@ reinicio. El canal admite dos esperas
 simultaneas, una por extremo, y una cuota de envio por tanda.
 El IPC general sigue en diseno.
 
+**[USB y servicios en un ELF](Doc/UNIFICADO.md).** El lector Rust
+gestiona dos trabajadores aislados para teclado y raton. Las
+[73 pruebas y dos capturas](Reports/unified.json) incluyen retirada
+del driver y del gestor, fallos de un trabajador y progreso del otro.
+Se conservan WAIT=0 e INVOKE=1. El perfil es para QEMU con puente.
+
 **[Servicios en Q35](Doc/SERVICIOS.md).** En un arranque independiente,
 un gestor Rust puede crear dos instancias de una imagen Rust verificada,
 enviar una palabra a cada una y prestarles paginas distintas. Ring 0
@@ -407,17 +413,37 @@ y las interrupciones. El [banco de plataforma](Doc/PLATAFORMA.md)
 conserva sus pruebas independientes. Entrada exige un BSP y una unidad
 AMD-Vi. Se prueban el bus raiz y, en otra imagen, un puente concreto.
 
-**Proximo paso antes de metal.** Unificar la retirada de servicios con la
-de entrada. Si falla el driver, primero resolver DMA, IRQ y MMIO. Solo
-despues podran reciclarse sus marcos. Probar en el mismo ELF que el lector
-libera las teclas y botones, el vecino avanza y los permisos viejos fallan.
-El margen de 23 B del perfil con puente obliga a medir y compartir codigo
-antes de incorporar los mecanismos del banco de servicios.
+**Integracion comprobada en QEMU.** La [variante unificada](Doc/UNIFICADO.md)
+comparte el reloj, las tablas, el retorno y la retirada. Cada trabajador
+recibe una pagina de lectura y una pila propia. Al cerrar la sesion se
+retiran los prestamos y se borran cuatro marcos. La memoria DMA sigue
+su protocolo separado de cuarentena e invalidacion.
+
+| Medida | Puente de referencia | Puente con servicios |
+|---|---:|---:|
+| Codigo NASM | 8169 B | 8164 B |
+| Bloque critico | 4075 B | 4090 B |
+| Datos Ring 0 | 68 KiB | 68 KiB |
+| Ring 3, incluido DMA | 28 KiB | 44 KiB |
+| RAM total con paginas RX | 104 KiB | 120 KiB |
+
+En 1024 ciclos de la prueba persistent se registraron 5.5938 s de CPU
+del proceso QEMU en 19.4133 s de reloj del anfitrion. La medida incluye
+emulacion y observacion. Vatios y temperatura siguen sin medir.
+Repetir con `python -B tools/unified_bench.py`. Revisar el informe
+con `python -B tools/unified_bench.py --review`. El ELF de QEMU usa
+la marca K por el puerto de depuracion. Sin instalacion en metal.
+
+**Siguiente paso para el cierre.** Resolver el mapa de la IOMMU y las
+rutas de interrupcion de la maquina. En el [modelo del Ryzen](Doc/INVENTARIO-ACPI.md#capacidad-de-la-tabla-en-ryzen)
+las DTE requieren al menos 144 KiB para los dos RID observados con la
+segmentacion anunciada. El perfil Q35 reserva 16 KiB de DTE. Verificar
+aislamiento y drenaje en el destino antes de activar DMA.
 
 | Orden de integracion | Evidencia disponible | Condicion que falta |
 |---|---|---|
 | 1. Contextos y plazos | Preempcion entre driver y lector, respaldo HPET, cancelacion por permiso y epoca antes del plazo y rechazo al vencer | Validar que futuros consumidores de Ring 3 suelten la entrada al cambiar la sesion del lector |
-| 2. IPC y memoria | Entrada con dos esperas y cuota de 64 envios. Servicios con dos canales, prestamos revocables y reciclaje de cuatro marcos | Integrar ambos ciclos de vida y medir buzon frente a entrega directa |
+| 2. IPC y memoria | Entrada con dos esperas y cuota de 64 envios. Servicios con dos canales, prestamos revocables y reciclaje de cuatro marcos | Comparar latencia del buzon y entrega directa con la misma carga y controles |
 | 3. Entrada | Recuperacion tras #GP, #PF o bloqueo con xHCI activo. Cierre al fallar el reset, faltar el recibo AMD-Vi o agotar la segunda instancia | Acreditar drenaje fisico y definir la politica general del supervisor Rust |
 | 4. Plataforma y resistencia | Dos imagenes Q35, 4096 ciclos por imagen con cuatro semillas y recursos estables | Validar puentes, alias, grupos de aislamiento y rutas de interrupcion del destino |
 | 5. Metal y cierre | Observacion fisica del diagnostico de ocho marcas | En una fase posterior probar el perfil integrado en Ryzen, registrar equipo y resultados y fijar ABI y commit |
@@ -706,7 +732,8 @@ que revisa. La prueba fisica del diagnostico de ocho marcas queda aparte.
   En plataforma quedan 1723 B de codigo, incluidos 249 B criticos.
   En entrada integrada raiz quedan 292 B de codigo, incluidos 113 B criticos.
   Plataforma y USB de bus raiz ocupan 56 de 56 KiB de datos de Ring 0.
-  Solo input_bridge usa 68 de 68 KiB y deja 23 B de codigo, 21 criticos.
+  El puente input_bridge usa 68 de 68 KiB y deja 23 B de codigo, 21 criticos.
+  Su variante unified conserva el presupuesto y deja 28 B, 6 criticos.
   Servicios ocupa 4773 B de codigo, incluidos 3048 B criticos. Reserva
   48 KiB de datos del kernel y 28 KiB de usuario. Con las dos paginas RX
   son 84 KiB. [Medicion de CPU y limites](Doc/SERVICIOS.md#coste).

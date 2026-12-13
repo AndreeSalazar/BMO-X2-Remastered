@@ -18,6 +18,9 @@ memoria, cambio de contexto, excepciones y tiempo.
   exige ACPI con IVRS y los relojes Q35. No programa AMD-Vi ni xHCI.
   Los [perfiles USB](ENTRADA-IPC.md) tienen sus propias pruebas.
 
+La [integracion con USB](UNIFICADO.md) tiene evidencia propia. Usa
+entrega directa y pares de marcos reservados desde el enlace.
+
 ## Coste
 
 | Reserva o medida | Coste | Utilidad |

@@ -9,10 +9,20 @@ pair_gate:
     ja .reject
     cmp byte [owner], 1
     je .driver
+%ifdef INPUT_UNIFIED
+    cmp rcx, 0x400005
+    jne .reject
+    cmp byte [owner], 3
+    je service_reply
+    cmp byte [owner], 2
+    jne .reject
+%else
     cmp byte [owner], 2
     jne .reject
     cmp rcx, 0x400005
     jne .reject
+%endif
+.manager:
     sub rsp, 512
     jmp .save
 .reject:
@@ -37,27 +47,28 @@ pair_gate:
     push r13
     push r14
     push r15
+    hot_base
     cmp rax, 1
     ja .unknown
-    cmp byte [owner], 1
+    cmp byte [hot(owner)], 1
     jne .reader
-    cmp byte [closed], 3
+    cmp byte [hot(closed)], 3
     je reset_gate
-    cmp byte [closed], 0
+    cmp byte [hot(closed)], 0
     jne .reject
     test rdi, rdi
     jz refuse
     cmp rdi, [domain_handle]
     je .irq
-    cmp rdi, [cancel_grant]
+    cmp rdi, [hot(cancel_grant)]
     je .control
-    cmp rdi, [tx]
+    cmp rdi, [hot(tx)]
     jne refuse
     test rax, rax
     jz .space
     cmp rsi, 1
     jne .invalid
-    cmp byte [full], 0
+    cmp byte [hot(full)], 0
     jne would_block
     jmp enqueue
 .control:
@@ -67,39 +78,39 @@ pair_gate:
     jnz .cancel
     test rdx, rdx
     jnz .invalid
-    cmp byte [waiting], 1
+    cmp byte [hot(waiting)], 1
     jne would_block
-    mov rdx, [ticket]
+    mov rdx, [hot(ticket)]
     jmp return_pair
 .cancel:
     test rdx, rdx
     jz .invalid
-    cmp byte [waiting], 1
+    cmp byte [hot(waiting)], 1
     jne .obsolete
-    cmp rdx, [ticket]
+    cmp rdx, [hot(ticket)]
     jne .obsolete
-    cmp byte [full], 0
+    cmp byte [hot(full)], 0
     jne would_block
     ; Punto de decision con IF=0. La igualdad ya pertenece al plazo.
     mov rax, [abs HPET+0xf0]
 .cancel_compare:
-    cmp rax, [due]
+    cmp rax, [hot(due)]
     jae .expired
-    mov byte [waiting], 2
-    inc qword [external]
+    mov byte [hot(waiting)], 2
+    inc qword [hot(external)]
     jmp to_reader
 .expired:
-    inc qword [late]
-    mov byte [waiting], 3
+    inc qword [hot(late)]
+    mov byte [hot(waiting)], 3
     jmp to_reader
 .obsolete:
-    inc qword [stale]
+    inc qword [hot(stale)]
     jmp refuse
 .irq:
     or rax, rsi
     or rax, rdx
     jnz .invalid
-    cmp byte [full], 0
+    cmp byte [hot(full)], 0
     jne would_block
     jmp sleep_input
 .space:
@@ -111,38 +122,42 @@ pair_gate:
 .reader:
     test rdi, rdi
     jz refuse
-    cmp rdi, [rx]
+    cmp rdi, [hot(rx)]
+%ifdef INPUT_UNIFIED
+    jne service_gate
+%else
     jne refuse
+%endif
     or rax, rdx
     jnz .invalid
     cmp rsi, 1
     ja .invalid
-    cmp byte [full], 1
+    cmp byte [hot(full)], 1
     je consume
     test rsi, rsi
     jz would_block
-    inc qword [ticket]
+    inc qword [hot(ticket)]
     jz domain_stop
     mov rax, [abs HPET+0xf0]
     add rax, DEADLINE
     jc domain_stop
-    mov [due], rax
-    mov qword [reader_budget], 0
-    mov byte [waiting], 1
+    mov [hot(due)], rax
+    mov qword [hot(reader_budget)], 0
+    mov byte [hot(waiting)], 1
     jmp to_driver
 .unknown:
-    mov rax, -1
+    status -1
     jmp empty_result
 .invalid:
-    mov rax, -3
+    status -3
     jmp empty_result
 refuse:
     inc qword [denied]
-    mov rax, -2
+    status -2
     jmp empty_result
 would_block:
     inc qword [blocked]
-    mov rax, -4
+    status -4
     jmp empty_result
 success:
     xor eax, eax

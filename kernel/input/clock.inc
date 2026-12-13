@@ -29,11 +29,20 @@ clock_open:
     jne .reject
     test dword [rsi+0x10], 2
     jnz .reject
-    mov eax, [rsi+0x100]
-    or eax, [rsi+0x120]
+%ifdef INPUT_UNIFIED
+    ; Mantener los registros de tiempo dentro de un desplazamiento de 8 bits.
+    %define HBASE 0x100
+    %define ABASE 0x370
+    add rsi, HBASE
+%else
+    %define HBASE 0
+    %define ABASE 0
+%endif
+    mov eax, [rsi+0x100-HBASE]
+    or eax, [rsi+0x120-HBASE]
     test al, 4
     jnz .reject
-    mov eax, [rsi+0x140]
+    mov eax, [rsi+0x140-HBASE]
     and eax, 0x812c
     cmp eax, 0x8020
     jne .reject
@@ -45,38 +54,41 @@ clock_open:
     out 0xa1, al
     out 0x21, al
     mov dword [rbx+0xf0], 0x13f
-    mov dword [rbx+0x350], 0x700
-    mov dword [rbx+0x3e0], 3
+%ifdef INPUT_UNIFIED
+    add rbx, 0x370
+%endif
+    mov dword [rbx+0x350-ABASE], 0x700
+    mov dword [rbx+0x3e0-ABASE], 3
     ; Prefijo MSI x86. El destino fisico proviene de MADT y del ID local.
     movzx eax, byte [bsp_id]
     shl eax, 12
     or eax, 0xfee00000
     shl rax, 32
     or al, 48
-    mov [rsi+0x150], rax
-    mov dword [rsi+0x10], 1
+    mov [rsi+0x150-HBASE], rax
+    mov dword [rsi+0x10-HBASE], 1
     xor edi, edi
 .sample:
     ; El vencimiento local a 100 ms limita una muestra sin MSI.
-    mov dword [rbx+0x320], 49
-    mov dword [rbx+0x380], 6250000
-    mov rax, [rsi+0xf0]
+    mov dword [rbx+0x320-ABASE], 49
+    mov dword [rbx+0x380-ABASE], 6250000
+    mov rax, [rsi+0xf0-HBASE]
     mov [last_tick], rax
     add rax, 2*QUANTUM
     mov [watch_due], rax
-    mov [rsi+0x148], rax
-    mov dword [rsi+0x140], 0x4004
-    cmp [rsi+0xf0], rax
+    mov [rsi+0x148-HBASE], rax
+    mov dword [rsi+0x140-HBASE], 0x4004
+    cmp [rsi+0xf0-HBASE], rax
     jae .fail
     sti
     hlt
 sample_resume:
     cli
     mov eax, 6250000
-    sub eax, [rbx+0x390]
+    sub eax, [rbx+0x390-ABASE]
     jbe clock_open.fail
-    mov dword [rbx+0x380], 0
-    mov rcx, [rsi+0xf0]
+    mov dword [rbx+0x380-ABASE], 0
+    mov rcx, [rsi+0xf0-HBASE]
     sub rcx, [last_tick]
     cmp rcx, 2*QUANTUM
     jb clock_open.fail
@@ -111,18 +123,18 @@ sample_resume:
     je .arm
     or edx, 0x10000
 .arm:
-    mov [rbx+0x320], edx
-    mov [rbx+0x380], eax
-    cmp [rbx+0x380], eax
+    mov [rbx+0x320-ABASE], edx
+    mov [rbx+0x380-ABASE], eax
+    cmp [rbx+0x380-ABASE], eax
     jne clock_open.fail
     mov byte [calibrating], 0
-    mov rax, [rsi+0xf0]
+    mov rax, [rsi+0xf0-HBASE]
     mov [last_tick], rax
     add rax, 4*QUANTUM
     mov [watch_due], rax
-    mov [rsi+0x148], rax
-    mov dword [rsi+0x140], 0x4004
-    cmp [rsi+0xf0], rax
+    mov [rsi+0x148-HBASE], rax
+    mov dword [rsi+0x140-HBASE], 0x4004
+    cmp [rsi+0xf0-HBASE], rax
     jae clock_open.fail
     jmp domain_launch
 clock_open.fail:

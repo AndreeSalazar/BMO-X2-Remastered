@@ -5,22 +5,22 @@ enqueue:
     cmp byte [credits], 0
     je .quota
     dec byte [credits]
-    mov [mail], rdx
-    mov byte [full], 1
-    inc qword [sent]
+    mov [hot(mail)], rdx
+    mov byte [hot(full)], 1
+    inc qword [hot(sent)]
     jmp success
 .quota:
     inc qword [quota_denied]
-    mov rax, -7
+    status -7
     jmp empty_result
 
 ; RSI=0 consulta, 1 espera. Un slot de tx por emisor. Sin punteros CPL3.
 wait_space:
-    cmp byte [full], 0
+    cmp byte [hot(full)], 0
     jne .busy
     test rsi, rsi
     jz success
-    cmp byte [paused], 2
+    cmp byte [hot(paused)], 2
     je to_reader
     jmp success
 .busy:
@@ -34,7 +34,7 @@ wait_space:
     mov [space_due], rax
     inc qword [space_waits]
     jz domain_stop
-    cmp byte [waiting], 1
+    cmp byte [hot(waiting)], 1
     jne to_reader
     inc qword [overlap]
     jmp to_reader
@@ -71,7 +71,7 @@ check_space_tick:
     jmp schedule.yield_reader
 space_timeout:
     mov byte [space_reply], 0
-    mov rax, -5
+    status -5
     jmp empty_result
 
 ; Retirada bajo IF=0. Contar una sola baja por palabra o espera activa.

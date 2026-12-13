@@ -136,7 +136,8 @@ def review_cpu(cases):
 
 def review(report, pin, controls):
     cases = report["cases"]
-    bridge = pin["sites"] == "kernel/input/bridge-sites.json"
+    unified = pin["sites"] == "kernel/unified/sites.json"
+    bridge = unified or pin["sites"] == "kernel/input/bridge-sites.json"
     extra = 3 if bridge else 0
     topology = BRIDGE_TOPOLOGIES if bridge else TOPOLOGIES
     expected = dict.fromkeys(("persistent", "no_msi", *topology), pin["image_sha256"])
@@ -146,7 +147,7 @@ def review(report, pin, controls):
     require(report["clients"] == pin["clients"] and report["kernel_bytes"] == pin["bytes"] <= 8192
             and report["critical_bytes"] == pin["critical_bytes"] <= PAGE
             and report["data_bytes"] == pin["data_bytes"] == (14+extra)*PAGE
-            and report["reserved_bytes"] == (23+extra)*PAGE, "coste o cliente")
+            and report["reserved_bytes"] == (23+extra+4*int(unified))*PAGE, "coste o cliente")
     review_cpu(cases)
     review_dma(cases, extra)
     for name in ("dma_pending","lost_cap"):

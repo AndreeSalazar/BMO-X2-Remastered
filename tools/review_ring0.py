@@ -94,8 +94,11 @@ def main():
     require(manifest["input_pair"]["clients"] == manifest["input_bridge"]["clients"],
             "los clientes USB difieren entre topologias")
     run("services_bench", "--review")
+    run("unified_bench", "--review")
+    require(manifest["unified"]["clients"]["driver"] == manifest["input_bridge"]["clients"]["driver"],
+            "driver de servicios distinto del autorizado")
     print("Informes cotejados. El diagnostico de ocho marcas solo acredita su propio arranque.")
-    print("Pendiente comparar servicios y entrada en una imagen y verificar el perfil en metal.")
+    print("Servicios y entrada en un solo ELF de QEMU. Pendiente validar el perfil en metal.")
 
 
 if __name__ == "__main__":

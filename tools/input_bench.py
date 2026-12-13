@@ -100,7 +100,7 @@ def observe(m,case,proc,name,labels):
         return dict(debug=debug(),authorized=False,**rejected_pci(m,name))
     base=int(re.search(r"CR3=([0-9a-fA-F]+)",regs())[1],16)-5*PAGE
     extra=3 if "bridge_selector" in labels else 0
-    require(0<base<=0xfffe9000-extra*PAGE and not base%PAGE,"CR3 invalido")
+    require(0<base<=0xfffe9000-(extra+4*int("service_gate" in labels))*PAGE and not base%PAGE,"CR3 invalido")
 
     def page(n):
         # Los indices logicos posteriores a la tabla se desplazan juntos.
@@ -276,8 +276,13 @@ def observe(m,case,proc,name,labels):
         expect(0x40000,0,2**64-1,0x20003)
         wait(lambda: struct.unpack_from("<Q",page(20),24)[0]==1,"primer plazo del lector nuevo")
         stack=page(20)
-        require(struct.unpack_from("<Q",stack,8)[0]==0x20005 and
-                not any(stack[32:256]+stack[288:1536]),"pila antigua del lector")
+        clean = bytearray(stack[32:256]+stack[288:1536])
+        if "service_gate" in labels:
+            require(struct.unpack_from("<5Q",stack,128)==(0x40010,0x40011,0,0,0),
+                    "servicio del lector anterior")
+            clean[96:112] = bytes(16)
+        require(struct.unpack_from("<Q",stack,8)[0]==0x20005 and not any(clean),
+                "pila antigua del lector")
         require(not field("cancelled") and field("generation","b")==2,"cierre duplicado")
         inject(m,1)
         inject(m,3)

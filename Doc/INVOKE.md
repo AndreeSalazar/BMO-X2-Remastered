@@ -35,6 +35,10 @@ Ser escritorio, HOST, padre o primer proceso nunca basta.
 
 ## Operaciones admitidas hoy
 
+En [unified](UNIFICADO.md#contrato-local) la fabrica se limita a la
+sesion del lector. El trabajador solo puede responder a la peticion
+activa con su permiso exacto. El token USB en ese contexto provoca baja.
+
 En [servicios](SERVICIOS.md#puerta), el gestor usa la fabrica y sus
 canales. Cada trabajador solo puede responder con su propio permiso.
 Los numeros de token se interpretan dentro de su perfil y contexto.

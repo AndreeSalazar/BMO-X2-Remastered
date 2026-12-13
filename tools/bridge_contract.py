@@ -36,7 +36,8 @@ def check_bridge(ops, labels, sequence):
         "lea eax, [rdi + 4]", read, "and al, 6", "cmp al, 6", reject,
         "lea eax, [rdi + 0x3c]", read, "cmp ah, 1", reject, ("cmp", "al, byte ptr {}", labels["irq_line"]),
         reject, ("jmp", "check_ivrs")], "bridge_route.reject")
-    sequence("bridge_route.reject", [("jmp", "find_usb.bad")], "critical_end")
+    sequence("bridge_route.reject", [("jmp", "find_usb.bad")],
+             "aux_end" if "service_gate" in labels else "critical_end")
     invalid = ("jne", "check_ivrs.bad")
     short = ("jb", "check_ivrs.bad")
     sequence("check_ivrs.record", ["cmp ecx, 4", short, "cmp byte ptr [rsi], 2",

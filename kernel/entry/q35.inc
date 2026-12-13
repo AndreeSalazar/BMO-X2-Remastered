@@ -7,6 +7,7 @@ _start:
     lea rsp, [stack_top]
     cmp qword [base_revision+16], 0
     jne .no_framebuffer
+%ifndef INPUT_UNIFIED
     mov rax, [framebuffer_response]
     test rax, rax
     jz .no_framebuffer
@@ -19,6 +20,7 @@ _start:
     test rax, rax
     jz .no_framebuffer
     %include "entry/marker.inc"
+%endif
     mov al, 'K'
     out 0xe9, al
     ; Antes del primer RDMSR. Un solo BSP, sin depender del fabricante.

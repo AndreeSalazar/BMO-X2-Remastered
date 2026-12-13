@@ -31,12 +31,20 @@ install_paging_root:
     jnz .bad_map
     test r14, r14
     jz .bad_map
+%ifdef INPUT_UNIFIED
+    mov eax, 0x100000000-INPUT_FRAMES*PAGE
+%else
     mov eax, 0xfffed000
+%endif
     cmp r14, rax
     ja .bad_map
     mov rax, r12
     sub rax, r14
+%ifdef INPUT_UNIFIED
+    cmp rax, INPUT_FRAMES*PAGE
+%else
     cmp rax, 19 * PAGE
+%endif
     jb .bad_map
 
     lea rdi, [paging_root]

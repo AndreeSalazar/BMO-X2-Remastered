@@ -6,7 +6,9 @@ En Q35 un BSP ejecuta el [inventario ACPI y PCI](INVENTARIO-ACPI.md)
 antes de cambiar CR3. El mismo ELF descubre xAPIC, HPET, AMD-Vi y
 xHCI, verifica la linea INTx y ejecuta el planificador con USB e IPC.
 La sonda de [plataforma](PLATAFORMA.md) se conserva como regresion.
-El ensayo usa discos virtuales.
+El ensayo usa discos virtuales. La [variante unificada](UNIFICADO.md)
+mantiene el protocolo de entrada del puente y convierte al lector en
+gestor de dos trabajadores, cada uno con pila y prestamo distintos.
 
 ## Separacion y coste
 

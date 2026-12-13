@@ -1,8 +1,8 @@
 ; INTx via PIC ExtINT. Un reloj independiente sigue activo al dormir.
 sleep_input:
-    mov qword [driver_budget], 0
-    mov byte [reason], 0
-    cmp byte [silent], 0
+    mov qword [hot(driver_budget)], 0
+    mov byte [hot(reason)], 0
+    cmp byte [hot(silent)], 0
     jne .nap
     mov al, [irq_bit]
     not al
@@ -14,13 +14,13 @@ device_resume:
     cli
     mov al, 0xff
     out 0xa1, al
-    cmp byte [reason], 0
+    cmp byte [hot(reason)], 0
     je sleep_input
     mov byte [credits], 64
-    cmp byte [waiting], 1
+    cmp byte [hot(waiting)], 1
     jne success
     mov rax, [abs HPET+0xf0]
-    cmp rax, [due]
+    cmp rax, [hot(due)]
     jb success
     jmp to_reader
 

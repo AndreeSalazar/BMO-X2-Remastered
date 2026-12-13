@@ -1,5 +1,7 @@
 #![no_std]
 mod call;
+#[cfg(unified)]
+mod services;
 use call::*;
 
 fn record(n: &mut u64, value: u64) {
@@ -13,7 +15,13 @@ fn record(n: &mut u64, value: u64) {
 
 #[unsafe(no_mangle)]
 #[unsafe(link_section = ".entry")]
-pub extern "C" fn start() -> ! {
+pub extern "C" fn start(#[cfg(unified)] reply: u64, #[cfg(unified)] message: u64) -> ! {
+    #[cfg(unified)]
+    if reply != 0 {
+        services::worker(reply, message)
+    }
+    #[cfg(unified)]
+    let mut manager = services::Manager::new();
     let mut handle = 0x10005;
     let mut count = 0;
     let mut cancelled = 0u64;
@@ -48,8 +56,12 @@ pub extern "C" fn start() -> ! {
                 // Una palabra con aspecto de token no concede autoridad.
                 if word == 0x10003 || word == 0x20003 {
                     expect(request(word, 0, 0, 0), -2);
+                    #[cfg(unified)]
+                    manager.begin(handle);
 
                 }
+                #[cfg(unified)]
+                let word = manager.event(handle, word);
                 let index = (word & 255) as usize;
                 match word >> 16 {
                     1 => {

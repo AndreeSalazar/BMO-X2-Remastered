@@ -24,7 +24,11 @@
     mov eax, %1
 %endif
     out dx, eax
+%ifdef INPUT_UNIFIED
+    mov dl, 0xfc
+%else
     mov dx, PCI_DATA
+%endif
 %endmacro
 
 section .domain progbits alloc write align=4096
@@ -44,6 +48,7 @@ section .text
 domain_map:
 %ifdef INPUT_PAIR
     ; Perfil de entrada con dos procesos. Limite de 23 o 26 marcos bajo 4 GiB.
+%ifndef INPUT_UNIFIED
     mov eax, 0x100000000-INPUT_FRAMES*PAGE
     cmp r14, rax
     ja domain_stop
@@ -51,8 +56,27 @@ domain_map:
     sub rax, r14
     cmp rax, INPUT_FRAMES*PAGE
     jb domain_stop
+%endif
     lea rax, [r14+AUX_FRAME*PAGE+1]
     mov [paging_pt+AUX_FRAME*8], rax
+%ifdef INPUT_UNIFIED
+    lea rdi, [paging_pt+25*8]
+    lea rax, [r14+25*PAGE+3]
+    bts rax, 63
+    mov ecx, 4
+.pool:
+    stosq
+    add rax, PAGE
+    loop .pool
+    ; Plantilla limpia y primer FX del gestor, ambos en la reserva BSP.
+    lea rsi, [driver_fx]
+    lea rdi, [blank_fx]
+    mov ecx, 64
+    rep movsq
+    sub rsi, 512
+    mov cl, 64
+    rep movsq
+%endif
     cmp qword [domain_handle], DMA_TOKEN
     jne domain_stop
     jmp inventory
@@ -110,10 +134,12 @@ publish_domain:
     jmp install_early_tables
 
 domain_launch:
+%ifndef INPUT_UNIFIED
     cmp byte [spin_probe], 3
     jne prepare_client
     cmp qword [domain_handle], DMA_TOKEN
     jne domain_stop
+%endif
     cmp qword [_start + 12*PAGE + 0x18], 0
     jne domain_stop
 %ifdef INPUT_BRIDGE
@@ -176,15 +202,28 @@ submit_dma:
 domain_ready:
     mov qword [client_pt], 0
     lea rax, [r14 + 12*PAGE + 5]
+%ifdef INPUT_UNIFIED
+    lea rdi, [client_pt+24]
+    stosq
+%else
     mov [client_pt + 3*8], rax
+%endif
     ; Publicar solo codigo RX, DMA RW/NX y tres paginas del BAR sin MSI-X.
 %ifdef INPUT_PAIR
     lea rax, [r14 + 14*PAGE + 5]
+%ifdef INPUT_UNIFIED
+    stosq
+%else
     mov [client_pt + 4*8], rax
+%endif
     add rax, (4+DTE_EXTRA)*PAGE + 2
 %else
     lea rax, [r14 + 15*PAGE + 5]
+%ifdef INPUT_UNIFIED
+    stosq
+%else
     mov [client_pt + 4*8], rax
+%endif
     add rax, 3*PAGE + 2
 %endif
 %ifdef INPUT_PAIR
@@ -194,7 +233,11 @@ domain_ready:
 .first:
 %endif
     bts rax, 63
+%ifdef INPUT_UNIFIED
+    stosq
+%else
     mov [client_pt + 5*8], rax
+%endif
 %ifdef INPUT_PAIR
     mov rax, [bar_pa]
     or al, 0x1f
@@ -202,11 +245,23 @@ domain_ready:
 %else
     mov rax, NX | BAR_PA | 0x1f
 %endif
+%ifdef INPUT_UNIFIED
+    stosq
+%else
     mov [client_pt + 6*8], rax
+%endif
     add rax, PAGE
+%ifdef INPUT_UNIFIED
+    stosq
+%else
     mov [client_pt + 7*8], rax
+%endif
     add rax, PAGE
+%ifdef INPUT_UNIFIED
+    stosq
+%else
     mov [client_pt + 8*8], rax
+%endif
     mov cr3, r13
     cfg_select DEVICE + 4
     mov ax, 0x006
@@ -214,6 +269,7 @@ domain_ready:
     in ax, dx
     cmp ax, 0x006
     jne domain_fault
+driver_frame:
     push 0x1b
     push 0x402ff8
     push 2
@@ -250,12 +306,37 @@ domain_fault:
     mov ecx, 6
     rep stosq
 %else
+%ifdef INPUT_UNIFIED
+    lea rdi, [client_pt+24]
+    stosq
+%else
     mov [client_pt + 3*8], rax
+%endif
+%ifdef INPUT_UNIFIED
+    stosq
+%else
     mov [client_pt + 4*8], rax
+%endif
+%ifdef INPUT_UNIFIED
+    stosq
+%else
     mov [client_pt + 5*8], rax
+%endif
+%ifdef INPUT_UNIFIED
+    stosq
+%else
     mov [client_pt + 6*8], rax
+%endif
+%ifdef INPUT_UNIFIED
+    stosq
+%else
     mov [client_pt + 7*8], rax
+%endif
+%ifdef INPUT_UNIFIED
+    stosq
+%else
     mov [client_pt + 8*8], rax
+%endif
 %endif
     ; Con el bus parado retirar la hoja e invalidar IOVA 0x1000 en dominio 1.
     mov [_start + 14*PAGE + 8], rax

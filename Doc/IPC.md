@@ -1,5 +1,9 @@
 # IPC entre dos servicios de Ring 3
 
+En [unified](UNIFICADO.md) el buzon USB sigue usando WAIT e INVOKE.
+El lector combina el envio y la espera de respuesta en un INVOKE de
+servicio con plazo de 50 ms. El trabajador responde en su propio turno.
+
 El [banco de servicios Q35](SERVICIOS.md) prueba dos canales creados y
 retirados por un gestor. El prestamo de pagina dura lo que el canal.
 Solo el gestor escribe y cada trabajador lee su pagina en su turno.
