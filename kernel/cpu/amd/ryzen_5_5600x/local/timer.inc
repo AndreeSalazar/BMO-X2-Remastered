@@ -1,5 +1,5 @@
-; R10 xAPIC UC. Solo IRQ 48 con IF=1 dentro de sleep_once.
-; RAX volatil, resto preservado. CALL usa 8 B, marco hardware de 40 B en IST3.
+; Solo Q35 TCG. Referencia de 100 MHz y MSI de difusion cada 5 ms.
+; BSP programa HPET2 una vez. IF=0 salvo en HLT y tareas de control.
 timer_open:
     mov eax, [r10+0x20]
     shr eax, 24
@@ -10,7 +10,14 @@ timer_open:
     mov ecx, 0x100
 .scan:
     mov eax, [r10+rcx]
-    or eax, [r10+rcx+0x100]
+    test eax, eax
+    jnz unexpected
+    mov eax, [r10+rcx+0x100]
+    cmp ecx, 0x110
+    jne .test
+    and eax, ~(1<<17)
+.test:
+    test eax, eax
     jnz unexpected
     add ecx, 16
     cmp ecx, 0x180
@@ -21,52 +28,194 @@ timer_open:
     mov dword [r10+0x360], 0x10000
     mov dword [r10+0xf0], 0x13f
     mov dword [r10+0x3e0], 3
-    call sleep_once
     test r8d, r8d
-    jz master_ready
-    jmp partition
-
-sleep_once:
-    mov dword [r9+ARMED], 1
-    mov dword [r10+0x320], 48
-.arm:
-    mov dword [r10+0x380], PERIOD
-    cmp dword [r10+0x380], PERIOD
+    jnz calibrate
+    mov rdi, HPET
+    cmp dword [rdi+4], 10000000
     jne unexpected
+    test byte [rdi+16], 2
+    jnz unexpected
+    mov eax, [rdi+0x140]
+    and eax, 0x8014
+    cmp eax, 0x8010
+    jne unexpected
+    test dword [rdi+0x100], 4
+    jnz unexpected
+    test dword [rdi+0x120], 4
+    jnz unexpected
+    mov dword [rdi+16], 0
+    add rdi, 0x100
+    mov dword [rdi+0x54], 0xfeeff000
+    mov dword [rdi+0x50], 49
+.enable:
+    mov dword [rdi+0x40], 0x414c
+    mov eax, [rdi-16]
+    add eax, 500000
+    mov [rdi+0x48], eax
+    mov dword [rdi+0x48], 500000
+    mov dword [abs HPET+16], 1
+
+; El LAPIC limita la calibracion a 100 ms incluso sin MSI.
+; La cuenta transcurrida y el intervalo real producen un turno de 1.25 ms.
+calibrate:
+    mov dword [r9+QUANTUM], BACKUP
+.sample:
+    mov byte [r9+SAMPLED], 0
+    call sleep_once
+    mov eax, BACKUP
+    sub eax, [r10+0x390]
+    mov rcx, [abs REF]
+    sub rcx, [r9+START]
+    mov dword [r10+0x380], 0
+    cmp byte [r9+SAMPLED], 1
+    jne .bad
+    cmp rcx, 10000000
+    jae .bad
+    cmp ecx, 1000000
+    jb .bad
+    mov [r9+ELAPSED], ecx
+    mov [r9+COUNTS], eax
+    imul rax, 125000
+    xor edx, edx
+    div rcx
+    cmp rax, 65000
+    jb .bad
+    cmp eax, 100000
+    ja .bad
+    mov [r9+QUANTUM], eax
+    jmp task_start
+.bad:
+    inc dword [r9+RETRIES]
+    cmp dword [r9+RETRIES], 1
+    je .sample
+    jmp unexpected
+
+; IF=0. Solo RAX volatil. En calibracion el contador sigue hasta la lectura.
+sleep_once:
+    call arm_timer
+.idle:
     sti
     hlt
 .woke:
     cli
-    cmp dword [r9+ARMED], 0
+    cmp byte [r9+ARMED], 0
+    jne .idle
+    ret
+arm_timer:
+    mov byte [r9+ARMED], 1
+.source:
+    mov dword [r10+0x320], 48
+    mov rax, [abs REF]
+    mov [r9+START], rax
+.count:
+    mov eax, [r9+QUANTUM]
+    test eax, eax
+    jz unexpected
+.arm:
+    mov [r10+0x380], eax
+    cmp [r10+0x380], eax
     jne unexpected
     ret
 
+; Guardar 15 GPR mas marco IST3 de 40 B. R8..R10 fijos del ensayo.
 local_irq:
+%assign n 15
+%rep 8
+    push r%+n
+%assign n n-1
+%endrep
+    push rdi
+    push rsi
+    push rbp
+    push rbx
+    push rdx
+    push rcx
+    push rax
+    lea rbp, [rsp+120]
     lea rax, [r9+IRQ_TOP-40]
-    cmp rsp, rax
-    jne unexpected
-    lea rax, [sleep_once.woke]
-    cmp [rsp], rax
-    jne unexpected
-    cmp qword [rsp+8], 8
-    jne unexpected
-    cmp qword [rsp+32], 16
-    jne unexpected
-    mov rax, [r9+STACK_PTR]
-    sub rax, 8
-    cmp [rsp+24], rax
-    jne unexpected
-    mov eax, [rsp+16]
+    cmp rbp, rax
+    jne .bad
+    cmp qword [rbp+8], 8
+    jne .bad
+    cmp qword [rbp+32], 16
+    jne .bad
+    mov eax, [rbp+16]
     and eax, 0x600
     cmp eax, 0x200
-    jne unexpected
-    cmp dword [r9+ARMED], 1
-    jne unexpected
-    bt dword [r10+0x110], 16
-    jnc unexpected
-    mov dword [r10+0x320], 0x10030
-    mov dword [r10+0x380], 0
-    mov dword [r10+0xb0], 0
+    jne .bad
+    cmp byte [r9+ARMED], 1
+    jne .bad
+    mov rax, [r9+STACK_PTR]
+    mov rdx, [rbp]
+    cmp byte [r9+TURN], 1
+    je .first
+    cmp byte [r9+TURN], 2
+    je .second
+    sub rax, 8
+    cmp rdx, H+(sleep_once.woke-_start)
+    jne .bad
+    ; Al volver de HLT no admitir una segunda IRQ antes del CLI.
+    and byte [rbp+17], 0xfd
+    jmp .stack
+.bad:
+    jmp unexpected
+.second:
+    sub rax, B_GAP
+    cmp rdx, H+(task_b-_start)
+    jb .bad
+    cmp rdx, H+(task_b_end-_start)
+    jb .stack
+    jmp .bad
+.first:
+    cmp rdx, H+(task_a-_start)
+    jb .bad
+    cmp rdx, H+(task_a_end-_start)
+    jae .bad
+.stack:
+    cmp [rbp+24], rax
+    jne .bad
+    mov eax, [r10+0x110]
+    mov rcx, [abs REF]
+    sub rcx, [r9+START]
+    cmp dword [r9+QUANTUM], BACKUP
+    jne .timed
+    bt eax, 16
+    jc .stop
+    bt eax, 17
+    jnc .bad
+    cmp rcx, 1000000
+    jb .early
+    mov byte [r9+SAMPLED], 1
+    jmp .done
+.timed:
+    bt eax, 16
+    jc .local
+    bt eax, 17
+    jnc .bad
+    inc dword [r9+WATCH]
+    cmp rcx, 2000000
+    jb .early
+    bt dword [r10+0x210], 16
+    jc .early
+    inc dword [r9+RESCUE]
+    jmp .stop
+.local:
+    cmp rcx, 100000
+    jb .bad
     inc dword [r9+TICKS]
-    mov dword [r9+ARMED], 0
-    iretq
+.stop:
+    mov dword [r10+0x380], 0
+.done:
+    mov dword [r10+0x320], 0x10030
+    bt dword [r10+0x210], 16
+    jc .bad
+    mov byte [r9+ARMED], 0
+.early:
+    mov dword [r10+0xb0], 0
+    cmp byte [r9+ARMED], 0
+    jne restore_gpr
+    cmp byte [r9+TURN], 1
+    jb restore_gpr
+    cmp byte [r9+TURN], 2
+    ja restore_gpr
+    jmp switch_out

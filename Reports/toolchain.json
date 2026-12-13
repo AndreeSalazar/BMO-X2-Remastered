@@ -744,6 +744,7 @@
         "kernel/cpu/amd/ryzen_5_5600x/local/coherence.inc",
         "kernel/cpu/amd/ryzen_5_5600x/local/layout.inc",
         "kernel/cpu/amd/ryzen_5_5600x/local/map.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/local/switch.inc",
         "kernel/cpu/amd/ryzen_5_5600x/local/tables.inc",
         "kernel/cpu/amd/ryzen_5_5600x/local/timer.inc",
         "kernel/cpu/amd/ryzen_5_5600x/local/traps.inc",
@@ -752,7 +753,7 @@
         "kernel/cpu/amd/ryzen_5_5600x/topology/topology.inc"
       ],
       "sites": "kernel/cpu/amd/ryzen_5_5600x/contracts/local-sites.json",
-      "elf_sha256": "5c951a48dea024762073147abb57df78c2b5907bd0ecb9b04b9141c94a49046d",
+      "elf_sha256": "c997b49c9ad6206ae4385e65607fd0cbcfbe139ba5ab08970a90f0fdbd617bd8",
       "reports": [
         "Reports/amd-local.json"
       ]

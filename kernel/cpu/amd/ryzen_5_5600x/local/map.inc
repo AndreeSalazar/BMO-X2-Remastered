@@ -86,6 +86,8 @@ check_local:
     mov [pt+20*8], rax
     mov rax, 0x80000000fee0001b
     mov [pt+18*8], rax
+    mov rax, 0x80000000fed0001b
+    mov [pt+19*8], rax
     mov al, 0xff
     out 0xa1, al
     out 0x21, al

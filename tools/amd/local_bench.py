@@ -32,10 +32,21 @@ def probes(image,l):
     add("double","local_tables.gp_gate",7,"66418981d0020000","41c681d502000000")
     add("bad_fx","local_tests.restore",0,"490fae8900060000","90"*8)
     add("one_ap","ud_probe",-5,"4439c0753e","83f80b733e","D")
-    add("bad_period","sleep_once.arm",7,"24f40000","00000000")
+    add("bad_period","arm_timer.count",0,"418b4124","31c09090")
+    add("lost_fx","switch_out.restore_a",0,"490fae8900060000","90"*8)
+    add("no_reference","timer_open.enable",3,"4c41","4841")
+    add("lost_irq","arm_timer.source",9,"00","01","L")
+    # El AP 11 se estaciona con IF=0 tras el octavo acuse. Los otros siguen.
+    delta = l["park"]-l["await_revoke.next"]-10
+    add("stuck_ap","await_revoke.next",0,"803d76040000000f85a7020000",
+        "4183f80b0f84"+struct.pack("<i",delta).hex()+"909090","L")
+    start = PAGE+l["confirm_retire.send"]
+    stalled = cases["stuck_ap"][0]
+    require(stalled[start:start+11].hex()=="41c7820003000000440000","NMI")
+    cases["lost_nmi"] = stalled[:start]+bytes([0x90])*11+stalled[start+11:],"T"
     add("wrong_page","replace_window",7,"4a8b04e6","488b0690")
-    add("stale","revoke",2,"4887053df80000","90"*7)
-    add("unarmed","sleep_once",7,"01000000","00000000")
+    add("stale","revoke",2,"48870580f40000","90"*7)
+    add("unarmed","arm_timer",7,"01","00")
     add("lost_retirement","await_revoke.next",19,"09740e","0a740e","T")
     return cases
 
@@ -48,6 +59,7 @@ def check_map(ram,base):
     for n in range(1,17):
         table[1536+n] = NX+base+n*PAGE+3
     table[1536+18] = NX+0xfee0001b
+    table[1536+19] = NX+0xfed0001b
     for i in range(12):
         table[1536+32+i*2] = table[1537+i]
     for i,value in enumerate(struct.unpack_from("<2048Q",ram,13*PAGE)):
@@ -75,17 +87,31 @@ def cpu_state(m,i,l,ram,root):
     tag,seen,ticks,errors,retired,armed,cr2,flags,initial,guard = struct.unpack_from("<6IQIIQ",slot,192)
     require((tag,seen,armed,cr2,flags,initial,guard)==
             (i,8,0,WINDOW,0xfee00800+256*(i==0),0,top-PAGE-8),"sondas "+str(i))
-    require(struct.unpack_from("<Q",slot,324)==(top,) and struct.unpack_from("<3Q",slot,356)==
-            (va+2432,va+2816,va+3200) and struct.unpack_from("<H",slot,422)==(104,)
+    require(struct.unpack_from("<Q",slot,324)==(top,) and struct.unpack_from("<4Q",slot,356)==
+            (va+2736,va+2896,va+3248,va+3024) and struct.unpack_from("<H",slot,422)==(104,)
             and struct.unpack_from("<I",slot,1696)==(i,),"TSS y FX")
-    targets = {6:"local_ud",8:"local_df",13:"local_gp",14:"local_pf",48:"local_irq"}
+    targets = {2:"force_retire",6:"local_ud",8:"local_df",13:"local_gp",14:"local_pf",48:"local_irq",49:"local_irq"}
     for n in range(64):
-        ist = {8:2,48:3}.get(n,1)
+        ist = {2:4,8:2,48:3,49:3}.get(n,1)
         addr = l[targets.get(n,"unexpected")]
         require(slot[512+n*16:528+n*16]==struct.pack("<HHBBHII",addr,8,ist,0x8e,0x8000,0xffffffff,0),"IDT")
-    require(not any(slot[36:64]+slot[68:128]+slot[240:256]+slot[456:512]+slot[2048:2384]+
-                    slot[2432:2816]+slot[2816:3160]+slot[3200:3760]),"limites de pila")
-    return dict(lapic=i,irq=ticks,fault_score=errors,retired=retired,history=history,
+    quantum,epoch,elapsed,counts,watch,rescue = struct.unpack_from("<IQ4I",slot,36)
+    turn,claim,forced,sent,retries,sampled,target = struct.unpack_from("<7I",slot,68)
+    require(epoch and sampled==claim==1 and turn==3 and struct.unpack_from("<I",slot,2208)==(0xffffffff,),
+            "calibracion, FX o reclamo")
+    frames = []
+    for off,lo,hi,stack,token in ((3248,"task_a","task_a_end",top,0x12345678),
+                                  (3408,"task_b.work","task_b_end",top-112,0x76543210)):
+        ctx = struct.unpack_from("<20Q",slot,off)
+        rip,cs,flags,rsp,ss = ctx[15:]
+        require(ctx[3]==token and ctx[7:10]==(i,va,H+18*PAGE) and (cs,rsp,ss)==(8,stack,16)
+                and H+l[lo]<=rip<H+l[hi] and flags&0x600==(0 if off==3248 else 512),
+                "marco preemptado "+str(i))
+        frames.append(rip-H)
+    require(not any(slot[96:128]+slot[240:256]+slot[456:512]+slot[2560:2688]+slot[2736:2896]+
+                    slot[2896:2976]+slot[3024:3080]+slot[3568:3656]+slot[3664:3760]),"limites de pila")
+    timing = [quantum,elapsed,counts,watch,rescue,retries,forced,sent,target,*frames]
+    return dict(lapic=i,timing=timing,irq=ticks,fault_score=errors,retired=retired,history=history,
                 tags=list(struct.unpack_from("<8I",slot,424)),command=struct.unpack_from("<I",slot,64)[0])
 
 
@@ -104,12 +130,19 @@ def capture(m,c,p,l,status,elf):
         return struct.unpack_from("<I",ram,l["slots"]+i*PAGE+k)[0]
     row.update(completed=word(0,0),fault_score=word(0,204),retired=word(0,208),
                failed=[i for i in range(12) if word(i,0)==0xfffffffe])
+    if c.name=="missing":
+        require(word(0,200)+word(0,60)==515 and not word(0,3224)&0x200,"512 esperas con IF cerrado")
     if c.name=="lost_retirement":
-        require(all(word(i,0)==8 and word(i,208)==0 for i in range(1,12)),"retirada sin acuses")
+        require(word(1,76)==1 and word(1,208)==9 and all(word(i,208)==0 for i in range(2,12)),
+                "solo un rescate por barrera")
+    if c.name=="lost_nmi":
+        require(word(0,92)==11 and word(11,208)==word(11,76)==0 and word(11,204)==7,"sin acuse NMI")
+    if c.name=="no_reference":
+        require(word(0,84)==2 and word(0,68)==0,"dos plazos, ninguna tarea")
     if c.name=="unarmed":
-        require(f'RSP={H+l["slots"]+3200-40:016x}' in regs and not word(0,200),"IRQ sin armar")
+        require(f'RSP={H+l["slots"]+3248-160:016x}' in regs and not word(0,200),"IRQ sin armar")
     if c.name=="double":
-        require(f'RSP={H+l["slots"]+2816-48:016x}' in regs,"IST2 de #DF")
+        require(f'RSP={H+l["slots"]+2896-48:016x}' in regs,"IST2 de #DF")
     if c.name=="one_ap":
         require(not word(11,200) and not any(word(i,64) for i in range(12)),"alta prematura")
     if status=="L":
@@ -125,16 +158,26 @@ def capture(m,c,p,l,status,elf):
     return row
 
 
-def check(name,row,elf,status):
+def check(name,row,elf,status,l):
     require(row["debug"]==status and row["sha256"]==sha256(elf)
             and row["cpus"]==(1 if name=="single" else 12),name)
     if status=="L":
         require((row["completed"],row["retired"],row["failed"])==(8,9,[]) and len(row["threads"])==12,name)
         for i,t in enumerate(row["threads"]):
-            require(1<=t["irq"]<=10241 and t==dict(lapic=i,irq=t["irq"],fault_score=11,retired=9,
+            q,elapsed,counts,watch,rescue,retries,forced,sent,target,a,b = t["timing"]
+            require(1000000<=elapsed<10000000 and 65000<=q==counts*125000//elapsed<=100000
+                    and 0<=retries<=1 and 0<=rescue<=watch and l["task_a"]<=a<l["task_a_end"]
+                    and l["task_b.work"]<=b<l["task_b_end"],"reloj y marcos")
+            stalled = int(name=="stuck_ap")
+            require((forced,sent,target)==(stalled*(i==11),stalled*(i==0),11*stalled*(i==0)),"NMI")
+            if name=="lost_irq":
+                require(t["irq"]==0 and rescue>=3,"sin recuperacion")
+            else:
+                require(t["irq"]>=3,"sin IRQ local")
+            require(t["irq"]+rescue<=10243 and t==dict(lapic=i,timing=t["timing"],irq=t["irq"],fault_score=11,retired=9,
                     history=[expected(i,n) for n in range(1,9)],tags=list(range(1,9)),
                     command=8<<16|11<<8|(i-1) if i else 9),name+" hilo "+str(i))
-    elif name=="lost_retirement":
+    elif name in ("lost_retirement","lost_nmi"):
         require(row["completed"]==8 and row["retired"]==9 and row["fault_score"]==11,name)
     elif status=="X":
         require(row["completed"]==0xfffffffe and not row["retired"] and row["fault_score"]==
@@ -146,9 +189,11 @@ def check(name,row,elf,status):
 
 
 def encode(report):
-    # Una fila por historial de etiquetas.
-    return re.sub(r'"tags": (\[[0-9,\s]+\])',
-                  lambda m: '"tags": '+json.dumps(json.loads(m[1])),report_text(report))
+    # Compactar los ocho pares de cada tarea y los vectores por CPU.
+    data = re.sub(r'("history": )(\[(?:\s*\[\d+, \d+\],?\s*)+\])',
+                  lambda m: m[1]+json.dumps(json.loads(m[2])),report_text(report))
+    return re.sub(r'("(?:tags|timing)": )(\[[0-9,\s]+\])',
+                  lambda m: m[1]+json.dumps(json.loads(m[2])),data)
 
 
 def main():
@@ -172,7 +217,8 @@ def main():
     cases = probes(image,l)
     require(all(m["negative"] in cases for m in pin["modules"].values()),"negativos")
     changes = [68,124,2*PAGE+72]+[PAGE+l[k] for k in (*pin["modules"],"release.send","dispatch.issue",
-               "collect.check","partition.changed","partition.done","partition.ack","park")]
+               "timer_open.enable","arm_timer.source","local_irq","switch_out.restore_a",
+               "force_retire","confirm_retire.send","collect.check","partition.changed","partition.done","partition.ack","park")]
     for pos in changes:
         altered = bytearray(image)
         altered[pos] ^= 1
@@ -181,7 +227,7 @@ def main():
         except ValueError:
             continue
         require(other!=pin,"mutacion aceptada")
-    header = dict(state="qemu",profile="amd_local",machine="Q35 TCG 6x2, CPUID 0Bh",bsp=0,
+    header = dict(timing_fields="quantum elapsed counts watch rescue retries forced sent target rip_a rip_b",state="qemu",profile="amd_local",machine="Q35 TCG 6x2, CPUID 0Bh",bsp=0,
                   sha256=pin["sha256"],bytes=pin["bytes"],data_bytes=pin["data_bytes"],
                   elf_bytes=len(image),rounds=ROUNDS,blocks=JOBS,words=WORDS,mutations=len(changes),
                   permissions=[],frozen=False,cpu_w=None,cpu_c=None)
@@ -199,7 +245,7 @@ def main():
             row = boot(folder/name,elf,observe,configure_machine=machine)
             report["cases"][name] = dict(**row,sha256=sha256(elf))
             print(name,row["debug"],row["completed"],flush=True)
-        check(name,report["cases"][name],elf,status)
+        check(name,report["cases"][name],elf,status,l)
     if not args.review:
         target = REPORT if args.record else folder/"report.json"
         target.write_text(encode(report),"ascii",newline="\n")

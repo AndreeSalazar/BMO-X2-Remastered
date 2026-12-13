@@ -23,7 +23,7 @@ MASTER = [
 ]
 
 
-LOCAL = ["local/"+n+".inc" for n in ("layout","map","tables","traps","timer","coherence")]
+LOCAL = ["local/"+n+".inc" for n in ("layout","map","tables","traps","timer","switch","coherence")]
 
 
 def assemble(folder,master=False,local=False):

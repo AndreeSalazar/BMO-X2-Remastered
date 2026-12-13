@@ -210,7 +210,7 @@ y caso negativo.
   bits. Una pagina privada por ejecutor para pila y resultado. Mantener
   los puestos y las paginas del cargador hasta la parada. Prohibir
   comenzar otra ronda o reciclar memoria tras un plazo agotado.
-- Solo amd_local admite la IRQ local 48. Prohibir DMA, CPL3 y recursos
+- Solo amd_local admite el xAPIC 48, HPET 49 y NMI de retirada. Prohibir DMA, CPL3 y recursos
   compartidos de servicios en los tres ensayos. Exigir
   por CPU IDT, TSS, pilas de excepcion, estado extendido y temporizador,
   mas coherencia de TLB y pruebas de revocacion antes de integrar SMP.
@@ -242,17 +242,32 @@ y caso negativo.
   para estado y pilas y cuatro tablas. Contar todo RX como critico.
   Mantener sin cambios los limites de amd_master y del perfil integrado.
 - El BSP prepara la raiz antes de liberar los AP. Sin PCID, PGE ni LA57.
-  Codigo RX, datos RW NX, xAPIC UC NX y ventana de lectura NX.
+  Codigo RX, datos RW NX, xAPIC y HPET UC NX y ventana de lectura NX.
   Guardar un hueco sin mapear bajo cada alias de pila.
-- Cargar GDT, TSS e IDT por CPU antes de abrir IF. Usar IST distintas
-  para fallos, doble fallo e IRQ. Retornar solo desde el marco, vector
-  y punto de prueba previstos. Cerrar ante #DF. Conservar FX por CPU.
-- IF solo en STI HLT CLI con un disparo armado. Comprobar ISR, marco,
-  parada del contador y EOI. Los plazos en ticks dependen de recibir IRQ.
+- Cargar GDT, TSS e IDT por CPU antes de abrir IF. Separar IST para
+  fallos, doble fallo, IRQ y NMI. Cerrar ante #DF. Admitir IF solo en
+  STI HLT CLI y en los dos bucles RX de prueba, con temporizador armado.
+  Validar RIP, RSP, selectores, IF, DF e ISR. Cerrar IF en el marco de
+  regreso de HLT para impedir otra entrega entre IRETQ y CLI.
+- El BSP programa HPET2 a 5 ms solo en Q35 con MSI. Cada LAPIC mide
+  su propia cuenta con divisor 16. Exigir muestra valida de 10 a menos
+  de 100 ms, con un unico reintento. Rechazar fuera de 65000 a 100000
+  cuentas por turno nominal de 1.25 ms. Contar rescates por separado.
+  El HPET puede resolver una perdida desde 20 ms sin pendiente local.
+  Nunca aplazar el inicio ni resolver dos veces el mismo turno.
+- Por tarea, 15 registros, marco completo y FX de 512 B alineado a 16.
+  Dos tareas CPL0 de confianza por CPU. Exigir testigos distintos,
+  limites de pila y retorno a A con IF cerrado. Prohibir OSXSAVE,
+  migracion, CPL3 o entrada de servicios por este perfil.
 - Una sola PTE variable y un escritor. Exigir INVLPG y lectura de la
   etiqueta por cada participante antes del acuse. Al retirar exigir #PF
   local y doce confirmaciones. Un fallo bloquea el cierre. Nunca reciclar
   marcos en este ensayo, ni siquiera tras el ultimo acuse.
+- Agotadas 64 esperas de retirada, solo BSP puede enviar una NMI
+  dirigida al AP pendiente. Comprobar destino, orden 9 y acuse 8.
+  LOCK BTS elige un unico responsable. Solo la invalidacion y el #PF
+  observado permiten confirmar. Limitar la segunda espera a 512 pulsos.
+  Ante otro bloqueo o NMI perdida, cerrar sin reutilizar recursos.
 
 ## 2. Escrituras y prestamos
 

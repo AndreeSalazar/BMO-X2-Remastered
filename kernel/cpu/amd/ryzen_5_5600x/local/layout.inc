@@ -17,15 +17,35 @@
 %define TSS 320
 %define IDT 512
 %define FX 1536
-%define FAULT_TOP 2432
-%define DOUBLE_TOP 2816
-%define IRQ_TOP 3200
+%define FX_B 2048
+%define FAULT_TOP 2736
+%define DOUBLE_TOP 2896
+%define NMI_TOP 3024
+%define IRQ_TOP 3248
+%define CTX_A IRQ_TOP
+%define CTX_B (CTX_A+160)
+%define B_GAP 112
+%define QUANTUM 36
+%define START 40
+%define ELAPSED 48
+%define COUNTS 52
+%define WATCH 56
+%define RESCUE 60
+%define TURN 68
+%define CLAIM 72
+%define FORCED 76
+%define NMI_SENT 80
+%define RETRIES 84
+%define SAMPLED 88
+%define TARGET 92
+%define HPET (H+19*PAGE)
+%define REF (HPET+0xf0)
 %define APIC (H+18*PAGE)
 %define WINDOW (H+20*PAGE)
 %define OBSERVE (WINDOW+SLOT_BASE+TAG)
 %define STACK_ALIAS (H+32*PAGE)
 %define LIMIT 512
-%define PERIOD 62500
-%if HISTORY+ROUNDS*8 > TAG || IDT+64*16 > FX || IRQ_TOP+512 > TOP
+%define BACKUP 6250000
+%if HISTORY+ROUNDS*8 > TAG || IDT+64*16 > FX || CTX_B+160+2*96 > TOP || IRQ_TOP-NMI_TOP < 176
     %error "estado SMP solapado"
 %endif

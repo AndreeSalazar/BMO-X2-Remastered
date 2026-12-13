@@ -4,6 +4,10 @@ local_tests:
     movd xmm0, r8d
     fxsave64 [r9+FX]
     pcmpeqd xmm0, xmm0
+    ; Imagen inicial B en BSS limpia, MXCSR y FCW por defecto.
+    mov word [r9+FX_B], 0x37f
+    mov dword [r9+FX_B+24], 0x1f80
+    mov dword [r9+FX_B+160], -1
 .restore:
     fxrstor64 [r9+FX]
     movd eax, xmm0

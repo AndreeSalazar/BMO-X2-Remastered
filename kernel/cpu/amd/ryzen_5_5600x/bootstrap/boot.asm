@@ -1,5 +1,5 @@
 ; Ensayo MP aislado. Un solo escritor del directorio y una pila por LAPIC.
-; Entrada Limine sin retorno. Solo AMD_LOCAL abre IF en STI HLT CLI.
+; Entrada Limine sin retorno. Solo AMD_LOCAL abre IF al dormir o ejecutar tareas.
 bits 64
 default rel
 %define PAGE 4096
@@ -105,6 +105,7 @@ reject:
 %include "cpu/amd/ryzen_5_5600x/local/tables.inc"
 %include "cpu/amd/ryzen_5_5600x/local/traps.inc"
 %include "cpu/amd/ryzen_5_5600x/local/timer.inc"
+%include "cpu/amd/ryzen_5_5600x/local/switch.inc"
 %include "cpu/amd/ryzen_5_5600x/local/coherence.inc"
 %endif
 %ifdef AMD_MASTER

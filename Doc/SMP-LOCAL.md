@@ -1,12 +1,11 @@
 # SMP local en el Ryzen 5 5600X simulado
 
-Estado **qemu**. El [ensayo](../kernel/cpu/amd/ryzen_5_5600x/local)
-responde una pregunta del futuro planificador de servicios Rust. El banco comprueba
-si MASTER puede confirmar que cada hilo dejo de ver la traduccion
-anterior antes de reutilizar una pagina. Se mide una ventana de prueba en CPL0. Todos comparten
-raiz y confianza. Los marcos siguen reservados al terminar.
+Estado **qemu**. El [ensayo NASM](../kernel/cpu/amd/ryzen_5_5600x/local)
+prueba la base que necesita el futuro planificador de servicios Rust.
+Se ejecutan dos tareas de confianza por procesador en CPL0. Comparten
+raiz y privilegios. Los marcos siguen reservados al terminar.
 
-## De la entrada a la parada
+## Entrada y entrega
 
 1. Limine entrega doce descriptores y las bases del ejecutable. BSP 0
    contrasta firma, topologia, hipervisor, NX, PAT y xAPIC. Q35 TCG usa
@@ -15,56 +14,108 @@ raiz y confianza. Los marcos siguen reservados al terminar.
 2. El BSP construye las tablas, enmascara el PIC y publica las entradas
    AP. Cada CPU cambia CR3, toma su alias de pila e instala GDT, TSS y
    64 puertas de IDT. R8 identifica el LAPIC y R9 su registro. R10
-   apunta al xAPIC una vez instaladas las tablas. El banco conserva los
-   prestamos al cargador. No hay liberacion ni segunda entrega.
+   apunta al xAPIC. El banco conserva los prestamos del cargador.
 3. Cada CPU salva FX, altera XMM0 y restaura su testigo. UD2 provoca
    #UD. El selector 38h provoca #GP. La lectura bajo la pagina de pila
    provoca #PF. Solo se reanuda la instruccion sucesora prevista tras
    comprobar RIP, RSP, CS, SS, IF, DF, marco IST, error y CR2 segun
    corresponda. El doble fallo usa IST2 y detiene el ensayo.
-4. El temporizador xAPIC local dispara el vector 48 en IST3. Divisor
-   16 y cuenta 62500, sin equivalencia temporal asumida. Solo se abre IF
-   con `STI HLT CLI`. El manejador verifica marco, armado e ISR, enmascara,
-   detiene la cuenta, emite EOI y suma un tick. Hay un disparo inicial
-   obligatorio. Las esperas de buzon duermen entre lecturas.
-5. El BSP usa XCHG sobre una PTE alineada antes de publicar cada orden
-   de [MASTER](MASTER-SMP.md). La ventana RO NX apunta inicialmente
-   a la etiqueta 0 y luego a las paginas 1 a 8. Los doce ejecutores,
-   incluidos los de reserva, hacen INVLPG y registran el valor leido
-   antes de acusar. Los buzones y acuses alineados de un escritor
-   usan memoria WB y el orden de cargas y escrituras de x86.
-6. Tras ocho barreras el BSP borra la PTE y publica 9. Cada hilo invalida
-   de nuevo y exige #PF por lectura no presente en la direccion exacta.
-   La suma de comprobacion de fallos pasa de 7 a 11. El BSP publica L
-   solo con doce retiradas. Hay hasta 512 esperas por barrera en el BSP
-   y 1024 por espera de orden en los AP. Si el reloj deja de interrumpir,
-   queda el plazo externo del banco. Un timeout nunca autoriza reciclaje.
 
-## Coste comprobado
+## Dos fuentes de tiempo
+
+El [reloj](../kernel/cpu/amd/ryzen_5_5600x/local/timer.inc) usa dos
+paginas MMIO UC NX fijas del banco Q35. El BSP valida el periodo de
+10 ns y configura el comparador 2 del HPET en FED00000h. Envia MSI
+periodica a los doce LAPIC por el vector 49 cada 500000 cuentas, 5 ms.
+El xAPIC de FEE00000h entrega el vector 48 con divisor 16. Ambos usan
+IST3. La configuracion es exclusiva de esta maquina virtual.
+
+Cada CPU mide el avance de su LAPIC con el contador HPET de 64 bits
+durante al menos 10 ms. El LAPIC limita la espera de calibracion a
+6250000 cuentas. El cociente entero es `cuentas LAPIC * 125000 / delta HPET`.
+Se rechazan muestras sin MSI, intervalos de 100 ms o mas y cocientes
+fuera de 65000 a 100000. Hay un reintento. Sin muestra valida se
+detiene la prueba antes de ejecutar tareas.
+
+El turno nominal es de 1.25 ms. Un disparo local antes de 1 ms se
+rechaza. Un pulso HPET anterior a 20 ms devuelve el control sin
+consumir el turno. Desde ese plazo, si no hay IRQ local pendiente,
+el HPET resuelve la espera o preempta la tarea. El contador de rescates
+es independiente del de IRQ locales. Se detiene el disparo, se comprueba
+la ausencia de pendiente, se desarma y se emite EOI.
+
+Los buzones usan `STI HLT CLI`. Una segunda IRQ podia entrar despues
+de IRETQ y antes del CLI. Ahora se borra IF en el marco de regreso a
+ese CLI. El control sin altas comprueba las 512 esperas del BSP, tres
+turnos anteriores y el ultimo marco. Un pulso adelantado no reinicia
+el plazo. Si se pierden ambas fuentes sigue haciendo falta el monitor
+externo. El BSP desactiva el comparador al confirmar las doce retiradas.
+
+## Preempcion por CPU
+
+En [switch.inc](../kernel/cpu/amd/ryzen_5_5600x/local/switch.inc) la
+tarea A ejecuta trabajo acotado. Una IRQ guarda sus 15 registros, los
+cinco campos del marco IST y el estado FX. B empieza con pila propia,
+registros iniciales definidos y otra imagen FX. Una segunda IRQ guarda
+B y devuelve el control al punto interrumpido de A con IF cerrado.
+Se contrastan RBX, XMM0, los registros reservados, la pila y el rango
+de RIP de cada tarea. El perfil admite x87, MMX y SSE2 con FXSAVE64.
+OSXSAVE activo impide la entrada. El ensayo no valida AVX ni migracion.
+
+## Retirada cuando falta un trabajador
+
+El BSP usa XCHG sobre una PTE alineada antes de cada orden de
+[MASTER](MASTER-SMP.md). La ventana RO NX apunta inicialmente a la
+etiqueta 0 y luego a las paginas 1 a 8. Los doce ejecutores, incluidos
+los de reserva, hacen INVLPG y registran el valor antes de acusar.
+Los buzones y acuses alineados de un escritor usan memoria WB.
+
+Tras ocho barreras el BSP borra la PTE y publica 9. Cada hilo invalida
+y exige #PF por lectura en la direccion exacta. La suma de comprobacion
+de fallos pasa de 7 a 11. Si faltan acuses tras 64 esperas, el BSP
+envia una sola NMI al primer AP pendiente. IST4 admite la entrada con
+IF cerrado. Se comprueban identidad, acuse 8 y orden 9. LOCK BTS
+elige entre la ruta ordinaria y la forzada. Una NMI tardia tras la
+toma del bit retorna sin repetir el trabajo. El ganador forzado abandona
+el contexto previo y exige el mismo #PF antes de estacionarse.
+
+Solo doce retiradas permiten publicar L. Tras 512 esperas adicionales
+sin confirmacion se publica T. No se pueden reciclar paginas por haber
+enviado una NMI. Un segundo AP bloqueado tambien impide el cierre.
+
+## Coste y limites
 
 | Parte | Bytes RX | Motivo |
 |---|---:|---|
 | Entrada y topologia | 218 + 363 | Directorio, identidad y seleccion de pila |
-| Mapa y tablas locales | 347 + 416 | Raiz comun y estructuras por CPU |
-| Excepciones y FX | 344 | Verificar marco y retorno |
-| Reloj | 390 | Reposo con interrupcion local |
-| Ventana | 241 | Publicacion, invalidacion y retirada |
+| Mapa y tablas locales | 364 + 475 | Raiz comun y estructuras por CPU |
+| Excepciones y FX | 376 | Verificar marco y retorno |
+| Relojes | 903 | Calibracion, IRQ y rescate |
+| Cambio de tarea | 336 | Dos contextos por CPU |
+| Ventana | 449 | Invalidacion y retirada por NMI |
 | Alta, reparto, barrera y particion | 54 + 68 + 208 + 201 | Trabajo de control |
 
-Los 2850 B cuentan como criticos. Quedan 1246 B en este ensayo.
+Los 4015 B cuentan como criticos. Quedan 81 B en este ensayo.
 El ELF mide 8944 B. Una pagina RX y 16 paginas de datos ocupan 68 KiB.
-Frente a MASTER son 1774 B mas de codigo y dos paginas mas de datos.
-Los 64 KiB autorizados se reparten entre doce paginas de CPU y cuatro
-tablas. El BSP aloja la cabecera en los primeros 320 B de su pagina.
-Las vistas de pila y la ventana usan alias sin marcos adicionales.
-El cargador, el firmware y el MMIO quedan fuera de esta reserva.
+El cambio suma 1165 B de codigo y cero paginas. Los 64 KiB autorizados
+se reparten entre doce paginas de CPU y cuatro tablas. El BSP aloja
+la cabecera en los primeros 320 B de su pagina. Las vistas de pila y
+ventana usan alias. Firmware, cargador y MMIO quedan fuera de la reserva.
 
-En cada pagina hay 3776 B desde R9. Los primeros 2048 contienen
-buzones, historial, tablas locales y FX. Siguen tres areas IST de 384 B
-y 576 B para la pila ordinaria. CALL consume 8 B y el cambio de CS
-usa 16 B. Los marcos previstos consumen 40 o 48 B. El hueco bajo
-el alias protege el borde de la pagina. Dentro de la pagina no hay
-guardas entre regiones. No se admite anidamiento arbitrario.
+| Intervalo desde R9, fin excluido | Uso |
+|---|---|
+| 0 a 1536 | Buzones, historial, medidas, GDT, TSS e IDT |
+| 1536 a 2560 | Dos imagenes FX de 512 B alineadas a 16 |
+| 2560 a 2736 | IST1, fallo con marco de hasta 48 B |
+| 2736 a 2896 | IST2, doble fallo |
+| 2896 a 3024 | IST4, NMI con marco y RAX |
+| 3024 a 3248 | IST3, marco y registros, 160 B usados |
+| 3248 a 3568 | Dos contextos de 160 B |
+| 3568 a 3664 | Pila de B, 8 B de retorno |
+| 3664 a 3776 | Pila de A y coordinacion, hasta 16 B |
+
+El hueco bajo el alias protege el borde de pagina. No hay guardas
+internas entre regiones ni anidamiento arbitrario.
 
 ## Reproduccion y semaforos
 
@@ -76,24 +127,31 @@ python -B -m tools local_bench --review
 El [verificador](../tools/amd/local_contract.py) contrasta dos enlaces,
 permisos, dependencias, modulos, sitios especiales, escrituras y destinos
 con el [manifiesto](../kernel/manifest.json). El [banco](../tools/amd/local_bench.py)
-inyecta 21 mutaciones de contrato y ejecuta 25 arranques. La opcion
-`--review` recompila y coteja el [registro](../Reports/amd-local.json)
-sin arrancar QEMU. Solo `--record` sustituye la evidencia.
+inyecta 28 mutaciones de contrato y ejecuta 30 arranques. La opcion
+`--review` recompila y coteja el [registro](../Reports/amd-local.json).
+El campo `timing_fields` define el orden de las medidas por hilo.
+Solo `--record` sustituye la evidencia.
 
-- Verde en QEMU para dos recorridos de 440 bloques, 96 etiquetas por
-  recorrido, 12 retiradas y 12 paradas. Se contrastan las 2048 entradas
-  de paginacion, 768 puertas y los registros por CPU. Los controles
-  rechazan topologia, encargos y sumas incorrectas, fallo del AP 11,
-  FX sin restaurar, #DF, reloj mal armado, pagina incorrecta, acceso
-  residual y retirada incompleta.
-- Amarillo para calibracion, perdida del reloj, ruta CPUID nativa,
-  consumo y rendimiento. El tiempo de proceso incluye firmware y TCG.
-  Los dos arranques validos acumularon 5.0781 y 5.1719 s de CPU de QEMU
-  y entre 15 y 17 IRQ por ejecutor. No hay medidas de vatios ni
-  temperatura fisica.
-- Rojo para transferir este ELF al Ryzen, ejecutar servicios SMP,
-  conceder DMA o IRQ de dispositivos y congelar. Falta medir y validar
-  un reloj independiente, el contexto extendido por tarea, la preempcion
-  y la retirada forzada en CPU que no llegan a la barrera. Despues
-  corresponde probar revocacion de handles y memoria de CPL3 con
-  servicios reales bajo los limites del perfil integrado.
+| Arranque | IRQ locales | Rescates HPET | NMI forzada | CPU del proceso QEMU |
+|---|---:|---:|---:|---:|
+| normal | 212 | 0 | 0 | 5.0156 s |
+| repeat | 227 | 0 | 0 | 4.9531 s |
+| lost_irq | 0 | 225 | 0 | 5.6562 s |
+| stuck_ap | 283 | 0 | 1 | 4.8750 s |
+
+El tiempo incluye firmware y emulacion. Los dos arranques normales
+midieron entre 77154 y 80928 cuentas LAPIC por turno. Las cifras no
+permiten inferir uso de CPU del Ryzen ni latencia de un servicio.
+
+- Verde en QEMU para las dos ejecuciones normales, los temporizadores
+  locales silenciados y el AP 11 detenido con IF cerrado. Cada una
+  exige 24 cambios de contexto, 96 etiquetas, 440 bloques y doce
+  retiradas. La perdida de NMI, dos o mas AP sin acuse, ausencia de
+  MSI y restauracion FX omitida deben impedir el exito.
+- Amarillo para la ruta CPUID nativa, calibracion en silicio, fallos
+  simultaneos de los dos relojes y rendimiento. No hay datos fisicos
+  de vatios ni temperatura.
+- Rojo para transferir este ELF al Ryzen, iniciar servicios SMP,
+  conceder DMA o IRQ de dispositivos y congelar. El proximo paso es
+  medir el cambio de contexto CPL3 y la revocacion de handles en el
+  perfil integrado antes de decidir su distribucion de memoria.

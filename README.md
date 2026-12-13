@@ -106,18 +106,27 @@ The physical BSP probe and the USB service image remain separate.
 
 ### What each CPU can verify
 
-The [local SMP test](Doc/SMP-LOCAL.md) gives each virtual processor a
-timer, an interrupt table and separate stacks for faults, double faults
-and timer interrupts. Workers sleep between mailbox checks. In each of
-eight rounds, all twelve processors invalidate a translation and read the
-new page tag. MASTER then removes the mapping. Each processor must report
-a page fault on the next read before MASTER accepts the final barrier.
+The [local SMP test](Doc/SMP-LOCAL.md) calibrates each virtual processor's
+timer against the HPET. On all twelve CPUs an interrupt preempts task A,
+starts B and then returns to A on the next expiration. The test checks
+both saved frames, general registers and separate x87/SSE state. All
+tasks run in Ring 0 with one shared address space.
 
-Run `python -B -m tools local_bench` for 25 QEMU boots or add `--review`
-to check the recorded results. The test covers a failed worker, an
-unarmed interrupt and a missing retirement acknowledgement. It relies on
-cooperating CPUs. A stalled clock still needs an independent timeout.
-Preempting services and revoking access on an unresponsive CPU remain open.
+In eight rounds every processor reads a new page tag after invalidating
+its translation. MASTER then removes the mapping and requires twelve
+page faults at the expected address. Three fault injections show where
+the test can recover and where it must stop.
+
+| QEMU experiment | Observed result |
+|---|---|
+| Mask all twelve local timer interrupts | HPET handled 225 expirations and the run finished. |
+| Halt worker 11 with ordinary interrupts disabled | A targeted NMI forced invalidation and the worker confirmed the page fault. |
+| Suppress that NMI as well | MASTER refused to complete the barrier and kept the memory reserved. |
+
+Run `python -B -m tools local_bench` for 30 QEMU boots or add `--review`
+to check the recorded results. Loss of both time sources still requires
+the external monitor. Preempting Ring 3 services and revoking their
+handles across CPUs remain separate integration work.
 
 ### CPU and GPU cooperation
 
@@ -170,7 +179,7 @@ virtual hardware.
 | [USB B inventory](Reports/metal-e007276.json) | 4,516 B | 176 KiB | Physical inventory. Tables prepared privately, zero DMA grants. |
 | [AMD multiprocessing experiment](Reports/amd-mp.json) | 725 B | 56 KiB | Twelve virtual processors computed separate sums. |
 | [MASTER and SMP](Reports/amd-master.json) | 1,076 B | 56 KiB | Eight rounds, 440 blocks, 16 QEMU cases and 16 binary mutations. |
-| [Local SMP](Reports/amd-local.json) | 2,850 B | 64 KiB | Twelve local timers, 96 page tags per successful boot, 25 QEMU cases and 21 binary mutations. |
+| [Local SMP](Reports/amd-local.json) | 4,015 B | 64 KiB | 24 context switches and 96 page tags per successful boot, 30 QEMU cases and 28 binary mutations. |
 | [Unified services](Reports/unified.json) | 8,164 B | 68 KiB | 73 Q35 cases and two worker memory captures. |
 | [Unified services with twelve LAPICs](Reports/parked.json) | 8,189 B | 68 KiB | 32 Q35 cases. One active boot processor and eleven halted peers sampled through QMP. |
 
@@ -181,8 +190,11 @@ of QEMU process CPU time including firmware.
 
 The local SMP test reserves **68 KiB including code**. Twelve CPU pages
 and four page tables use the entire 64 KiB data allowance for this QEMU
-experiment. The two successful boots recorded 15 to 17 timer interrupts
-per processor and 5.0781 and 5.1719 seconds of QEMU process CPU time.
+experiment. The new checks cost 1,165 code bytes and use the same pages.
+The critical budget has **81 bytes left in this test**. The two normal
+boots recorded 16 to 20 local interrupts per processor and consumed
+5.0156 and 4.9531 seconds of QEMU process CPU time, including firmware.
+The nominal 1.25 ms slice used 77,154 to 80,928 local timer counts.
 TCG exposes a synthetic six-core topology through CPUID leaf 0Bh.
 Physical Ryzen SMT and timer behavior still need separate validation.
 

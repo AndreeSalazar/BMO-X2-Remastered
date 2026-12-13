@@ -29,6 +29,8 @@ local_tables:
     mov [r9+TSS+44], rax
     add rax, IRQ_TOP-DOUBLE_TOP
     mov [r9+TSS+52], rax
+    sub rax, IRQ_TOP-NMI_TOP
+    mov [r9+TSS+60], rax
     lea rdi, [r9+GDT]
     mov word [r9+GDTR], 39
     mov [r9+GDTR+2], rdi
@@ -54,12 +56,14 @@ local_tables:
     mov byte [r9+IDT+16*%1+4], %3
 %endif
 %endmacro
+    gate 2, force_retire, 4
     gate 6, local_ud, 1
     gate 8, local_df, 2
 .gp_gate:
     gate 13, local_gp, 1
     gate 14, local_pf, 1
     gate 48, local_irq, 3
+    gate 49, local_irq, 3
     lgdt [r9+GDTR]
     mov ax, 24
     ltr ax
