@@ -1,4 +1,4 @@
-; BSP 0. R9 pagina propia. No usar pila, IF=DF=0. GPR volatiles.
+; BSP 0. R9 pagina propia. Solo AMD_LOCAL usa CALL tras instalar tablas. GPR volatiles.
 ; Publicacion unica por AP. El directorio de Limine queda prestado.
 release:
     mov [r9+STACK_PTR], rsp
@@ -13,6 +13,10 @@ release:
     inc ecx
     cmp ecx, THREADS
     jb .next
+%ifdef AMD_LOCAL
+    jmp local_tables
+master_ready:
+%endif
     xor r12d, r12d
     mov r13d, READY
     jmp collect
@@ -21,6 +25,9 @@ release:
 ; Impares solo nucleos 1..5. Pares los once AP, incluido el hermano del BSP.
 dispatch:
     inc r12d
+%ifdef AMD_LOCAL
+    call replace_window
+%endif
     mov r13d, r12d
     lea rsi, [slots+PAGE]
     mov edi, 1
@@ -50,7 +57,11 @@ dispatch:
 collect:
     lea rsi, [slots+PAGE]
     mov ecx, ALL_AP
+%ifdef AMD_LOCAL
+    mov edi, LIMIT
+%else
     mov edi, POLLS
+%endif
     xor r14d, r14d
     xor r15d, r15d
 .wait:
@@ -59,7 +70,11 @@ collect:
     je .ack
     cmp eax, FAILED
     je .invalid
+%ifdef AMD_LOCAL
+    call sleep_once
+%else
     pause
+%endif
     dec edi
     jnz .wait
     mov al, 'T'
@@ -107,8 +122,12 @@ collect:
     mov [r9+ACK], r12d
     cmp r12d, ROUNDS
     jb dispatch
+%ifdef AMD_LOCAL
+    jmp revoke
+%else
     mov al, 'M'
     jmp publish
+%endif
 .invalid:
     mov al, 'D'
     jmp publish

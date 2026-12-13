@@ -1,5 +1,5 @@
 ; Ensayo MP aislado. Un solo escritor del directorio y una pila por LAPIC.
-; Entrada Limine, sin llamadas ni retorno. IF y DF se mantienen a cero.
+; Entrada Limine sin retorno. Solo AMD_LOCAL abre IF en STI HLT CLI.
 bits 64
 default rel
 %define PAGE 4096
@@ -13,6 +13,11 @@ revision:
     dq 0xc7b1dd30df4c8b88, 0x0a82e883a194f07b
     dq 0x95a67b819a1b857e, 0xa0b61b723b6a73e0, 0
 response: dq 0
+%ifdef AMD_LOCAL
+    dq 0xc7b1dd30df4c8b88, 0x0a82e883a194f07b
+    dq 0x71ba76863cc55f63, 0xb2644a48c516a487, 0
+exec_response: dq 0
+%endif
     dq 0xadc0e0531bb10d03, 0x9572709f31764c62
 
 section .text
@@ -91,7 +96,17 @@ reject:
 %ifdef AMD_MASTER
 %include "cpu/amd/ryzen_5_5600x/identity/profile.inc"
 %endif
+%ifdef AMD_LOCAL
+%include "cpu/amd/ryzen_5_5600x/local/layout.inc"
+%endif
 %include "cpu/amd/ryzen_5_5600x/topology/topology.inc"
+%ifdef AMD_LOCAL
+%include "cpu/amd/ryzen_5_5600x/local/map.inc"
+%include "cpu/amd/ryzen_5_5600x/local/tables.inc"
+%include "cpu/amd/ryzen_5_5600x/local/traps.inc"
+%include "cpu/amd/ryzen_5_5600x/local/timer.inc"
+%include "cpu/amd/ryzen_5_5600x/local/coherence.inc"
+%endif
 %ifdef AMD_MASTER
 %include "cpu/amd/ryzen_5_5600x/smp/master.inc"
 %include "cpu/amd/ryzen_5_5600x/smp/worker.inc"
@@ -104,8 +119,23 @@ section .data align=8
 leader: dd 0
 status: dd 0
 directory: times THREADS dq 0
+%ifdef AMD_LOCAL
+global root_pa
+root_pa: dq 0
+times SLOT_BASE-168-($-$$) db 0
+slots:
+section .bss align=4096
+second_slot: resb 11*PAGE
+root: resb PAGE
+pdpt: resb PAGE
+pd: resb PAGE
+pt: resb PAGE
+end_slots:
+stack_top equ second_slot
+%else
 section .bss align=4096
 boot_stack: resb PAGE
 stack_top:
 slots: resb THREADS*PAGE
 end_slots:
+%endif

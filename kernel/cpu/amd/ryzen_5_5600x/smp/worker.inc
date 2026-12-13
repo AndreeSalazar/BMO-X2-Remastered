@@ -1,11 +1,15 @@
-; AP. R8D LAPIC, R9 pagina propia, R12D siguiente generacion. Sin pila.
-; El comando es un valor, nunca un puntero. Sin sondeo tras la ultima ronda.
+; AP. R8D LAPIC, R9 pagina propia, R12D siguiente generacion. Solo AMD_LOCAL usa CALL.
+; El comando es un valor, nunca un puntero. AMD_LOCAL exige retirada tras la ultima ronda.
 partition:
     mov [r9+STACK_PTR], rsp
     mov dword [r9+ACK], READY
     xor r12d, r12d
 .await:
+%ifdef AMD_LOCAL
+    mov edi, LIMIT*2
+%else
     mov edi, POLLS*4
+%endif
 .poll:
     cmp byte [status], 0
     jne park
@@ -14,7 +18,11 @@ partition:
     shr edx, 16
     cmp edx, r12d
     jne .changed
+%ifdef AMD_LOCAL
+    call sleep_once
+%else
     pause
+%endif
     dec edi
     jnz .poll
     jmp .fail
@@ -22,6 +30,11 @@ partition:
     inc r12d
     cmp edx, r12d
     jne .fail
+%ifdef AMD_LOCAL
+    mov ebx, eax
+    call check_window
+    mov eax, ebx
+%endif
     movzx ebx, al
     movzx ebp, ah
     mov edx, r8d
@@ -69,7 +82,11 @@ partition:
     mov [r9+ACK], r12d
     cmp r12d, ROUNDS
     jb .await
+%ifdef AMD_LOCAL
+    jmp await_revoke
+%else
     jmp park
+%endif
 .fail:
     mov dword [r9+ACK], FAILED
     jmp park

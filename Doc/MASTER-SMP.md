@@ -116,6 +116,7 @@ y del turno. No es un porcentaje de uso ni una lectura en vivo del Ryzen.
   El cargador presta paginas y traducciones. No hay guarda ni IDT privada.
 - Rojo para reemplazar [la sonda fisica](SONDA-BSP.md), iniciar servicios
   SMP o conceder dispositivos. El perfil integrado dispone de cero bytes
-  criticos libres. Antes de integrar hacen falta estado por CPU, pilas
-  de excepcion, TSS, temporizadores, reposo por eventos, invalidacion
-  de traducciones y retirada coordinada de permisos. Ver [CPU y GPU](CPU-GPU.md).
+  criticos libres. El [siguiente ensayo](SMP-LOCAL.md) mide excepciones,
+  TSS, temporizadores y retirada coordinada en un ELF separado. Aun falta
+  integrar el cambio de contexto y la revocacion de servicios.
+  Ver [CPU y GPU](CPU-GPU.md).

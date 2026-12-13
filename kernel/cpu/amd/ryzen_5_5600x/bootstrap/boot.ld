@@ -12,6 +12,6 @@ SECTIONS {
     .data : { *(.data) } :data
     ASSERT(. <= _start + 8192, "estado")
     .bss ALIGN(4096) (NOLOAD) : { *(.bss) } :data
-    ASSERT(. == _start + 15*4096, "14 paginas RW")
+    ASSERT(. == _start + (DEFINED(root_pa) ? 17 : 15)*4096, "reserva MP")
     /DISCARD/ : { *(.comment) *(.note*) }
 }

@@ -23,14 +23,21 @@ MASTER = [
 ]
 
 
-def assemble(folder,master=False):
+LOCAL = ["local/"+n+".inc" for n in ("layout","map","tables","traps","timer","coherence")]
+
+
+def assemble(folder,master=False,local=False):
     folder.mkdir(parents=True)
     obj = folder/"amd.o"
-    run("nasm","-Wall","-w-reloc-rel-dword","-Werror",*(["-DAMD_MASTER=1"] if master else []),"-I","kernel/","-f","elf64",
+    run("nasm","-Wall","-w-reloc-rel-dword","-Werror",*(["-DAMD_MASTER=1"] if master else []),
+        *(["-DAMD_LOCAL=1"] if local else []),"-I","kernel/","-f","elf64",
         "-MD",folder/"files.d","-MT","amd.o",DIR+"bootstrap/boot.asm","-o",obj)
     files = (folder/"files.d").read_text().replace("\\\n"," ").split()[2:]
     inputs = ["bootstrap/boot.asm","identity/profile.inc","topology/topology.inc",
               "smp/master.inc","smp/worker.inc"] if master else [part[1] for part in MODULES]
+    if local:
+        require(master,"requiere MASTER")
+        inputs = inputs[:2]+LOCAL[:1]+inputs[2:3]+LOCAL[1:]+inputs[3:]
     require(files==[DIR+part for part in inputs],"includes AMD")
     hashes = {name:sha256((ROOT/name).read_bytes()) for name in files+[DIR+"bootstrap/boot.ld","kernel/boot/limine.conf"]}
     args = [LLVM/"ld.lld.exe","-T",DIR+"bootstrap/boot.ld","-z","max-page-size=4096","--build-id=none",obj]

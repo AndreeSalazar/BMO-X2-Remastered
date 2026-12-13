@@ -104,6 +104,21 @@ to rerun the 16 cases in QEMU. The [Ryzen directory](kernel/cpu/amd/ryzen_5_5600
 separates boot, identity, topology, SMP, diagnostics and binary contracts.
 The physical BSP probe and the USB service image remain separate.
 
+### What each CPU can verify
+
+The [local SMP test](Doc/SMP-LOCAL.md) gives each virtual processor a
+timer, an interrupt table and separate stacks for faults, double faults
+and timer interrupts. Workers sleep between mailbox checks. In each of
+eight rounds, all twelve processors invalidate a translation and read the
+new page tag. MASTER then removes the mapping. Each processor must report
+a page fault on the next read before MASTER accepts the final barrier.
+
+Run `python -B -m tools local_bench` for 25 QEMU boots or add `--review`
+to check the recorded results. The test covers a failed worker, an
+unarmed interrupt and a missing retirement acknowledgement. It relies on
+cooperating CPUs. A stalled clock still needs an independent timeout.
+Preempting services and revoking access on an unresponsive CPU remain open.
+
 ### CPU and GPU cooperation
 
 The proposed [CPU and GPU design](Doc/CPU-GPU.md) keeps CPU scheduling
@@ -155,6 +170,7 @@ virtual hardware.
 | [USB B inventory](Reports/metal-e007276.json) | 4,516 B | 176 KiB | Physical inventory. Tables prepared privately, zero DMA grants. |
 | [AMD multiprocessing experiment](Reports/amd-mp.json) | 725 B | 56 KiB | Twelve virtual processors computed separate sums. |
 | [MASTER and SMP](Reports/amd-master.json) | 1,076 B | 56 KiB | Eight rounds, 440 blocks, 16 QEMU cases and 16 binary mutations. |
+| [Local SMP](Reports/amd-local.json) | 2,850 B | 64 KiB | Twelve local timers, 96 page tags per successful boot, 25 QEMU cases and 21 binary mutations. |
 | [Unified services](Reports/unified.json) | 8,164 B | 68 KiB | 73 Q35 cases and two worker memory captures. |
 | [Unified services with twelve LAPICs](Reports/parked.json) | 8,189 B | 68 KiB | 32 Q35 cases. One active boot processor and eleven halted peers sampled through QMP. |
 
@@ -162,6 +178,13 @@ MASTER uses 351 additional code bytes over the first MP experiment and
 reuses its entire memory layout. Both reserve 60 KiB including the code
 page. The two successful MASTER runs accumulated 4.8125 and 5.2344 seconds
 of QEMU process CPU time including firmware.
+
+The local SMP test reserves **68 KiB including code**. Twelve CPU pages
+and four page tables use the entire 64 KiB data allowance for this QEMU
+experiment. The two successful boots recorded 15 to 17 timer interrupts
+per processor and 5.0781 and 5.1719 seconds of QEMU process CPU time.
+TCG exposes a synthetic six-core topology through CPUID leaf 0Bh.
+Physical Ryzen SMT and timer behavior still need separate validation.
 
 The unified profile with twelve LAPICs has **3 bytes of code space left** and uses its full
 4,096-byte critical budget. Its total ELF reservation is 120 KiB, including

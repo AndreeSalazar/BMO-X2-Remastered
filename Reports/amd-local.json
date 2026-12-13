@@ -1,0 +1,802 @@
+{
+  "state": "qemu",
+  "profile": "amd_local",
+  "machine": "Q35 TCG 6x2, CPUID 0Bh",
+  "bsp": 0,
+  "sha256": "5c951a48dea024762073147abb57df78c2b5907bd0ecb9b04b9141c94a49046d",
+  "bytes": 2850,
+  "data_bytes": 65536,
+  "elf_bytes": 8944,
+  "rounds": 8,
+  "blocks": 55,
+  "words": 256,
+  "mutations": 21,
+  "permissions": [],
+  "frozen": false,
+  "cpu_w": null,
+  "cpu_c": null,
+  "cases": {
+    "normal": {
+      "debug": "L",
+      "cpu_seconds": 5.0781,
+      "cpus": 12,
+      "completed": 8,
+      "fault_score": 11,
+      "retired": 9,
+      "failed": [],
+      "threads": [
+        {
+          "lapic": 0,
+          "irq": 17,
+          "fault_score": 11,
+          "retired": 9,
+          "history": [
+            [99116160, 55],
+            [99116160, 55],
+            [99116160, 55],
+            [99116160, 55],
+            [99116160, 55],
+            [99116160, 55],
+            [99116160, 55],
+            [99116160, 55]
+          ],
+          "tags": [1, 2, 3, 4, 5, 6, 7, 8],
+          "command": 9
+        },
+        {
+          "lapic": 1,
+          "irq": 17,
+          "fault_score": 11,
+          "retired": 9,
+          "history": [
+            [0, 0],
+            [7372160, 5],
+            [0, 0],
+            [7372160, 5],
+            [0, 0],
+            [7372160, 5],
+            [0, 0],
+            [7372160, 5]
+          ],
+          "tags": [1, 2, 3, 4, 5, 6, 7, 8],
+          "command": 527104
+        },
+        {
+          "lapic": 2,
+          "irq": 17,
+          "fault_score": 11,
+          "retired": 9,
+          "history": [
+            [18381440, 11],
+            [7699840, 5],
+            [18381440, 11],
+            [7699840, 5],
+            [18381440, 11],
+            [7699840, 5],
+            [18381440, 11],
+            [7699840, 5]
+          ],
+          "tags": [1, 2, 3, 4, 5, 6, 7, 8],
+          "command": 527105
+        },
+        {
+          "lapic": 3,
+          "irq": 16,
+          "fault_score": 11,
+          "retired": 9,
+          "history": [
+            [0, 0],
+            [8027520, 5],
+            [0, 0],
+            [8027520, 5],
+            [0, 0],
+            [8027520, 5],
+            [0, 0],
+            [8027520, 5]
+          ],
+          "tags": [1, 2, 3, 4, 5, 6, 7, 8],
+          "command": 527106
+        },
+        {
+          "lapic": 4,
+          "irq": 17,
+          "fault_score": 11,
+          "retired": 9,
+          "history": [
+            [19102336, 11],
+            [8355200, 5],
+            [19102336, 11],
+            [8355200, 5],
+            [19102336, 11],
+            [8355200, 5],
+            [19102336, 11],
+            [8355200, 5]
+          ],
+          "tags": [1, 2, 3, 4, 5, 6, 7, 8],
+          "command": 527107
+        },
+        {
+          "lapic": 5,
+          "irq": 17,
+          "fault_score": 11,
+          "retired": 9,
+          "history": [
+            [0, 0],
+            [8682880, 5],
+            [0, 0],
+            [8682880, 5],
+            [0, 0],
+            [8682880, 5],
+            [0, 0],
+            [8682880, 5]
+          ],
+          "tags": [1, 2, 3, 4, 5, 6, 7, 8],
+          "command": 527108
+        },
+        {
+          "lapic": 6,
+          "irq": 16,
+          "fault_score": 11,
+          "retired": 9,
+          "history": [
+            [19823232, 11],
+            [9010560, 5],
+            [19823232, 11],
+            [9010560, 5],
+            [19823232, 11],
+            [9010560, 5],
+            [19823232, 11],
+            [9010560, 5]
+          ],
+          "tags": [1, 2, 3, 4, 5, 6, 7, 8],
+          "command": 527109
+        },
+        {
+          "lapic": 7,
+          "irq": 17,
+          "fault_score": 11,
+          "retired": 9,
+          "history": [
+            [0, 0],
+            [9338240, 5],
+            [0, 0],
+            [9338240, 5],
+            [0, 0],
+            [9338240, 5],
+            [0, 0],
+            [9338240, 5]
+          ],
+          "tags": [1, 2, 3, 4, 5, 6, 7, 8],
+          "command": 527110
+        },
+        {
+          "lapic": 8,
+          "irq": 17,
+          "fault_score": 11,
+          "retired": 9,
+          "history": [
+            [20544128, 11],
+            [9665920, 5],
+            [20544128, 11],
+            [9665920, 5],
+            [20544128, 11],
+            [9665920, 5],
+            [20544128, 11],
+            [9665920, 5]
+          ],
+          "tags": [1, 2, 3, 4, 5, 6, 7, 8],
+          "command": 527111
+        },
+        {
+          "lapic": 9,
+          "irq": 17,
+          "fault_score": 11,
+          "retired": 9,
+          "history": [
+            [0, 0],
+            [9993600, 5],
+            [0, 0],
+            [9993600, 5],
+            [0, 0],
+            [9993600, 5],
+            [0, 0],
+            [9993600, 5]
+          ],
+          "tags": [1, 2, 3, 4, 5, 6, 7, 8],
+          "command": 527112
+        },
+        {
+          "lapic": 10,
+          "irq": 17,
+          "fault_score": 11,
+          "retired": 9,
+          "history": [
+            [21265024, 11],
+            [10321280, 5],
+            [21265024, 11],
+            [10321280, 5],
+            [21265024, 11],
+            [10321280, 5],
+            [21265024, 11],
+            [10321280, 5]
+          ],
+          "tags": [1, 2, 3, 4, 5, 6, 7, 8],
+          "command": 527113
+        },
+        {
+          "lapic": 11,
+          "irq": 16,
+          "fault_score": 11,
+          "retired": 9,
+          "history": [
+            [0, 0],
+            [10648960, 5],
+            [0, 0],
+            [10648960, 5],
+            [0, 0],
+            [10648960, 5],
+            [0, 0],
+            [10648960, 5]
+          ],
+          "tags": [1, 2, 3, 4, 5, 6, 7, 8],
+          "command": 527114
+        }
+      ],
+      "sha256": "5c951a48dea024762073147abb57df78c2b5907bd0ecb9b04b9141c94a49046d"
+    },
+    "repeat": {
+      "debug": "L",
+      "cpu_seconds": 5.1719,
+      "cpus": 12,
+      "completed": 8,
+      "fault_score": 11,
+      "retired": 9,
+      "failed": [],
+      "threads": [
+        {
+          "lapic": 0,
+          "irq": 17,
+          "fault_score": 11,
+          "retired": 9,
+          "history": [
+            [99116160, 55],
+            [99116160, 55],
+            [99116160, 55],
+            [99116160, 55],
+            [99116160, 55],
+            [99116160, 55],
+            [99116160, 55],
+            [99116160, 55]
+          ],
+          "tags": [1, 2, 3, 4, 5, 6, 7, 8],
+          "command": 9
+        },
+        {
+          "lapic": 1,
+          "irq": 16,
+          "fault_score": 11,
+          "retired": 9,
+          "history": [
+            [0, 0],
+            [7372160, 5],
+            [0, 0],
+            [7372160, 5],
+            [0, 0],
+            [7372160, 5],
+            [0, 0],
+            [7372160, 5]
+          ],
+          "tags": [1, 2, 3, 4, 5, 6, 7, 8],
+          "command": 527104
+        },
+        {
+          "lapic": 2,
+          "irq": 15,
+          "fault_score": 11,
+          "retired": 9,
+          "history": [
+            [18381440, 11],
+            [7699840, 5],
+            [18381440, 11],
+            [7699840, 5],
+            [18381440, 11],
+            [7699840, 5],
+            [18381440, 11],
+            [7699840, 5]
+          ],
+          "tags": [1, 2, 3, 4, 5, 6, 7, 8],
+          "command": 527105
+        },
+        {
+          "lapic": 3,
+          "irq": 16,
+          "fault_score": 11,
+          "retired": 9,
+          "history": [
+            [0, 0],
+            [8027520, 5],
+            [0, 0],
+            [8027520, 5],
+            [0, 0],
+            [8027520, 5],
+            [0, 0],
+            [8027520, 5]
+          ],
+          "tags": [1, 2, 3, 4, 5, 6, 7, 8],
+          "command": 527106
+        },
+        {
+          "lapic": 4,
+          "irq": 16,
+          "fault_score": 11,
+          "retired": 9,
+          "history": [
+            [19102336, 11],
+            [8355200, 5],
+            [19102336, 11],
+            [8355200, 5],
+            [19102336, 11],
+            [8355200, 5],
+            [19102336, 11],
+            [8355200, 5]
+          ],
+          "tags": [1, 2, 3, 4, 5, 6, 7, 8],
+          "command": 527107
+        },
+        {
+          "lapic": 5,
+          "irq": 15,
+          "fault_score": 11,
+          "retired": 9,
+          "history": [
+            [0, 0],
+            [8682880, 5],
+            [0, 0],
+            [8682880, 5],
+            [0, 0],
+            [8682880, 5],
+            [0, 0],
+            [8682880, 5]
+          ],
+          "tags": [1, 2, 3, 4, 5, 6, 7, 8],
+          "command": 527108
+        },
+        {
+          "lapic": 6,
+          "irq": 16,
+          "fault_score": 11,
+          "retired": 9,
+          "history": [
+            [19823232, 11],
+            [9010560, 5],
+            [19823232, 11],
+            [9010560, 5],
+            [19823232, 11],
+            [9010560, 5],
+            [19823232, 11],
+            [9010560, 5]
+          ],
+          "tags": [1, 2, 3, 4, 5, 6, 7, 8],
+          "command": 527109
+        },
+        {
+          "lapic": 7,
+          "irq": 16,
+          "fault_score": 11,
+          "retired": 9,
+          "history": [
+            [0, 0],
+            [9338240, 5],
+            [0, 0],
+            [9338240, 5],
+            [0, 0],
+            [9338240, 5],
+            [0, 0],
+            [9338240, 5]
+          ],
+          "tags": [1, 2, 3, 4, 5, 6, 7, 8],
+          "command": 527110
+        },
+        {
+          "lapic": 8,
+          "irq": 16,
+          "fault_score": 11,
+          "retired": 9,
+          "history": [
+            [20544128, 11],
+            [9665920, 5],
+            [20544128, 11],
+            [9665920, 5],
+            [20544128, 11],
+            [9665920, 5],
+            [20544128, 11],
+            [9665920, 5]
+          ],
+          "tags": [1, 2, 3, 4, 5, 6, 7, 8],
+          "command": 527111
+        },
+        {
+          "lapic": 9,
+          "irq": 15,
+          "fault_score": 11,
+          "retired": 9,
+          "history": [
+            [0, 0],
+            [9993600, 5],
+            [0, 0],
+            [9993600, 5],
+            [0, 0],
+            [9993600, 5],
+            [0, 0],
+            [9993600, 5]
+          ],
+          "tags": [1, 2, 3, 4, 5, 6, 7, 8],
+          "command": 527112
+        },
+        {
+          "lapic": 10,
+          "irq": 16,
+          "fault_score": 11,
+          "retired": 9,
+          "history": [
+            [21265024, 11],
+            [10321280, 5],
+            [21265024, 11],
+            [10321280, 5],
+            [21265024, 11],
+            [10321280, 5],
+            [21265024, 11],
+            [10321280, 5]
+          ],
+          "tags": [1, 2, 3, 4, 5, 6, 7, 8],
+          "command": 527113
+        },
+        {
+          "lapic": 11,
+          "irq": 16,
+          "fault_score": 11,
+          "retired": 9,
+          "history": [
+            [0, 0],
+            [10648960, 5],
+            [0, 0],
+            [10648960, 5],
+            [0, 0],
+            [10648960, 5],
+            [0, 0],
+            [10648960, 5]
+          ],
+          "tags": [1, 2, 3, 4, 5, 6, 7, 8],
+          "command": 527114
+        }
+      ],
+      "sha256": "5c951a48dea024762073147abb57df78c2b5907bd0ecb9b04b9141c94a49046d"
+    },
+    "single": {
+      "debug": "N",
+      "cpu_seconds": 3.0469,
+      "cpus": 1,
+      "completed": 0,
+      "fault_score": 0,
+      "retired": 0,
+      "failed": [],
+      "sha256": "5c951a48dea024762073147abb57df78c2b5907bd0ecb9b04b9141c94a49046d"
+    },
+    "no_smt": {
+      "debug": "C",
+      "cpu_seconds": 7.5156,
+      "cpus": 12,
+      "completed": 0,
+      "fault_score": 0,
+      "retired": 0,
+      "failed": [],
+      "sha256": "5c951a48dea024762073147abb57df78c2b5907bd0ecb9b04b9141c94a49046d"
+    },
+    "two_sockets": {
+      "debug": "N",
+      "cpu_seconds": 7.7656,
+      "cpus": 12,
+      "completed": 0,
+      "fault_score": 0,
+      "retired": 0,
+      "failed": [],
+      "sha256": "5c951a48dea024762073147abb57df78c2b5907bd0ecb9b04b9141c94a49046d"
+    },
+    "stepping": {
+      "debug": "C",
+      "cpu_seconds": 7.75,
+      "cpus": 12,
+      "completed": 0,
+      "fault_score": 0,
+      "retired": 0,
+      "failed": [],
+      "sha256": "5c951a48dea024762073147abb57df78c2b5907bd0ecb9b04b9141c94a49046d"
+    },
+    "model": {
+      "debug": "C",
+      "cpu_seconds": 7.4219,
+      "cpus": 12,
+      "completed": 0,
+      "fault_score": 0,
+      "retired": 0,
+      "failed": [],
+      "sha256": "5c951a48dea024762073147abb57df78c2b5907bd0ecb9b04b9141c94a49046d"
+    },
+    "vendor": {
+      "debug": "C",
+      "cpu_seconds": 7.2812,
+      "cpus": 12,
+      "completed": 0,
+      "fault_score": 0,
+      "retired": 0,
+      "failed": [],
+      "sha256": "5c951a48dea024762073147abb57df78c2b5907bd0ecb9b04b9141c94a49046d"
+    },
+    "no_topology": {
+      "debug": "C",
+      "cpu_seconds": 7.8125,
+      "cpus": 12,
+      "completed": 0,
+      "fault_score": 0,
+      "retired": 0,
+      "failed": [],
+      "sha256": "5c951a48dea024762073147abb57df78c2b5907bd0ecb9b04b9141c94a49046d"
+    },
+    "duplicate": {
+      "debug": "N",
+      "cpu_seconds": 7.7031,
+      "cpus": 12,
+      "completed": 0,
+      "fault_score": 0,
+      "retired": 0,
+      "failed": [],
+      "sha256": "405fe50c018b64c4cf0377ccc22435c44b38a52069a92b36ed69be11198f1ff5"
+    },
+    "missing": {
+      "debug": "T",
+      "cpu_seconds": 19.9375,
+      "cpus": 12,
+      "completed": 0,
+      "fault_score": 7,
+      "retired": 0,
+      "failed": [],
+      "sha256": "67576ace5aea0184b924ad96026a57a85934936ddc0f74073822628d5cd655bd"
+    },
+    "wrong_rank": {
+      "debug": "D",
+      "cpu_seconds": 5.4375,
+      "cpus": 12,
+      "completed": 0,
+      "fault_score": 7,
+      "retired": 0,
+      "failed": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "sha256": "b1658b741b8fd833f8b07d73a7212590b0830c7be8448116ebee0b6bf740d451"
+    },
+    "future": {
+      "debug": "D",
+      "cpu_seconds": 5.4844,
+      "cpus": 12,
+      "completed": 0,
+      "fault_score": 7,
+      "retired": 0,
+      "failed": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "sha256": "9ebcf9e1a2df0efacfbc35155a54581bbe412dace90ac51f4e6dc768fd4d7567"
+    },
+    "second_width": {
+      "debug": "D",
+      "cpu_seconds": 5.0156,
+      "cpus": 12,
+      "completed": 1,
+      "fault_score": 7,
+      "retired": 0,
+      "failed": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "sha256": "c3b700629bdbaff1b25923c72a268932370c650864f4e06d1b284929cc466127"
+    },
+    "wrong_sum": {
+      "debug": "E",
+      "cpu_seconds": 4.9531,
+      "cpus": 12,
+      "completed": 0,
+      "fault_score": 7,
+      "retired": 0,
+      "failed": [],
+      "sha256": "7fbaa1b5428f8cd90c2079bbea1da6ae082f8031f62522f2fc50ad2ffc035675"
+    },
+    "wrong_count": {
+      "debug": "E",
+      "cpu_seconds": 4.7969,
+      "cpus": 12,
+      "completed": 0,
+      "fault_score": 7,
+      "retired": 0,
+      "failed": [],
+      "sha256": "6a9529d1936c4f9918df1e7f969caf33f13fa9af87006e7cc6b7c71e588e0508"
+    },
+    "no_guest": {
+      "debug": "C",
+      "cpu_seconds": 8.1562,
+      "cpus": 12,
+      "completed": 0,
+      "fault_score": 0,
+      "retired": 0,
+      "failed": [],
+      "sha256": "12806c2b6221e3cb7e2a26e7b7cbcd66a8d3ec648b95dc50eaf4bb2aeaae1dfd"
+    },
+    "double": {
+      "debug": "X",
+      "cpu_seconds": 5.1719,
+      "cpus": 12,
+      "completed": 4294967294,
+      "fault_score": 223,
+      "retired": 0,
+      "failed": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "sha256": "cf6651739a4ff9a829ee70fb1605f22684b7736d1008b1b01732d361a21296bd"
+    },
+    "bad_fx": {
+      "debug": "X",
+      "cpu_seconds": 5.0625,
+      "cpus": 12,
+      "completed": 4294967294,
+      "fault_score": 0,
+      "retired": 0,
+      "failed": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "sha256": "21c93d510f8a6f7046063fe62bbc60b315cdf6d7d59a02d168e0e7a5d0fcb90d"
+    },
+    "one_ap": {
+      "debug": "D",
+      "cpu_seconds": 5.1562,
+      "cpus": 12,
+      "completed": 0,
+      "fault_score": 7,
+      "retired": 0,
+      "failed": [
+        11
+      ],
+      "sha256": "606f4e36224a5967777f511d52787db73fe9ca7000607af4817a6c11ba637811"
+    },
+    "bad_period": {
+      "debug": "X",
+      "cpu_seconds": 4.8281,
+      "cpus": 12,
+      "completed": 4294967294,
+      "fault_score": 7,
+      "retired": 0,
+      "failed": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "sha256": "40bdbe5bb353282390f3135bac0496847f3836ccc49d35d1b9042506601d80c5"
+    },
+    "wrong_page": {
+      "debug": "X",
+      "cpu_seconds": 5.0625,
+      "cpus": 12,
+      "completed": 4294967294,
+      "fault_score": 7,
+      "retired": 0,
+      "failed": [
+        0
+      ],
+      "sha256": "ee392df3792ebf374a8c4decd11511891a63094ad2bf4a540574259ce9b7098c"
+    },
+    "stale": {
+      "debug": "X",
+      "cpu_seconds": 5.0312,
+      "cpus": 12,
+      "completed": 4294967294,
+      "fault_score": 7,
+      "retired": 0,
+      "failed": [
+        0
+      ],
+      "sha256": "675018e2f78a85a570e04f314f8ee20341acec31c016fee3a9eebd5c20719264"
+    },
+    "unarmed": {
+      "debug": "X",
+      "cpu_seconds": 5.1094,
+      "cpus": 12,
+      "completed": 4294967294,
+      "fault_score": 7,
+      "retired": 0,
+      "failed": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "sha256": "afafde1e217d689fc2c25085e3ad9b6fadad3ae2fec306f67a35b68603d25f6c"
+    },
+    "lost_retirement": {
+      "debug": "T",
+      "cpu_seconds": 5.9844,
+      "cpus": 12,
+      "completed": 8,
+      "fault_score": 11,
+      "retired": 9,
+      "failed": [],
+      "sha256": "90653681520f4677a9961b46d05924cbca82b84df01016feacc19c6f097fa83b"
+    }
+  },
+  "nasm": "NASM version 3.02 compiled on Jun 28 2026",
+  "qemu": "QEMU emulator version 11.1.0 (v11.1.0-12130-ge470268ff4)"
+}

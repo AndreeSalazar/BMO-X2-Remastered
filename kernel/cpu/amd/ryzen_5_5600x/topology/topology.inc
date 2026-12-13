@@ -14,7 +14,11 @@ sample:
     shl r9d, 12
     lea rax, [slots]
     add r9, rax
+%ifdef AMD_LOCAL
+    lea rsp, [r9+TOP]
+%else
     lea rsp, [r9+PAGE]
+%endif
     xor eax, eax
     cpuid
     cmp eax, 0xb
@@ -29,6 +33,11 @@ sample:
     cpuid
     mov [r9+4], eax
     mov r10d, ecx
+%ifdef AMD_LOCAL
+    not edx
+    test edx, 0x07810261
+    jnz .bad
+%endif
 %ifdef AMD_MASTER
     cmp eax, SIGNATURE
 %else
@@ -46,6 +55,10 @@ sample:
     jb .bad
     mov eax, 0x80000001
     cpuid
+%ifdef AMD_LOCAL
+    bt edx, 20
+    jnc .bad
+%endif
     bt ecx, 22
     jnc .virtual
     mov eax, 0x8000001e
@@ -95,9 +108,13 @@ sample:
     mov [r9+12], edx
     mov dword [r9+16], 0xb0000
 .ready:
+%ifdef AMD_LOCAL
+    jmp check_local
+%else
     cmp r8d, [leader]
     jne partition
     jmp release
+%endif
 .bad:
     cmp r8d, [leader]
     jne park

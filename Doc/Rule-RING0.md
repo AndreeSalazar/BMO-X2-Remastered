@@ -197,8 +197,9 @@ y caso negativo.
 
 ### Perfil AMD MP experimental
 
-- Solo [amd_mp](AMD-MP.md) y [amd_master](MASTER-SMP.md) usan MP. Prohibirlo
-  en el perfil v1. No modificar datos de USB ni ampliar presupuesto. El
+- Solo [amd_mp](AMD-MP.md), [amd_master](MASTER-SMP.md) y el ensayo
+  [amd_local](SMP-LOCAL.md) usan MP. Prohibirlo en el perfil v1.
+  Mantener los limites de USB y los presupuestos de cada perfil. El
   consumidor futuro es el planificador de servicios Rust. Por ahora el
   banco mide la entrega y el reparto de trabajo acotado en QEMU.
 - Validar segun el perfil exacto. Limitar la entrega a doce LAPIC unicos
@@ -209,7 +210,8 @@ y caso negativo.
   bits. Una pagina privada por ejecutor para pila y resultado. Mantener
   los puestos y las paginas del cargador hasta la parada. Prohibir
   comenzar otra ronda o reciclar memoria tras un plazo agotado.
-- No activar IRQ, DMA, CPL3 ni recursos compartidos de servicios. Exigir
+- Solo amd_local admite la IRQ local 48. Prohibir DMA, CPL3 y recursos
+  compartidos de servicios en los tres ensayos. Exigir
   por CPU IDT, TSS, pilas de excepcion, estado extendido y temporizador,
   mas coherencia de TLB y pruebas de revocacion antes de integrar SMP.
 
@@ -233,6 +235,24 @@ y caso negativo.
 - Conservar el limite de 56 KiB de datos y contar todo RX como critico.
   Antes de pasar a servicios medir pilas, guardas y estado por CPU,
   y comprobar interrupciones, invalidaciones y retirada entre nucleos.
+
+### Excepcion acotada para amd_local
+
+- Solo Q35 TCG 6x2 en QEMU. Autorizados 64 KiB de datos, doce paginas
+  para estado y pilas y cuatro tablas. Contar todo RX como critico.
+  Mantener sin cambios los limites de amd_master y del perfil integrado.
+- El BSP prepara la raiz antes de liberar los AP. Sin PCID, PGE ni LA57.
+  Codigo RX, datos RW NX, xAPIC UC NX y ventana de lectura NX.
+  Guardar un hueco sin mapear bajo cada alias de pila.
+- Cargar GDT, TSS e IDT por CPU antes de abrir IF. Usar IST distintas
+  para fallos, doble fallo e IRQ. Retornar solo desde el marco, vector
+  y punto de prueba previstos. Cerrar ante #DF. Conservar FX por CPU.
+- IF solo en STI HLT CLI con un disparo armado. Comprobar ISR, marco,
+  parada del contador y EOI. Los plazos en ticks dependen de recibir IRQ.
+- Una sola PTE variable y un escritor. Exigir INVLPG y lectura de la
+  etiqueta por cada participante antes del acuse. Al retirar exigir #PF
+  local y doce confirmaciones. Un fallo bloquea el cierre. Nunca reciclar
+  marcos en este ensayo, ni siquiera tras el ultimo acuse.
 
 ## 2. Escrituras y prestamos
 
@@ -304,6 +324,7 @@ Capstone por si solos no prueban esos invariantes.
 |---|---:|
 | Codigo total Ring 0 | 8,192 B |
 | Datos mapeados de Ring 0, incluidas pilas, tablas y BSS | 57,344 B |
+| Datos solo en amd_local para temporizador, excepciones y TLB en QEMU | 65,536 B |
 | Datos solo en input_bridge Q35 y variantes unified y parked con un puerto, incluidas cuatro paginas DTE | 69,632 B |
 | Datos solo en usb_b para preparar DTE privadas sin publicarlas | 180,224 B |
 | Referencia historica ryzen_probe, sin autorizacion para nuevos perfiles | 151,552 B |

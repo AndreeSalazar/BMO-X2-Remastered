@@ -1,6 +1,7 @@
 {
   "commands": {
     "amd_bench": "tools.amd.amd_bench",
+    "local_bench": "tools.amd.local_bench",
     "master_bench": "tools.amd.master_bench",
     "parked_bench": "tools.amd.parked_bench",
     "ryzen_bench": "tools.amd.ryzen_bench",
@@ -37,6 +38,19 @@
       "tools.platform.platform_contract"
     ],
     "tools.amd.amd_contract": [
+      "tools.platform.platform_contract"
+    ],
+    "tools.amd.local_bench": [
+      "tools.amd.amd_contract",
+      "tools.amd.local_contract",
+      "tools.amd.master_bench",
+      "tools.core.qmp",
+      "tools.core.resources",
+      "tools.input.input_bench",
+      "tools.platform.platform_contract"
+    ],
+    "tools.amd.local_contract": [
+      "tools.amd.amd_contract",
       "tools.platform.platform_contract"
     ],
     "tools.amd.master_bench": [
@@ -333,6 +347,7 @@
     "tools.boot.diagnostic",
     "tools.checkpoint",
     "tools.platform.platform_bench",
+    "tools.amd.local_contract",
     "tools.amd.survey_contract",
     "tools.metal.metal_host",
     "tools.input.input_contract",
@@ -348,6 +363,7 @@
     "tools.amd.parked_bench",
     "tools.closure",
     "tools.metal.usb_b_controls",
+    "tools.amd.local_bench",
     "tools.amd.survey_bench",
     "tools.metal.quarantine_bench",
     "tools.metal.usb_b_bench"
@@ -718,6 +734,28 @@
       "reports": [
         "Reports/amd-master.json"
       ]
+    },
+    "amd_local": {
+      "sources": [
+        "kernel/boot/limine.conf",
+        "kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.asm",
+        "kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.ld",
+        "kernel/cpu/amd/ryzen_5_5600x/identity/profile.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/local/coherence.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/local/layout.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/local/map.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/local/tables.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/local/timer.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/local/traps.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/smp/master.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/smp/worker.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/topology/topology.inc"
+      ],
+      "sites": "kernel/cpu/amd/ryzen_5_5600x/contracts/local-sites.json",
+      "elf_sha256": "5c951a48dea024762073147abb57df78c2b5907bd0ecb9b04b9141c94a49046d",
+      "reports": [
+        "Reports/amd-local.json"
+      ]
     }
   },
   "review": [
@@ -771,6 +809,10 @@
     ],
     [
       "master_bench",
+      "--review"
+    ],
+    [
+      "local_bench",
       "--review"
     ],
     [
