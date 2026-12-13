@@ -4,41 +4,45 @@
 inventory:
     mov rax, [direct_response]
     test rax, rax
-    jz .bad
+    jz .reject_map
     mov r11, [rax+8]
     mov rax, r11
     shr rax, 47
     cmp eax, 0x1ffff
-    jne .bad
+    jne .reject_map
     test r11w, PAGE-1
-    jnz .bad
+    jnz .reject_map
     mov rax, [memory_response]
     test rax, rax
-    jz .bad
+    jz .reject_map
     mov r9, [rax+8]
     mov r10, [rax+16]
     test r10, r10
-    jz .bad
+    jz .reject_map
     test r9, r9
-    jz .bad
+    jz .reject_map
     cmp r9, 1024
-    ja .bad
+    ja .reject_map
     xor edi, edi
     xor edx, edx
 .range:
     mov rsi, [r10+rdi*8]
     test rsi, rsi
-    jz .bad
+    jz .reject_map
     cmp [rsi], rdx
-    jb .bad
+    jb .reject_map
     mov rdx, [rsi+8]
     test rdx, rdx
-    jz .bad
+    jz .reject_map
     add rdx, [rsi]
-    jc .bad
+    jc .reject_map
     inc edi
     cmp rdi, r9
     jb .range
+    jmp .root
+.reject_map:
+    jmp bad_acpi
+.root:
     mov rax, [rsdp_response]
     test rax, rax
     jz .bad
@@ -127,28 +131,28 @@ inventory:
     sub ebp, 8
     jnz .scan
     cmp qword [ivrs_pa], 0
-    je bad_acpi
+    je .reject_madt
     cmp qword [hpet_table], 0
-    je bad_acpi
+    je .reject_madt
     mov rsi, [madt_pa]
     test rsi, rsi
-    jz bad_acpi
+    jz .reject_madt
     add rsi, r11
     mov ebp, [rsi+4]
     sub ebp, 44
-    jb bad_acpi
+    jb .reject_madt
     ; Compatibilidad PIC declarada. Solo un procesador xAPIC habilitado.
     cmp dword [rsi+40], 1
-    jne bad_acpi
+    jne .reject_madt
     mov eax, [rsi+36]
     mov [lapic_pa], rax
     add rsi, 44
 .entry:
     cmp ebp, 2
-    jb bad_acpi
+    jb .reject_madt
     movzx ecx, byte [rsi+1]
     cmp ecx, ebp
-    ja bad_acpi
+    ja .reject_madt
     mov al, [rsi]
     test al, al
     jz .cpu
@@ -158,45 +162,47 @@ inventory:
     je .iso
     ; Solo NMI local en LINT1. Rechazar overrides LAPIC y x2APIC.
     cmp al, 4
-    jne bad_acpi
+    jne .reject_madt
     cmp ecx, 6
-    jne bad_acpi
+    jne .reject_madt
     cmp byte [rsi+5], 1
-    jne bad_acpi
+    jne .reject_madt
     jmp .advance
+.reject_madt:
+    jmp bad_acpi
 .cpu:
     cmp ecx, 8
-    jne bad_acpi
+    jne .reject_madt
     cmp dword [rsi+4], 1
-    jne bad_acpi
+    jne .reject_madt
     mov al, [rsi+3]
     cmp al, 0xff
-    je bad_acpi
+    je .reject_madt
     mov [bsp_id], al
     cmp byte [bsp_seen], 0
-    jne bad_acpi
+    jne .reject_madt
     inc byte [bsp_seen]
     jmp .advance
 .io:
     cmp ecx, 12
-    jne bad_acpi
+    jne .reject_madt
     cmp qword [ioapic_pa], 0
-    jne bad_acpi
+    jne .reject_madt
     mov eax, [rsi+4]
     test eax, eax
-    jz bad_acpi
+    jz .reject_madt
     mov [ioapic_pa], rax
     jmp .advance
 .iso:
     cmp ecx, 10
-    jne bad_acpi
+    jne .reject_madt
     cmp byte [rsi+2], 0
-    jne bad_acpi
+    jne .reject_madt
     movzx eax, byte [rsi+3]
     cmp eax, 15
-    ja bad_acpi
+    ja .reject_madt
     bts word [iso_seen], ax
-    jc bad_acpi
+    jc .reject_madt
     cmp [rsi+4], eax
     jne .advance
     cmp word [rsi+8], 13
@@ -207,7 +213,7 @@ inventory:
     sub ebp, ecx
     jnz .entry
     cmp byte [bsp_seen], 1
-    jne bad_acpi
+    jne .reject_madt
     jmp find_usb
 
 ; RAX=base, RCX=longitud. RSI=tabla completa en una sola zona ACPI.

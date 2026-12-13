@@ -232,12 +232,21 @@ domain_fault:
     test ax, 6
     jnz domain_stop
     xor eax, eax
+%ifdef INPUT_PAIR
+    ; IF=0. Descartar las seis hojas del driver. RCX/RDI volatiles.
+.clear_usb:
+    cld
+    lea rdi, [client_pt+3*8]
+    mov ecx, 6
+    rep stosq
+%else
     mov [client_pt + 3*8], rax
     mov [client_pt + 4*8], rax
     mov [client_pt + 5*8], rax
     mov [client_pt + 6*8], rax
     mov [client_pt + 7*8], rax
     mov [client_pt + 8*8], rax
+%endif
     ; Con el bus parado retirar la hoja e invalidar IOVA 0x1000 en dominio 1.
     mov [_start + 14*PAGE + 8], rax
 %ifdef INPUT_PAIR

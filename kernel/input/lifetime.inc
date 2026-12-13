@@ -33,7 +33,7 @@ client_error:
 client_fault:
     cld
     cmp qword [rsp+8], 0x23
-    jne domain_stop
+    jne bad_client_frame
     mov al, 'G'
     out 0xe9, al
     jmp client_loss
@@ -43,14 +43,14 @@ page_fault:
     mov rax, cr2
     mov [last_fault], rax
     cmp qword [rsp+16], 0x23
-    jne domain_stop
+    jne bad_client_frame
     mov al, 'P'
     out 0xe9, al
     jmp client_loss
 driver_trap:
     cld
     cmp qword [rsp+8], 0x23
-    jne domain_stop
+    jne bad_client_frame
     cmp byte [owner], 1
     je .driver
     cmp byte [closed], 0
@@ -64,11 +64,13 @@ driver_trap:
     test dword [abs 0x406044], 1
     jz client_loss
     jmp retire_driver
+bad_client_frame:
+    jmp domain_stop
 client_loss:
     cmp byte [owner], 1
     jne reader_loss
     cmp byte [closed], 0
-    jne domain_fault
+    jne retire_driver.bad
     mov al, 'F'
     out 0xe9, al
 retire_driver:
@@ -76,28 +78,29 @@ retire_driver:
     cmp byte [paused], 2
     je .resume
     cmp byte [paused], 0
-    jne domain_fault
+    jne retire_driver.bad
     cmp byte [waiting], 1
     je .ready
     cmp qword [ticket], 0
-    jne domain_fault
+    jne retire_driver.bad
     jmp .ready
 .resume:
     cmp byte [waiting], 0
-    jne domain_fault
+    jne retire_driver.bad
     inc qword [resumed]
 .ready:
     mov byte [closed], 1
+.bad:
     jmp domain_fault
 
 channel_close:
     jmp ledger_close
 clear_channel:
     xor eax, eax
-    mov [tx], rax
-    mov [rx], rax
-    mov [cancel_grant], rax
-    mov [mail], rax
+    ; Cuatro qwords consecutivos. El verificador fija orden y limite.
+    lea rdi, [tx]
+    mov ecx, 4
+    rep stosq
     mov [full], al
     lea rdi, [saved_pt]
     mov ecx, 6

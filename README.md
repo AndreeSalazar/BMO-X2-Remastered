@@ -228,7 +228,7 @@ python -B tools/wake.py --efi build/limine/limine-binary/BOOTX64.EFI --usb-servi
 
 El [banco integrado](Doc/ENTRADA-IPC.md) ejecuta ambos clientes en un
 mismo arranque. El driver tiene xHCI, envio y control de cancelacion.
-El lector solo recibe palabras. En el [informe de 54 casos](Reports/input.json)
+El lector solo recibe palabras. En el [informe de 57 casos](Reports/input.json)
 se prueban saturacion, accesos denegados, espera con INTx silenciada,
 desconexion y reconexion, cierre y reinicio con una tecla y un boton
 pulsados. Si el driver cae con xHCI activo, el lector en WAIT libera
@@ -267,7 +267,10 @@ El mismo ELF arranco sin recompilar al cambiar xHCI de 00:05.0 a
 00:06.0, la linea de IRQ10 a IRQ11, el BAR de 0xc000000000 a 0x800000000
 y AMD-Vi de 00:02.0 a 00:03.0. El [inventario](Doc/INVENTARIO-ACPI.md)
 exige que IVRS cubra el identificador PCI que usa la tabla de DMA.
-Con xHCI detras de un puente, Q35 se detiene antes de abrir DMA.
+Antes de abrir DMA el perfil exige cabeceras PCI tipo 0 y un solo
+xHCI de la clase y modelo admitidos. Rechaza un segundo fabricante,
+un puente vacio y un segundo controlador detras de un puente aunque
+el primer xHCI este en el bus raiz. Es un limite del perfil Q35.
 En el [inventario del anfitrion](Doc/INVENTARIO-ACPI.md#contraste-con-el-anfitrion-ryzen)
 los dos controladores USB estan tras puentes. Sus indices PCI requieren
 al menos 87 paginas (348 KiB) para una tabla lineal conjunta del formato
@@ -276,7 +279,7 @@ La sonda USB aislada conserva su configuracion original para regresion.
 
 El [planificador](kernel/input/schedule.inc) usa turnos xAPIC nominales
 de 6,25 ms y HPET como referencia y respaldo. En la prueba de carga de
-CPU se observaron cinco interrupciones con relevo del driver y tres del
+CPU se observaron cuatro interrupciones con relevo del driver y dos del
 lector. Con la alarma local enmascarada, HPET sostuvo el relevo en las
 dos direcciones. Se comprobo que solo se puede cancelar el WAIT vigente
 con el permiso de control. En los dos controles de frontera se inyecto
@@ -285,10 +288,15 @@ El permiso de envio por si solo no permite cancelar.
 
 | Recurso o medida | Resultado del perfil integrado |
 |---|---|
-| NASM RX y datos de Ring 0 | 8124 de 8192 B de codigo. El bloque critico usa 4051 de 4096 B. Datos de 56 KiB. Antes de la TSS hay 82 B de IPC, 6 B de alineacion y 8 B de recibo. Quedan 48 B al final de la pagina de estado |
+| NASM RX y datos de Ring 0 | 7848 de 8192 B de codigo. El bloque critico usa 3970 de 4096 B. Datos de 56 KiB. Antes de la TSS hay 82 B de IPC, 6 B de alineacion y 8 B de recibo. Quedan 48 B al final de la pagina de estado |
 | Rust en Ring 3 | 6440 B de driver y 1032 B de lector. Reserva total de usuario de 28 KiB con pilas y dos marcos DMA |
-| ELF y reserva total | 58344 B en disco, 92 KiB en RAM incluidas las dos paginas RX de Ring 0 |
-| Margen del kernel | 68 B de codigo, incluidos 45 B criticos. Se mantienen las dos llamadas WAIT e INVOKE |
+| ELF y reserva total | 58144 B en disco, 92 KiB en RAM incluidas las dos paginas RX de Ring 0 |
+| Margen del kernel | 344 B de codigo, incluidos 126 B criticos. Se mantienen las dos llamadas WAIT e INVOKE |
+
+Frente a c42ab83 se recuperaron 276 B de NASM. El [desglose por
+modulo](Doc/ENTRADA-IPC.md#coste-de-la-compactacion) incluye el coste
+del filtro PCI. Las paginas reservadas y los dos clientes Rust mantienen
+su tamano. El ahorro de codigo no implica un ahorro medido de CPU.
 
 Cada prueba de resistencia mezcla 1024 ciclos de teclado y mouse.
 Las columnas de IPC incluyen el arranque y las maniobras previas a la
@@ -296,23 +304,23 @@ carga. CPU y reloj corresponden solo al tramo de carga.
 
 | Prueba y semilla | Palabras IPC recibidas de las enviadas | CPU de QEMU / reloj | p50 / p99 del ciclo |
 |---|---:|---:|---:|
-| Persistente 0x5842 | 2576 de 2576 | 5,4062 / 16,0920 s | 15,04 / 29,23 ms |
-| Tras agotar la cuota de CPU del driver 0x5843 | 2559 de 2559 | 5,0624 / 16,1763 s | 15,82 / 28,25 ms |
-| Tras #GP con xHCI reubicado 0x5844 | 2592 de 2592 | 5,0000 / 15,9042 s | 14,85 / 26,06 ms |
-| Tras #UD del lector 0x5845 | 2585 de 2585 | 5,4531 / 16,3801 s | 15,34 / 27,07 ms |
+| Persistente 0x5842 | 2576 de 2576 | 4,9062 / 15,9363 s | 13,50 / 23,55 ms |
+| Tras agotar la cuota de CPU del driver 0x5843 | 2559 de 2559 | 4,9375 / 15,6003 s | 12,74 / 28,96 ms |
+| Tras #GP con xHCI reubicado 0x5844 | 2592 de 2592 | 4,7344 / 15,6490 s | 13,33 / 23,59 ms |
+| Tras #UD del lector 0x5845 | 2585 de 2585 | 4,8438 / 15,2785 s | 12,69 / 22,36 ms |
 
 Al inicio y al final de cada prueba se contaron 7 hojas de usuario, una
 DMA, 4 handles, una espera y cero pendientes. Se recibieron las 10312
-palabras aceptadas. Hubo 10303 coincidencias de espera de recepcion y
+palabras aceptadas. Hubo 10307 coincidencias de espera de recepcion y
 espacio. Los dos reinicios del driver con lector vivo agregaron cuatro
 liberaciones locales. Al reemplazar al lector, cinco palabras ya
 consumidas quedaron en la sesion retirada. El diario nuevo empieza con
 una marca local. El revisor contrasta cada diario final por separado.
 
 El ciclo incluye QMP, USB emulado y observacion del diario. La latencia
-propia del IPC queda sin medir. En reposo el primer caso registro 36
+propia del IPC queda sin medir. En reposo el primer caso registro 35
 ticks en 219 ms. Las cuatro muestras de CPU de QEMU en reposo dieron
-entre 0 y 0,0156 s en 218 a 234 ms. Un cero a esta resolucion no
+entre 0 y 0,0156 s en 219 a 234 ms. Un cero a esta resolucion no
 demuestra consumo nulo. Vatios y temperatura sin medicion.
 
 El [revisor](tools/input_review.py) recompila, coteja huellas y reconstruye
@@ -624,7 +632,7 @@ Si falta evidencia de aislamiento, el dispositivo queda sin conceder.
   umbral de 1000 lineas con excepcion individual justificada.
 - El banco general de 3900 B deja 4292 B de codigo y 196 B criticos.
   En plataforma quedan 1723 B de codigo, incluidos 249 B criticos.
-  En entrada integrada quedan 68 B de codigo, incluidos 45 B criticos.
+  En entrada integrada quedan 344 B de codigo, incluidos 126 B criticos.
   Tanto plataforma como USB ocupan 56 de 56 KiB de datos de Ring 0.
   Estos margenes no se suman. Medir el nuevo mapa,
   incluyendo alineacion, antes de proponer cambios de presupuesto.

@@ -17,7 +17,7 @@ from resources import source_lines, process_seconds
 from usb_bench import controller_args, inject
 from wake import Monitor
 from input_dma import BLOCKED, capture, verify_order
-from input_inventory import configure, inventory, REJECT, TOPOLOGIES
+from input_inventory import configure, inventory, rejected_pci, REJECT, TOPOLOGIES
 
 
 EARLY=("virgin","queued","paused")
@@ -89,12 +89,7 @@ def observe(m,case,proc,name,labels):
 
     if name in REJECT:
         require(debug()==REJECT[name] and "HLT=1" in regs(),f"{name}: rechazo inesperado {debug()}")
-        if name=="bridged":
-            ports=[d["pci_bridge"] for d in m.command("query-pci")[0]["devices"] if "pci_bridge" in d]
-            downstream=[d for port in ports for d in port.get("devices",[]) if d["qdev_id"]=="input_xhci"]
-            require(len(downstream)==1 and downstream[0]["bus"]>0,"sin xHCI tras puente")
-            return dict(debug=debug(),authorized=False,usb_bus=downstream[0]["bus"])
-        return dict(debug=debug(),authorized=False)
+        return dict(debug=debug(),authorized=False,**rejected_pci(m,name))
     base=int(re.search(r"CR3=([0-9a-fA-F]+)",regs())[1],16)-5*PAGE
     require(0<base<=0xfffe9000 and not base%PAGE,"CR3 invalido")
 
@@ -520,7 +515,13 @@ def main():
     command=image.index(bytes.fromhex("66b8020466ef"),reset)+2
     fresh=13*PAGE+labels["rebuild_reader"]-22*PAGE
     receipt=13*PAGE+labels["check_windows.receipt"]-22*PAGE
-    checks=(receipt-16,receipt+5,PAGE+labels["submit_dma.poll"]-4,
+    scan=13*PAGE+labels["find_usb.scan"]-22*PAGE
+    mask=image.index(bytes.fromhex("b9840000c0b800470400"),PAGE,PAGE+labels["critical_end"])
+    checks=(mask+7,PAGE+labels["client_fault"],PAGE+labels["domain_fault.clear_usb"],
+            scan+24,scan+42,13*PAGE+labels["find_usb.xhci"]-22*PAGE+2,
+            PAGE+labels["clear_channel"]+10,PAGE+labels["domain_fault.clear_usb"]+9,
+            PAGE+labels["pair_gate.reject"]+1,13*PAGE+labels["inventory.reject_madt"]-22*PAGE+1,
+            receipt-16,receipt+5,PAGE+labels["submit_dma.poll"]-4,
             PAGE+labels["submit_dma.done"]+10,PAGE+labels["dma_reopen"]-9,
             PAGE+labels["dma_receipt"],6*PAGE+120,fresh+16,fresh+31,fresh+95,PAGE+labels["reader_entry"]+4,
             13*PAGE+labels["reader_loss"]-22*PAGE+6,command,PAGE+labels["space_due"],PAGE+labels["credits"],

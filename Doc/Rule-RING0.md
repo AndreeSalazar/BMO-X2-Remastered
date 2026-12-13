@@ -197,6 +197,15 @@ Estas condiciones se verifican por perfil antes de ampliar la ABI.
   de ventanas respecto a RAM, tablas y otras ventanas antes de usarlas.
   Reservar IOAPIC sin concederlo. Un solo RID debe determinar selector
   de xHCI, DTE e invalidacion. Prohibir truncarlo para que quepa.
+- En el perfil de bus raiz, examinar tipo de cabecera y clase de toda
+  funcion presente antes de seleccionar un controlador por modelo.
+  Rechazar puentes aunque esten vacios y comprobar un segundo xHCI
+  de otro fabricante. La ausencia de soporte para buses secundarios
+  obliga a rechazar una topologia mixta antes de activar el dominio.
+- Una limpieza agrupada exige en el ELF base, direccion de avance,
+  ancho, cuenta y limite exactos. Comprobar que retirar el canal deja
+  fuera sus contadores y retirar las hojas USB conserva la pila del
+  lector. Al compactar ramas de fallo verificar su destino final.
 - Repetir el mismo ELF con xHCI y AMD-Vi reubicados. Contrastar mapa
   y traza con el [inventario](INVENTARIO-ACPI.md). Ante rechazo del
   inventario exigir cero activaciones y traducciones de dominio.

@@ -4,20 +4,22 @@ pair_gate:
     mov r11, rsp
     lea rsp, [stack_top]
     cmp r11, 0x402600
-    jb domain_fault
+    jb .reject
     cmp r11, 0x402ff8
-    ja domain_fault
+    ja .reject
     cmp byte [owner], 1
     je .driver
     cmp byte [owner], 2
-    jne domain_fault
+    jne .reject
     cmp rcx, 0x400005
-    jne domain_fault
+    jne .reject
     sub rsp, 512
     jmp .save
+.reject:
+    jmp domain_fault
 .driver:
     cmp rcx, 0x403005
-    jne domain_fault
+    jne .reject
 .save:
     push 0x1b
     push r11
@@ -42,7 +44,7 @@ pair_gate:
     cmp byte [closed], 3
     je reset_gate
     cmp byte [closed], 0
-    jne domain_fault
+    jne .reject
     test rdi, rdi
     jz refuse
     cmp rdi, [domain_handle]

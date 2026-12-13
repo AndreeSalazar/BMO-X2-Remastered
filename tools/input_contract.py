@@ -292,6 +292,80 @@ def check_completion(ops, labels, touches):
             "cabeza de cola o reentrada incorrecta")
 
 
+def check_inventory_and_cleanup(ops, labels):
+    """Comprobar en el ELF las decisiones de PCI y los dos borrados compactos."""
+    by_address = {i.address: i for i in ops}
+
+    def sequence(start, expected, end=None):
+        # Las ramas se contrastan por destino enlazado, no por longitud.
+        pos = labels[start] if isinstance(start, str) else start
+        for spec in expected:
+            op = by_address.get(pos)
+            require(op is not None, f"falta instruccion en {pos}")
+            if isinstance(spec, tuple) and len(spec) == 3:
+                mnemonic, operands, target = spec
+                mem = [a for a in op.operands if a.type == cs.CS_OP_MEM]
+                displacement = f"[rip {'-' if op.disp < 0 else '+'} {hex(abs(op.disp))}]"
+                ok = (op.mnemonic == mnemonic and len(mem) == 1 and mem[0].mem.base == cs.x86.X86_REG_RIP
+                      and pos + op.size + op.disp == target and op.op_str == operands.format(displacement))
+            elif isinstance(spec, tuple):
+                mnemonic, target = spec
+                ok = (op.mnemonic == mnemonic and op.operands[0].type == cs.CS_OP_IMM
+                      and op.operands[0].imm == labels[target])
+            elif isinstance(spec, bytes):
+                ok = op.bytes == spec
+            else:
+                ok = (op.mnemonic + " " + op.op_str).strip() == spec
+            require(ok, f"contrato de {start} en {pos}")
+            pos += op.size
+        if end:
+            require(pos == labels[end], f"salida de {start}")
+        return pos
+
+    read = ("call", "pci_read")
+    fail = ("jne", "find_usb.bad")
+    sequence("find_usb", ["mov ebx, 0x80000000"], "find_usb.scan")
+    sequence("find_usb.scan", [
+        "mov eax, ebx", read, "cmp ax, -1", ("je", "find_usb.next"), "mov edi, eax",
+        "lea eax, [rbx + 0xc]", read, "test eax, 0x7f0000", fail,
+        "lea eax, [rbx + 8]", read, "shr eax, 8", "cmp eax, 0xc0330", ("je", "find_usb.xhci"),
+        "cmp edi, 0xd1b36", ("je", "find_usb.bad")], "find_usb.next")
+    usb = labels["pci_device"]
+    sequence("find_usb.next", ["add ebx, 0x100", "cmp ebx, 0x80010000", ("jb", "find_usb.scan"),
+        ("mov", "ebx, dword ptr {}", usb), "test ebx, ebx", ("jne", "find_usb.route")], "find_usb.bad")
+    sequence("find_usb.bad", ["mov al, 0x50", "out 0xe9, al", ("jmp", "domain_stop")], "find_usb.xhci")
+    sequence("find_usb.xhci", ["cmp edi, 0xd1b36", fail, ("cmp", "dword ptr {}, 0", usb), fail,
+        "cmp ebx, 0x80008000", ("jae", "find_usb.bad"), ("mov", "dword ptr {}, ebx", usb),
+        ("jmp", "find_usb.next")], "find_usb.route")
+
+    for src, dst in (("pair_gate.reject", "domain_fault"), ("retire_driver.bad", "domain_fault"),
+                     ("bad_client_frame", "domain_stop"), ("clock_open.reject", "clock_open.fail"),
+                     ("device_irq.bad", "domain_stop"), ("watch_irq.bad", "domain_stop"),
+                     ("clock_tick.bad", "domain_stop"), ("inventory.reject_map", "bad_acpi"),
+                     ("inventory.reject_madt", "bad_acpi")):
+        sequence(src, [("jmp", dst)])
+
+    # El canal tambien se retira si falla la cola antes de limpiar USB.
+    # Exigir DF=0 desde arranque, excepciones, turnos y la mascara de SYSCALL.
+    sequence("_start", ["cli", "cld"])
+    for entry in ("client_fault", "page_fault", "driver_trap", "schedule"):
+        sequence(entry, ["cld"])
+    masks = [op.address for op in ops if op.mnemonic == "mov" and op.op_str == "ecx, 0xc0000084"]
+    require(len(masks) == 1 and all(op.mnemonic not in ("std", "popfq") for op in ops),
+            "direccion de borrado")
+    sequence(masks[0], ["mov ecx, 0xc0000084", "mov eax, 0x44700", "xor edx, edx", "wrmsr"])
+    sequence("domain_fault.retired", [("mov", "qword ptr {}, 0", labels["domain_handle"]),
+        "mov rax, cr3", "mov cr3, rax", ("jmp", "channel_close")])
+    sequence("channel_close", [("jmp", "ledger_close")])
+    require([labels[k] for k in ("tx", "rx", "cancel_grant", "mail", "sent")] ==
+            [labels["tx"] + i*8 for i in range(5)], "orden del canal")
+    for start, target, count in ((labels["clear_channel"], labels["tx"], 4),
+                                 (labels["domain_fault.clear_usb"]-2, labels["client_pt"]+24, 6)):
+        address = sequence(start, ["xor eax, eax"] + (["cld"] if count == 6 else []))
+        sequence(address, [("lea", "rdi, {}", target),
+                           f"mov ecx, {count}", bytes.fromhex("f348ab")])
+
+
 def analyze(image,clients,labels,deps):
     require(image[:7]==b"\x7fELF\x02\x01\x01" and struct.unpack_from("<HHIQQ",image,16)==(2,62,1,H,64)
             and struct.unpack_from("<HHH",image,52)==(64,56,6),"cabecera ELF")
@@ -436,6 +510,7 @@ def analyze(image,clients,labels,deps):
         return any(a.type==cs.CS_OP_MEM and a.mem.base==cs.x86.X86_REG_RIP and
                    op.address+op.size+a.mem.disp==labels[field] for a in op.operands)
 
+    check_inventory_and_cleanup(ops,labels)
     check_completion(ops,labels,touches)
     credit=[i for i in ops if touches(i,"credits")]
     require([i.mnemonic for i in credit]==["mov","mov","cmp","dec","mov"]

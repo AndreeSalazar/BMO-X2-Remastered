@@ -17,8 +17,12 @@ Se conservan WAIT e INVOKE.
 2. MADT debe declarar un BSP xAPIC, compatibilidad PIC y un IOAPIC.
    Se reserva su ventana para excluir alias. No se programa IOAPIC.
    [PCI](../kernel/input/pci.inc) recorre 256 funciones del bus cero
-   por CF8/CFC. Exige un unico xHCI 1b36:000d, clase 0c0330, pin A,
-   BAR de 64 bits alineado a 16 KiB e IRQ 9 a 11. La linea que entrega
+   por CF8/CFC. Omite el fabricante ffffh. En cada funcion presente
+   comprueba el tipo de cabecera sin el bit multifuncion. Rechaza todo
+   tipo distinto de cero, incluido un puente vacio. Examina la clase
+   antes de elegir por modelo. Exige un unico xHCI 1b36:000d, clase
+   0c0330, pin A, BAR de 64 bits alineado a 16 KiB e IRQ 9 a 11.
+   La linea que entrega
    el firmware debe coincidir con una entrada ISA de MADT con GSI
    identico y flags 13. Solo se abre su bit del PIC durante WAIT.
    El manejador comprueba el registro de servicio antes del acuse.
@@ -46,16 +50,17 @@ Se conservan WAIT e INVOKE.
 
 | Modulo | Bytes RX | Fallo que evita |
 |---|---:|---|
-| inventory | 940 | Leer punteros sin rango, tablas ambiguas o con suma incorrecta |
-| find_usb | 219 | Entregar una funcion distinta o fuera de la tabla |
+| inventory | 821 | Leer punteros sin rango, tablas ambiguas o con suma incorrecta |
+| find_usb | 245 | Entregar una funcion distinta o fuera de la tabla |
 | check_ivrs | 339 | Asociar el USB a una unidad que no lo cubre |
 | check_windows | 383 | Publicar ventanas solapadas o un RID fijo |
 
 Las tres rutinas auxiliares usan como maximo 8 B de pila sin anidacion.
-Los cuatro modulos ocupan 1881 B. De ellos 27 B preparan los destinos
+Los cuatro modulos ocupan 1788 B. De ellos 27 B preparan los destinos
 de [confirmacion AMD-Vi](ENTRADA-IPC.md#confirmacion-de-amd-vi).
 El inventario ocupa 96 B en la pagina de estado existente.
-El recorrido se hace al arrancar. No se repite por evento ni al
+El recorrido se hace al arrancar. El filtro cuesta hasta dos lecturas
+PCI adicionales por funcion presente (tipo y clase), sin anidar llamadas. No se repite por evento ni al
 reiniciar el driver. CPU por modulo, vatios y temperatura sin medicion.
 
 Ejecutar `python -B tools/input_bench.py`. El [monitor](../tools/input_inventory.py)
@@ -84,6 +89,30 @@ de traducciones con la funcion y el marco de cada generacion.
   de PCI. La linea PCI y MADT no demuestran el cableado de otro equipo.
   Quedan fuera AML, _PRT, remapeo de interrupciones y drenaje ante una
   caida arbitraria. El perfil USB aislado conserva su mapa de regresion.
+
+## Topologias rechazadas antes de DMA
+
+Con el ELF de c42ab83, un segundo modelo de xHCI en el bus raiz
+quedaba fuera de la busqueda por fabricante. QEMU registro la
+invalidacion de la DTE del primer controlador. Los puentes con un
+controlador en la raiz se rechazaban despues, al comprobar IVRS.
+El ELF actual toma las tres decisiones en PCI antes de llegar a IVRS.
+
+| Caso | Evidencia QMP con el mismo ELF | Resultado exigido |
+|---|---|---|
+| bridged | Solo xHCI en bus secundario | KP! |
+| mixed_bridge | Un xHCI en la raiz y otro tras el puente | KP! |
+| empty_bridge | Un xHCI en la raiz y un puerto sin hijos | KP! |
+| other_xhci | 1b36:000d y 1033:0194 en la raiz | KP! |
+
+El [monitor](../tools/input_inventory.py) consulta los dispositivos
+reales de la maquina virtual. El [banco](../tools/input_bench.py)
+exige HLT y ausencia de escrituras MMIO de AMD-Vi, invalidaciones,
+traducciones y fallos DMA. El [revisor](../tools/input_review.py)
+comprueba la identidad del ELF y el registro de cada topologia.
+Estos rechazos demuestran el limite de admision. El soporte de puentes
+requiere validar el camino completo, los alias, las IRQ y la cobertura
+de la tabla antes de levantar esa restriccion.
 
 ## Contraste con el anfitrion Ryzen
 

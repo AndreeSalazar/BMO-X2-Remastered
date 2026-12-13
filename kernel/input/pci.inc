@@ -6,26 +6,43 @@ find_usb:
 .scan:
     mov eax, ebx
     call pci_read
-    cmp eax, 0x000d1b36
-    jne .next
-    cmp dword [pci_device], 0
-    jne .bad
-    ; Una pagina de DTE solo alcanza a 128 funciones.
-    cmp ebx, 0x80008000
-    jae .bad
-    mov [pci_device], ebx
+    cmp ax, 0xffff
+    je .next
+    mov edi, eax
+    ; Solo cabecera tipo 0. El bit multifuncion no altera el tipo.
+    lea eax, [rbx+12]
+    call pci_read
+    test eax, 0x7f0000
+    jnz .bad
+    lea eax, [rbx+8]
+    call pci_read
+    shr eax, 8
+    cmp eax, 0x0c0330
+    je .xhci
+    cmp edi, 0x000d1b36
+    je .bad
 .next:
     add ebx, 256
     cmp ebx, 0x80010000
     jb .scan
     mov ebx, [pci_device]
     test ebx, ebx
-    jz .bad
-    lea eax, [rbx+8]
-    call pci_read
-    shr eax, 8
-    cmp eax, 0x0c0330
+    jnz .route
+.bad:
+    mov al, 'P'
+    out 0xe9, al
+    jmp domain_stop
+.xhci:
+    cmp edi, 0x000d1b36
     jne .bad
+    cmp dword [pci_device], 0
+    jne .bad
+    ; Una pagina de DTE solo alcanza a 128 funciones.
+    cmp ebx, 0x80008000
+    jae .bad
+    mov [pci_device], ebx
+    jmp .next
+.route:
     lea eax, [rbx+0x3c]
     call pci_read
     cmp ah, 1
@@ -57,10 +74,6 @@ find_usb:
     movzx eax, bh
     mov r12d, eax
     jmp check_ivrs
-.bad:
-    mov al, 'P'
-    out 0xe9, al
-    jmp domain_stop
 ; EAX=selector completo validado. Devuelve EAX, destruye DX.
 pci_read:
     mov dx, PCI_SELECT

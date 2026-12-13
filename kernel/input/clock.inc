@@ -6,37 +6,41 @@ clock_open:
     mov eax, [rbx+0x20]
     shr eax, 24
     cmp al, [bsp_id]
-    jne .fail
+    jne .reject
     cmp dword [rbx+0x80], 0
-    jne .fail
+    jne .reject
     mov ecx, 0x100
 .scan:
     mov eax, [rbx+rcx]
     or eax, [rbx+rcx+0x100]
-    jnz .fail
+    jnz .reject
     add ecx, 16
     cmp ecx, 0x180
     jb .scan
     test dword [rbx+0x320], 0x10000
-    jz .fail
+    jz .reject
     cmp dword [rsi+4], 10000000
-    jne .fail
+    jne .reject
     mov eax, [rsi]
     cmp eax, [hpet_id]
-    jne .fail
+    jne .reject
     and eax, 0x3f00
     cmp eax, 0x2200
-    jne .fail
+    jne .reject
     test dword [rsi+0x10], 2
-    jnz .fail
+    jnz .reject
     mov eax, [rsi+0x100]
     or eax, [rsi+0x120]
     test al, 4
-    jnz .fail
+    jnz .reject
     mov eax, [rsi+0x140]
     and eax, 0x812c
     cmp eax, 0x8020
-    jne .fail
+    jne .reject
+    jmp .ready
+.reject:
+    jmp .fail
+.ready:
     mov al, 0xff
     out 0xa1, al
     out 0x21, al

@@ -3,10 +3,11 @@ import struct
 from platform_contract import PAGE, require, sha256
 
 
-TOPOLOGIES = ("relocated", "dual", "no_hpet", "no_ivrs", "duplicate_usb", "high_rid", "bridged")
+TOPOLOGIES = ("relocated", "dual", "no_hpet", "no_ivrs", "duplicate_usb", "high_rid", "bridged", "mixed_bridge", "empty_bridge", "other_xhci")
 REJECT = {
     "no_rsdp": "KA!", "bad_sum": "KA!", "bad_span": "KA!", "dual": "KA!",
     "no_hpet": "KA!", "no_ivrs": "KA!", "duplicate_usb": "KP!", "high_rid": "KP!", "bridged": "KP!",
+    "mixed_bridge": "KP!", "empty_bridge": "KP!", "other_xhci": "KP!",
     "bad_rid": "KI!", "alias_mmio": "KW!", "missing": "K!",
 }
 
@@ -25,6 +26,12 @@ def configure(args, name):
         index = next(i for i, arg in enumerate(args) if str(arg).startswith("qemu-xhci,"))
         args[index] = args[index].replace("addr=05.0", "bus=port1,addr=00.0")
         args[index-1:index-1] = ["-device", "pcie-root-port,id=port1,slot=5,addr=05.0"]
+    if name in ("mixed_bridge", "empty_bridge"):
+        args.extend(["-device", "pcie-root-port,id=port1,slot=6,addr=06.0"])
+        if name == "mixed_bridge":
+            args.extend(["-device", "qemu-xhci,id=nested,msi=off,msix=off,bus=port1,addr=00.0"])
+    if name == "other_xhci":
+        args.extend(["-device", "nec-usb-xhci,id=extra,addr=06.0"])
     if name == "dual":
         args[args.index("-smp")+1] = "2"
     if name == "no_hpet":
@@ -35,6 +42,33 @@ def configure(args, name):
     if name == "duplicate_usb":
         args.extend(["-device", "qemu-xhci,msi=off,msix=off,addr=06.0"])
     return args
+
+
+def rejected_pci(m, name):
+    if name not in ("bridged", "mixed_bridge", "empty_bridge", "other_xhci"):
+        return {}
+    def model(d):
+        return d["id"]["vendor"], d["id"]["device"]
+
+    devices = m.command("query-pci")[0]["devices"]
+    root = [d for d in devices if d["qdev_id"] == "input_xhci"]
+    require(len(root) == int(name != "bridged") and all(
+        d["bus"] == 0 and model(d) == (0x1b36, 13) for d in root), "USB raiz")
+    if name == "other_xhci":
+        extra, = [d for d in devices if d["qdev_id"] == "extra"]
+        require(extra["bus"] == 0 and extra["class_info"]["class"] == 0x0c03
+                and model(extra) == (0x1033, 0x0194), "segundo controlador USB ausente")
+        return dict(root_usb=2, extra_model="1033:0194")
+    port, = [d for d in devices if d["qdev_id"] == "port1"]
+    require(port["bus"] == 0 and port["class_info"]["class"] == 0x0604, "sin puente en raiz")
+    children = port["pci_bridge"].get("devices", [])
+    if name == "empty_bridge":
+        require(not children, "puente ocupado")
+        return dict(root_usb=1, secondary_usb=0)
+    child, = children
+    require(child["bus"] > 0 and child["qdev_id"] == ("nested" if root else "input_xhci")
+            and model(child) == (0x1b36, 13), "sin xHCI tras puente")
+    return dict(root_usb=len(root), secondary_usb=1, usb_bus=child["bus"])
 
 
 def inventory(m, case, field, page, retired):

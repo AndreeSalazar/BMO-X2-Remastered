@@ -12,7 +12,7 @@ El ensayo usa discos virtuales.
 
 | Marcos desde la imagen | Propiedad y acceso |
 |---|---|
-| 0 | NASM supervisor RX. 4051 B de entrada, proteccion y cambios de contexto |
+| 0 | NASM supervisor RX. 3970 B de entrada, proteccion y cambios de contexto |
 | 1 a 11 | Estado, tres pilas de kernel y siete tablas. 44 KiB |
 | 12 y 14 | Driver Rust RX en 0x403000 y 0x404000. 6440 B |
 | 13 | Pila del driver RW/NX, VA 0x402000 |
@@ -21,18 +21,45 @@ El ensayo usa discos virtuales.
 | 18 | DMA RW/NX de la primera instancia. Cuarentena tras retirada |
 | 19 y 20 | Consumidor Rust RX de 1032 B en 0x400000 y pila privada RW/NX en 0x402000 |
 | 21 | DMA RW/NX de reserva para una sola instancia nueva |
-| 22 | NASM supervisor RX. 4073 B de inventario, reloj, IRQ, recuperacion y contabilidad IPC |
+| 22 | NASM supervisor RX. 3878 B de inventario, reloj, IRQ, recuperacion y contabilidad IPC |
 
 La reserva total es de 23 paginas o 92 KiB. Se cobran 56 KiB de datos
 a Ring 0 y 28 KiB a Ring 3, incluidos los dos buffers DMA. Las dos paginas RX del
-kernel suman 8124 B de codigo. Frente a 9e64509 el coste neto es
-81 B de NASM (54 B criticos y 27 B de preparacion de comandos).
-Quedan 45 B en la pagina critica y 23 B en la auxiliar.
+kernel suman 7848 B de codigo. Quedan 126 B en la pagina critica
+y 218 B en la auxiliar.
 En los 96 B antes de la TSS caben el registro IPC de 82 B, 6 B de
 alineacion y el recibo de AMD-Vi de 8 B. El estado alcanza
 4048 B, con 944 B para limites y mapas de retorno. Quedan 48 B al
 final de la pagina. Se conserva la reserva previa de RAM.
 Las ventanas MMIO de supervisor y usuario no son RAM privada.
+
+### Coste de la compactacion
+
+Comparacion del ELF integrado con c42ab83. Solo se muestran los
+modulos que cambiaron de tamano. La prueba compara bytes enlazados.
+
+| Modulo | Antes | Ahora | Diferencia en B |
+|---|---:|---:|---:|
+| domain_map | 636 | 610 | -26 |
+| pair_gate | 640 | 621 | -19 |
+| clear_client | 819 | 783 | -36 |
+| clock_open | 636 | 603 | -33 |
+| sleep_input | 688 | 619 | -69 |
+| inventory | 940 | 821 | -119 |
+| find_usb | 219 | 245 | +26 |
+| Total del kernel | 8124 | 7848 | -276 |
+
+Las comprobaciones cercanas comparten un salto al cierre que ya
+correspondia a cada error. El [verificador](../tools/input_contract.py)
+coteja los destinos finales de esos saltos. Al retirar USB, CLD y
+REP STOSQ limpian las entradas 3 a 8 de la PT de usuario con IF=0.
+En el canal se borran tx, rx, control y buzon, cuatro qwords contiguos.
+El contador sent queda fuera. Se comprueban en el ELF el origen,
+los limites y el orden de los campos. Los controles alteran el numero
+de escrituras, los saltos y las comparaciones PCI. Las trazas y los
+diarios verifican la recuperacion tras las dos retiradas.
+
+### Contextos y pilas
 
 La [puerta](../kernel/input/gate.inc) usa dos zonas disjuntas de la pila
 BSP. SYSCALL usa 128 B y la preempcion 160 B en la misma zona. La
@@ -283,6 +310,8 @@ conservan el NASM del kernel.
 | renew_stall | Mismo punto, sin ceder CPU. Exigir un agotamiento de cuota y USB activo tras el reset |
 | reader_twice | Dos bajas del lector. Exigir KLQRZ, tres invalidaciones y cero hojas o permisos activos |
 | bridged | Controlador detras de un puerto PCIe. QMP confirma el bus secundario y KP! sin dominio |
+| mixed_bridge, empty_bridge | Un controlador en la raiz y un puente con o sin segundo xHCI. Ambos casos exigen KP! |
+| other_xhci | Segundo fabricante en la raiz. Rechazar por clase y modelo antes de programar AMD-Vi |
 | virgin | Perdida antes del primer envio. Entrada limpia del lector y USB en segunda generacion |
 | queued | Perdida con palabra aceptada y pendiente. Un descarte y una cancelacion |
 | paused | Perdida con lector interrumpido. Una restauracion, sin cancelacion ficticia ni descarte |

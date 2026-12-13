@@ -92,8 +92,13 @@ def review_ipc(cases):
         require(ipc["space_late"] == ipc["rust_timeouts"] > 0 and row["received"] == 8
                 and (row["timing"]["preempt_reader"] > 0 if name == "space_tick" else not ipc["space_ok"]),
                 name + " plazo")
-    bridge = cases["bridged"]
-    require(0 < bridge["usb_bus"] <= 255 and bridge["authorized"] is False, "puente PCI")
+    for name in ("bridged", "mixed_bridge", "empty_bridge"):
+        bridge = cases[name]
+        require(bridge["root_usb"] == int(name != "bridged")
+                and bridge["secondary_usb"] == int(name != "empty_bridge")
+                and (name == "empty_bridge" or 0 < bridge["usb_bus"] <= 255), name)
+    require(cases["other_xhci"]["root_usb"] == 2
+            and cases["other_xhci"]["extra_model"] == "1033:0194", "xHCI de otro fabricante")
     for name in ("renew_reader", "renew_stall"):
         row = cases[name]
         require(row["debug"] == "KLQR" and row["ipc"]["replaced"] == 5 and row["invalidations"] == 2
@@ -160,7 +165,10 @@ def main():
     require(contract == json.loads((ROOT/"kernel/manifest.json").read_bytes())["input_pair"]
             and sites == (ROOT/contract["sites"]).read_bytes(), "ELF distinto del autorizado")
     report = json.loads((ROOT/"Reports/input.json").read_bytes())
-    require(report["elf_bytes"] == len(image) and report["state_page_free"] == 2*PAGE-labels["state_end"],
+    require(report["elf_bytes"] == len(image)
+            and report["state_page_used"] == labels["state_end"] - PAGE
+            and report["state_page_free"] == 2*PAGE - labels["state_end"]
+            and report["resume_map_bytes"] == labels["state_end"] - labels["driver_limit"],
             "imagen o reserva de estado")
     review(report, contract, json.loads(sites)["controls"])
     print(f"QEMU entrada, {len(report['cases'])} casos, cuotas y diarios cotejados.")
