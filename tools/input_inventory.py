@@ -38,6 +38,12 @@ def configure(args, name, bridge=False):
         slot = 6 if "addr=06.0" in args[index] else 5
         args[index] = args[index].replace(f"addr=0{slot}.0", "bus=port1,addr=00.0")
         args[index-1:index-1] = ["-device", f"pcie-root-port,id=port1,slot={slot},addr=0{slot}.0"]
+        if name.startswith("usb_b"):
+            # Un puerto, funciones 0,1,3,4 como la rama fisica. Sin passthrough.
+            args[index+2] = args[index+2].replace("addr=00.0","addr=00.3")
+            args[index+1:index+1] = ["-device","pci-testdev,bus=port1,addr=00.0,multifunction=on,id=fn0"]
+            for fn in ([1] if name=="usb_b_missing" else [1,4,5] if name=="usb_b_extra" else [1,4]):
+                args.extend(["-device",f"pci-testdev,bus=port1,addr=00.{fn},id=fn{fn}"])
         if name == "shared_group":
             args[index+2] += ",multifunction=on"
             args.extend(["-device", "pci-testdev,bus=port1,addr=00.1,id=sibling"])

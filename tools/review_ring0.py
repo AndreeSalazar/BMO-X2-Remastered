@@ -98,9 +98,10 @@ def main():
     run("test_ryzen")
     run("ryzen_bench", "--review")
     run("metal_bench", "--review")
+    run("usb_b_bench", "--review")
     require(manifest["unified"]["clients"]["driver"] == manifest["input_bridge"]["clients"]["driver"],
             "driver de servicios distinto del autorizado")
-    print("Informes cotejados. El diagnostico de ocho marcas solo acredita su propio arranque.")
+    print("Informes cotejados. Ocho marcas e inventario PCI acreditan solo su propio arranque.")
     print("Servicios y entrada en un solo ELF de QEMU. Pendiente validar el perfil en metal.")
 
 

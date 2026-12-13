@@ -17,7 +17,8 @@ Su imagen de destino prescinde de Windows, Linux y macOS. El BMO-X2 original
 queda como referencia.
 
 **Estado por perfil.** El [diagnostico de ocho marcas](Reports/metal-677ffd5.json)
-tiene una observacion en metal. El banco general sigue en QEMU con un solo
+y el [inventario PCI](Reports/metal-e8fa91a.json) tienen observaciones
+en metal. El banco general sigue en QEMU con un solo
 procesador de arranque (BSP). Ring 0 permanece abierto. El [perfil de entrada Q35](Doc/ENTRADA-IPC.md)
 descubre [ACPI y PCI](Doc/INVENTARIO-ACPI.md) y ejecuta xAPIC, USB e IPC
 en el mismo arranque. El driver y el lector
@@ -37,14 +38,14 @@ gestiona dos trabajadores aislados para teclado y raton. Las
 del driver y del gestor, fallos de un trabajador y progreso del otro.
 Se conservan WAIT=0 e INVOKE=1. El perfil es para QEMU con puente.
 
-**[Diagnostico fisico de PCI y DMA](Doc/PRUEBA-PCI.md).** Listo para
-la primera prueba del inventario en esta placa. La [imagen de QEMU](Reports/metal-probe.png)
-muestra los campos que hay que fotografiar. El ELF lee ACPI, PCI, AMD-Vi
-y los dos IOAPIC del perfil Ryzen. Recorre los puentes y conserva cero
-concesiones, incluso si el firmware ya habia habilitado bus maestro.
-Los [12 casos de QEMU](Reports/metal-probe.json) dejan la prueba fisica
-pendiente. Son 3711 B de NASM y 32 KiB de datos en una imagen separada.
-No se ha cambiado el arranque de ocho marcas.
+**[USB B en Ryzen](Doc/USB-B.md).** El [inventario fisico](Reports/metal-e8fa91a.png)
+llego a fase 09 con el controlador 2b:00.3 en una rama de cinco miembros.
+Se observaron dos permisos de bus maestro heredados y ACS incompleto.
+La nueva sonda identifica cada miembro y prepara 4608 entradas privadas
+de denegacion. Consume 4516 B de NASM y 176 KiB de datos exclusivos.
+Los [13 casos y cuatro controles en QEMU](Reports/usb-b.json) comprueban
+el rechazo del grupo y, en otro puerto exclusivo, DMA e IRQ virtuales.
+En metal sigue en rojo habilitar DMA o interrupciones de USB B.
 
 **[Memoria y rutas del Ryzen](Doc/RYZEN.md).** Sonda independiente en
 QEMU con el inventario de 39 funciones PCI del anfitrion. 707 B de NASM,
@@ -449,21 +450,19 @@ Repetir con `python -B tools/unified_bench.py`. Revisar el informe
 con `python -B tools/unified_bench.py --review`. El ELF de QEMU usa
 la marca K por el puerto de depuracion. Sin instalacion en metal.
 
-**Siguiente paso para el cierre.** [Arrancar el inventario](Doc/PRUEBA-PCI.md)
-en Ryzen y fotografiar el panel. Contrastar desde BMO el EFR de AMD-Vi,
-los limites de los buses, alias y ACS en cada salto de las dos ramas
-[observadas en Ryzen](Reports/ryzen-host.json). Leer el pin PCI y los
-limites de IOAPIC o acreditar el remapeo MSI. Exigir prueba de entrega,
-retirada y drenaje antes de habilitar DMA. Las cuatro paginas de DTE
-de Q35 siguen siendo exclusivas de ese perfil.
+**Siguiente paso para el cierre.** Fotografiar las cuatro filas nuevas de
+[USB B](Doc/USB-B.md) en el Ryzen. Resolver los permisos heredados, el
+aislamiento entre miembros y la cobertura de RID y alias antes de publicar
+tablas. Exigir pruebas de remapeo, entrega y retirada de IRQ y drenaje
+de DMA. Las cuatro paginas de DTE de Q35 siguen siendo exclusivas de ese perfil.
 
 | Orden de integracion | Evidencia disponible | Condicion que falta |
 |---|---|---|
 | 1. Contextos y plazos | Preempcion entre driver y lector, respaldo HPET, cancelacion por permiso y epoca antes del plazo y rechazo al vencer | Validar que futuros consumidores de Ring 3 suelten la entrada al cambiar la sesion del lector |
 | 2. IPC y memoria | Entrada con dos esperas y cuota de 64 envios. Servicios con dos canales, prestamos revocables y reciclaje de cuatro marcos | Comparar latencia del buzon y entrega directa con la misma carga y controles |
 | 3. Entrada | Recuperacion tras #GP, #PF o bloqueo con xHCI activo. Cierre al fallar el reset, faltar el recibo AMD-Vi o agotar la segunda instancia | Acreditar drenaje fisico y definir la politica general del supervisor Rust |
-| 4. Plataforma y resistencia | Dos imagenes Q35, 4096 ciclos por imagen con cuatro semillas. Sonda Ryzen separada con tablas y rutas candidatas | Validar EFR, ACS, alias y entrega de IRQ en el destino |
-| 5. Metal y cierre | Observacion fisica del diagnostico de ocho marcas | En una fase posterior probar el perfil integrado en Ryzen, registrar equipo y resultados y fijar ABI y commit |
+| 4. Plataforma y resistencia | Dos imagenes Q35, 4096 ciclos por imagen con cuatro semillas. Sonda Ryzen separada con tablas y rutas candidatas | Resolver aislamiento, alias y entrega de IRQ en el destino |
+| 5. Metal y cierre | Ocho marcas y fase 09 del inventario PCI en metal | En una fase posterior probar el perfil integrado en Ryzen, registrar equipo y resultados y fijar ABI y commit |
 
 La tabla siguiente detalla las pruebas de salida. Repetir las regresiones
 afectadas tras cada cambio. El escritorio y la GPU quedan fuera del cierre.
@@ -576,9 +575,21 @@ separado con el cargador en la ruta UEFI extraible. El banco
 `BMO-X2_R-PCI.zip` en la carpeta que imprime. La fase 09 confirma
 que se termino de leer el inventario. Ninguna fase habilita DMA o IRQ.
 
-![Inventario PCI de QEMU](Reports/metal-probe.png)
+![Inventario PCI del Ryzen](Reports/metal-e8fa91a.png)
+
+Para la nueva sonda ejecutar `python -B tools/usb_b_bench.py`. Se crea
+`BMO-X2_R-USB-B.zip` para un medio de prueba separado. Consultar la
+[guia de las mascaras por funcion](Doc/USB-B.md). Los dos diagnosticos
+muestran fase 09 al terminar. Solo el nuevo muestra `PAG DTE OFF`.
 
 ### Diagnostico BMO-X2 junto a otra instalacion
+
+La sonda USB B sustituye solo entry.elf. El ensayo
+`python -B tools/usb_b_bench.py --local` reproduce esa carpeta en
+QEMU y verifica cargador, configuracion, ELF y panel. Al arrancar
+en Ryzen, fotografiar el panel completo incluso si falta la fase 09.
+La prueba de ocho marcas descrita mas abajo corresponde al ELF anterior
+al inventario PCI.
 
 La opcion del firmware `BMO-X2_R` conserva su ruta `\EFI\BMO-X2\BOOTX64.EFI`.
 La carpeta contiene solo ese cargador, `limine.conf` y `entry.elf`. La

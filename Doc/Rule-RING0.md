@@ -82,6 +82,24 @@ y caso negativo.
   detenerse con CR3 privado. La evidencia de QEMU y los paquetes de
   control se mantienen separados de la fotografia del Ryzen.
 
+### Tablas privadas de USB B
+
+- Solo [usb_b](USB-B.md) dispone de 176 KiB de datos. Conservar los
+  32 KiB de la sonda y dedicar los otros 144 KiB a ocho segmentos
+  independientes. No transferir la excepcion al kernel integrado.
+- Aplicar las restricciones de metal_probe. La tercera carga RX contiene
+  solo la lectura por funcion y la preparacion de tablas privadas. Exigir
+  correspondencia entre funciones, RID, contadores y mascaras. Marcar la
+  lectura desconocida sin deducir drenaje ni aislamiento.
+- Inicializar y releer las 4608 DTE sin derechos, verificar limites y
+  desplazamientos y dejarlas RO/NX al parar. Prohibido publicar sus bases,
+  alterar ACS, BME o FLR y activar DMA o interrupciones. Cualquier fallo
+  bloquea el uso del grupo. Una rama compartida sin aislamiento comprobado
+  queda denegada aunque pertenezcan al mismo usuario todos sus servicios.
+- Verificar el rechazo en QEMU y comprobar en otro puerto exclusivo la
+  pagina autorizada, IRQ, retirada y fallo de recibo. Separar esa evidencia
+  de la lectura fisica y del presupuesto de la sonda.
+
 ### Sonda Ryzen en QEMU
 
 - Ensayo historico de [ryzen_probe](RYZEN.md) limitado al banco anterior. Dos cargas
@@ -207,6 +225,7 @@ Capstone por si solos no prueban esos invariantes.
 | Codigo total Ring 0 | 8,192 B |
 | Datos mapeados de Ring 0, incluidas pilas, tablas y BSS | 57,344 B |
 | Datos solo en input_bridge Q35 y su variante unified con un puerto, incluidas cuatro paginas DTE | 69,632 B |
+| Datos solo en usb_b para preparar DTE privadas sin publicarlas | 180,224 B |
 | Referencia historica ryzen_probe, sin autorizacion para nuevos perfiles | 151,552 B |
 | Modulo normal | 2,048 B |
 | Entrada | 512 B |

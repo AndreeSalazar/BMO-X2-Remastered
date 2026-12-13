@@ -30,6 +30,17 @@ branch:
     je .absent
     test di, di
     jz leave_map
+%ifdef USB_B
+    ; Ningun RID visitado puede exceder su segmento de la reserva privada.
+    mov eax, r13d
+    shr eax, 13
+    mov edx, r13d
+    shr edx, 7
+    and edx, 63
+    lea rsi, [segment_pages]
+    cmp dl, [rsi+rax]
+    jae leave_map
+%endif
     inc dword [r14+MEMBERS]
     lea rdx, [master]
     test word [rbx+4], 4
@@ -166,7 +177,11 @@ branch:
     jne .zen
     cmp edi, 0x000d1b36
     jne leave_map
+%ifdef USB_B
+    cmp r13d, 259
+%else
     cmp r13d, 256
+%endif
     jne leave_map
     movzx eax, byte [rbx+0x3c]
     cmp eax, 10
@@ -228,7 +243,19 @@ branch:
     je .advance
 .gap:
     inc dword [r14+ACS_GAPS]
+%ifdef USB_B
+    mov edx, 1
+    jmp .record_b
+%endif
 .advance:
+%ifdef USB_B
+    xor edx, edx
+.record_b:
+    cmp r15d, [profile]
+    jne .recorded
+    call record_member
+.recorded:
+%endif
     test r12d, r12d
     jz .pop
     jmp .step

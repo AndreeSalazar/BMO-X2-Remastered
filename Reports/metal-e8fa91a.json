@@ -1,0 +1,77 @@
+{
+  "state": "metal",
+  "profile": "metal_probe",
+  "commit": "e8fa91a96033907bd0f1e1e4eddbb4f241da1246",
+  "scope": "Un arranque visual comunicado por el propietario. Transcripcion de la foto, sin atestacion ni actividad DMA o IRQ demostrada.",
+  "photo": "metal-e8fa91a.png",
+  "photo_sha256": "6832d7a33a5e256b2d511958723a3cc714cd4e39a107b8a35014088c9e7315da",
+  "files_checked_after_boot": {
+    "limine.conf": "231a2a0d446d5f6c5a65e3cc7837dc8fed88bece5c4150b68baf8301494b4555",
+    "BOOTX64.EFI": "fd626947031dda41f0c2f972c17d0efa8d703a4ca8098dbf10b9af55da564c68",
+    "entry.elf": "a710fccaeb2dd35f2ece62fed7ea2ed9bf064926ea27992976192443ed9aac78"
+  },
+  "observed": {
+    "stage": [
+      9,
+      1
+    ],
+    "efr": [
+      "22294A5A",
+      "058F77EF"
+    ],
+    "control": [
+      "00000400",
+      "00002200"
+    ],
+    "ioapic_max": [
+      23,
+      31
+    ],
+    "members": [
+      9,
+      5
+    ],
+    "acs_gaps": [
+      9,
+      5
+    ],
+    "rid": [
+      768,
+      11011
+    ],
+    "pin": [
+      1,
+      3
+    ],
+    "gsi_candidate": [
+      32,
+      39
+    ],
+    "buses": [
+      "2803",
+      "2B2B"
+    ],
+    "acs": [
+      "0001005F",
+      "00000003"
+    ],
+    "bme": [
+      8,
+      2
+    ],
+    "bridges": [
+      6,
+      1
+    ],
+    "irq_flags": [
+      "38",
+      "38"
+    ],
+    "rte": [
+      "0000000000010000",
+      "0000000000010000"
+    ]
+  },
+  "permissions": [],
+  "frozen": false
+}

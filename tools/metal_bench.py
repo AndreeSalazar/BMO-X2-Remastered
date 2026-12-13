@@ -18,25 +18,26 @@ SCREEN = ROOT/"Reports/metal-probe.png"
 
 
 def validate_screen(case, image, labels, values):
+    lines = 4+len(values)//2
     # Reconstruccion desde los valores medidos y la fuente del binario verificado.
     # Nunca se genera la evidencia visual. La captura procede de QMP.
     def data(label,n):
         pos = PAGE+labels[label]
         return image[pos:pos+n]
-    panel = bytearray(data("panel",19*32))
+    panel = bytearray(data("panel",lines*32))
     font = data("glyphs",64*5)
-    for n in range(15):
+    for n in range(lines-4):
         pos = 32*(2+n)+13
         panel[pos:pos+17] = f"{values[n*2]:08X} {values[n*2+1]:08X}".encode()
     if values[0]==9:
         panel[-32:] = data("shared" if max(values[8],values[12])>2 else "complete",32)
     header,dimensions,maximum,pixels = (case/"screen.ppm").read_bytes().split(b"\n",3)
     require((header,dimensions,maximum)==(b"P6",b"800 600",b"255") and len(pixels)==800*600*3,"captura")
-    for y in range(456):
+    for y in range(lines*24):
         color = 0xabb9d4
         if y<72:
             color = 0x31ebce if y<48 or values[0]==9 else 0xff7869
-        elif y>=408:
+        elif y>=(lines-2)*24:
             color = 0xffbe61
         bit = y%24//2-2
         expected = bytearray()
@@ -58,6 +59,10 @@ def check_tables(mem, base, labels):
     for n in range(9):
         if n!=3:
             want[1536+n] = (base+n*PAGE) | (1 if n in (0,2) else 3) | (1<<63 if n else 0)
+    if 'dte_pool' in labels:
+        for n in range(9,45):
+            want[1536+n] = (base+n*PAGE) | (1<<63) | 1
+        want[1536+45] = (base+45*PAGE) | 1
     require(all((v & ~0x60 if w else v)==w for v,w in zip(words,want)),"mapa residual")
     trap = struct.pack("<HHBBHII",labels["trap"],8,0,0x8e,0x8000,0xffffffff,0)
     require(mem[2*PAGE:2*PAGE+512]==trap*32 and not any(mem[3*PAGE:4*PAGE]),"IDT o guarda")
@@ -75,16 +80,21 @@ def observe(m,case,proc,image,labels,status):
     result = dict(debug=debug,cpu_seconds=process_seconds(proc))
     if status=="F":
         return result
+    usb_b = "dte_pool" in labels
+    frames = 46 if usb_b else 9
     if status in "05789":
         base = reg("CR3")-5*PAGE
     else:
         exe = m.memory(H+labels["executable_address_response"])
         base = m.memory(exe+8)
-    require(0x100000<=base<=128*1024*1024-9*PAGE and not base%PAGE,"base ELF")
-    m.command("pmemsave",val=base,size=9*PAGE,filename="ram.bin")
+    require(0x100000<=base<=128*1024*1024-frames*PAGE and not base%PAGE,"base ELF")
+    m.command("pmemsave",val=base,size=frames*PAGE,filename="ram.bin")
     mem = (case/"ram.bin").read_bytes()
     require(mem[:labels["code_end"]]==image[PAGE:PAGE+labels["code_end"]],"RX alterado")
-    values = list(struct.unpack_from("<30I",mem,labels["results"]))
+    if usb_b:
+        require(mem[45*PAGE:labels["aux_end"]]==image[3*PAGE:3*PAGE+labels["aux_end"]-45*PAGE],
+                "auxiliar alterado")
+    values = list(struct.unpack_from("<38I" if usb_b else "<30I",mem,labels["results"]))
     require(values[0]==int(debug),"fase")
     if status in "05789":
         require(reg("CR3")==struct.unpack_from("<Q",mem,labels["closed_root"])[0] and

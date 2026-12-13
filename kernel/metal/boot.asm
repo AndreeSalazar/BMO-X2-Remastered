@@ -2,7 +2,13 @@
 bits 64
 default rel
 %define PAGE 4096
-%define ROWS 19
+%ifdef USB_B
+    %define ROWS 23
+    %define FRAMES 46
+%else
+    %define ROWS 19
+    %define FRAMES 9
+%endif
 %define COLS 32
 %define FB_WIDTH (COLS*16)
 %define FB_HEIGHT (ROWS*24)
@@ -104,6 +110,16 @@ master: times 2 dd 0
 limits: times 2 dd 0
 irq_flags: times 2 dd 0
 routes: times 2 dq 0
+%ifdef USB_B
+bme_mask: dd 0
+gap_mask: dd 0
+pending_mask: dd 0
+unknown_mask: dd 0
+seen_mask: dd 0
+flr_mask: dd 0
+table_pages: dd 0
+denied_count: dd 0
+%endif
 results_end:
 pending: times 8 dd 0
 candidates: db 32,33,34,35,37,38,39,36
@@ -112,6 +128,9 @@ prt_a: dd 13668,0x10003,5311,'AR03'
 prt_b: dd 9000,0x80001,4365,'AR14'
 %include "metal/profiles.inc"
 %include "metal/font.inc"
+%ifdef USB_B
+%include "usb_b/state.inc"
+%endif
 state_end:
 
 section .bss align=4096
@@ -123,3 +142,10 @@ root: resb PAGE
 pdpt: resb PAGE
 pd: resb PAGE
 pt: resb PAGE
+%ifdef USB_B
+dte_pool: resb 36*PAGE
+section .aux progbits alloc exec nowrite align=16
+%include "usb_b/members.inc"
+%include "usb_b/prepare.inc"
+aux_end:
+%endif

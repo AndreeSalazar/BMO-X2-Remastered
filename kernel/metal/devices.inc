@@ -9,7 +9,7 @@ devices:
     bt ecx, 31
     jnc leave_map
 .physical:
-    lea rbx, [pt+PAGE]
+    lea rbx, [root+(FRAMES-5)*PAGE]
     mov eax, [ecam]
     add eax, 16*PAGE
     cmp byte [profile], 0

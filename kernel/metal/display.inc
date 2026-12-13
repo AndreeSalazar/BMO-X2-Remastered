@@ -4,7 +4,7 @@ finish:
     lea rsp, [stack_top]
     cmp byte [stage], 9
     jne .numbers
-    lea rdi, [panel+18*COLS]
+    lea rdi, [panel+(ROWS-1)*COLS]
     lea rsi, [complete]
     mov ecx, COLS
     rep movsb
@@ -20,7 +20,7 @@ finish:
 .numbers:
     lea rsi, [results]
     lea rdi, [panel+2*COLS+13]
-    mov ebp, 15
+    mov ebp, ROWS-4
 .row:
     mov edx, 2
 .item:
@@ -78,7 +78,7 @@ draw:
     jne .line
     mov ebp, 0x31ebce
 .footer:
-    cmp r15d, 17*24
+    cmp r15d, (ROWS-2)*24
     jb .line
     mov ebp, 0xffbe61
 .line:

@@ -1,6 +1,9 @@
 # BMO-X2_R en Ryzen. Primera prueba de PCI, DMA e IRQ
 
-**Estado QEMU.** La imagen de inventario termina en una pantalla fija.
+**Inventario observado en metal.** La [foto de e8fa91a](../Reports/metal-e8fa91a.png)
+muestra fase 09 y perfil 01. Para la segunda medicion ver [USB B](USB-B.md).
+
+La imagen de inventario termina en una pantalla fija.
 Su objetivo es decidir si la plataforma permite preparar el aislamiento
 del controlador USB. No arranca el driver, no crea dominios, no emite
 handles y no modifica la configuracion de PCI ni de AMD-Vi. Las funciones
@@ -139,12 +142,13 @@ sin medir. La imagen de servicios no crece.
   la topologia QMP, 2048 entradas de las tablas propias y las puertas.
   Los dos paquetes se prueban tambien con fragmentos de control insertados
   en una variante Q35. Esa variante no sale del banco.
-- Amarillo para la maquina. Falta arrancar el mismo ELF en Ryzen,
-  observar las dos ramas y correlacionar el resultado con la captura.
-  Una revision distinta puede requerir otro perfil validado.
+- Verde en metal para la lectura visual de las dos ramas del Ryzen
+  en e8fa91a. Amarillo para las mascaras individuales de USB B en el
+  siguiente ELF. Una revision distinta puede requerir otro perfil.
 - Rojo para conceder DMA o IRQ en metal. Las DTE segmentadas estimadas
   para el inventario requieren 144 KiB, mas que los 56 KiB totales
-  autorizados. Hace falta resolver cobertura de RID y alias, aislamiento
+  ordinarios. La excepcion de USB B solo prepara tablas privadas.
+  Hace falta resolver cobertura de RID y alias, aislamiento
   de hermanos, remapeo, entrega y retirada de IRQ y drenaje verificado.
   Los ensayos activos USB y DMA en Q35 son independientes del diagnostico.
 

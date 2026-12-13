@@ -28,12 +28,17 @@ REBUILD=("renew_reader","renew_stall","reader_twice")
 RESTART=("restart","relocated_restart","combined","exhaust",*FORCED,*FAILED)
 
 
-def boot(case,image,observe,bridge=False):
+def boot(case,image,observe,bridge=False,local=False):
     esp=case/"esp"
-    (esp/"EFI/BOOT").mkdir(parents=True)
-    shutil.copyfile(ROOT/"build/limine/limine-binary/BOOTX64.EFI",esp/"EFI/BOOT/BOOTX64.EFI")
-    shutil.copyfile(ROOT/"kernel/boot/limine.conf",esp/"limine.conf")
-    (esp/"entry.elf").write_bytes(image)
+    loader=esp/("EFI/BMO-X2" if local else "EFI/BOOT")
+    loader.mkdir(parents=True)
+    shutil.copyfile(ROOT/"build/limine/limine-binary/BOOTX64.EFI",loader/"BOOTX64.EFI")
+    target=loader if local else esp
+    config="diagnostic.conf" if local else "limine.conf"
+    shutil.copyfile(ROOT/"kernel/boot"/config,target/"limine.conf")
+    (target/"entry.elf").write_bytes(image)
+    if local:
+        (esp/"startup.nsh").write_bytes(b"fs0:\\EFI\\BMO-X2\\BOOTX64.EFI\r\n")
     q=LLVM.parent.parent/"qemu/qemu-system-x86_64.exe"
     for name,src in [("code","edk2-x86_64-code.fd"),("vars","edk2-i386-vars.fd")]:
         shutil.copyfile(q.parent/"share"/src,case/(name+".fd"))

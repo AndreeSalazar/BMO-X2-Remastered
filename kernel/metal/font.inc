@@ -1,6 +1,10 @@
 panel:
     db ' BMO-X2_R  /  PCI  AMD-VI  IRQ  '
+%ifdef USB_B
+    db ' USB B  /  SONDA SIN DMA        '
+%else
     db ' DIAGNOSTICO  /  HEX            '
+%endif
     db ' FASE PERFIL -------- --------  '
     db ' EFR LO HI   -------- --------  '
     db ' CTRL LO HI  -------- --------  '
@@ -16,6 +20,12 @@ panel:
     db ' MSI A B     -------- --------  '
     db ' RTE A LO HI -------- --------  '
     db ' RTE B LO HI -------- --------  '
+%ifdef USB_B
+    db ' B BME ACS   -------- --------  '
+    db ' B PEND N/D  -------- --------  '
+    db ' B MAPA FLR  -------- --------  '
+    db ' PAG DTE OFF -------- --------  '
+%endif
     db ' BMO / CERO CONCESIONES DMA     '
     db ' PARADA / REVISAR FASE          '
 glyphs:

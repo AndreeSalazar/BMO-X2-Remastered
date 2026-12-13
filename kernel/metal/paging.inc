@@ -43,7 +43,7 @@ paging:
     cmp [rsi+16], rax
     jne finish
     mov r14, [rsi+8]
-    mov eax, 0x100000000-9*PAGE
+    mov eax, 0x100000000-FRAMES*PAGE
     cmp r14, rax
     ja finish
     cmp r14, 0x100000
@@ -52,7 +52,7 @@ paging:
     jnz finish
     mov rax, r12
     sub rax, r14
-    cmp rax, 9*PAGE
+    cmp rax, FRAMES*PAGE
     jb finish
     ; 32 excepciones terminales sobre la pila local. Cero retornos.
     lea rdi, [gates]
@@ -80,7 +80,14 @@ paging:
     bts rax, 63
     add rax, 2
     lea rdi, [pt+8]
+%ifdef USB_B
+    mov [image_pa], r14
+    lea rdx, [r14+45*PAGE+1]
+    mov [pt+45*8], rdx
+    mov ecx, 44
+%else
     mov ecx, 8
+%endif
 .page:
     add rax, PAGE
     stosq
@@ -120,11 +127,20 @@ map_read:
     or eax, 0x19
 map_page:
     bts rax, 63
-    mov [pt+9*8], rax
+    mov [pt+FRAMES*8], rax
     invlpg [rbx]
     ret
 leave_map:
-    mov qword [pt+9*8], 0
+%ifdef USB_B
+    ; Tras preparar, incluso en fallo, las DTE solo admiten lectura.
+    lea rdi, [pt+9*8]
+    mov ecx, 36
+.seal:
+    and byte [rdi], 0xfd
+    add rdi, 8
+    loop .seal
+%endif
+    mov qword [pt+FRAMES*8], 0
     mov rdx, cr3
     mov [closed_root], rdx
     mov rax, [old_root]

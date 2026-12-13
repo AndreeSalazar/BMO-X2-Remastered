@@ -41,5 +41,9 @@ read_routes:
     inc ebp
     cmp ebp, [profile]
     jbe .next
+%ifdef USB_B
+    jmp prepare_b
+%else
     mov byte [stage], 9
     jmp leave_map
+%endif
