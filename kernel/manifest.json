@@ -556,9 +556,7 @@
     "evidence": "Reports/platform.json",
     "negative": "RSDP ausente, MADT corrupta, token ajeno, PM invalido, cuenta nula, cancelacion tardia, IRQ ausente, HPET sin MSI, acceso cruzado y limite de turnos",
     "image_sha256": "9a052fc43ef132b99ef0e4006a9ce0d2d88f8ef697ea68e14511f6a99d52deb0",
-    "bytes": 6469,
-    "critical_bytes": 3847,
-    "data_bytes": 57344,
+    "bytes": 6469, "critical_bytes": 3847, "data_bytes": 57344,
     "client_bytes": 2352,
     "client_sha256": "91889561dc7d09f8ee308b197b79cc2a7084d180c52db01abd2843a6701c6f33",
     "dependencies": {
@@ -709,9 +707,7 @@
   },
   "input_pair": {
     "image_sha256": "3ff0185ff7de2e8fff1ff2d086ebe38628037bf6293888118aef293679b50558",
-    "bytes": 7900,
-    "critical_bytes": 3983,
-    "data_bytes": 57344,
+    "bytes": 7900, "critical_bytes": 3983, "data_bytes": 57344,
     "clients": {"driver": {"bytes": 6440, "sha256": "f340bbab4e36f3262b203d630391a78f8d52c0b6b1a163e4297dbbed0ff49305"}, "reader": {"bytes": 1032, "sha256": "845181085709ab0c65185d26b3da2eee101ed85136cf61195f4002cf7ef0ace6"}},
     "modules": {
       "_start": {"source": "kernel/entry/q35.inc", "binary": "entry.elf", "offset": 0, "bytes": 297, "sha256": "2c8862f75a040b6f02b1096366e6992be0f29bdd1cd39bd18f58c3cb411d29b4", "purpose": "Entrega, pila, marca y requisitos CPUID", "negative": "no_syscall", "evidence": "Reports/input.json", "allowed": ["add", "cld", "cli", "cmp", "cpuid", "dec", "imul", "ja", "jb", "je", "jmp", "jne", "lea", "mov", "not", "out", "rep stosd", "sub", "test"]},
@@ -734,14 +730,11 @@
       "enqueue": {"source": "kernel/input/queue.inc", "binary": "entry.elf", "offset": 93436, "bytes": 408, "sha256": "928332478178a032db23d69ff470e0e57dd48e157e2f058e5104f25e1160d9e1", "purpose": "Acotar credito y resolver WAIT de espacio", "negative": "quota", "evidence": "Reports/input.json", "allowed": ["add", "cmp", "dec", "inc", "jae", "jb", "je", "jmp", "jne", "mov", "test"]},
       "reader_loss": {"source": "kernel/input/rebuild.inc", "binary": "entry.elf", "offset": 93844, "bytes": 185, "sha256": "b98dd4c1a7f805b81b15aa4358aa96f47cd7256152cbfa60f205a5d7890cb2d3", "purpose": "Renovar el lector sin heredar estado", "negative": "reader_twice", "evidence": "Reports/input.json", "allowed": ["cmp", "je", "jmp", "jne", "lea", "mov", "out", "rep stosq", "xor"]}
     },
-    "sites": "kernel/input/sites.json",
-    "sites_sha256": "2eeea5b60836feb0bd29cf1892a830adef6d6c7fbc9de5d261dc13cc5e5ca6a7"
+    "sites": "kernel/input/sites.json", "sites_sha256": "2eeea5b60836feb0bd29cf1892a830adef6d6c7fbc9de5d261dc13cc5e5ca6a7"
   },
   "input_bridge": {
     "image_sha256": "a8f41eba7921030ab87d125c8731f40c28e71f3fcc6e049da9d5f8ffa0c84f1e",
-    "bytes": 8169,
-    "critical_bytes": 4075,
-    "data_bytes": 69632,
+    "bytes": 8169, "critical_bytes": 4075, "data_bytes": 69632,
     "clients": {"driver": {"bytes": 6440, "sha256": "f340bbab4e36f3262b203d630391a78f8d52c0b6b1a163e4297dbbed0ff49305"}, "reader": {"bytes": 1032, "sha256": "845181085709ab0c65185d26b3da2eee101ed85136cf61195f4002cf7ef0ace6"}},
     "modules": {
       "_start": {"source": "kernel/entry/q35.inc", "binary": "entry.elf", "offset": 0, "bytes": 297, "sha256": "2c8862f75a040b6f02b1096366e6992be0f29bdd1cd39bd18f58c3cb411d29b4", "purpose": "Entrega, pila, marca y requisitos CPUID", "negative": "no_syscall", "evidence": "Reports/input-bridge.json", "allowed": ["add", "cld", "cli", "cmp", "cpuid", "dec", "imul", "ja", "jb", "je", "jmp", "jne", "lea", "mov", "not", "out", "rep stosd", "sub", "test"]},
@@ -765,14 +758,11 @@
       "enqueue": {"source": "kernel/input/queue.inc", "binary": "entry.elf", "offset": 105901, "bytes": 408, "sha256": "5614ada8aaaba54ea029368781b317260769d33c15145328458fd82cd7d9dda4", "purpose": "Acotar credito y resolver WAIT de espacio", "negative": "quota", "evidence": "Reports/input-bridge.json", "allowed": ["add", "cmp", "dec", "inc", "jae", "jb", "je", "jmp", "jne", "mov", "test"]},
       "reader_loss": {"source": "kernel/input/rebuild.inc", "binary": "entry.elf", "offset": 106309, "bytes": 185, "sha256": "4b27c601cc2becb7b18eaa2db88c941dd11abc91124b1db79c7991deddbd6c12", "purpose": "Renovar el lector sin heredar estado", "negative": "reader_twice", "evidence": "Reports/input-bridge.json", "allowed": ["cmp", "je", "jmp", "jne", "lea", "mov", "out", "rep stosq", "xor"]}
     },
-    "sites": "kernel/input/bridge-sites.json",
-    "sites_sha256": "8ec3583d9369e5f27bebfdab38d1debb2b2067c7f34008919d85c78ce88657f5"
+    "sites": "kernel/input/bridge-sites.json", "sites_sha256": "8ec3583d9369e5f27bebfdab38d1debb2b2067c7f34008919d85c78ce88657f5"
   },
   "services": {
     "image_sha256": "98a4c20bf08456992955830f0c942484db55eb5b32cc1037333db7c9e1d72404",
-    "bytes": 4773,
-    "critical_bytes": 3048,
-    "data_bytes": 49152,
+    "bytes": 4773, "critical_bytes": 3048, "data_bytes": 49152,
     "clients": {"manager": {"bytes": 1341, "sha256": "70666f990458184f8e93c802bd68026b733afa99758903032bd89edc6f66cd71"}, "worker": {"bytes": 472, "sha256": "56f24916906c4ee9b4bb66aea76db176ea6b0c6834cd9edebd938a80246ff5e8"}},
     "modules": {
       "_start": {"source": "kernel/entry/q35.inc", "binary": "entry.elf", "offset": 0, "bytes": 297, "sha256": "8ea2b83d4efa04459ccfb3e5325c964718f5e83b5c7915d5a9fde38ee8769724", "purpose": "Validar CPU y pila", "negative": "no_syscall", "evidence": "Reports/services.json", "allowed": ["add", "cld", "cli", "cmp", "cpuid", "dec", "imul", "ja", "jb", "je", "jmp", "jne", "lea", "mov", "not", "out", "rep stosd", "sub", "test"]},
@@ -794,14 +784,11 @@
       "inventory": {"source": "kernel/input/acpi.inc", "binary": "entry.elf", "offset": 66139, "bytes": 821, "sha256": "088bf203bb5fc536085b5599b26cf3490cd51c7bc8c37616526b614c35042c72", "purpose": "Verificar ACPI y mapa de Limine", "negative": "dual", "evidence": "Reports/services.json", "allowed": ["add", "bts", "call", "cmp", "inc", "ja", "jb", "jbe", "je", "jmp", "jne", "lea", "loop", "mov", "movabs", "movzx", "out", "ret", "shr", "sub", "test", "xor"]},
       "map_services": {"source": "kernel/services/map.inc", "binary": "entry.elf", "offset": 66960, "bytes": 301, "sha256": "29e27332ec93b622c5936b9f8b9d73f1af0b36c3f3709334e88c992e85552de5", "purpose": "Reservar cuatro marcos fisicos libres", "negative": "no_pool", "evidence": "Reports/services.json", "allowed": ["add", "bts", "cmp", "inc", "ja", "jae", "jb", "jbe", "je", "jmp", "jne", "lea", "loop", "mov", "movabs", "or", "stosq", "sub", "test", "xor"]}
     },
-    "sites": "kernel/services/sites.json",
-    "sites_sha256": "479db9594b66edcd0c12336c59fad48a65968b93d4f416ce8f65291bd838b4ab"
+    "sites": "kernel/services/sites.json", "sites_sha256": "479db9594b66edcd0c12336c59fad48a65968b93d4f416ce8f65291bd838b4ab"
   },
   "unified": {
     "image_sha256": "7640d61aed2012014085a03f1e657e649f2167796dbb687150af361962e9221f",
-    "bytes": 8164,
-    "critical_bytes": 4090,
-    "data_bytes": 69632,
+    "bytes": 8164, "critical_bytes": 4090, "data_bytes": 69632,
     "clients": {"driver": {"bytes": 6440, "sha256": "f340bbab4e36f3262b203d630391a78f8d52c0b6b1a163e4297dbbed0ff49305"}, "reader": {"bytes": 2208, "sha256": "f7756946db247c810ab645fbb4a71eec577242a2ded3c9176f0b5fa587a2647f"}},
     "modules": {
       "_start": {"source": "kernel/entry/q35.inc", "binary": "entry.elf", "offset": 0, "bytes": 75, "sha256": "c1f5597023b8796754e3e5903f44f3b12e8694b0e80ab6fd664e53e0330efe42", "purpose": "Entrega, pila, marca y requisitos CPUID", "negative": "no_syscall", "evidence": "Reports/unified.json", "allowed": ["cld", "cli", "cmp", "cpuid", "jmp", "jne", "lea", "mov", "not", "out", "test"]},
@@ -826,13 +813,10 @@
       "reader_loss": {"source": "kernel/input/rebuild.inc", "binary": "entry.elf", "offset": 122596, "bytes": 170, "sha256": "0ea989dda9b453cd6dc43cd67da1307c79447f36b7aefab39daa61f2cf046e07", "purpose": "Renovar el lector sin heredar estado", "negative": "reader_twice", "evidence": "Reports/unified.json", "allowed": ["cmp", "je", "jmp", "jne", "lea", "mov", "out", "rep movsq", "rep stosq", "xor"]},
       "bridge_route": {"source": "kernel/input/route.inc", "binary": "entry.elf", "offset": 122766, "bytes": 92, "sha256": "e711e6c7fb579c9842149e8b9e4f231291659b3c7f04d324a903697a654fd834", "purpose": "Cotejar BAR e INTx con el puerto", "negative": "bad_window", "evidence": "Reports/unified.json", "allowed": ["and", "call", "cmp", "ja", "jb", "jmp", "jne", "lea", "mov", "movzx", "shr"]}
     },
-    "sites": "kernel/unified/sites.json",
-    "sites_sha256": "53d06453687562d13d0f1e2b06faf4b40b0c19b463e71dc9f39d884c5d3ed8ed"
+    "sites": "kernel/unified/sites.json", "sites_sha256": "53d06453687562d13d0f1e2b06faf4b40b0c19b463e71dc9f39d884c5d3ed8ed"
   },
   "ryzen_probe": {
-    "bytes": 707,
-    "critical_bytes": 707,
-    "data_bytes": 151552,
+    "bytes": 707, "critical_bytes": 707, "data_bytes": 151552,
     "state_bytes": 816,
     "sha256": "f48885fbe5f1ca6554bb744c5a4ce73507e26f96f6746c048e1ea3a5e0bf7e73",
     "dependencies": {"kernel/ryzen/boot.asm": "629d682fc4c114073d44629b29c6720ce0cfaf0e37959ad997d6e66fa948197a", "kernel/entry/requests.inc": "f71a638e3eae32deeafbce279d6e4e922d2ea65e38f73337d271d0104090e1cd", "kernel/ryzen/groups.inc": "610dea6e84e2282e902458b9c6c1fa508734b232e7038dc23b79f0bbc0492843", "kernel/ryzen/routes.inc": "5338123b55c39715a31d24161a716b1d2eaa429599022f8f776834d3c6cf3dff", "kernel/ryzen/tables.inc": "d981a41b24a83d3b2617c00a69bae4f5f93d053dc04ea839f40a724713ffbfe1", "kernel/ryzen/boot.ld": "217e94cf3ff570e2bb5a4232eaedba7667ad150f6243e6d44d53f3ae1a55f4cd", "snapshot.bin": "f944c3853b399525017a2337aca603090a2669a2fa25a85a0718c442d319eaee", "Reports/ryzen-host.json": "9a848181c6c27cb3acf7c17655e5290ec96b91cdc891333582581eadec453d1f"},
@@ -842,13 +826,10 @@
       "route_scan": {"source": "kernel/ryzen/routes.inc", "binary": "entry.elf", "offset": 392, "bytes": 207, "sha256": "894745c8b14d5f66a473eab114b1d4ca949dda12b4314d80faabdca9aca6a743", "purpose": "Cotejar fuentes especiales con MADT y HPET", "negative": "duplicate_id", "evidence": "Reports/ryzen.json", "allowed": ["add", "bts", "cmp", "dec", "inc", "jae", "jb", "je", "jne", "lea", "mov", "movzx", "sub", "xor"]},
       "prepare_tables": {"source": "kernel/ryzen/tables.inc", "binary": "entry.elf", "offset": 599, "bytes": 108, "sha256": "82ead8960a84f5c15c1b14dea6949b14b982d2d2d1983a750f20145c7aaa504f", "purpose": "Preparar ocho tablas sin permisos", "negative": "over_budget", "evidence": "Reports/ryzen.json", "allowed": ["add", "cmp", "inc", "jb", "jmp", "jne", "lea", "loop", "mov", "movzx", "rep stosq", "shl", "xor"]}
     },
-    "sites": "kernel/ryzen/sites.json",
-    "sites_sha256": "8c181ee3904183da17d23f8a34834c47a8af6190f518a9decc7eb57d535738c7"
+    "sites": "kernel/ryzen/sites.json", "sites_sha256": "8c181ee3904183da17d23f8a34834c47a8af6190f518a9decc7eb57d535738c7"
   },
   "metal_probe": {
-    "bytes": 3711,
-    "critical_bytes": 3711,
-    "data_bytes": 32768,
+    "bytes": 3711, "critical_bytes": 3711, "data_bytes": 32768,
     "state_bytes": 2406,
     "sha256": "a710fccaeb2dd35f2ece62fed7ea2ed9bf064926ea27992976192443ed9aac78",
     "dependencies": {"kernel/metal/boot.asm": "10765a1955274d9cd1d0864f7e01690ede355e739089a29f90a8264987f0eb19", "kernel/entry/limine.inc": "f051bf2adbf2e6c56f63de48bd13cd4326b60ce21b88d691f7e1372ebe8eff3b", "kernel/entry/requests.inc": "f71a638e3eae32deeafbce279d6e4e922d2ea65e38f73337d271d0104090e1cd", "kernel/metal/acpi.inc": "df91e5d26eadbfa3e77983fbe525ff2396d6944667696a9923a1a71b2155a166", "kernel/metal/prt.inc": "9e47f9823b9757a89492ed3947589d602f01b00959f92c624aa424713db30620", "kernel/metal/paging.inc": "540a9cb2d6e3d8936450e949aa8b52209a9aac7ce8aec51f42c7de59cf0774d4", "kernel/metal/devices.inc": "a40045659eed2a62c7857ae693363ce1755f290afdddd9c49723266c4c772ffb", "kernel/metal/branch.inc": "57d4fc2c9a84a037f0e5ea2af8004c9fd646f59a00187ddaf1e8296e6d0263c0", "kernel/metal/irq.inc": "65f92b6ae34c677d2aec41cda4043ab282a087eae9df57562046acfbf429582b", "kernel/metal/display.inc": "94747566842eb2629e4c14e4e23176d19a7fac300980d385286fb9b00cf27e8d", "kernel/metal/profiles.inc": "cbad706a66420d01c81f2fb17860c3006f17b8dab1a0abb30f979bc64b52a054", "kernel/metal/font.inc": "98757a77ac3f229b61d76c4f2675db372e1cb5d1e10d252cf8f598dc65fd6d1b", "kernel/metal/boot.ld": "910804a9fe6c7eb1bc860d6840abb2f695c9d892f139361249fdc47b9f432d51", "kernel/boot/limine.conf": "5b905e12c9b8c90fbde8983648552d2d8fa03ff0bd38aa8805c47c7403357c28"},
@@ -862,13 +843,10 @@
       "read_routes": {"source": "kernel/metal/irq.inc", "binary": "entry.elf", "offset": 3162, "bytes": 149, "sha256": "4d6b8162d39ab578ee989373eb52aa609c48d5dbb40d7a665740fafecff9b493", "purpose": "Tomar muestra estable sin entregar IRQ", "negative": "bad_index", "evidence": "Reports/metal-probe.json", "allowed": ["add", "call", "cmp", "dec", "inc", "ja", "jbe", "je", "jmp", "jne", "lea", "mov", "movzx", "shl", "stosd", "sub", "xor"]},
       "finish": {"source": "kernel/metal/display.inc", "binary": "entry.elf", "offset": 3311, "bytes": 400, "sha256": "1be5d3a14b64a6f36fec828f1020c9e4a57e0b2522f9c2ba055035d839950ae8", "purpose": "Mostrar resultado y parada", "negative": "no_ivrs", "evidence": "Reports/metal-probe.json", "allowed": ["add", "and", "bt", "call", "cmovb", "cmp", "dec", "div", "imul", "inc", "ja", "jae", "jb", "jbe", "je", "jmp", "jne", "lea", "lodsd", "loop", "mov", "movzx", "rep movsb", "ret", "rol", "shl", "shr", "stosd", "sub", "test", "xor"]}
     },
-    "sites": "kernel/metal/sites.json",
-    "sites_sha256": "58d1e58a10e81ba3359f7b7c7f4c4ffd48964eeda8f95b4838fcde222eee2d8a"
+    "sites": "kernel/metal/sites.json", "sites_sha256": "58d1e58a10e81ba3359f7b7c7f4c4ffd48964eeda8f95b4838fcde222eee2d8a"
   },
   "usb_b": {
-    "bytes": 4516,
-    "critical_bytes": 3803,
-    "data_bytes": 180224,
+    "bytes": 4516, "critical_bytes": 3803, "data_bytes": 180224,
     "state_bytes": 2774,
     "sha256": "cd2b93a4520521549c4796b221e7338c3d419bb5ecba99823171a3a641e1661e",
     "dependencies": {"kernel/metal/boot.asm": "10765a1955274d9cd1d0864f7e01690ede355e739089a29f90a8264987f0eb19", "kernel/entry/limine.inc": "f051bf2adbf2e6c56f63de48bd13cd4326b60ce21b88d691f7e1372ebe8eff3b", "kernel/entry/requests.inc": "f71a638e3eae32deeafbce279d6e4e922d2ea65e38f73337d271d0104090e1cd", "kernel/metal/acpi.inc": "df91e5d26eadbfa3e77983fbe525ff2396d6944667696a9923a1a71b2155a166", "kernel/metal/prt.inc": "9e47f9823b9757a89492ed3947589d602f01b00959f92c624aa424713db30620", "kernel/metal/paging.inc": "540a9cb2d6e3d8936450e949aa8b52209a9aac7ce8aec51f42c7de59cf0774d4", "kernel/metal/devices.inc": "a40045659eed2a62c7857ae693363ce1755f290afdddd9c49723266c4c772ffb", "kernel/metal/branch.inc": "57d4fc2c9a84a037f0e5ea2af8004c9fd646f59a00187ddaf1e8296e6d0263c0", "kernel/metal/irq.inc": "65f92b6ae34c677d2aec41cda4043ab282a087eae9df57562046acfbf429582b", "kernel/metal/display.inc": "94747566842eb2629e4c14e4e23176d19a7fac300980d385286fb9b00cf27e8d", "kernel/metal/profiles.inc": "cbad706a66420d01c81f2fb17860c3006f17b8dab1a0abb30f979bc64b52a054", "kernel/metal/font.inc": "98757a77ac3f229b61d76c4f2675db372e1cb5d1e10d252cf8f598dc65fd6d1b", "kernel/usb_b/state.inc": "05c71e07587c3336574ba2e401e4c72de053231fe308001304a284427035d238", "kernel/usb_b/members.inc": "41dc29845dee8800a718e131c996d6b8fc6e8feb4f4fc0931929287e2d90519d", "kernel/usb_b/prepare.inc": "b4276cafcf63abdffded06a1b20becbe6329d97c7d5b3477a0e6813ccc110944", "kernel/usb_b/boot.ld": "b89b4448e64ba2ceaec8336977b4e837264523598b842a7a340650da14867a01", "kernel/boot/limine.conf": "5b905e12c9b8c90fbde8983648552d2d8fa03ff0bd38aa8805c47c7403357c28"},
@@ -884,13 +862,10 @@
       "record_member": {"source": "kernel/usb_b/members.inc", "binary": "entry.elf", "offset": 184320, "bytes": 308, "sha256": "f3919918fd9aa46ec0ed8df27d92ea5015188fbee75bf3eb0d24731c7193baaf", "purpose": "Medir cada miembro del grupo B", "negative": "usb_b_extra", "evidence": "Reports/usb-b.json", "allowed": ["bts", "cmp", "dec", "ja", "jb", "je", "jmp", "jne", "lea", "mov", "movzx", "ret", "shr", "sub", "test"]},
       "prepare_b": {"source": "kernel/usb_b/prepare.inc", "binary": "entry.elf", "offset": 184628, "bytes": 405, "sha256": "38d311529ebcdc026e9b74a0b5e1a285a9cd8460527c5f7593abb0353db8c616", "purpose": "Verificar 36 paginas de denegacion y cinco indices", "negative": "usb_b_short_segment", "evidence": "Reports/usb-b.json", "allowed": ["adc", "add", "and", "cmp", "inc", "ja", "jae", "je", "jmp", "jne", "lea", "loop", "mov", "movzx", "or", "rep stosq", "shl", "shr", "stosd", "stosq", "sub", "test", "xor"]}
     },
-    "sites": "kernel/usb_b/sites.json",
-    "sites_sha256": "5c24265a0716548466b9fe9bedad89826b69b0a0ac7537d196a7a856e870e828"
+    "sites": "kernel/usb_b/sites.json", "sites_sha256": "5c24265a0716548466b9fe9bedad89826b69b0a0ac7537d196a7a856e870e828"
   },
   "quarantine": {
-    "bytes": 4698,
-    "critical_bytes": 3789,
-    "data_bytes": 32768,
+    "bytes": 4698, "critical_bytes": 3789, "data_bytes": 32768,
     "state_bytes": 2632,
     "sha256": "94f2206bd91deb89c23e622068b5834fc47a01a4fbd0ba1288e2e288047a8bdd",
     "dependencies": {"kernel/metal/boot.asm": "10765a1955274d9cd1d0864f7e01690ede355e739089a29f90a8264987f0eb19", "kernel/entry/limine.inc": "f051bf2adbf2e6c56f63de48bd13cd4326b60ce21b88d691f7e1372ebe8eff3b", "kernel/entry/requests.inc": "f71a638e3eae32deeafbce279d6e4e922d2ea65e38f73337d271d0104090e1cd", "kernel/metal/acpi.inc": "df91e5d26eadbfa3e77983fbe525ff2396d6944667696a9923a1a71b2155a166", "kernel/metal/prt.inc": "9e47f9823b9757a89492ed3947589d602f01b00959f92c624aa424713db30620", "kernel/metal/paging.inc": "540a9cb2d6e3d8936450e949aa8b52209a9aac7ce8aec51f42c7de59cf0774d4", "kernel/metal/devices.inc": "a40045659eed2a62c7857ae693363ce1755f290afdddd9c49723266c4c772ffb", "kernel/metal/branch.inc": "57d4fc2c9a84a037f0e5ea2af8004c9fd646f59a00187ddaf1e8296e6d0263c0", "kernel/metal/irq.inc": "65f92b6ae34c677d2aec41cda4043ab282a087eae9df57562046acfbf429582b", "kernel/metal/display.inc": "94747566842eb2629e4c14e4e23176d19a7fac300980d385286fb9b00cf27e8d", "kernel/metal/profiles.inc": "cbad706a66420d01c81f2fb17860c3006f17b8dab1a0abb30f979bc64b52a054", "kernel/metal/font.inc": "98757a77ac3f229b61d76c4f2675db372e1cb5d1e10d252cf8f598dc65fd6d1b", "kernel/usb_b/state.inc": "05c71e07587c3336574ba2e401e4c72de053231fe308001304a284427035d238", "kernel/usb_b/members.inc": "41dc29845dee8800a718e131c996d6b8fc6e8feb4f4fc0931929287e2d90519d", "kernel/quarantine/group.inc": "cc3b6efe3730fd1cc36886f5dd8381788b498314167c427f7b44f5f5c39827c9", "kernel/quarantine/recover.inc": "c73be068f0b3bb4dd070cdfe5b6bf7a58f51a9c3f29c746c171a70437d6fb3e4", "kernel/quarantine/boot.ld": "89311ac708b321b31b7d14a1a8844654785542c65e095c972234ba736378e539", "kernel/boot/limine.conf": "5b905e12c9b8c90fbde8983648552d2d8fa03ff0bd38aa8805c47c7403357c28"},
@@ -907,12 +882,11 @@
       "quarantine": {"source": "kernel/quarantine/group.inc", "binary": "entry.elf", "offset": 37106, "bytes": 526, "sha256": "24cf2d2f818ae8fafb2fe3c66492d8a7f963360d10f967e36e184b7d089bd59c", "purpose": "Retirar permisos al grupo Q35 sintetico", "negative": "usb_b_fence_pending", "evidence": "Reports/quarantine.json", "allowed": ["add", "bts", "call", "cmp", "inc", "ja", "jb", "je", "jmp", "jne", "mov", "movzx", "shl", "test", "xor"]},
       "recover_group": {"source": "kernel/quarantine/recover.inc", "binary": "entry.elf", "offset": 37632, "bytes": 141, "sha256": "33abfc99cd6322753def6c4c5cd3825d9b34e8fc8c9698ee2933292c7fed86c6", "purpose": "Un reset conjunto y nueva cuarentena en Q35", "negative": "usb_b_fence_receipt", "evidence": "Reports/quarantine.json", "allowed": ["call", "cmp", "inc", "je", "jmp", "jne", "mov"]}
     },
-    "sites": "kernel/quarantine/sites.json",
-    "sites_sha256": "0ad9f265a28932f97e94d6f03b027114e252e769f36ca519e65001cbeed2bf8c"
+    "sites": "kernel/quarantine/sites.json", "sites_sha256": "0ad9f265a28932f97e94d6f03b027114e252e769f36ca519e65001cbeed2bf8c"
   },
   "amd_mp": {
     "bytes": 725, "critical_bytes": 725, "data_bytes": 57344, "sha256": "b693111071ea84de981540f8ba9a639c46b9f908ba1beae36e9d01dd69378bde",
-    "dependencies": {"kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.asm": "69af6b02ecd6702dc0922f5668561e1c311f397841d89d9cdb7e664964e21d2c", "kernel/cpu/amd/ryzen_5_5600x/topology/topology.inc": "50ef7f9dd139fb5b9b530bbf2440d5df633fff73521192e79c703f7b95a2b05a", "kernel/cpu/amd/ryzen_5_5600x/diagnostics/work.inc": "d03893ca3befb2160dc468205b6209945b0e190c2d562322edb989a3e2abf7ca", "kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.ld": "2289c676b69332f4a427d50f2ab2d7ed31e2774fe570f7cfc5428915372526fb", "kernel/boot/limine.conf": "5b905e12c9b8c90fbde8983648552d2d8fa03ff0bd38aa8805c47c7403357c28"},
+    "dependencies": {"kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.asm": "50c8e31de7bedf9974231a1655154b6c44bac85e7915d30cddb688338ecd0c5f", "kernel/cpu/amd/ryzen_5_5600x/topology/topology.inc": "9c55defc7420fbf16303117569c454c27f8b23af4b630f9405c20c55a7c2ce37", "kernel/cpu/amd/ryzen_5_5600x/diagnostics/work.inc": "d03893ca3befb2160dc468205b6209945b0e190c2d562322edb989a3e2abf7ca", "kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.ld": "2289c676b69332f4a427d50f2ab2d7ed31e2774fe570f7cfc5428915372526fb", "kernel/boot/limine.conf": "5b905e12c9b8c90fbde8983648552d2d8fa03ff0bd38aa8805c47c7403357c28"},
     "modules": {
       "_start": {"source": "kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.asm", "binary": "entry.elf", "offset": 0, "bytes": 219, "sha256": "e1ea6b2af1448542199f6b650e3c0427235e93f7bd63f56cc4b6314de3b54252", "purpose": "Admitir 12 LAPIC distintos antes del primer envio", "negative": "duplicate", "evidence": "Reports/amd-mp.json", "allowed": ["bts", "cld", "cli", "cmp", "inc", "ja", "jae", "jb", "je", "jmp", "jne", "lea", "mov", "test", "xor"]},
       "ap_entry": {"source": "kernel/cpu/amd/ryzen_5_5600x/topology/topology.inc", "binary": "entry.elf", "offset": 219, "bytes": 355, "sha256": "aea48813c8d96f9339bd4cd6912cd2504068f09187368fec00a1dd1aeb1fb078", "purpose": "Contrastar CPUID y seleccionar una pila por LAPIC", "negative": "no_smt", "evidence": "Reports/amd-mp.json", "allowed": ["add", "and", "bt", "cld", "cli", "cmp", "cpuid", "jae", "jb", "jmp", "jne", "lea", "mov", "or", "shl", "shr", "test", "xor"]},
@@ -922,9 +896,7 @@
   },
   "parked": {
     "image_sha256": "43ec22e0bb7060e53a453b9ca52a8d72b9129d3486c9e5373f5d66847980d919",
-    "bytes": 8189,
-    "critical_bytes": 4096,
-    "data_bytes": 69632,
+    "bytes": 8189, "critical_bytes": 4096, "data_bytes": 69632,
     "clients": {"driver": {"bytes": 6440, "sha256": "f340bbab4e36f3262b203d630391a78f8d52c0b6b1a163e4297dbbed0ff49305"}, "reader": {"bytes": 2208, "sha256": "f7756946db247c810ab645fbb4a71eec577242a2ded3c9176f0b5fa587a2647f"}},
     "modules": {
       "_start": {"source": "kernel/entry/q35.inc", "binary": "entry.elf", "offset": 0, "bytes": 81, "sha256": "815d1da67674f54a37037b5de42aca1cde9a68765a251420d8a48c49add285c6", "purpose": "Entrega, pila, marca y requisitos CPUID", "negative": "no_syscall", "evidence": "Reports/parked.json", "allowed": ["cld", "cli", "cmp", "cpuid", "inc", "jmp", "jne", "lea", "mov", "not", "out", "test", "xor"]},
@@ -949,8 +921,7 @@
       "reader_loss": {"source": "kernel/input/rebuild.inc", "binary": "entry.elf", "offset": 122615, "bytes": 170, "sha256": "a6da9a7dabb0b4bf433f84646e138ec26f42bd9e50aef59eba1480dd574154de", "purpose": "Renovar el lector sin heredar estado", "negative": "reader_twice", "evidence": "Reports/parked.json", "allowed": ["cmp", "je", "jmp", "jne", "lea", "mov", "out", "rep movsq", "rep stosq", "xor"]},
       "bridge_route": {"source": "kernel/input/route.inc", "binary": "entry.elf", "offset": 122785, "bytes": 92, "sha256": "6425aa413cc15cec3377230d9bc62e87ceeda1317d70a5a1d51f3cc76a003be1", "purpose": "Cotejar BAR e INTx con el puerto", "negative": "bad_window", "evidence": "Reports/parked.json", "allowed": ["and", "call", "cmp", "ja", "jb", "jmp", "jne", "lea", "mov", "movzx", "shr"]}
     },
-    "sites": "kernel/cpu/amd/ryzen_5_5600x/contracts/parked-sites.json",
-    "sites_sha256": "45722a2a5846747405eb5575f82826dce84cfe06b13477b8f8a4ae09546ec25c"
+    "sites": "kernel/cpu/amd/ryzen_5_5600x/contracts/parked-sites.json", "sites_sha256": "45722a2a5846747405eb5575f82826dce84cfe06b13477b8f8a4ae09546ec25c"
   },
   "ryzen_survey": {
     "bytes": 1741, "critical_bytes": 1741, "data_bytes": 8192, "state_bytes": 1216, "sha256": "7bd6aaf9193bb9d3b2b747338f25039f2a033fa443d407fa077c1bca73c89fb0",
@@ -966,7 +937,7 @@
   },
   "amd_master": {
     "bytes": 1076, "critical_bytes": 1076, "data_bytes": 57344, "sha256": "89c345a9b7d7c910b16942ef849113bd40593ce41cbf29002dbabc5c713d8de6",
-    "dependencies": {"kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.asm": "69af6b02ecd6702dc0922f5668561e1c311f397841d89d9cdb7e664964e21d2c", "kernel/cpu/amd/ryzen_5_5600x/identity/profile.inc": "e8f9403631a9133d14e1108aa6e3b9875d7e0200acc3c879e30121446bd8ed05", "kernel/cpu/amd/ryzen_5_5600x/topology/topology.inc": "50ef7f9dd139fb5b9b530bbf2440d5df633fff73521192e79c703f7b95a2b05a", "kernel/cpu/amd/ryzen_5_5600x/smp/master.inc": "093b2b767ee0bf4d25557072caee6c7ebf66b263a85aa499b54e79a250150dfb", "kernel/cpu/amd/ryzen_5_5600x/smp/worker.inc": "79d1a51aaad04230497c4c8caf92aa74a5ed4bb9caefda7f3ba198ee16a19f7a", "kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.ld": "2289c676b69332f4a427d50f2ab2d7ed31e2774fe570f7cfc5428915372526fb", "kernel/boot/limine.conf": "5b905e12c9b8c90fbde8983648552d2d8fa03ff0bd38aa8805c47c7403357c28"},
+    "dependencies": {"kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.asm": "50c8e31de7bedf9974231a1655154b6c44bac85e7915d30cddb688338ecd0c5f", "kernel/cpu/amd/ryzen_5_5600x/identity/profile.inc": "e8f9403631a9133d14e1108aa6e3b9875d7e0200acc3c879e30121446bd8ed05", "kernel/cpu/amd/ryzen_5_5600x/topology/topology.inc": "9c55defc7420fbf16303117569c454c27f8b23af4b630f9405c20c55a7c2ce37", "kernel/cpu/amd/ryzen_5_5600x/smp/master.inc": "093b2b767ee0bf4d25557072caee6c7ebf66b263a85aa499b54e79a250150dfb", "kernel/cpu/amd/ryzen_5_5600x/smp/worker.inc": "79d1a51aaad04230497c4c8caf92aa74a5ed4bb9caefda7f3ba198ee16a19f7a", "kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.ld": "2289c676b69332f4a427d50f2ab2d7ed31e2774fe570f7cfc5428915372526fb", "kernel/boot/limine.conf": "5b905e12c9b8c90fbde8983648552d2d8fa03ff0bd38aa8805c47c7403357c28"},
     "modules": {
       "_start": {"source": "kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.asm", "binary": "entry.elf", "offset": 0, "bytes": 218, "sha256": "15b2495efbdfe2d661684c1dd6af4f298f3209af4bb7e145a41dbb8a53418a90", "purpose": "Admitir 12 LAPIC distintos antes del primer envio", "negative": "duplicate", "evidence": "Reports/amd-master.json", "allowed": ["bts", "cld", "cli", "cmp", "inc", "ja", "jae", "jb", "je", "jmp", "jne", "lea", "mov", "test", "xor"]},
       "ap_entry": {"source": "kernel/cpu/amd/ryzen_5_5600x/topology/topology.inc", "binary": "entry.elf", "offset": 218, "bytes": 356, "sha256": "f5664fc27e1599cd205ada4205af5a71d29d30402748974e7ef42d72fd2649d6", "purpose": "Contrastar CPUID y seleccionar una pila por LAPIC", "negative": "no_smt", "evidence": "Reports/amd-master.json", "allowed": ["add", "bt", "cld", "cli", "cmp", "cpuid", "jae", "jb", "jmp", "jne", "lea", "mov", "or", "shl", "shr", "test", "xor"]},
@@ -979,7 +950,7 @@
   },
   "amd_local": {
     "bytes": 4015, "critical_bytes": 4015, "data_bytes": 65536, "sha256": "c997b49c9ad6206ae4385e65607fd0cbcfbe139ba5ab08970a90f0fdbd617bd8",
-    "dependencies": {"kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.asm": "69af6b02ecd6702dc0922f5668561e1c311f397841d89d9cdb7e664964e21d2c", "kernel/cpu/amd/ryzen_5_5600x/identity/profile.inc": "e8f9403631a9133d14e1108aa6e3b9875d7e0200acc3c879e30121446bd8ed05", "kernel/cpu/amd/ryzen_5_5600x/local/layout.inc": "1bf8b958f4cf17f5e17d42920d9c926464025ff463b6b47f310c49c604cbd19f", "kernel/cpu/amd/ryzen_5_5600x/topology/topology.inc": "50ef7f9dd139fb5b9b530bbf2440d5df633fff73521192e79c703f7b95a2b05a", "kernel/cpu/amd/ryzen_5_5600x/local/map.inc": "2c0fe8ce5be21c8dbd85ae881a75fb848b9b4e6a00af0fb18aa3663761e842d9", "kernel/cpu/amd/ryzen_5_5600x/local/tables.inc": "a08ad104c9f8724e979b4af7e7b954e3b6f13f67307dccda83ce96fb04da9b43", "kernel/cpu/amd/ryzen_5_5600x/local/traps.inc": "ba2bc0a36280544b68dede9fc33b5c7b2dec5a6cef9797ffef2e13572778836c", "kernel/cpu/amd/ryzen_5_5600x/local/timer.inc": "c9c5c02801253b6abdc1af46b270fa834c27d6e8692769929220640e71c03ce4", "kernel/cpu/amd/ryzen_5_5600x/local/switch.inc": "93f3f2ba58962a548e24cbcc410f000429a3a75eb22699ac41c9c294cfbc3acb", "kernel/cpu/amd/ryzen_5_5600x/local/coherence.inc": "3081a791f6bd18b9e3568cd9172fbc1aefeb881aad44ec25c48015cc585fcae5", "kernel/cpu/amd/ryzen_5_5600x/smp/master.inc": "093b2b767ee0bf4d25557072caee6c7ebf66b263a85aa499b54e79a250150dfb", "kernel/cpu/amd/ryzen_5_5600x/smp/worker.inc": "79d1a51aaad04230497c4c8caf92aa74a5ed4bb9caefda7f3ba198ee16a19f7a", "kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.ld": "2289c676b69332f4a427d50f2ab2d7ed31e2774fe570f7cfc5428915372526fb", "kernel/boot/limine.conf": "5b905e12c9b8c90fbde8983648552d2d8fa03ff0bd38aa8805c47c7403357c28"},
+    "dependencies": {"kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.asm": "50c8e31de7bedf9974231a1655154b6c44bac85e7915d30cddb688338ecd0c5f", "kernel/cpu/amd/ryzen_5_5600x/identity/profile.inc": "e8f9403631a9133d14e1108aa6e3b9875d7e0200acc3c879e30121446bd8ed05", "kernel/cpu/amd/ryzen_5_5600x/local/layout.inc": "f183674bc561013b4fe20271d03b2dd99f0f18b10e3934cb12b21a790a48fa4d", "kernel/cpu/amd/ryzen_5_5600x/topology/topology.inc": "9c55defc7420fbf16303117569c454c27f8b23af4b630f9405c20c55a7c2ce37", "kernel/cpu/amd/ryzen_5_5600x/local/map.inc": "b303310afdadf36a2e1149d3a173f56860e6e043a7f26bc5dbd8983210b19134", "kernel/cpu/amd/ryzen_5_5600x/local/tables.inc": "ccb24e773dc721b3bda733530b6e6e92993c770078957d304202d06ebe0290be", "kernel/cpu/amd/ryzen_5_5600x/local/traps.inc": "ba2bc0a36280544b68dede9fc33b5c7b2dec5a6cef9797ffef2e13572778836c", "kernel/cpu/amd/ryzen_5_5600x/local/timer.inc": "71634ab226d3de2583fefcafe0518367a234fcf84fa98cb847f1ab35be414c2a", "kernel/cpu/amd/ryzen_5_5600x/local/switch.inc": "93f3f2ba58962a548e24cbcc410f000429a3a75eb22699ac41c9c294cfbc3acb", "kernel/cpu/amd/ryzen_5_5600x/local/coherence.inc": "3081a791f6bd18b9e3568cd9172fbc1aefeb881aad44ec25c48015cc585fcae5", "kernel/cpu/amd/ryzen_5_5600x/smp/master.inc": "093b2b767ee0bf4d25557072caee6c7ebf66b263a85aa499b54e79a250150dfb", "kernel/cpu/amd/ryzen_5_5600x/smp/worker.inc": "79d1a51aaad04230497c4c8caf92aa74a5ed4bb9caefda7f3ba198ee16a19f7a", "kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.ld": "2289c676b69332f4a427d50f2ab2d7ed31e2774fe570f7cfc5428915372526fb", "kernel/boot/limine.conf": "5b905e12c9b8c90fbde8983648552d2d8fa03ff0bd38aa8805c47c7403357c28"},
     "modules": {
       "_start": {"source": "kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.asm", "binary": "entry.elf", "offset": 0, "bytes": 218, "sha256": "a9be677c288b1e49bfd2794753a64058dbab1d6017d6e0dbea5fb241918ecc51", "purpose": "Admitir 12 LAPIC distintos antes del primer envio", "negative": "duplicate", "evidence": "Reports/amd-local.json", "allowed": ["bts", "cld", "cli", "cmp", "inc", "ja", "jae", "jb", "je", "jmp", "jne", "lea", "mov", "test", "xor"]},
       "ap_entry": {"source": "kernel/cpu/amd/ryzen_5_5600x/topology/topology.inc", "binary": "entry.elf", "offset": 218, "bytes": 363, "sha256": "592dd951a77114f16fb6a4608615a952a322d180b46d1eda84a55da201d219c6", "purpose": "Contrastar CPUID y seleccionar una pila por LAPIC", "negative": "no_smt", "evidence": "Reports/amd-local.json", "allowed": ["add", "bt", "cld", "cli", "cmp", "cpuid", "jae", "jb", "jmp", "jne", "lea", "mov", "not", "or", "shl", "shr", "test", "xor"]},
@@ -995,5 +966,24 @@
       "partition": {"source": "kernel/cpu/amd/ryzen_5_5600x/smp/worker.inc", "binary": "entry.elf", "offset": 3814, "bytes": 201, "sha256": "ea4a1b5fcc5c9174670fb6baa82e7ca1ad1bd5ad3f23ed42700dc39ecb2920ef", "purpose": "Consumir solo el turno propio y registrar la causa", "negative": "future", "evidence": "Reports/amd-local.json", "allowed": ["add", "call", "cmp", "dec", "inc", "jb", "je", "jmp", "jne", "loop", "mov", "movzx", "shl", "shr", "test", "xor"]}
     },
     "sites": "kernel/cpu/amd/ryzen_5_5600x/contracts/local-sites.json", "sites_sha256": "02991da8d49665d93c92b8a78e147d333f13fe781f37cc672c1a3c6004630ac3"
+  },
+  "amd_pair": {
+    "bytes": 4240, "critical_bytes": 3543, "data_bytes": 94208, "sha256": "63a21601bd3180fadb537aa89d1e6cef4face13a6ca662b96893beb41460fec5",
+    "clients": {"pair": {"source": "ring3/services/pair.rs", "bytes": 648, "sha256": "a74c11a0dfed1bf06fad063d20e358f99e8e11cfd6e3cf8a01165084dd1293c4", "instances": 2, "allowed": ["bts", "call", "cmp", "dec", "inc", "je", "jmp", "jne", "mov", "movabs", "movq", "or", "pause", "pop", "push", "ret", "rol", "syscall", "test", "ud2", "xor"]}},
+    "dependencies": {"kernel/boot/limine.conf": "5b905e12c9b8c90fbde8983648552d2d8fa03ff0bd38aa8805c47c7403357c28", "kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.asm": "50c8e31de7bedf9974231a1655154b6c44bac85e7915d30cddb688338ecd0c5f", "kernel/cpu/amd/ryzen_5_5600x/identity/profile.inc": "e8f9403631a9133d14e1108aa6e3b9875d7e0200acc3c879e30121446bd8ed05", "kernel/cpu/amd/ryzen_5_5600x/local/layout.inc": "f183674bc561013b4fe20271d03b2dd99f0f18b10e3934cb12b21a790a48fa4d", "kernel/cpu/amd/ryzen_5_5600x/local/map.inc": "b303310afdadf36a2e1149d3a173f56860e6e043a7f26bc5dbd8983210b19134", "kernel/cpu/amd/ryzen_5_5600x/local/tables.inc": "ccb24e773dc721b3bda733530b6e6e92993c770078957d304202d06ebe0290be", "kernel/cpu/amd/ryzen_5_5600x/local/timer.inc": "71634ab226d3de2583fefcafe0518367a234fcf84fa98cb847f1ab35be414c2a", "kernel/cpu/amd/ryzen_5_5600x/pair/barrier.inc": "bbddbe0281709b0fd61f129d7a0c63dbe6aabf89bcdec30071e377e0c2243f95", "kernel/cpu/amd/ryzen_5_5600x/pair/boot.ld": "ff8e40dff29a670a775168899bc99e2e95ae7e2c3de90a069946d77772e2e9f0", "kernel/cpu/amd/ryzen_5_5600x/pair/channel.inc": "f1afe2981aa7243f5df16fd70a78bad266362d56dc06f366e7a12be0befe8daf", "kernel/cpu/amd/ryzen_5_5600x/pair/context.inc": "37df12ec9ee8ef6f98101785d65507dfa367ec781696fe1bd2e98edd636dcc48", "kernel/cpu/amd/ryzen_5_5600x/pair/entry.inc": "6db1e59f8fed3ddca6c5d9ce123df15bee193d89ede8e6861c2eeaf9c53fc121", "kernel/cpu/amd/ryzen_5_5600x/pair/gate.inc": "8ee261ad16befb3ad4463271b72dbb5f67be4109020c470408dc447eb6c78e1b", "kernel/cpu/amd/ryzen_5_5600x/pair/memory.inc": "61895ccae66bae21645e14ec1355fdad247c5795445e6a64675e0efddef730d3", "kernel/cpu/amd/ryzen_5_5600x/topology/topology.inc": "9c55defc7420fbf16303117569c454c27f8b23af4b630f9405c20c55a7c2ce37", "ring3/input/call.rs": "0b8bde28dcfd04750fd27b9bb692233b2bc97073776a65f54f805d386930e91e", "ring3/input/client.ld": "3dcbeee09e55d12de14caf735d1b25f30bfcae4927bce5f92df15b06d494eab2", "ring3/services/pair.rs": "eb92e28f69daa4b78f78f7368f7d976d96ad05661ea12de7289c66318f8c12c6"},
+    "modules": {
+      "_start": {"source": "kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.asm", "binary": "entry.elf", "offset": 0, "bytes": 218, "sha256": "728aacb1d9074dfa00536cd5f1152f1d0e08042311f68f7cc9e215eb1299b130", "purpose": "Admitir doce puestos unicos", "negative": "duplicate", "evidence": "Reports/amd-pair.json", "allowed": ["bts", "cld", "cli", "cmp", "inc", "ja", "jae", "jb", "je", "jmp", "jne", "lea", "mov", "test", "xor"]},
+      "ap_entry": {"source": "kernel/cpu/amd/ryzen_5_5600x/topology/topology.inc", "binary": "entry.elf", "offset": 218, "bytes": 373, "sha256": "d5e1c21f1e781b63799def67cdaeab5433b75c5573446cb06c129cbc5380dfbc", "purpose": "Comprobar AMD, SMT y SYSCALL", "negative": "stepping", "evidence": "Reports/amd-pair.json", "allowed": ["add", "bt", "cld", "cli", "cmp", "cpuid", "jae", "jb", "jmp", "jne", "lea", "mov", "not", "or", "shl", "shr", "test", "xor"]},
+      "check_local": {"source": "kernel/cpu/amd/ryzen_5_5600x/local/map.inc", "binary": "entry.elf", "offset": 591, "bytes": 308, "sha256": "58b27aa8144c1ddacc324c7e61840cc5c23715d5c20a6bc42a899a78370e4868", "purpose": "Acotar la reserva y la raiz", "negative": "no_guest", "evidence": "Reports/amd-pair.json", "allowed": ["add", "bt", "bts", "cmp", "ja", "jae", "jb", "je", "jmp", "jne", "lea", "lodsq", "loop", "mov", "or", "rdmsr", "shr", "stosq", "test"]},
+      "local_tables": {"source": "kernel/cpu/amd/ryzen_5_5600x/local/tables.inc", "binary": "entry.elf", "offset": 899, "bytes": 503, "sha256": "d1725208ad966fbf6af399c792fae52abd208683aa94bde0bcd9ad9593167a3d", "purpose": "Separar GDT, TSS e IST por CPU", "negative": "io", "evidence": "Reports/amd-pair.json", "allowed": ["add", "lea", "lgdt", "lidt", "loop", "ltr", "mov", "movabs", "movzx", "or", "push", "retfq", "shl", "shr", "stosq", "sub"]},
+      "local_tests": {"source": "kernel/cpu/amd/ryzen_5_5600x/pair/entry.inc", "binary": "entry.elf", "offset": 1402, "bytes": 162, "sha256": "b3b0af27b817766f38a04f340fbdb132e959291b1e5edbe7053482086703b741", "purpose": "Atribuir faltas desde la pila IST", "negative": "foreign_page", "evidence": "Reports/amd-pair.json", "allowed": ["add", "and", "cli", "cmp", "fxrstor64", "hlt", "jmp", "jne", "lea", "lock cmpxchg", "mov", "out", "xor"]},
+      "timer_open": {"source": "kernel/cpu/amd/ryzen_5_5600x/local/timer.inc", "binary": "entry.elf", "offset": 1564, "bytes": 868, "sha256": "2e242e125cbbd693f532f318352bbf282d0776ad8bf98cae5345c2bbc2c0e974", "purpose": "Medir y rescatar cada reloj", "negative": "no_reference", "evidence": "Reports/amd-pair.json", "allowed": ["add", "and", "bt", "call", "cld", "cli", "cmp", "div", "hlt", "imul", "inc", "ja", "jae", "jb", "je", "jmp", "jne", "lea", "mov", "pop", "push", "ret", "shr", "sti", "sub", "test", "xor"]},
+      "task_start": {"source": "kernel/cpu/amd/ryzen_5_5600x/pair/context.inc", "binary": "entry.elf", "offset": 2432, "bytes": 503, "sha256": "ef9af04cbbd62e785297308472e7d046472a0d269a4fb962302ff8e5f6beec84", "purpose": "Entrar y desalojar Rust en CPL3", "negative": "spin", "evidence": "Reports/amd-pair.json", "allowed": ["add", "and", "bts", "call", "cmp", "fxrstor64", "fxsave64", "inc", "iretq", "ja", "jae", "je", "jmp", "jne", "lea", "mov", "pop", "push", "rdmsr", "rep movsq", "shr", "sub", "test", "wrmsr", "xor"]},
+      "gate_a": {"source": "kernel/cpu/amd/ryzen_5_5600x/pair/gate.inc", "binary": "entry.elf", "offset": 2935, "bytes": 349, "sha256": "191fcd9a355a16c977ce1590d5b71a93f29aefb7403323d72ab8b14bffedb0b9", "purpose": "Verificar retorno y retirar el dominio", "negative": "bad_stack", "evidence": "Reports/amd-pair.json", "allowed": ["cld", "cmp", "fxrstor64", "inc", "iretq", "ja", "jae", "je", "jmp", "jne", "lea", "mov", "pop", "push", "rep stosq", "xor"]},
+      "pair_map": {"source": "kernel/cpu/amd/ryzen_5_5600x/pair/memory.inc", "binary": "entry.elf", "offset": 3284, "bytes": 259, "sha256": "5783de3c63574ba9006104e786b7cd886c4bc519cfd0fdb4fa7a902ed8e69e61", "purpose": "Compartir solo RX y separar las pilas", "negative": "stack_nx", "evidence": "Reports/amd-pair.json", "allowed": ["add", "bts", "cmp", "inc", "jb", "jmp", "lea", "loop", "mov", "movabs", "out", "ret"]},
+      "channel": {"source": "kernel/cpu/amd/ryzen_5_5600x/pair/channel.inc", "binary": "entry.elf", "offset": 110592, "bytes": 359, "sha256": "50c0d0621b8f74afdaef535d15a382fae84fd298e022617dce6241d590cf9e63", "purpose": "Cruzar una palabra por extremo y revocar", "negative": "wrong_rights", "evidence": "Reports/amd-pair.json", "allowed": ["add", "cmp", "inc", "ja", "jb", "je", "jmp", "jne", "lea", "mov", "or", "test", "xor"]},
+      "rendezvous": {"source": "kernel/cpu/amd/ryzen_5_5600x/pair/barrier.inc", "binary": "entry.elf", "offset": 110951, "bytes": 338, "sha256": "cd4e4acdbf2ef9656af09c0ec3ad8622c1167676335722452715fd7cb7237b9c", "purpose": "Exigir altas y acuses antes de limpiar", "negative": "missing", "evidence": "Reports/amd-pair.json", "allowed": ["add", "call", "cmp", "dec", "je", "jmp", "jne", "lea", "loop", "mov", "out", "rep stosq", "test", "xor"]}
+    },
+    "sites": "kernel/cpu/amd/ryzen_5_5600x/contracts/pair-sites.json", "sites_sha256": "baa684c058bc413366f85381ba4394c754457ac7c1214b41e055764f6261fe29"
   }
 }

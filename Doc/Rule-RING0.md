@@ -197,11 +197,11 @@ y caso negativo.
 
 ### Perfil AMD MP experimental
 
-- Solo [amd_mp](AMD-MP.md), [amd_master](MASTER-SMP.md) y el ensayo
-  [amd_local](SMP-LOCAL.md) usan MP. Prohibirlo en el perfil v1.
-  Mantener los limites de USB y los presupuestos de cada perfil. El
-  consumidor futuro es el planificador de servicios Rust. Por ahora el
-  banco mide la entrega y el reparto de trabajo acotado en QEMU.
+- Solo [amd_mp](AMD-MP.md), [amd_master](MASTER-SMP.md),
+  [amd_local](SMP-LOCAL.md) y [amd_pair](SMP-RUST.md) usan MP.
+  Prohibirlo en el perfil v1. Mantener los limites de USB y los
+  presupuestos de cada perfil. Solo amd_pair admite dos instancias
+  Rust simultaneas en CPL3 dentro del banco SMP.
 - Validar segun el perfil exacto. Limitar la entrega a doce LAPIC unicos
   y a un BSP presente. Nunca deducir hermanos del orden de MADT. Rechazar
   nodos, firmas, capacidades o recuentos incompatibles. Guardar aparte
@@ -210,8 +210,9 @@ y caso negativo.
   bits. Una pagina privada por ejecutor para pila y resultado. Mantener
   los puestos y las paginas del cargador hasta la parada. Prohibir
   comenzar otra ronda o reciclar memoria tras un plazo agotado.
-- Solo amd_local admite el xAPIC 48, HPET 49 y NMI de retirada. Prohibir DMA, CPL3 y recursos
-  compartidos de servicios en los tres ensayos. Exigir
+- Solo amd_local y amd_pair admiten xAPIC 48 y HPET 49 en MP.
+  La retirada por NMI pertenece a amd_local. Ninguno admite DMA.
+  Prohibir CPL3 y canales en amd_mp, amd_master y amd_local. Exigir
   por CPU IDT, TSS, pilas de excepcion, estado extendido y temporizador,
   mas coherencia de TLB y pruebas de revocacion antes de integrar SMP.
 
@@ -268,6 +269,29 @@ y caso negativo.
   LOCK BTS elige un unico responsable. Solo la invalidacion y el #PF
   observado permiten confirmar. Limitar la segunda espera a 512 pulsos.
   Ante otro bloqueo o NMI perdida, cerrar sin reutilizar recursos.
+
+### Dos servicios en amd_pair
+
+- Autorizados 92 KiB solo en Q35 TCG para doce paginas de CPU y
+  once tablas. Medir aparte una RX de Rust y dos pilas de usuario.
+  Todo CR/MSR, entrada, marco, fallo y cambio de contexto permanece
+  en la RX critica. En la RX auxiliar solo politica de canal y barreras.
+- Exigir los doce puestos antes de lanzar. Solo LAPIC 2 y 4 entran
+  en CPL3, con dos CR3, la misma RX inmutable y pilas privadas RW NX.
+  Comprobar con QMP ambas ramas bajas mientras siguen vigentes.
+  Prohibir MMIO, E/S, dispositivos, delegacion y migracion.
+- Usar LSTAR fija por ejecutor. La pila supervisora precede a toda
+  escritura en SYSCALL. En una IRQ tomar propietario desde IST3,
+  nunca desde un GPR de usuario. Validar marco y plazo antes de volver.
+  Separar FX, registros, pila y acuses. Cerrar ante un retorno invalido.
+- Una palabra por sentido, una sola generacion, dos derechos locales
+  distintos. Exigir handle completo, propietario y metadatos exactos.
+  Consumir una sola vez. La baja del emisor cancela la espera pendiente.
+  La autoridad de cierre del receptor sigue siendo independiente.
+- Cortar concesiones y PTE antes del acuse. Exigir recarga de CR3
+  por los doce ejecutores antes de borrar pilas o buzones. Si falta
+  una confirmacion, retener las paginas y bloquear la sesion siguiente.
+  Este perfil no da permiso para arrancar en metal ni para activar USB.
 
 ## 2. Escrituras y prestamos
 
@@ -339,6 +363,7 @@ Capstone por si solos no prueban esos invariantes.
 |---|---:|
 | Codigo total Ring 0 | 8,192 B |
 | Datos mapeados de Ring 0, incluidas pilas, tablas y BSS | 57,344 B |
+| Datos solo en amd_pair con dos dominios Rust en QEMU | 94,208 B |
 | Datos solo en amd_local para temporizador, excepciones y TLB en QEMU | 65,536 B |
 | Datos solo en input_bridge Q35 y variantes unified y parked con un puerto, incluidas cuatro paginas DTE | 69,632 B |
 | Datos solo en usb_b para preparar DTE privadas sin publicarlas | 180,224 B |

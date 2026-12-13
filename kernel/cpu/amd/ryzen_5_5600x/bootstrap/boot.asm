@@ -103,12 +103,21 @@ reject:
 %ifdef AMD_LOCAL
 %include "cpu/amd/ryzen_5_5600x/local/map.inc"
 %include "cpu/amd/ryzen_5_5600x/local/tables.inc"
+%ifdef AMD_PAIR
+%include "cpu/amd/ryzen_5_5600x/pair/entry.inc"
+%include "cpu/amd/ryzen_5_5600x/local/timer.inc"
+%include "cpu/amd/ryzen_5_5600x/pair/context.inc"
+%include "cpu/amd/ryzen_5_5600x/pair/gate.inc"
+%else
 %include "cpu/amd/ryzen_5_5600x/local/traps.inc"
 %include "cpu/amd/ryzen_5_5600x/local/timer.inc"
 %include "cpu/amd/ryzen_5_5600x/local/switch.inc"
 %include "cpu/amd/ryzen_5_5600x/local/coherence.inc"
 %endif
-%ifdef AMD_MASTER
+%endif
+%ifdef AMD_PAIR
+%include "cpu/amd/ryzen_5_5600x/pair/memory.inc"
+%elifdef AMD_MASTER
 %include "cpu/amd/ryzen_5_5600x/smp/master.inc"
 %include "cpu/amd/ryzen_5_5600x/smp/worker.inc"
 %else
@@ -131,6 +140,11 @@ root: resb PAGE
 pdpt: resb PAGE
 pd: resb PAGE
 pt: resb PAGE
+%ifdef AMD_PAIR
+low_a: resb 3*PAGE
+root_b: resb PAGE
+low_b: resb 3*PAGE
+%endif
 end_slots:
 stack_top equ second_slot
 %else
@@ -139,4 +153,17 @@ boot_stack: resb PAGE
 stack_top:
 slots: resb THREADS*PAGE
 end_slots:
+%endif
+
+%ifdef AMD_PAIR
+section .client progbits alloc noexec nowrite align=4096
+user_image: incbin "pair.bin"
+user_end:
+section .stacks nobits alloc noexec write align=4096
+stack_a: resb PAGE
+stack_b: resb PAGE
+section .policy progbits alloc exec nowrite align=4096
+%include "cpu/amd/ryzen_5_5600x/pair/channel.inc"
+%include "cpu/amd/ryzen_5_5600x/pair/barrier.inc"
+policy_end:
 %endif

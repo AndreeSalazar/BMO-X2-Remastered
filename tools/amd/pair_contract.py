@@ -1,0 +1,182 @@
+"""Enlace independiente del perfil SMP de dos servicios Rust."""
+import json
+import struct
+import capstone as cs
+from tools.amd.amd_contract import DIR
+from tools.platform.platform_contract import ROOT, H, PAGE, LLVM, require, run, sha256
+
+PAIR = DIR+"pair/"
+SRC = "ring3/services/pair.rs"
+CLIENT = "ring3/input/client.ld"
+REPORT = "Reports/amd-pair.json"
+
+
+def rust(folder):
+    obj,raw,dep = [folder/("pair."+ext) for ext in ("o","bin","d")]
+    run("rustc","--out-dir",folder,"--crate-type=lib","--edition=2024",
+        "--target","x86_64-unknown-none","-Dwarnings","-Copt-level=z","-Cpanic=abort",
+        "-Crelocation-model=static",f"--emit=dep-info={dep},obj={obj}",SRC)
+    run(LLVM/"ld.lld.exe","-m","elf_x86_64","--defsym=base=0x400000","-T",CLIENT,
+        "--oformat=binary","--gc-sections",obj,"-o",raw)
+    paths = dep.read_text().splitlines()[0].rsplit(": ",1)[1].split()
+    names = {(ROOT/x).resolve().relative_to(ROOT).as_posix() for x in paths}
+    require(names=={SRC,"ring3/input/call.rs"},"Rust")
+    return raw.read_bytes(),names|{CLIENT}
+
+
+def assemble(folder):
+    folder.mkdir(parents=True)
+    client,files = rust(folder)
+    obj = folder/"pair-asm.o"
+    run("nasm","-Wall","-Werror","-w-reloc-rel-dword","-DAMD_MASTER=1","-DAMD_LOCAL=1","-DAMD_PAIR=1",
+        "-I","kernel/","-I",folder.as_posix()+"/","-f","elf64","-MD",folder/"asm.d",
+        "-MT","amd.o",DIR+"bootstrap/boot.asm","-o",obj)
+    names = (folder/"asm.d").read_text().replace("\\\n"," ").replace("\\ "," ").split()[2:]
+    sources = [DIR+n for n in ("bootstrap/boot.asm","identity/profile.inc","local/layout.inc",
+               "topology/topology.inc","local/map.inc","local/tables.inc","pair/entry.inc",
+               "local/timer.inc","pair/context.inc","pair/gate.inc","pair/memory.inc")]
+    require(names==sources+[(folder/"pair.bin").as_posix(),PAIR+"channel.inc",PAIR+"barrier.inc"],
+            "dependencias NASM "+str(names))
+    files.update(sources+[PAIR+"channel.inc",PAIR+"barrier.inc",PAIR+"boot.ld","kernel/boot/limine.conf"])
+    args = [LLVM/"ld.lld.exe","-T",PAIR+"boot.ld","-z","max-page-size=4096","--build-id=none",obj]
+    run(*args,"-o",folder/"symbols.elf")
+    run(*args,"--strip-all","-o",folder/"entry.elf")
+    labels = {}
+    for line in run(LLVM/"llvm-nm.exe","-n",folder/"symbols.elf").splitlines():
+        address,kind,name = line.split()
+        if kind.lower()!="a":
+            labels[name] = int(address,16)-H
+    return (folder/"entry.elf").read_bytes(),labels,{f:sha256((ROOT/f).read_bytes()) for f in sorted(files)},client
+
+MODULES = [
+    ("_start","bootstrap/boot.asm","Admitir doce puestos unicos","duplicate"),
+    ("ap_entry","topology/topology.inc","Comprobar AMD, SMT y SYSCALL","stepping"),
+    ("check_local","local/map.inc","Acotar la reserva y la raiz","no_guest"),
+    ("local_tables","local/tables.inc","Separar GDT, TSS e IST por CPU","io"),
+    ("local_tests","pair/entry.inc","Atribuir faltas desde la pila IST","foreign_page"),
+    ("timer_open","local/timer.inc","Medir y rescatar cada reloj","no_reference"),
+    ("task_start","pair/context.inc","Entrar y desalojar Rust en CPL3","spin"),
+    ("gate_a","pair/gate.inc","Verificar retorno y retirar el dominio","bad_stack"),
+    ("pair_map","pair/memory.inc","Compartir solo RX y separar las pilas","stack_nx"),
+    ("channel","pair/channel.inc","Cruzar una palabra por extremo y revocar","wrong_rights"),
+    ("rendezvous","pair/barrier.inc","Exigir altas y acuses antes de limpiar","missing")
+]
+CORE = set(("add and bt bts call cld cli cmp cpuid div fxrstor64 fxsave64 hlt imul inc iretq "
+            "ja jae jb je jmp jne lea lgdt lidt lodsq loop ltr mov movabs movzx not or out pop "
+            "push rdmsr ret retfq shl shr sti stosq sub test wrmsr xor").split())|{"rep movsq","rep stosq","lock cmpxchg"}
+AUX = set("add call cmp dec inc ja jb je jmp jne lea loop mov or out test xor".split())|{"rep stosq"}
+USER = set("bts call cmp dec inc je jmp jne mov movabs movq or pause pop push rol test ud2 xor syscall ret".split())
+A = 27*PAGE
+U = 0x400000
+
+
+def offset(va):
+    return PAGE+va if va<PAGE else va-A+4*PAGE
+
+
+def analyze(image,l,h,client):
+    critical,aux = l["code_end"],l["policy_end"]-A
+    require(0<critical<=PAGE and 0<aux<=PAGE and l["_start"]==0 and l["channel"]==A
+            and image[:7]==bytes.fromhex("7f454c46020101")
+            and struct.unpack_from("<HHIQQ",image,16)==(2,62,1,H,64)
+            and struct.unpack_from("<6H",image,52)==(64,56,5,64,9,8)
+            and struct.unpack_from("<Q",image,40)[0]+576==len(image),"ELF")
+    segments = [(5,1,0,critical,critical),(6,2,1,320,23*PAGE),(4,3,24,len(client),len(client)),
+                (6,4,25,0,2*PAGE),(5,4,27,aux,aux)]
+    for i,(flags,file,page,n,m) in enumerate(segments):
+        va = H+page*PAGE
+        require(struct.unpack_from("<II6Q",image,64+i*56)==(1,flags,file*PAGE,va,va,n,m,PAGE),"permisos")
+    require(sha256(image[2*PAGE:2*PAGE+320])=="e2246be9d0f8c19de00f539c8e845fe71fd73350c6c0dc9d09ae20c993664af7"
+            and [l[k] for k in ("root_pa","slots","root","pt","low_a","root_b","low_b",
+                "user_image","stack_a","stack_b")]==[4368,4416,53248,65536,69632,81920,86016,98304,102400,106496],
+            "posiciones")
+    require(client[:16]==bytes.fromhex("4889c80f05c3")+bytes(10) and len(client)<=PAGE
+            and image[3*PAGE:4*PAGE]==client.ljust(PAGE,b"\0"),"plantilla Rust")
+    cpu = cs.Cs(cs.CS_ARCH_X86,cs.CS_MODE_64)
+    cpu.detail = True
+
+    def decode(base,buf,allowed):
+        ops = list(cpu.disasm(buf,base))
+        require(sum(i.size for i in ops)==len(buf) and all(i.mnemonic in allowed for i in ops),"decodificacion")
+        return ops
+
+    kernel = decode(0,image[PAGE:PAGE+critical],CORE)+decode(A,image[4*PAGE:4*PAGE+aux],AUX)
+    user = decode(U,client[:6],USER)+decode(U+16,client[16:],USER)
+    starts = {i.address for i in kernel+user}
+    edges,writes,special,refs = [],[],[],[]
+    for i in kernel+user:
+        op = i.mnemonic
+        label = f"{i.address} {op} {i.op_str}".strip()
+        if i.group(cs.CS_GRP_JUMP) or op in ("loop","call"):
+            x = i.operands[0]
+            require(x.type==cs.CS_OP_IMM and x.imm in starts and (x.imm>=U)==(i.address>=U),label)
+            if op=="call":
+                require(i.address+i.size in starts and x.imm in (U,l["reload_space"],l["arm_timer"],l["sleep_once"]),label)
+            edges.append(f"{i.address}>{x.imm}")
+        if op in ("call","push","ltr","fxsave64","stosq","rep stosq","rep movsq","lock cmpxchg"):
+            writes.append(label)
+        for x in i.operands:
+            if x.type!=cs.CS_OP_MEM:
+                continue
+            if x.mem.base==cs.x86.X86_REG_RIP:
+                dst = i.address+i.size+x.mem.disp
+                require(dst in starts or PAGE<=dst<=27*PAGE-x.size,label)
+                refs.append(f"{i.address}>{dst}")
+            if x.access&cs.CS_AC_WRITE and op not in ("fxsave64","stosq","rep stosq","rep movsq","lock cmpxchg"):
+                require(op in ("mov","and","inc","lock cmpxchg"),label)
+                if i.address>=U:
+                    require(not x.mem.base and not x.mem.index and x.mem.disp==0x402000,label)
+                writes.append(label)
+        if op in ("cli","cld","cpuid","out","hlt","sti","iretq","lgdt","lidt","ltr","ud2","syscall",
+                  "fxsave64","fxrstor64","retfq","ret","call","rdmsr","wrmsr","div") or "cr" in i.op_str or i.op_str.startswith("ss,"):
+            special.append(label)
+    require([i.address for i in user if i.mnemonic in ("ret","syscall")]==[U+3,U+5]
+            and [i.op_str for i in kernel if "cr" in i.op_str]==["rax, cr0","rax, cr4","cr4, rax",
+                 "cr3, rax","rdx, cr2","cr3, rax","rcx, cr3","cr3, rcx","rax, cr3","cr3, rax"]
+            and [i.mnemonic for i in kernel if i.mnemonic in ("wrmsr","rdmsr")]==
+                ["rdmsr"]*3+["wrmsr"]*3+["rdmsr","wrmsr"],"control")
+    require([i.address for i in kernel if i.mnemonic=="sti"]==[l["sleep_once.woke"]-2]
+            and image[PAGE+l["sleep_once.woke"]-2:PAGE+l["sleep_once.woke"]+1]==bytes.fromhex("fbf4fa")
+            and [i.op_str for i in kernel if i.mnemonic=="out"]==["0xe9, al","0xa1, al","0x21, al","0xe9, al"],
+            "IF o E/S")
+    # STAR, LSTAR, FMASK y EFER. Comprobar tambien los tres MSR previos.
+    pos = offset(l["start_service.root"])
+    require(image[pos:pos+58].hex()==
+            "0f22d8b9810000c031c0ba080000000f30ffc14889d84889da48c1ea200f30"
+            "b9840000c0b80047040031d20f30b9800000c00f320fbae8000f30"
+            and [image[offset(i.address)-5:offset(i.address)].hex() for i in kernel
+                 if i.mnemonic=="rdmsr"]==["b9800000c0","b977020000","b91b000000","b9800000c0"],
+            "MSR no autorizado")
+    require([i.bytes.hex() for i in kernel if i.mnemonic in
+             ("lgdt","ltr","lidt","retfq","fxrstor64","fxsave64","iretq","rep movsq","rep stosq")
+             or i.op_str.startswith("ss,")]==
+            ["410f0191c8010000","0f00d8","410f0199d2010000","8ed0","48cb","490fae8900080000",
+             "48cf","490fae8100060000","490fae8900080000","f348a5","8ed0","490fae8900060000",
+             "48cf","48cf","490fae8900080000","f348ab","f348ab","8ed0","f348ab"],"estado y limpieza")
+    require([i.bytes.hex() for i in kernel if i.mnemonic=="mov" and i.op_str.startswith("dword ptr [r10")]==
+            ["41c7825003000000000100","41c7826003000000000100","41c782f00000003f010000",
+             "41c782e003000003000000","41c7828003000000000000","41c7822003000030000000",
+             "41898280030000","41c7828003000000000000","41c7822003000030000100",
+             "41c782b000000000000000","41c7822003000030000100","41898280030000"],"LAPIC")
+    vectors = {n:l[k] for n,k in ((2,"unexpected"),(6,"local_ud"),(8,"local_df"),(13,"local_gp"),
+                                  (14,"local_pf"),(48,"local_irq"),(49,"local_irq"),("default","unexpected"))}
+    require(set(vectors.values())|{l["gate_a"],l["gate_b"],l["local_tests"],U+5,U+16}<=starts,"destinos")
+    sites = json.dumps(dict(edges=edges,writes=writes,special=special,references=refs,vectors=vectors,
+                       frames=dict(ist1=[40,48],ist2=[48],ist3=[160],ist4=[40],service=[40])),indent=2)+"\n"
+    modules = {}
+    for idx,(name,source,purpose,negative) in enumerate(MODULES):
+        a = l[name]
+        b = l[MODULES[idx+1][0]] if idx+1<len(MODULES) else A+aux
+        if b==A:
+            b = critical
+        require(a in starts and 0<b-a<=(512 if not a else 2048),name)
+        modules[name] = dict(source=DIR+source,binary="entry.elf",offset=a,bytes=b-a,
+                            sha256=sha256(image[offset(a):offset(a)+b-a]),purpose=purpose,
+                            negative=negative,evidence=REPORT,
+                            allowed=sorted({i.mnemonic for i in kernel if a<=i.address<b}))
+    require(sum(m["bytes"] for m in modules.values())==critical+aux,"cobertura")
+    clients = dict(pair=dict(source=SRC,bytes=len(client),sha256=sha256(client),instances=2,
+                             allowed=sorted({i.mnemonic for i in user})))
+    return dict(bytes=critical+aux,critical_bytes=critical,data_bytes=23*PAGE,sha256=sha256(image),
+                clients=clients,dependencies=h,modules=modules,sites=DIR+"contracts/pair-sites.json",
+                sites_sha256=sha256(sites.encode())),sites

@@ -152,6 +152,6 @@ permiten inferir uso de CPU del Ryzen ni latencia de un servicio.
   simultaneos de los dos relojes y rendimiento. No hay datos fisicos
   de vatios ni temperatura.
 - Rojo para transferir este ELF al Ryzen, iniciar servicios SMP,
-  conceder DMA o IRQ de dispositivos y congelar. El proximo paso es
-  medir el cambio de contexto CPL3 y la revocacion de handles en el
-  perfil integrado antes de decidir su distribucion de memoria.
+  conceder DMA o IRQ de dispositivos y congelar. El ensayo separado
+  [amd_pair](SMP-RUST.md) mide el cambio a CPL3 y la revocacion de
+  handles con dos servicios Rust. La integracion con USB sigue abierta.

@@ -12,8 +12,13 @@
 %define OLD_ID 228
 %define GUARD_LOG 232
 %define GDT 256
+%ifdef AMD_PAIR
+%define GDTR 456
+%define IDTR 466
+%else
 %define GDTR 296
 %define IDTR 306
+%endif
 %define TSS 320
 %define IDT 512
 %define FX 1536
@@ -40,7 +45,32 @@
 %define TARGET 92
 %define HPET (H+19*PAGE)
 %define REF (HPET+0xf0)
+%ifdef AMD_PAIR
+%undef HPET
+%define HPET (H+29*PAGE)
+%define APIC (H+28*PAGE)
+%define TOKEN 96
+%define FINISH 104
+%define PAYLOAD 112
+%define PHASE 120
+%define SLICES 124
+%define PROOF 128
+%define REJECTS 136
+%define TRAP 140
+%define UNTIL 144
+%define COST 152
+%define RELOADED 156
+%define ENTERED 160
+%define EXITED 168
+%define LAUNCH 176
+%define FLUSH 180
+%define ACTIVE 184
+%define ACCESS 188
+%define USER_IP 240
+%define USER_SP 248
+%else
 %define APIC (H+18*PAGE)
+%endif
 %define WINDOW (H+20*PAGE)
 %define OBSERVE (WINDOW+SLOT_BASE+TAG)
 %define STACK_ALIAS (H+32*PAGE)

@@ -56,6 +56,10 @@ sample:
     mov eax, 0x80000001
     cpuid
 %ifdef AMD_LOCAL
+%ifdef AMD_PAIR
+    bt edx, 11
+    jnc .bad
+%endif
     bt edx, 20
     jnc .bad
 %endif

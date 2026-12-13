@@ -1,0 +1,52 @@
+; Entrada en pila supervisora por LAPIC. Inicializar FX sin datos heredados.
+local_tests:
+    mov r10, APIC
+    mov word [r9+FX_B], 0x37f
+    mov dword [r9+FX_B+24], 0x1f80
+    fxrstor64 [r9+FX_B]
+    jmp timer_open
+
+; IST1 para fallos de usuario. Solo se retira al dueno local.
+; No fiarse de ningun GPR de usuario. No hay retorno al marco de fallo.
+local_pf:
+    mov rdx, cr2
+    mov eax, 14
+    jmp fault_code
+local_gp:
+    mov eax, 13
+fault_code:
+    add rsp, 8
+    jmp fault_frame
+local_ud:
+    mov eax, 6
+fault_frame:
+    cmp qword [rsp+8], 0x33
+    jne unexpected
+    mov r9, rsp
+    and r9, -PAGE
+    add r9, SLOT_BASE
+    lea rcx, [r9+FAULT_TOP-40]
+    cmp rcx, rsp
+    jne unexpected
+    mov r8d, [r9+TAG]
+    mov r10, APIC
+    cmp eax, 14
+    jne retire_bad
+    mov [r9+CR2_LOG], rdx
+    jmp retire_bad
+local_df:
+unexpected:
+    cli
+    mov al, 'X'
+    jmp publish
+publish:
+    ; Solo el primer resultado terminal puede llegar al banco.
+    mov dl, al
+    xor eax, eax
+    lock cmpxchg byte [status], dl
+    jne park
+    mov al, dl
+    out 0xe9, al
+park:
+    hlt
+    jmp park

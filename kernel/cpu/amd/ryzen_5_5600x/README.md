@@ -8,6 +8,7 @@ Cada fila describe una dependencia del perfil y el motivo de conservarla.
 | [bootstrap](bootstrap) | boot.asm y boot.ld | Directorio de Limine MP, pila inicial y limites del ELF |
 | [identity](identity) | profile.inc | Firma, limites y disposicion de cada pagina de MASTER |
 | [topology](topology) | topology.inc y parked.inc | Validacion por ejecutor en MP o mascara de LAPIC en MADT |
+| [pair](pair) | entry, context, gate, memory, channel, barrier y boot.ld | Dos dominios CPL3 y retirada entre CPU |
 | [local](local) | layout, map, tables, traps, timer, switch y coherence | Relojes, preempcion FX y retirada por NMI en QEMU |
 | [smp](smp) | master.inc y worker.inc | Reparto y acuse por generacion |
 | [diagnostics](diagnostics) | work.inc, survey.inc y survey.ld | Control de suma unica y sonda visual independiente |
@@ -15,6 +16,7 @@ Cada fila describe una dependencia del perfil y el motivo de conservarla.
 
 | Perfil | Camino a la imagen | Evidencia |
 |---|---|---|
+| amd_pair | bootstrap, identity, topology, local, pair y plantilla Rust | [Servicios simultaneos](../../../../Reports/amd-pair.json) |
 | amd_local | bootstrap, identity, topology, local y smp | [HPET, FX y NMI](../../../../Reports/amd-local.json) |
 | amd_master | bootstrap, identity, topology y smp | [Ocho rondas](../../../../Reports/amd-master.json) |
 | amd_mp | bootstrap, topology y diagnostics/work.inc | [Suma inicial](../../../../Reports/amd-mp.json) |

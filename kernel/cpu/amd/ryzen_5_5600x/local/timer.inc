@@ -92,7 +92,13 @@ calibrate:
 
 ; IF=0. Solo RAX volatil. En calibracion el contador sigue hasta la lectura.
 sleep_once:
+%ifdef AMD_PAIR
+    push rax
     call arm_timer
+    pop rax
+%else
+    call arm_timer
+%endif
 .idle:
     sti
     hlt
@@ -131,10 +137,23 @@ local_irq:
     push rdx
     push rcx
     push rax
+%ifdef AMD_PAIR
+    cld
+    ; Los GPR de usuario no identifican al dueno. IST3 determina la pagina.
+    mov r9, rsp
+    and r9, -PAGE
+    add r9, SLOT_BASE
+    mov r8d, [r9+TAG]
+    mov r10, APIC
+%endif
     lea rbp, [rsp+120]
     lea rax, [r9+IRQ_TOP-40]
     cmp rbp, rax
     jne .bad
+%ifdef AMD_PAIR
+    cmp qword [rbp+8], 0x33
+    je user_frame
+%endif
     cmp qword [rbp+8], 8
     jne .bad
     cmp qword [rbp+32], 16
@@ -147,10 +166,12 @@ local_irq:
     jne .bad
     mov rax, [r9+STACK_PTR]
     mov rdx, [rbp]
+%ifndef AMD_PAIR
     cmp byte [r9+TURN], 1
     je .first
     cmp byte [r9+TURN], 2
     je .second
+    %endif
     sub rax, 8
     cmp rdx, H+(sleep_once.woke-_start)
     jne .bad
@@ -159,6 +180,7 @@ local_irq:
     jmp .stack
 .bad:
     jmp unexpected
+%ifndef AMD_PAIR
 .second:
     sub rax, B_GAP
     cmp rdx, H+(task_b-_start)
@@ -171,6 +193,7 @@ local_irq:
     jb .bad
     cmp rdx, H+(task_a_end-_start)
     jae .bad
+%endif
 .stack:
     cmp [rbp+24], rax
     jne .bad
@@ -214,8 +237,13 @@ local_irq:
     mov dword [r10+0xb0], 0
     cmp byte [r9+ARMED], 0
     jne restore_gpr
+%ifdef AMD_PAIR
+    cmp qword [rbp+8], 0x33
+    jne restore_gpr
+%else
     cmp byte [r9+TURN], 1
     jb restore_gpr
     cmp byte [r9+TURN], 2
     ja restore_gpr
+%endif
     jmp switch_out

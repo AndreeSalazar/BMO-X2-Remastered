@@ -5,6 +5,7 @@ kernel/ryzen/sites.json text eol=lf
 kernel/metal/sites.json text eol=lf
 kernel/cpu/amd/ryzen_5_5600x/contracts/master-sites.json text eol=lf
 kernel/cpu/amd/ryzen_5_5600x/contracts/local-sites.json text eol=lf
+kernel/cpu/amd/ryzen_5_5600x/contracts/pair-sites.json text eol=lf
 kernel/cpu/amd/ryzen_5_5600x/contracts/sites.json text eol=lf
 tools/amd/amd_threads.ps1 text eol=lf
 kernel/usb_b/sites.json text eol=lf

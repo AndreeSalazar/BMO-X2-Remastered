@@ -107,6 +107,7 @@ def main():
     run("amd_bench", "--review")
     run("master_bench", "--review")
     run("local_bench", "--review")
+    run("pair_bench", "--review")
     run("parked_bench", "--review")
     run("survey_bench", "--review")
     run("closure")

@@ -35,6 +35,13 @@ Ser escritorio, HOST, padre o primer proceso nunca basta.
 
 ## Operaciones admitidas hoy
 
+En [amd_pair](SMP-RUST.md) WAIT con plazo cero consulta un extremo.
+INVOKE 1 publica una palabra e INVOKE 2 la recibe una vez. Consumir
+o cancelar retira el extremo. INVOKE 3 exige el handle independiente de
+finalizacion. Cada instancia comprueba que el numero de su par, cero,
+un bit alto adicional, una segunda publicacion y el token retirado se
+deniegan. La seleccion del LAPIC solo fija el contexto supervisor.
+
 En [unified](UNIFICADO.md#contrato-local) la fabrica se limita a la
 sesion del lector. El trabajador solo puede responder a la peticion
 activa con su permiso exacto. El token USB en ese contexto provoca baja.

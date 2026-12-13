@@ -1,0 +1,682 @@
+{
+  "profile": "amd_pair",
+  "state": "qemu",
+  "machine": "Q35 TCG 6x2",
+  "sha256": "63a21601bd3180fadb537aa89d1e6cef4face13a6ca662b96893beb41460fec5",
+  "elf_bytes": 17728,
+  "bytes": 4240,
+  "critical_bytes": 3543,
+  "data_bytes": 94208,
+  "rust_bytes": 648,
+  "user_pages": 3,
+  "workers": [
+    2,
+    4
+  ],
+  "mutations": 29,
+  "permissions": [],
+  "frozen": false,
+  "cpu_w": null,
+  "cpu_c": null,
+  "nasm": "NASM version 3.02 compiled on Jun 28 2026",
+  "rust": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "qemu": "QEMU emulator version 11.1.0 (v11.1.0-12130-ge470268ff4)",
+  "cases": {
+    "normal": {
+      "workers": [
+        {
+          "cpu": 2,
+          "ack": 1,
+          "phase": 3,
+          "slices": 1,
+          "proof": 11302232,
+          "refused": 8,
+          "trap": 0,
+          "calls": 17,
+          "enter": 1541480,
+          "exit": 2050650,
+          "irq": 3,
+          "rescue": 0,
+          "cr2": 0,
+          "rip": 4194684,
+          "rsp": 4206544
+        },
+        {
+          "cpu": 4,
+          "ack": 1,
+          "phase": 3,
+          "slices": 1,
+          "proof": 11302494,
+          "refused": 8,
+          "trap": 0,
+          "calls": 15,
+          "enter": 1541780,
+          "exit": 2050900,
+          "irq": 3,
+          "rescue": 0,
+          "cr2": 0,
+          "rip": 4194684,
+          "rsp": 4206544
+        }
+      ],
+      "debug": "PR",
+      "sha256": "63a21601bd3180fadb537aa89d1e6cef4face13a6ca662b96893beb41460fec5",
+      "cpu_seconds": 4.6719
+    },
+    "repeat": {
+      "workers": [
+        {
+          "cpu": 2,
+          "ack": 1,
+          "phase": 3,
+          "slices": 1,
+          "proof": 11302232,
+          "refused": 8,
+          "trap": 0,
+          "calls": 123,
+          "enter": 1721000,
+          "exit": 2382250,
+          "irq": 4,
+          "rescue": 0,
+          "cr2": 0,
+          "rip": 4194684,
+          "rsp": 4206544
+        },
+        {
+          "cpu": 4,
+          "ack": 1,
+          "phase": 3,
+          "slices": 1,
+          "proof": 11302494,
+          "refused": 8,
+          "trap": 0,
+          "calls": 42,
+          "enter": 1547090,
+          "exit": 2056690,
+          "irq": 3,
+          "rescue": 0,
+          "cr2": 0,
+          "rip": 4194684,
+          "rsp": 4206544
+        }
+      ],
+      "debug": "PR",
+      "sha256": "63a21601bd3180fadb537aa89d1e6cef4face13a6ca662b96893beb41460fec5",
+      "cpu_seconds": 4.9219
+    },
+    "single": {
+      "debug": "N",
+      "sha256": "63a21601bd3180fadb537aa89d1e6cef4face13a6ca662b96893beb41460fec5",
+      "cpu_seconds": 3.1875
+    },
+    "stepping": {
+      "debug": "C",
+      "sha256": "63a21601bd3180fadb537aa89d1e6cef4face13a6ca662b96893beb41460fec5",
+      "cpu_seconds": 7.7812
+    },
+    "no_smt": {
+      "debug": "C",
+      "sha256": "63a21601bd3180fadb537aa89d1e6cef4face13a6ca662b96893beb41460fec5",
+      "cpu_seconds": 7.7812
+    },
+    "vendor": {
+      "debug": "C",
+      "sha256": "63a21601bd3180fadb537aa89d1e6cef4face13a6ca662b96893beb41460fec5",
+      "cpu_seconds": 7.4844
+    },
+    "duplicate": {
+      "debug": "N",
+      "sha256": "63ef7b51e6d31c18fc0850b0756d85c656df8bab2fb02b1c99bf2d2b38c3f200",
+      "cpu_seconds": 7.8125
+    },
+    "no_guest": {
+      "debug": "C",
+      "sha256": "f16324aa2b9a95900cd4177eedde013a013478f0349db58097d5d4ebb4ecf3d4",
+      "cpu_seconds": 7.8906
+    },
+    "missing_flush": {
+      "retained": 2,
+      "debug": "PT",
+      "sha256": "54f568adbea38d78a97b39a37524814609c48eb95773d7b18eb8e937037c0a4b",
+      "cpu_seconds": 4.9219
+    },
+    "missing": {
+      "debug": "T",
+      "sha256": "4c87059db4e5f54a9fb1e16cd89fae030ef0596a56bdf9a1f1b171387b9fb1f6",
+      "cpu_seconds": 7.1719
+    },
+    "no_reference": {
+      "debug": "X",
+      "sha256": "68fbb61d771a5272ee7292b69422c06b9fc83f7d8de451593c8b337198dbc6e1",
+      "cpu_seconds": 4.8281
+    },
+    "lost_irq": {
+      "workers": [
+        {
+          "cpu": 2,
+          "ack": 1,
+          "phase": 3,
+          "slices": 1,
+          "proof": 11302232,
+          "refused": 8,
+          "trap": 0,
+          "calls": 686,
+          "enter": 3674500,
+          "exit": 8691320,
+          "irq": 0,
+          "rescue": 3,
+          "cr2": 0,
+          "rip": 4194684,
+          "rsp": 4206544
+        },
+        {
+          "cpu": 4,
+          "ack": 1,
+          "phase": 3,
+          "slices": 1,
+          "proof": 11302494,
+          "refused": 8,
+          "trap": 0,
+          "calls": 630,
+          "enter": 3676170,
+          "exit": 8691650,
+          "irq": 0,
+          "rescue": 3,
+          "cr2": 0,
+          "rip": 4194684,
+          "rsp": 4206544
+        }
+      ],
+      "debug": "PR",
+      "sha256": "025731f17e064683d3ed855d9b68b96e75cffb8df8e8b1f61dc6c2b16556e873",
+      "cpu_seconds": 5.0781
+    },
+    "wrong_rights": {
+      "workers": [
+        {
+          "cpu": 2,
+          "ack": 4294967294,
+          "phase": 0,
+          "slices": 0,
+          "proof": 0,
+          "refused": 5,
+          "trap": 6,
+          "calls": 5,
+          "enter": 1892840,
+          "exit": 1976410,
+          "irq": 2,
+          "rescue": 0,
+          "cr2": 0,
+          "rip": 0,
+          "rsp": 0
+        },
+        {
+          "cpu": 4,
+          "ack": 4294967294,
+          "phase": 0,
+          "slices": 0,
+          "proof": 0,
+          "refused": 5,
+          "trap": 6,
+          "calls": 5,
+          "enter": 1893260,
+          "exit": 1976690,
+          "irq": 2,
+          "rescue": 0,
+          "cr2": 0,
+          "rip": 0,
+          "rsp": 0
+        }
+      ],
+      "debug": "PD",
+      "sha256": "7689e25960f94bc1ea4f26f68e74b69501309a1cc6ccf4447303d4c31fcd04db",
+      "cpu_seconds": 4.8281
+    },
+    "spin": {
+      "live": [
+        {
+          "cpu": 2,
+          "ack": 0,
+          "phase": 1,
+          "slices": 53,
+          "proof": 0,
+          "refused": 7,
+          "trap": 0,
+          "calls": 8,
+          "enter": 1550250,
+          "exit": 0,
+          "irq": 107,
+          "rescue": 0,
+          "cr2": 0,
+          "rip": 4194682,
+          "rsp": 4206544
+        },
+        {
+          "cpu": 4,
+          "ack": 0,
+          "phase": 1,
+          "slices": 53,
+          "proof": 0,
+          "refused": 7,
+          "trap": 0,
+          "calls": 8,
+          "enter": 1550700,
+          "exit": 0,
+          "irq": 107,
+          "rescue": 0,
+          "cr2": 0,
+          "rip": 4194682,
+          "rsp": 4206544
+        }
+      ],
+      "workers": [
+        {
+          "cpu": 2,
+          "ack": 4294967294,
+          "phase": 1,
+          "slices": 102,
+          "proof": 0,
+          "refused": 7,
+          "trap": 1,
+          "calls": 8,
+          "enter": 1550250,
+          "exit": 51602090,
+          "irq": 205,
+          "rescue": 0,
+          "cr2": 0,
+          "rip": 4194682,
+          "rsp": 4206544
+        },
+        {
+          "cpu": 4,
+          "ack": 4294967294,
+          "phase": 1,
+          "slices": 102,
+          "proof": 0,
+          "refused": 7,
+          "trap": 1,
+          "calls": 8,
+          "enter": 1550700,
+          "exit": 51602420,
+          "irq": 205,
+          "rescue": 0,
+          "cr2": 0,
+          "rip": 4194682,
+          "rsp": 4206544
+        }
+      ],
+      "debug": "PD",
+      "sha256": "bdc3b249c138182fe11a85c09e5ff7a561751936b39379866c338d3b752bd8e3",
+      "cpu_seconds": 5.5781
+    },
+    "io": {
+      "workers": [
+        {
+          "cpu": 2,
+          "ack": 4294967294,
+          "phase": 0,
+          "slices": 0,
+          "proof": 0,
+          "refused": 0,
+          "trap": 13,
+          "calls": 0,
+          "enter": 1535580,
+          "exit": 1600890,
+          "irq": 1,
+          "rescue": 0,
+          "cr2": 0,
+          "rip": 0,
+          "rsp": 0
+        },
+        {
+          "cpu": 4,
+          "ack": 4294967294,
+          "phase": 0,
+          "slices": 0,
+          "proof": 0,
+          "refused": 0,
+          "trap": 13,
+          "calls": 0,
+          "enter": 1535880,
+          "exit": 1601170,
+          "irq": 1,
+          "rescue": 0,
+          "cr2": 0,
+          "rip": 0,
+          "rsp": 0
+        }
+      ],
+      "debug": "PD",
+      "sha256": "37cc2d87c4b802d7e2ea9b32c27b93bf23b69ca56e2f9df5208ca3545a769f27",
+      "cpu_seconds": 5.3906
+    },
+    "foreign_page": {
+      "workers": [
+        {
+          "cpu": 2,
+          "ack": 4294967294,
+          "phase": 0,
+          "slices": 0,
+          "proof": 0,
+          "refused": 0,
+          "trap": 14,
+          "calls": 0,
+          "enter": 1904400,
+          "exit": 1914060,
+          "irq": 2,
+          "rescue": 0,
+          "cr2": 18446744071562072064,
+          "rip": 0,
+          "rsp": 0
+        },
+        {
+          "cpu": 4,
+          "ack": 4294967294,
+          "phase": 0,
+          "slices": 0,
+          "proof": 0,
+          "refused": 0,
+          "trap": 14,
+          "calls": 0,
+          "enter": 1599400,
+          "exit": 1635550,
+          "irq": 1,
+          "rescue": 0,
+          "cr2": 18446744071562072064,
+          "rip": 0,
+          "rsp": 0
+        }
+      ],
+      "debug": "PD",
+      "sha256": "d303a355ad0052793f01ce8a5a9e217f1cfd6db4f4e7f212fa7bf3624dbb00d9",
+      "cpu_seconds": 4.9219
+    },
+    "stack_nx": {
+      "workers": [
+        {
+          "cpu": 2,
+          "ack": 4294967294,
+          "phase": 0,
+          "slices": 0,
+          "proof": 0,
+          "refused": 0,
+          "trap": 14,
+          "calls": 0,
+          "enter": 1547650,
+          "exit": 1611750,
+          "irq": 1,
+          "rescue": 0,
+          "cr2": 4202496,
+          "rip": 0,
+          "rsp": 0
+        },
+        {
+          "cpu": 4,
+          "ack": 4294967294,
+          "phase": 0,
+          "slices": 0,
+          "proof": 0,
+          "refused": 0,
+          "trap": 14,
+          "calls": 0,
+          "enter": 1547170,
+          "exit": 1611350,
+          "irq": 1,
+          "rescue": 0,
+          "cr2": 4202496,
+          "rip": 0,
+          "rsp": 0
+        }
+      ],
+      "debug": "PD",
+      "sha256": "4029399e4f8c90f11787876f20b0583abcac0e3bff5771784ee329f77aebe0ee",
+      "cpu_seconds": 5.5625
+    },
+    "write_rx": {
+      "workers": [
+        {
+          "cpu": 2,
+          "ack": 4294967294,
+          "phase": 0,
+          "slices": 0,
+          "proof": 0,
+          "refused": 0,
+          "trap": 14,
+          "calls": 0,
+          "enter": 1770780,
+          "exit": 1817050,
+          "irq": 2,
+          "rescue": 0,
+          "cr2": 4194304,
+          "rip": 0,
+          "rsp": 0
+        },
+        {
+          "cpu": 4,
+          "ack": 4294967294,
+          "phase": 0,
+          "slices": 0,
+          "proof": 0,
+          "refused": 0,
+          "trap": 14,
+          "calls": 0,
+          "enter": 1771260,
+          "exit": 1817340,
+          "irq": 2,
+          "rescue": 0,
+          "cr2": 4194304,
+          "rip": 0,
+          "rsp": 0
+        }
+      ],
+      "debug": "PD",
+      "sha256": "031f1ac51a06061bb8042ae65d82dd2c682e9bb95b647d75216498d424c0b88a",
+      "cpu_seconds": 5.0
+    },
+    "guard": {
+      "workers": [
+        {
+          "cpu": 2,
+          "ack": 4294967294,
+          "phase": 0,
+          "slices": 0,
+          "proof": 0,
+          "refused": 0,
+          "trap": 14,
+          "calls": 0,
+          "enter": 1524390,
+          "exit": 1567860,
+          "irq": 1,
+          "rescue": 0,
+          "cr2": 4198400,
+          "rip": 0,
+          "rsp": 0
+        },
+        {
+          "cpu": 4,
+          "ack": 4294967294,
+          "phase": 0,
+          "slices": 0,
+          "proof": 0,
+          "refused": 0,
+          "trap": 14,
+          "calls": 0,
+          "enter": 1524750,
+          "exit": 1568180,
+          "irq": 1,
+          "rescue": 0,
+          "cr2": 4198400,
+          "rip": 0,
+          "rsp": 0
+        }
+      ],
+      "debug": "PD",
+      "sha256": "431c63affc37cb0c5f279a39bf387958f32aa3b556a1a7bb9d73dcc790d21a22",
+      "cpu_seconds": 4.9219
+    },
+    "bad_rip": {
+      "workers": [
+        {
+          "cpu": 2,
+          "ack": 4294967294,
+          "phase": 0,
+          "slices": 0,
+          "proof": 0,
+          "refused": 0,
+          "trap": 2,
+          "calls": 0,
+          "enter": 1970100,
+          "exit": 2024110,
+          "irq": 1,
+          "rescue": 0,
+          "cr2": 0,
+          "rip": 0,
+          "rsp": 0
+        },
+        {
+          "cpu": 4,
+          "ack": 4294967294,
+          "phase": 0,
+          "slices": 0,
+          "proof": 0,
+          "refused": 0,
+          "trap": 2,
+          "calls": 0,
+          "enter": 1970680,
+          "exit": 2025230,
+          "irq": 1,
+          "rescue": 0,
+          "cr2": 0,
+          "rip": 0,
+          "rsp": 0
+        }
+      ],
+      "debug": "PD",
+      "sha256": "28fb63728e57166b873cb48ac149a5e03ea907b37d166137e17e0275ab0d5c06",
+      "cpu_seconds": 5.7031
+    },
+    "bad_stack": {
+      "workers": [
+        {
+          "cpu": 2,
+          "ack": 4294967294,
+          "phase": 0,
+          "slices": 0,
+          "proof": 0,
+          "refused": 0,
+          "trap": 2,
+          "calls": 0,
+          "enter": 1609500,
+          "exit": 1650500,
+          "irq": 1,
+          "rescue": 0,
+          "cr2": 0,
+          "rip": 0,
+          "rsp": 0
+        },
+        {
+          "cpu": 4,
+          "ack": 4294967294,
+          "phase": 0,
+          "slices": 0,
+          "proof": 0,
+          "refused": 0,
+          "trap": 2,
+          "calls": 0,
+          "enter": 1609940,
+          "exit": 1650240,
+          "irq": 1,
+          "rescue": 0,
+          "cr2": 0,
+          "rip": 0,
+          "rsp": 0
+        }
+      ],
+      "debug": "PD",
+      "sha256": "10f6e02667798b779cb5627f35d72c04026b7d028ad2ec9e61d0337a84c0d868",
+      "cpu_seconds": 5.3281
+    },
+    "illegal": {
+      "workers": [
+        {
+          "cpu": 2,
+          "ack": 4294967294,
+          "phase": 0,
+          "slices": 0,
+          "proof": 0,
+          "refused": 0,
+          "trap": 6,
+          "calls": 0,
+          "enter": 1484730,
+          "exit": 1541410,
+          "irq": 1,
+          "rescue": 0,
+          "cr2": 0,
+          "rip": 0,
+          "rsp": 0
+        },
+        {
+          "cpu": 4,
+          "ack": 4294967294,
+          "phase": 0,
+          "slices": 0,
+          "proof": 0,
+          "refused": 0,
+          "trap": 6,
+          "calls": 0,
+          "enter": 1485180,
+          "exit": 1543930,
+          "irq": 1,
+          "rescue": 0,
+          "cr2": 0,
+          "rip": 0,
+          "rsp": 0
+        }
+      ],
+      "debug": "PD",
+      "sha256": "2db737f2591ab48c325e5ff4f1b28650edd3290f32ba8b1127da0567c2df773e",
+      "cpu_seconds": 5.6719
+    },
+    "one_fault": {
+      "workers": [
+        {
+          "cpu": 2,
+          "ack": 4294967294,
+          "phase": 0,
+          "slices": 0,
+          "proof": 0,
+          "refused": 0,
+          "trap": 6,
+          "calls": 0,
+          "enter": 1569990,
+          "exit": 1626430,
+          "irq": 1,
+          "rescue": 0,
+          "cr2": 0,
+          "rip": 0,
+          "rsp": 0
+        },
+        {
+          "cpu": 4,
+          "ack": 1,
+          "phase": 4,
+          "slices": 0,
+          "proof": 88670,
+          "refused": 9,
+          "trap": 0,
+          "calls": 11,
+          "enter": 1570590,
+          "exit": 1673290,
+          "irq": 1,
+          "rescue": 0,
+          "cr2": 0,
+          "rip": 0,
+          "rsp": 0
+        }
+      ],
+      "debug": "PD",
+      "sha256": "be3840c3969b6d044822fe93982b790a6501b223356e4aa0ddd5207a27e03a14",
+      "cpu_seconds": 5.2031
+    }
+  }
+}

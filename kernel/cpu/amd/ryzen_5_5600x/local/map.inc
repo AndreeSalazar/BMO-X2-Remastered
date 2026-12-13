@@ -53,7 +53,11 @@ check_local:
     jnz .bad
     cmp rbx, 0x100000
     jb .bad
+%ifdef AMD_PAIR
+    cmp rbx, 128*1024*1024-28*PAGE
+%else
     cmp rbx, 128*1024*1024-17*PAGE
+%endif
     ja .bad
     lea rax, [rbx+13*PAGE]
     mov [root_pa], rax
@@ -68,7 +72,11 @@ check_local:
     bts rax, 63
     add rax, 2
     lea rdi, [pt+8]
+%ifdef AMD_PAIR
+    mov ecx, 23
+%else
     mov ecx, 16
+%endif
 .page:
     add rax, PAGE
     stosq
@@ -81,6 +89,9 @@ check_local:
     stosq
     add rdi, 8
     loop .stacks
+%ifdef AMD_PAIR
+    jmp pair_map
+%else
     mov rax, [pt+8]
     and al, 0xfd
     mov [pt+20*8], rax
@@ -92,3 +103,4 @@ check_local:
     out 0xa1, al
     out 0x21, al
     jmp release
+%endif

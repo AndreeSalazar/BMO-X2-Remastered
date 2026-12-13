@@ -32,7 +32,15 @@ local_tables:
     sub rax, IRQ_TOP-NMI_TOP
     mov [r9+TSS+60], rax
     lea rdi, [r9+GDT]
+%ifdef AMD_PAIR
+    mov rax, 0x00cff3000000ffff
+    mov [rdi+40], rax
+    mov rax, 0x00affb000000ffff
+    mov [rdi+48], rax
+    mov word [r9+GDTR], 55
+%else
     mov word [r9+GDTR], 39
+%endif
     mov [r9+GDTR+2], rdi
     lea rdi, [r9+IDT]
     mov word [r9+IDTR], 1023
@@ -56,7 +64,11 @@ local_tables:
     mov byte [r9+IDT+16*%1+4], %3
 %endif
 %endmacro
+%ifdef AMD_PAIR
+    gate 2, unexpected, 4
+%else
     gate 2, force_retire, 4
+%endif
     gate 6, local_ud, 1
     gate 8, local_df, 2
 .gp_gate:

@@ -21,7 +21,9 @@ to take those resources back while other programs keep running.
 
 The project puts that responsibility in a small NASM kernel. Rust services
 handle input and recovery in user space. The current QEMU build runs the USB
-driver, its reader and two isolated workers in one image. The physical machine
+driver, its reader and two isolated workers in one image. A separate
+[SMP experiment](Doc/SMP-RUST.md) runs two Rust service instances on
+different virtual cores with private stacks. The physical machine
 is still in the diagnostic phase. **Ring 0 remains open for development.**
 
 ## The BMO family
@@ -125,8 +127,28 @@ the test can recover and where it must stop.
 
 Run `python -B -m tools local_bench` for 30 QEMU boots or add `--review`
 to check the recorded results. Loss of both time sources still requires
-the external monitor. Preempting Ring 3 services and revoking their
-handles across CPUs remain separate integration work.
+the external monitor. The local test exercises trusted Ring 0 tasks.
+
+### Two Rust services in Ring 3
+
+The [SMP service experiment](Doc/SMP-RUST.md) boots twelve virtual CPUs
+and runs two instances of [one Rust program](ring3/services/pair.rs)
+on LAPICs 2 and 4. Each has a separate page table root, a private stack,
+a channel handle and an independent right to finish. They exchange one
+word each through `INVOKE` and `WAIT`. The NASM kernel preempts both
+services before either can complete the exchange.
+
+When one worker faults, the other observes cancellation, checks that its
+channel has been revoked and uses its own completion handle. In a separate
+test both workers stop making calls. QEMU captures both live address spaces
+before the kernel removes their mappings at the session deadline. If an
+invalidation acknowledgement is missing, the kernel retains both pages.
+
+Run `python -B -m tools pair_bench` for 23 boots or add `--review` to check
+the saved evidence. The current client polls `WAIT` with a zero timeout.
+With local timer interrupts masked, the two instances needed 686 and 630
+calls in total per instance. A blocking wait is the next IPC experiment.
+USB, DMA and physical boot remain outside this profile.
 
 ### CPU and GPU cooperation
 
@@ -180,6 +202,7 @@ virtual hardware.
 | [AMD multiprocessing experiment](Reports/amd-mp.json) | 725 B | 56 KiB | Twelve virtual processors computed separate sums. |
 | [MASTER and SMP](Reports/amd-master.json) | 1,076 B | 56 KiB | Eight rounds, 440 blocks, 16 QEMU cases and 16 binary mutations. |
 | [Local SMP](Reports/amd-local.json) | 4,015 B | 64 KiB | 24 context switches and 96 page tags per successful boot, 30 QEMU cases and 28 binary mutations. |
+| [Rust services on SMP](Reports/amd-pair.json) | 4,240 B | 92 KiB | Two simultaneous Ring 3 instances, 23 QEMU cases and 29 binary mutations. |
 | [Unified services](Reports/unified.json) | 8,164 B | 68 KiB | 73 Q35 cases and two worker memory captures. |
 | [Unified services with twelve LAPICs](Reports/parked.json) | 8,189 B | 68 KiB | 32 Q35 cases. One active boot processor and eleven halted peers sampled through QMP. |
 
@@ -197,6 +220,13 @@ boots recorded 16 to 20 local interrupts per processor and consumed
 The nominal 1.25 ms slice used 77,154 to 80,928 local timer counts.
 TCG exposes a synthetic six-core topology through CPUID leaf 0Bh.
 Physical Ryzen SMT and timer behavior still need separate validation.
+
+The Rust SMP profile reserves **112 KiB** including both code pages,
+92 KiB of kernel data, one shared 648-byte Rust program in its own page
+and two private user stacks. It uses 3,543 of the 4,096 critical bytes.
+The two normal runs took 4.6719 and 4.9219 seconds of QEMU process CPU
+time including firmware. The two service lifetimes overlapped for
+5.0887 and 3.3569 ms on the virtual HPET, including suspended time.
 
 The unified profile with twelve LAPICs has **3 bytes of code space left** and uses its full
 4,096-byte critical budget. Its total ELF reservation is 120 KiB, including
