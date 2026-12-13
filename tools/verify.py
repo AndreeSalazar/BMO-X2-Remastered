@@ -14,10 +14,14 @@ import struct
 from datetime import datetime, timezone
 from pathlib import Path
 
-import authority
-import fault_contract as faults
-import domain_contract as dma
-from resources import source_lines
+if __package__ in (None, ""):
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from tools.core import authority
+from tools.core import fault_contract as faults
+from tools.core import domain_contract as dma
+from tools.core.resources import source_lines
 from capstone import (
     CS_AC_WRITE, CS_ARCH_X86, CS_GRP_CALL, CS_GRP_JUMP, CS_MODE_64,
     Cs, __version__ as capstone_version,

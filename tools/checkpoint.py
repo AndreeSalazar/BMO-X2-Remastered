@@ -8,10 +8,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-import fault_contract as faults
-from resources import inventory, source_lines
-from usb_bench import bench
-from verify import ROOT, read_json, sha256
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from tools.core import fault_contract as faults
+from tools.core.resources import inventory, source_lines
+from tools.input.usb_bench import bench
+from tools.verify import ROOT, read_json, sha256
 
 
 def run(*args):
@@ -26,7 +29,7 @@ def require(condition, reason):
 
 
 def boot(efi, *options):
-    output = run(sys.executable, "-B", "tools/wake.py", "--efi", efi, *options)
+    output = run(sys.executable, "-B", "-m", "tools.boot.wake", "--efi", efi, *options)
     folder = Path(re.search(r"^Artefactos en (.+)$", output, re.M)[1]).resolve()
     require(folder.parent == ROOT / "build/host", "directorio de arranque inesperado")
     report = read_json(folder / "boot.json")
@@ -69,7 +72,7 @@ def main():
     policy = report["authority"]["policy"]
     require(policy == usb["authority"]["policy"] and len(policy["rax_rdx"]) == 32, "autoridad distinta")
     if args.whpx:
-        from wake import whpx_faults
+        from tools.boot.wake import whpx_faults
         report["whpx"] = whpx_faults(folder, report, Path(args.efi))
         (folder / "boot.json").write_text(json.dumps(report, indent=2) + "\n", encoding="ascii")
     transport = bench(folder)

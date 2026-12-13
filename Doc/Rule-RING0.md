@@ -247,7 +247,13 @@ Capstone por si solos no prueban esos invariantes.
   deliberadas se declaran por sitio y bytes. `out 0xe9` pertenece al
   diagnostico del banco de arranque.
 - En entrada Q35 exigir las [dos mascaras CPUID](ENTRADA-IPC.md#cpu-admitida-y-camino-a-smp)
-  antes del primer MSR. Rechazar una segunda CPU en MADT. Congelar el
+  antes del primer MSR. El perfil ordinario rechaza una segunda CPU en MADT.
+  Solo la variante [parked](AMD-MP.md#perfil-integrado-parked) del puente
+  Q35 admite doce LAPIC con firma 00A20F12h y fabricante AuthenticAMD.
+  Exigir identificadores habilitados 0..11 sin repeticion, BSP 0, sin
+  peticion MP, envio a los AP ni pilas de servicio adicionales. Rechazar
+  otra bandera salvo cero en los registros inactivos. Comprobar en QMP
+  los once AP antes y despues de la carga. Congelar el
   perfil de un BSP no permite habilitar SMP. Una ampliacion exige estado
   por CPU, coherencia de mapas y pruebas de carreras de revocacion e IPC.
 - Las esperas, reintentos y recorridos tienen cota, plazo o una razon
@@ -261,7 +267,7 @@ Capstone por si solos no prueban esos invariantes.
 |---|---:|
 | Codigo total Ring 0 | 8,192 B |
 | Datos mapeados de Ring 0, incluidas pilas, tablas y BSS | 57,344 B |
-| Datos solo en input_bridge Q35 y su variante unified con un puerto, incluidas cuatro paginas DTE | 69,632 B |
+| Datos solo en input_bridge Q35 y variantes unified y parked con un puerto, incluidas cuatro paginas DTE | 69,632 B |
 | Datos solo en usb_b para preparar DTE privadas sin publicarlas | 180,224 B |
 | Referencia historica ryzen_probe, sin autorizacion para nuevos perfiles | 151,552 B |
 | Modulo normal | 2,048 B |
@@ -412,7 +418,7 @@ Estas condiciones se verifican por perfil antes de ampliar la ABI.
   de entregas y descartes frente a envios, y la suma de resultados
   frente a esperas armadas. Contar por separado un cierre terminal
   sin instancia a la que devolver el resultado. Rechazar saldo residual
-  tras la retirada. Repetir `python -B tools/input_review.py` con el ELF.
+  tras la retirada. Repetir `python -B -m tools input_review` con el ELF.
 - Para el [reset del perfil de entrada](ENTRADA-IPC.md#retirada-y-recuperacion)
   conceder solo BAR[0] con PCI Command 0x402, pila y texto limpios
   de estado anterior. Prohibir DMA, envio, cancelacion y cesion de
@@ -437,7 +443,7 @@ Estas condiciones se verifican por perfil antes de ampliar la ABI.
   y dato anterior durante baja, reapertura y cierre final. Exigir
   permisos, hojas de usuario y hoja de E/S a cero en las cuatro
   paradas. El recibo emulado no acredita drenaje en metal.
-- Exigir `python -B tools/input_bench.py` ademas del banco general
+- Exigir `python -B -m tools input_bench` ademas del banco general
   para este perfil. Comparar recursos al volver al reposo, comprobar
   la traza de traducciones y ensayar la retirada con IRQ silenciada.
 

@@ -45,6 +45,24 @@ seis nucleos y doce hilos al consultar CPUID en el anfitrion. El
 56 KiB de datos. QEMU TCG usa la hoja virtual 0Bh. La ruta nativa del
 kernel sigue pendiente. El perfil integrado v1 mantiene un BSP.
 
+**[Ryzen 5 5600X en Q35](Doc/AMD-MP.md#perfil-integrado-parked).**
+La variante [parked](Reports/parked.json) admite la firma medida y doce
+identificadores LAPIC. El BSP 0 ejecuta el kernel NASM y los clientes Rust.
+Los otros once permanecen detenidos en las dos muestras de cada prueba
+de servicios. El nombre del [menu de Limine](kernel/boot/ryzen_5_5600x.conf)
+identifica la prueba virtual. La entrada UEFI fisica conserva su diagnostico.
+El codigo ocupa 8189 B, de ellos 4096 B criticos. Datos de Ring 0 de 68 KiB,
+reserva total de 120 KiB. Quedan 3 B auxiliares y 0 B criticos.
+En [1024 ciclos de entrada](Reports/parked.json) QEMU acumulo 6.125 s
+de CPU en 14.9635 s de prueba y 0.0156 s en 0.219 s de reposo.
+Son tiempos del emulador. Vatios y temperatura sin medir.
+[Ver el menu del Ryzen en QEMU](Reports/ryzen-5-5600x-q35.png).
+
+**[Herramientas por area](tools/README.md).** Desde la raiz, ejecutar
+`python -B -m tools` para listar comandos y `python -B -m tools dependencies`
+para cotejar el [mapa de dependencias](Reports/toolchain.json).
+`python -B -m tools review_ring0` comprueba las evidencias locales.
+
 **[USB B en Ryzen](Doc/USB-B.md).** El [inventario fisico](Reports/metal-e8fa91a.png)
 llego a fase 09 con el controlador 2b:00.3 en una rama de cinco miembros.
 Se observaron dos permisos de bus maestro heredados y ACS incompleto.
@@ -63,7 +81,7 @@ Los [16 casos](Reports/quarantine.json) incluyen rechazo antes de
 escribir y parada tras un cierre parcial. El ensayo separado consume
 4698 B de NASM y 32 KiB de datos. QEMU registro 3.0938 s de CPU con
 firmware en el caso principal. Potencia y temperatura sin medir. Repetir con
-`python -B tools/quarantine_bench.py`. No instalar este ELF en la placa.
+`python -B -m tools quarantine_bench`. No instalar este ELF en la placa.
 
 **[Memoria y rutas del Ryzen](Doc/RYZEN.md).** Sonda independiente en
 QEMU con el inventario de 39 funciones PCI del anfitrion. 707 B de NASM,
@@ -240,7 +258,7 @@ Tras [preparar Limine y las herramientas](Doc/ARRANQUE-UEFI.md), ejecutar
 desde la raiz del proyecto.
 
 ```powershell
-python -B tools/test_fault_contract.py
+python -B -m tools test_fault_contract
 python -B tools/checkpoint.py
 ```
 
@@ -268,7 +286,7 @@ el perfil interactivo. La pantalla conserva la marca UEFI. En el monitor,
 `x /1wx 0x402024` muestra el contador de eventos y `quit` cierra la VM.
 
 ```powershell
-python -B tools/wake.py --efi build/limine/limine-binary/BOOTX64.EFI --usb-service
+python -B -m tools wake --efi build/limine/limine-binary/BOOTX64.EFI --usb-service
 ```
 
 ## Que CPU admite el perfil integrado
@@ -418,15 +436,15 @@ persistentes registraron 36 ticks en raiz y 35 con puente en 219 ms.
 Las ocho muestras de CPU de QEMU dieron entre 0 y 0,0157 s en 218 a 219 ms. Un cero a esta resolucion no
 demuestra consumo nulo. Vatios y temperatura sin medicion.
 
-El [revisor](tools/input_review.py) recompila, coteja huellas y reconstruye
+El [revisor](tools/input/input_review.py) recompila, coteja huellas y reconstruye
 los cuatro diarios desde las semillas. Repetir el banco para obtener
 evidencia nueva. Ninguno de estos comandos promueve el perfil a metal.
 
 ```powershell
-python -B tools/input_bench.py --record
-python -B tools/input_review.py
-python -B tools/input_bench.py --bridge --record
-python -B tools/input_review.py --bridge
+python -B -m tools input_bench --record
+python -B -m tools input_review
+python -B -m tools input_bench --bridge --record
+python -B -m tools input_review --bridge
 ```
 
 ## Semaforos por carril
@@ -464,8 +482,8 @@ su protocolo separado de cuarentena e invalidacion.
 En 1024 ciclos de la prueba persistent se registraron 5.5938 s de CPU
 del proceso QEMU en 19.4133 s de reloj del anfitrion. La medida incluye
 emulacion y observacion. Vatios y temperatura siguen sin medir.
-Repetir con `python -B tools/unified_bench.py`. Revisar el informe
-con `python -B tools/unified_bench.py --review`. El ELF de QEMU usa
+Repetir con `python -B -m tools unified_bench`. Revisar el informe
+con `python -B -m tools unified_bench --review`. El ELF de QEMU usa
 la marca K por el puerto de depuracion. Sin instalacion en metal.
 
 **Siguiente paso para el cierre.** Ninguno de los dos controladores del
@@ -590,13 +608,13 @@ Todavia no hay medidas de IPC general ni garantia de rendimiento maximo.
 
 El [procedimiento de prueba](Doc/PRUEBA-PCI.md) usa un medio FAT32
 separado con el cargador en la ruta UEFI extraible. El banco
-`python -B tools/metal_bench.py` deja un paquete verificado
+`python -B -m tools metal_bench` deja un paquete verificado
 `BMO-X2_R-PCI.zip` en la carpeta que imprime. La fase 09 confirma
 que se termino de leer el inventario. Ninguna fase habilita DMA o IRQ.
 
 ![Inventario PCI del Ryzen](Reports/metal-e8fa91a.png)
 
-Para la nueva sonda ejecutar `python -B tools/usb_b_bench.py`. Se crea
+Para la nueva sonda ejecutar `python -B -m tools usb_b_bench`. Se crea
 `BMO-X2_R-USB-B.zip` para un medio de prueba separado. Consultar la
 [guia de las mascaras por funcion](Doc/USB-B.md). Los dos diagnosticos
 muestran fase 09 al terminar. Solo el nuevo muestra `PAG DTE OFF`.
@@ -604,7 +622,7 @@ muestran fase 09 al terminar. Solo el nuevo muestra `PAG DTE OFF`.
 ### Diagnostico BMO-X2 junto a otra instalacion
 
 La sonda USB B sustituye solo entry.elf. El ensayo
-`python -B tools/usb_b_bench.py --local` reproduce esa carpeta en
+`python -B -m tools usb_b_bench --local` reproduce esa carpeta en
 QEMU y verifica cargador, configuracion, ELF y panel. Al arrancar
 en Ryzen, fotografiar el panel completo incluso si falta la fase 09.
 La prueba de ocho marcas descrita mas abajo corresponde al ELF anterior
@@ -656,7 +674,7 @@ El [inventario en el anfitrion](Reports/acpi-host.json) identifica dos
 IOAPIC y una ruta declarada de IRQ0 a GSI 2. Esa referencia no configura
 el equipo. El mapa fijo de Q35 sigue bloqueado en metal.
 
-Para reproducirlo, pasar al [ensayo](tools/diagnostic.py) el directorio
+Para reproducirlo, pasar al [ensayo](tools/boot/diagnostic.py) el directorio
 de la primera corrida de wake.py que imprime el checkpoint. Ver
 [preparacion y limites](Doc/ARRANQUE-UEFI.md#diagnostico-independiente).
 
@@ -731,7 +749,7 @@ La reserva de la imagen es de 76 KiB. No se midieron vatios ni grados.
 No sumar reservas de perfiles excluyentes.
 
 Para reproducir y preparar solo la carpeta local, ejecutar
-`python -B tools/platform_bench.py --record`. Ver [leyenda, costes,
+`python -B -m tools platform_bench --record`. Ver [leyenda, costes,
 controles y limites](Doc/PLATAFORMA.md#perfil-de-arranque-independiente).
 
 ### Disposicion del banco habitual
@@ -750,7 +768,7 @@ y [arranque de medios extraibles, apartado 3.5.1.1](https://uefi.org/sites/defau
 `-- entry.elf               Imagen del caso elegido
 ```
 
-[wake.py](tools/wake.py) presenta un directorio como volumen FAT virtual
+[wake.py](tools/boot/wake.py) presenta un directorio como volumen FAT virtual
 a QEMU. El firmware carga Limine y [limine.conf](kernel/boot/limine.conf)
 selecciona `boot():/entry.elf`. La lectura inicial no requiere un driver
 FAT32 en el kernel. Para acceder a archivos despues de la entrega se
@@ -785,7 +803,7 @@ El codigo de salida 2 indica que faltan pruebas. Cotejar los informes con
 
 | Condicion | Resultado en esta revision |
 |---|---|
-| CPU de arranque | La MADT del Ryzen habilita 12 procesadores. El banco v1 rechaza mas de uno. Hace falta admitir el BSP con los demas aparcados y comprobar que no inician trabajo |
+| CPU de arranque | La MADT del Ryzen habilita 12 procesadores. El banco v1 rechaza mas de uno. La variante parked admite los doce en Q35 con once aparcados. Falta probar esa entrega en metal |
 | Grupo PCI | Los dos xHCI fisicos estan en ramas compartidas. Falta acreditar aislamiento o custodia completa |
 | Identificadores y DTE | El puerto Q35 cubre 256..511. Ryzen necesita 768 y 11011 ademas del resto de la unidad |
 | DMA | Las tablas fisicas se prepararon en privado. Faltan activacion protegida, retirada y drenaje antes de reutilizar memoria |

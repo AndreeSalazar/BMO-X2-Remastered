@@ -3,7 +3,7 @@
 Cada cambio declara consumidor, beneficio, responsable del estado, prueba
 de exito, caso adverso y coste. Separar por responsabilidad antes de que
 un archivo supere 1000 lineas fisicas, incluidos comentarios y blancos.
-El [control automatico](../tools/resources.py) recorre fuentes del kernel,
+El [control automatico](../tools/core/resources.py) recorre fuentes del kernel,
 drivers, HOST, herramientas y manifiesto. Excluye salidas de compilacion,
 entornos y evidencia generada. El limite no sustituye la revision de
 cohesion. Dividir por propiedad de datos y contratos de llamada.
@@ -67,12 +67,12 @@ coste en RAM y medidas del banco. `python -B tools/checkpoint.py --record`
 renueva el informe al superar los controles. Conservar perfiles y huellas
 antes de comparar dos corridas.
 
-Para el perfil visual [boot_cost.py](../tools/boot_cost.py) exige que
+Para el perfil visual [boot_cost.py](../tools/boot/boot_cost.py) exige que
 cada intervalo RX empiece en una instruccion y tenga un unico dueno.
 Cobrar HLT de relleno y rutas inactivas al modulo. No sumar el hueco
 de alineacion en disco a la holgura de la pagina RAM. Rechazar saltos
 o caidas al relleno. Clasificar por separado puertos de depuracion y
 escrituras PIC/PIT. El control UD2 se limita a QEMU. Un resultado
-positivo solo cubre ese recorrido. La [revision](../tools/check_boot.py)
+positivo solo cubre ese recorrido. La [revision](../tools/boot/check_boot.py)
 contrasta importes, identidad de los tres archivos y evidencias. Un
 cambio de imagen vuelve a amarillo la observacion fisica aplicable.

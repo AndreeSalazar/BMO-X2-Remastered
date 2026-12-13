@@ -65,7 +65,7 @@ El IOAPIC 14 tiene base 24 y origen RID 1. HPET 0 comparte el RID 160.
 El origen se busca por tipo e identificador. El orden de IVHD puede cambiar.
 Las sustituciones ISA del MADT no resuelven una ruta PCI.
 
-El [lector del anfitrion](../tools/ryzen_prt.py) coteja la suma y huella
+El [lector del anfitrion](../tools/amd/ryzen_prt.py) coteja la suma y huella
 de la copia DSDT de Windows. Reconoce exclusivamente dos dispositivos,
 sus _ADR, sus hijos y la rama PICM de sus metodos
 [_PRT](https://uefi.org/specs/ACPI/6.6/06_Device_Configuration.html#prt-pci-routing-table).
@@ -102,9 +102,9 @@ una prueba de remapeo MSI/MSI-X.
 
 Desde la raiz, con las dependencias del banco Q35 disponibles, ejecutar
 `python -B tools/review_ring0.py` para cotejar contratos sin arrancar.
-`python -B tools/ryzen_bench.py` repite QEMU y deja resultados en build.
-`python -B tools/test_ryzen.py --live` vuelve a leer ACPI sobre las filas
+`python -B -m tools ryzen_bench` repite QEMU y deja resultados en build.
+`python -B -m tools test_ryzen --live` vuelve a leer ACPI sobre las filas
 registradas. Para consultar tambien PnP en la maquina de origen, usar
-`powershell.exe -NoProfile -File tools/ryzen_topology.ps1 | python -B tools/test_ryzen.py --pnp`.
-Para renovar la evidencia, usar `tools/ryzen_inventory.py --record` como receptor.
+`powershell.exe -NoProfile -File tools/amd/ryzen_topology.ps1 | python -B -m tools test_ryzen --pnp`.
+Para renovar la evidencia, usar `python -B -m tools ryzen_inventory --record` como receptor.
 Una captura modificada no pasa la huella del manifiesto.

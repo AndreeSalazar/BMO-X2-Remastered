@@ -2,10 +2,10 @@
   "state": "host",
   "source": "Windows PnP + GetSystemFirmwareTable",
   "sources_lf": {
-    "tools/inspect_acpi.py": "1badf2b5aa75896ed04f03ef79ef94aea97371797aa502204df9461ed5b5f4f8",
-    "tools/usb_topology.ps1": "095c6b1f738a503f0fc2683645c468a66dad806203408e579f20f83a45228a01",
-    "tools/pci_review.py": "8add21b5b982422f80e2f8c9f53275f4a279542d9fb47ca756917590320d27b4",
-    "tools/dte_plan.py": "2c7299bc33f2a2aa78b139e3058dc1b2967b4dcac2db6122fffdae4e1ab393c1"
+    "tools/platform/inspect_acpi.py": "de0de81797df6f617c3d3381e26042d040ffaecf223c0a7eef741b32b3ae8a3d",
+    "tools/platform/usb_topology.ps1": "095c6b1f738a503f0fc2683645c468a66dad806203408e579f20f83a45228a01",
+    "tools/platform/pci_review.py": "a9ec06d679acda1c4986e7015053b85f798c5fc41db52778276c4ef68a273cfc",
+    "tools/platform/dte_plan.py": "2c7299bc33f2a2aa78b139e3058dc1b2967b4dcac2db6122fffdae4e1ab393c1"
   },
   "tables": {
     "MCFG": "97d8f6868aa4cf47b91d0f6496d2685508ab4bab3eca06de47fc72d33c8a618f",

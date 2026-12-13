@@ -1,0 +1,142 @@
+"""Grafo de importaciones locales y dependencias externas del banco."""
+import argparse
+import ast
+import graphlib
+import hashlib
+import importlib
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+TARGET = ROOT/"Reports/toolchain.json"
+# Entradas del anfitrion que no son imports Python.
+EXTERNAL = {
+    "tools.amd.amd_bench":["tools/amd/amd_threads.ps1"],
+    "tools.amd.ryzen_inventory":["tools/amd/ryzen_topology.ps1"],
+    "tools.platform.inspect_acpi":["tools/platform/madt_host.rs","ring3/probes/madt.rs"],
+    "tools.platform.pci_review":["tools/platform/usb_topology.ps1"],
+    "tools.verify":["kernel/manifest.json","tools/line_exceptions.json"],
+    "tools.checkpoint":["tools/boot/wake.py","ring3/drivers/usb-hid-boot/Cargo.toml"],
+}
+
+
+def sources():
+    for path in sorted((ROOT/"tools").rglob("*.py")):
+        if "target" not in path.parts and not path.name.startswith("__"):
+            yield ".".join(path.relative_to(ROOT).with_suffix("").parts),path
+
+
+def commands():
+    index = {}
+    for mod,path in sources():
+        if "__main__" in path.read_text("ascii"):
+            if path.stem in index:
+                raise ValueError("nombre duplicado "+path.stem)
+            index[path.stem] = mod
+    return index
+
+
+def profiles():
+    from tools.amd.ryzen_inventory import fixture
+
+    def checked(path, digest=None):
+        file = (ROOT/path).resolve()
+        if not file.is_relative_to(ROOT) or not file.is_file():
+            raise ValueError("ruta ausente o externa "+path)
+        data = file.read_bytes()
+        if path=="Reports/ryzen-host.json":
+            data = data.replace(b"\r\n",b"\n")
+        if digest and hashlib.sha256(data).hexdigest()!=digest:
+            raise ValueError("huella distinta "+path)
+        return data
+
+    manifest = json.loads(checked("kernel/manifest.json"))
+    result = {}
+    for name,pin in manifest.items():
+        if not isinstance(pin,dict) or ("sites" not in pin and name!="platform"):
+            continue
+        sites = {}
+        if "sites" in pin:
+            sites = json.loads(checked(pin["sites"],pin["sites_sha256"]))
+        deps = pin.get("dependencies",sites.get("dependencies"))
+        for path,digest in deps.items():
+            if (name,path)==("ryzen_probe","snapshot.bin"):
+                blob = fixture(json.loads(checked("Reports/ryzen-host.json")))
+                if hashlib.sha256(blob).hexdigest()!=digest:
+                    raise ValueError("inventario Ryzen distinto")
+            else:
+                checked(path,digest)
+        reports = {pin["evidence"]} if name=="platform" else {m["evidence"] for m in pin["modules"].values()}
+        for report in reports:
+            checked(report)
+        result[name] = dict(sources=sorted(deps),sites=pin.get("sites","kernel/manifest.json"),
+                            elf_sha256=pin.get("image_sha256",pin.get("sha256")),reports=sorted(reports))
+    return result
+
+
+def review_steps(catalog):
+    tree = ast.parse((ROOT/"tools/review_ring0.py").read_text("ascii"))
+    steps = []
+    for node in ast.walk(tree):
+        if isinstance(node,ast.Call) and isinstance(node.func,ast.Name) and node.func.id=="run":
+            args = [ast.literal_eval(a) for a in node.args]
+            if args[0] not in catalog:
+                raise ValueError("revision sin herramienta "+args[0])
+            steps.append((node.lineno,args))
+    return [args for _,args in sorted(steps)]
+
+
+def graph():
+    files = dict(sources())
+    deps = {}
+    for name,path in files.items():
+        deps[name] = set()
+        for node in ast.walk(ast.parse(path.read_text("ascii"))):
+            if isinstance(node,ast.ImportFrom):
+                if node.level:
+                    raise ValueError("usar ruta completa en "+name)
+                target = node.module
+                if target=="tools" or target in {p.rsplit(".",1)[0] for p in files}:
+                    names = [target+"."+item.name for item in node.names]
+                else:
+                    names = [target]
+            elif isinstance(node,ast.Import):
+                names = [item.name for item in node.names]
+            else:
+                continue
+            for dep in names:
+                if dep.startswith("tools."):
+                    if dep not in files:
+                        raise ValueError(f"{name} depende de {dep}, ausente")
+                    deps[name].add(dep)
+                elif dep in {p.stem for p in files.values()}:
+                    raise ValueError("import sin paquete "+dep)
+    edges = {k:sorted(v) for k,v in deps.items()}
+    order = list(graphlib.TopologicalSorter(edges).static_order())
+    for name in order:
+        importlib.import_module(name)
+    for mod,paths in EXTERNAL.items():
+        if mod not in files or not all((ROOT/path).is_file() for path in paths):
+            raise ValueError("dependencia externa de "+mod)
+    catalog = commands()
+    return dict(commands=catalog,imports=edges,external=EXTERNAL,load_order=order,
+                profiles=profiles(),review=review_steps(catalog))
+
+
+def check():
+    result = graph()
+    if result!=json.loads(TARGET.read_bytes()):
+        raise ValueError("cambio de dependencias. Revisar antes de registrar")
+    print("GREEN herramientas",len(result["imports"]),"modulos sin ciclos")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--record",action="store_true")
+    if parser.parse_args().record:
+        TARGET.write_text(json.dumps(graph(),indent=2)+"\n","ascii",newline="\n")
+    check()
+
+
+if __name__=="__main__":
+    main()

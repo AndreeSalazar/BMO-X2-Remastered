@@ -4,12 +4,15 @@ import sys
 import tempfile
 from pathlib import Path
 
-import dte_plan
-import fault_contract
-import platform_bench
-from platform_contract import analyze, compile_one, variants, require
-from resources import source_lines
-from verify import ROOT, read_json, sha256
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from tools.platform import dte_plan
+from tools.core import fault_contract
+from tools.platform import platform_bench
+from tools.platform.platform_contract import analyze, compile_one, variants, require
+from tools.core.resources import source_lines
+from tools.verify import ROOT, read_json, sha256
 
 
 def report(name):
@@ -82,7 +85,8 @@ def capacity():
 def main():
     (ROOT / "build/host").mkdir(parents=True, exist_ok=True)
     def run(tool, *args):
-        subprocess.run([sys.executable, "-B", "tools/" + tool + ".py", *args], cwd=ROOT, check=True)
+        subprocess.run([sys.executable, "-B", "-m", "tools", tool, *args], cwd=ROOT, check=True)
+    run("dependencies")
     run("verify", "--check-manifest")
     run("test_fault_contract")
     manifest = read_json(ROOT / "kernel/manifest.json")
@@ -101,6 +105,7 @@ def main():
     run("usb_b_bench", "--review")
     run("quarantine_bench", "--review")
     run("amd_bench", "--review")
+    run("parked_bench", "--review")
     run("closure")
     require(manifest["unified"]["clients"]["driver"] == manifest["input_bridge"]["clients"]["driver"],
             "driver de servicios distinto del autorizado")

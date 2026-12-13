@@ -1,7 +1,7 @@
 # Servicios con memoria revocable en Q35
 
 Estado `qemu`. [Informe](../Reports/services.json) y
-[contrato enlazado](../tools/services_contract.py). El consumidor es un
+[contrato enlazado](../tools/services/services_contract.py). El consumidor es un
 [gestor Rust](../ring3/services/manager.rs) que necesita sustituir un
 [trabajador](../ring3/services/worker.rs) sin perder el progreso del otro.
 La sesion admite un gestor y dos trabajadores vivos en un solo BSP. Ambos
@@ -128,8 +128,8 @@ sin mapeo de usuario. Nunca reutilizarla sin limpiar.
 Desde la raiz con las dependencias del proyecto disponibles en el entorno.
 
 ```powershell
-python -B tools/services_bench.py
-python -B tools/services_bench.py --review
+python -B -m tools services_bench
+python -B -m tools services_bench --review
 python -B tools/review_ring0.py
 ```
 

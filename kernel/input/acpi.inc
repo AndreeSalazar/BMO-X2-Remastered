@@ -1,6 +1,9 @@
 ; Limine v4, BSP IF=DF=0. Antes de CR3. R13/R14 y RSP preservados.
 ; R9/R10 describen el mapa, R11=HHDM. Los otros registros y flags
 ; son temporales. Las llamadas no se anidan. Maximo 8 B de pila.
+%ifdef INPUT_PARKED
+%include "cpu/amd/ryzen_5_5600x/parked.inc"
+%endif
 inventory:
     mov rax, [direct_response]
     test rax, rax
@@ -43,6 +46,10 @@ inventory:
 .reject_map:
     jmp bad_acpi
 .root:
+%ifdef INPUT_PARKED
+.vendor:
+    check_vendor
+%endif
     mov rax, [rsdp_response]
     test rax, rax
     jz .bad
@@ -141,7 +148,11 @@ inventory:
     mov ebp, [rsi+4]
     sub ebp, 44
     jb .reject_madt
-    ; Compatibilidad PIC declarada. Solo un procesador xAPIC habilitado.
+    ; Perfil ordinario con una CPU. La variante de doce exige BSP 0.
+%ifdef INPUT_PARKED
+.clear_lapic:
+    xor r8d, r8d
+%endif
     cmp dword [rsi+40], 1
     jne .reject_madt
     mov eax, [rsi+36]
@@ -173,6 +184,9 @@ inventory:
 .cpu:
     cmp ecx, 8
     jne .reject_madt
+%ifdef INPUT_PARKED
+    collect_lapic
+%else
     cmp dword [rsi+4], 1
     jne .reject_madt
     mov al, [rsi+3]
@@ -182,6 +196,7 @@ inventory:
     cmp byte [bsp_seen], 0
     jne .reject_madt
     inc byte [bsp_seen]
+%endif
     jmp .advance
 .io:
     cmp ecx, 12
@@ -212,7 +227,12 @@ inventory:
     add rsi, rcx
     sub ebp, ecx
     jnz .entry
+%ifdef INPUT_PARKED
+.parked:
+    cmp r8d, 0xfff
+%else
     cmp byte [bsp_seen], 1
+%endif
     jne .reject_madt
     jmp find_usb
 

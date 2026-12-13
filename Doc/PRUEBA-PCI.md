@@ -152,9 +152,9 @@ sin medir. La imagen de servicios no crece.
   de hermanos, remapeo, entrega y retirada de IRQ y drenaje verificado.
   Los ensayos activos USB y DMA en Q35 son independientes del diagnostico.
 
-Con las herramientas del proyecto, ejecutar `python -B tools/metal_host.py`
+Con las herramientas del proyecto, ejecutar `python -B -m tools metal_host`
 en la placa para comparar las tablas del ELF con Windows. Repetir con
-`python -B tools/metal_bench.py` para producir el ZIP en build/host.
+`python -B -m tools metal_bench` para producir el ZIP en build/host.
 El banco usa OVMF, Q35 y disco FAT temporal. El ZIP contiene solo los
 tres archivos del arranque normal cotejados por SHA-256. Para revisar
-sin arrancar usar `python -B tools/metal_bench.py --review`.
+sin arrancar usar `python -B -m tools metal_bench --review`.

@@ -71,7 +71,7 @@
   "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
   "sources": {
     "ring3/probes/madt.rs": "e5bbf7fe2bcac27b1cb8d35188308ebc6b3d14dbbd59ee7c6014270ba13fb6e5",
-    "tools/madt_host.rs": "4880ec635b5410d21d268b38d134c18670620cdf8f850d817e6dd36f7051435c"
+    "tools/platform/madt_host.rs": "00c24dc647c717a2c8f434893af3d25b00b593d3e7812adf05e5f74f136fd2f9"
   },
   "scope": "Solo MADT parcial. Las otras tablas solo tienen cabecera y suma verificadas."
 }

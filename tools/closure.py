@@ -4,8 +4,12 @@ import json
 import tempfile
 from pathlib import Path
 
-from dte_plan import layout
-from platform_contract import ROOT, PAGE, require, sha256
+if __package__ in (None, ""):
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from tools.platform.dte_plan import layout
+from tools.platform.platform_contract import ROOT, PAGE, require, sha256
 
 OUT = ROOT/"Reports/closure.json"
 
@@ -15,9 +19,9 @@ def read(name):
 
 
 def check_twelve():
-    from input_bench import boot
-    from input_inventory import configure
-    from unified_bench import build
+    from tools.input.input_bench import boot
+    from tools.input.input_inventory import configure
+    from tools.services.unified_bench import build
     with tempfile.TemporaryDirectory(prefix="closure-",dir=ROOT/"build/host") as directory:
         folder = Path(directory)
         manifest = json.loads((ROOT/"kernel/manifest.json").read_bytes())
@@ -50,6 +54,20 @@ def assess(control):
     image = pin["image_sha256"]
     require(control==dict(state="qemu",sha256=image,debug="KA!",cores=6,threads=12,amdvi_writes=0),
             "control MADT de doce procesadores")
+    variant = read("parked")
+    parked = manifest["parked"]
+    samples = variant["cases"]
+    require(variant["state"]=="qemu" and variant["bsp"]==0 and variant["ap_ids"]==list(range(1,12))
+            and parked["image_sha256"]==variant["image_sha256"]==samples["persistent"]["image_sha256"]
+            and parked["image_sha256"]!=image and parked["clients"]==pin["clients"]
+            and parked["data_bytes"]==pin["data_bytes"] and parked["critical_bytes"]<=4096
+            and parked["bytes"]<=8192 and samples["persistent"]["services"]==cases["persistent"]["services"]
+            and samples["shared_group"]["debug"]=="KP!" and not samples["shared_group"]["authorized"]
+            and all(samples[k]["debug"]=="KA!" and not samples[k]["authorized"]
+                    for k in ("vendor","short","extra","duplicate","flags")),"variante de BSP")
+    alternate = dict(profile="parked",state="qemu",sha256=parked["image_sha256"],
+                     qemu_cases=len(samples),critical_free=4096-parked["critical_bytes"],
+                     code_free=8192-parked["bytes"],active=1,parked=11,metal_verified=False)
     hw = cases["persistent"]["hardware"]
     bridge = hw["group"]
     ryzen = read("ryzen-host")
@@ -91,7 +109,7 @@ def assess(control):
     # Estos informes solo observan diagnosticos. Nunca conceder un cierre
     # por presencia de una captura o por cambiar el nombre de un perfil.
     reasons.append("integrated_metal_cases")
-    return dict(twelve_cpu_control=control,profile="unified",state="qemu",frozen=False,image_sha256=image,
+    return dict(twelve_cpu_control=control,twelve_cpu_variant=alternate,profile="unified",state="qemu",frozen=False,image_sha256=image,
                 contracts={n:sha256((ROOT/"Doc"/n).read_bytes().replace(b"\r\n",b"\n"))
                            for n in ("ABI.md","INVOKE.md","Rule-RING0.md")},
                 qemu_cases=len(cases),captures=len(run["captures"]),critical_free=4096-pin["critical_bytes"],

@@ -73,7 +73,7 @@ modulos que cambiaron de tamano. La prueba compara bytes enlazados.
 | Total del kernel | 8124 | 7900 | -224 |
 
 Las comprobaciones cercanas comparten un salto al cierre que ya
-correspondia a cada error. El [verificador](../tools/input_contract.py)
+correspondia a cada error. El [verificador](../tools/input/input_contract.py)
 coteja los destinos finales de esos saltos. Al retirar USB, CLD y
 REP STOSQ limpian las entradas 3 a 8 de la PT de usuario con IF=0.
 En el canal se borran tx, rx, control y buzon, cuatro qwords contiguos.
@@ -275,10 +275,10 @@ cuarentena hasta apagar. No se supone que eliminar la hoja haya purgado
 una traduccion cacheada. La confirmacion de una orden en el emulador
 tampoco acredita drenaje de transacciones en el equipo fisico.
 
-El [monitor](../tools/input_dma.py) contrasta los cuatro lotes en RAM
+El [monitor](../tools/input/input_dma.py) contrasta los cuatro lotes en RAM
 con el RID, la base fisica derivada de CR3, el valor final y el orden
 de cola, invalidaciones, recibos y traducciones en la traza. El
-[verificador](../tools/input_contract.py) examina en el ELF el origen
+[verificador](../tools/input/input_contract.py) examina en el ELF el origen
 del destino, las cotas, las ramas de cierre y la secuencia de valores.
 
 ## Retirada y recuperacion
@@ -401,10 +401,10 @@ reentrada y al terminar la carga. Esa comparacion cubre dos instantes.
 
 ## Evidencia y limites
 
-El [revisor](../tools/input_review.py) contrasta los hashes de los
+El [revisor](../tools/input/input_review.py) contrasta los hashes de los
 ELF y reconstruye los diarios de las cuatro semillas. Probar con
-`python -B tools/input_review.py`. Este control usa el informe guardado.
-Ejecutar `python -B tools/input_bench.py` para repetir o agregar
+`python -B -m tools input_review`. Este control usa el informe guardado.
+Ejecutar `python -B -m tools input_bench` para repetir o agregar
 `--record` para renovar el informe. Para la imagen de puente agregar
 `--bridge` a ambos comandos. El banco compila dos veces, lee
 los segmentos, las 64 puertas, instrucciones, destinos, escrituras,

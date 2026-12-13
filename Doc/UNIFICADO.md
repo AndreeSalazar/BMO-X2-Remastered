@@ -108,8 +108,8 @@ El diagnostico visual se construye por separado.
 Desde la raiz y con el entorno de construccion del proyecto.
 
 ```powershell
-python -B tools/unified_bench.py
-python -B tools/unified_bench.py --review
+python -B -m tools unified_bench
+python -B -m tools unified_bench --review
 python -B tools/review_ring0.py
 ```
 

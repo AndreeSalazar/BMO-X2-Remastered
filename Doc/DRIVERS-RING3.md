@@ -92,5 +92,5 @@ Siguen abiertos el supervisor general y la entrega de hardware fisico.
 ```powershell
 cargo test --offline --locked --manifest-path ring3/drivers/usb-hid-boot/Cargo.toml --target-dir build/hid-boot
 cargo build --offline --locked --release --target x86_64-unknown-none --manifest-path ring3/drivers/usb-hid-boot/Cargo.toml --target-dir build/hid-boot
-python -B tools/wake.py --efi build/limine/limine-binary/BOOTX64.EFI --usb-input
+python -B -m tools wake --efi build/limine/limine-binary/BOOTX64.EFI --usb-input
 ```

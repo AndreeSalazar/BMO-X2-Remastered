@@ -1,0 +1,500 @@
+{
+  "state": "qemu",
+  "repeat": true,
+  "machine": "Q35 TCG 128 MiB, AuthenticAMD 00a20f12, 6x2, xHCI con puente",
+  "nasm": "NASM version 3.02 compiled on Jun 28 2026",
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "qemu": "QEMU emulator version 11.1.0 (v11.1.0-12130-ge470268ff4)",
+  "kernel_bytes": 8189,
+  "critical_bytes": 4096,
+  "data_bytes": 69632,
+  "elf_bytes": 87032,
+  "reserved_bytes": 122880,
+  "clients": {
+    "driver": {
+      "bytes": 6440,
+      "sha256": "f340bbab4e36f3262b203d630391a78f8d52c0b6b1a163e4297dbbed0ff49305"
+    },
+    "reader": {
+      "bytes": 2208,
+      "sha256": "f7756946db247c810ab645fbb4a71eec577242a2ded3c9176f0b5fa587a2647f"
+    }
+  },
+  "cpu_w": null,
+  "cpu_c": null,
+  "state_page_used": 3728,
+  "state_page_free": 368,
+  "resume_map_bytes": 1080,
+  "mutations": 48,
+  "bsp": 0,
+  "ap_ids": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+  ],
+  "image_sha256": "43ec22e0bb7060e53a453b9ca52a8d72b9129d3486c9e5373f5d66847980d919",
+  "cases": {
+    "alias_mmio": {
+      "image_sha256": "9162fb3b6b88cf48aa07b2a53f9f324fe57a7203269092d9f08f340a5b45ff92",
+      "debug": "KW!",
+      "invalidations": 0,
+      "authorized": false,
+      "rejected_dma": []
+    },
+    "bad_rid": {
+      "image_sha256": "374928f6339b660e865255a66ef0db44c5659362f264627661c7e06112bdd820",
+      "debug": "KI!",
+      "invalidations": 0,
+      "authorized": false,
+      "rejected_dma": []
+    },
+    "bad_sum": {
+      "image_sha256": "18f7fc68a9c6c8cb5bc39a5930221f9d84c9e7b1427c9ee09c0689f5aeb7cd25",
+      "debug": "KA!",
+      "invalidations": 0,
+      "authorized": false,
+      "rejected_dma": []
+    },
+    "bad_window": {
+      "image_sha256": "749c79ff27412161881e40c07ec3239f48e8ff8e7cad3c3e0d60d0aab6f76ac2",
+      "debug": "KP!",
+      "invalidations": 0,
+      "authorized": false,
+      "rejected_dma": []
+    },
+    "cancel_after": {
+      "image_sha256": "dace59399fb07bc0091e034aa07534211406da353b353fc434a8b5f2a40aad10",
+      "debug": "K",
+      "services": {
+        "active": 2,
+        "handles": [
+          131088,
+          131089
+        ],
+        "deliveries": [
+          2,
+          3
+        ],
+        "fault": 0
+      },
+      "invalidations": 0,
+      "received": 8,
+      "reader_digest": "ac542aa0ef8222ce6acb6b64963dc454cf6d6f699bfa226cd852845907df07a2",
+      "seed": null,
+      "rejected_dma": [],
+      "controller_recoveries": 0,
+      "denied": 25,
+      "cancelled": 0
+    },
+    "combined": {
+      "image_sha256": "624bf3032a3b371cb59fcaf223f2894c5099d028108b86cfcb7fc6abc75df91e",
+      "debug": "KQR",
+      "services": {
+        "active": 2,
+        "handles": [
+          262160,
+          262161
+        ],
+        "deliveries": [
+          4,
+          0
+        ],
+        "fault": 0
+      },
+      "invalidations": 2,
+      "received": 13,
+      "reader_digest": "28d447dbc3242e9055d335bb18f27cf575a700c4e0571cdb42afc91458f39478",
+      "seed": null,
+      "rejected_dma": [
+        "0x2080",
+        "0x2084",
+        "0x2088",
+        "0x208c",
+        "0x2080",
+        "0x2084",
+        "0x2088",
+        "0x208c"
+      ],
+      "controller_recoveries": 1,
+      "denied": 53,
+      "cancelled": 1
+    },
+    "dma_pending": {
+      "image_sha256": "46a193e8368466f1a2350e389e60a262c976431adeef83bf7855b3be4fff8175",
+      "debug": "KFTZ",
+      "services": {
+        "active": 0,
+        "clean": 4
+      },
+      "invalidations": 1,
+      "rejected_dma": [],
+      "cancelled": 1
+    },
+    "driver_spin": {
+      "image_sha256": "7bdd633a3f7ba70597990b266225032340e1a17fb6d74fb4bdd683390533cc41",
+      "debug": "KFQZ",
+      "services": {
+        "active": 0,
+        "clean": 4
+      },
+      "invalidations": 1,
+      "rejected_dma": []
+    },
+    "no_msi": {
+      "image_sha256": "43ec22e0bb7060e53a453b9ca52a8d72b9129d3486c9e5373f5d66847980d919",
+      "debug": "KC!",
+      "invalidations": 0,
+      "rejected_dma": []
+    },
+    "no_receipt": {
+      "image_sha256": "7721aa6b2bfb418ca8ff215620a43e38a8a713f7f46302d4e2ec30fc79281318",
+      "debug": "KDZ",
+      "services": {
+        "active": 0,
+        "clean": 4
+      },
+      "invalidations": 0,
+      "rejected_dma": []
+    },
+    "other_loan": {
+      "image_sha256": "7be6dc90b5c0d521030c09d75484556a57a0298810c760e435973e2df92c806e",
+      "debug": "KP",
+      "services": {
+        "active": 2,
+        "handles": [
+          196624,
+          131089
+        ],
+        "deliveries": [
+          2,
+          3
+        ],
+        "fault": 2
+      },
+      "invalidations": 0,
+      "received": 8,
+      "reader_digest": "ac542aa0ef8222ce6acb6b64963dc454cf6d6f699bfa226cd852845907df07a2",
+      "seed": null,
+      "rejected_dma": [],
+      "controller_recoveries": 0,
+      "denied": 28,
+      "cancelled": 0
+    },
+    "persistent": {
+      "image_sha256": "43ec22e0bb7060e53a453b9ca52a8d72b9129d3486c9e5373f5d66847980d919",
+      "debug": "K",
+      "services": {
+        "active": 2,
+        "handles": [
+          131088,
+          131089
+        ],
+        "deliveries": [
+          1010,
+          1563
+        ],
+        "fault": 0
+      },
+      "invalidations": 0,
+      "received": 2576,
+      "reader_digest": "a0f4d4356a3b8f5b2b4aad24bf95bd7e1a34aac83efd3bdd86c9b9976d8735a0",
+      "seed": 22594,
+      "rejected_dma": [],
+      "controller_recoveries": 0,
+      "denied": 25,
+      "cancelled": 0
+    },
+    "preempt": {
+      "image_sha256": "2a05eb3e6fe51d83fc03f8b0266f89b40549eea824bcfae2b8c1c110d2031b48",
+      "debug": "K",
+      "services": {
+        "active": 2,
+        "handles": [
+          131088,
+          131089
+        ],
+        "deliveries": [
+          2,
+          3
+        ],
+        "fault": 0
+      },
+      "invalidations": 0,
+      "received": 8,
+      "reader_digest": "ac542aa0ef8222ce6acb6b64963dc454cf6d6f699bfa226cd852845907df07a2",
+      "seed": null,
+      "rejected_dma": [],
+      "controller_recoveries": 0,
+      "denied": 25,
+      "cancelled": 0
+    },
+    "quota": {
+      "image_sha256": "40e6838b161fc6347b01596acf1046453d3cdef17de7ddb70dc2d931648ff86d",
+      "debug": "K",
+      "services": {
+        "active": 2,
+        "handles": [
+          131088,
+          131089
+        ],
+        "deliveries": [
+          2,
+          3
+        ],
+        "fault": 0
+      },
+      "invalidations": 0,
+      "received": 69,
+      "reader_digest": "68f7ad8b1a73d0e4287b79a99976746207342fdd3a357e5b46bb90617d292e3c",
+      "seed": null,
+      "rejected_dma": [],
+      "controller_recoveries": 0,
+      "denied": 25,
+      "cancelled": 0
+    },
+    "reader_dma": {
+      "image_sha256": "b860bdbff403329b5ec3a48c770f15413e42101168a3a8a88d9ccae21008218d",
+      "debug": "KPZ",
+      "services": {
+        "active": 0,
+        "clean": 4
+      },
+      "invalidations": 1,
+      "rejected_dma": []
+    },
+    "reader_kernel": {
+      "image_sha256": "a3aae094441888944f6a1089dcbae4c779e9456f38181fb3e8672aa09b2d8047",
+      "debug": "KPZ",
+      "services": {
+        "active": 0,
+        "clean": 4
+      },
+      "invalidations": 1,
+      "rejected_dma": []
+    },
+    "reader_mmio": {
+      "image_sha256": "f07ac5c4c410ad59d28512b66f071e1c50cd45530cc4d05a5eb2a915d53dc4cc",
+      "debug": "KPZ",
+      "services": {
+        "active": 0,
+        "clean": 4
+      },
+      "invalidations": 1,
+      "rejected_dma": []
+    },
+    "reader_spin": {
+      "image_sha256": "02486f6894ecc68b70b6d36564e1611b1db7552d6a87e40939def1f7673f08c5",
+      "debug": "KZ",
+      "services": {
+        "active": 0,
+        "clean": 4
+      },
+      "invalidations": 1,
+      "rejected_dma": []
+    },
+    "reader_twice": {
+      "image_sha256": "772f932921fa3fa52da3aff13c1145e6c89637306e95b8af547378e5ec2e81f0",
+      "debug": "KLQRZ",
+      "services": {
+        "active": 0,
+        "clean": 4
+      },
+      "invalidations": 3,
+      "rejected_dma": []
+    },
+    "recovery": {
+      "image_sha256": "a7e33bb1f0ec6cfd19e3226db089d3c27c99d0f54b8d66c4f46940acd564581b",
+      "debug": "K",
+      "services": {
+        "active": 2,
+        "handles": [
+          131088,
+          131089
+        ],
+        "deliveries": [
+          2,
+          3
+        ],
+        "fault": 0
+      },
+      "invalidations": 0,
+      "received": 8,
+      "reader_digest": "ac542aa0ef8222ce6acb6b64963dc454cf6d6f699bfa226cd852845907df07a2",
+      "seed": null,
+      "rejected_dma": [
+        "0x2080",
+        "0x2084",
+        "0x2088",
+        "0x208c"
+      ],
+      "controller_recoveries": 1,
+      "denied": 25,
+      "cancelled": 0
+    },
+    "restart": {
+      "image_sha256": "f6fd878542af90e5c91bbaa2b5c003ddcd890ab4d8d8a56c6cead765e0aa58d0",
+      "debug": "KQR",
+      "services": {
+        "active": 2,
+        "handles": [
+          262160,
+          262161
+        ],
+        "deliveries": [
+          2,
+          0
+        ],
+        "fault": 0
+      },
+      "invalidations": 2,
+      "received": 11,
+      "reader_digest": "a2c7f73d11b2b3b451df43ab2c1d81db8896ee8c85f92c67ab6d29f27b7f4412",
+      "seed": null,
+      "rejected_dma": [],
+      "controller_recoveries": 0,
+      "denied": 53,
+      "cancelled": 1
+    },
+    "shared_group": {
+      "image_sha256": "43ec22e0bb7060e53a453b9ca52a8d72b9129d3486c9e5373f5d66847980d919",
+      "debug": "KP!",
+      "invalidations": 0,
+      "authorized": false,
+      "rejected_dma": []
+    },
+    "silent": {
+      "image_sha256": "9d4ff7f893b087782ae53f9328d1500df6af9ef5731cb339cb447ef060ccc954",
+      "debug": "K",
+      "services": {
+        "active": 2,
+        "handles": [
+          131088,
+          131089
+        ],
+        "deliveries": [
+          2,
+          3
+        ],
+        "fault": 0
+      },
+      "invalidations": 0,
+      "received": 8,
+      "reader_digest": "ac542aa0ef8222ce6acb6b64963dc454cf6d6f699bfa226cd852845907df07a2",
+      "seed": null,
+      "rejected_dma": [],
+      "controller_recoveries": 0,
+      "denied": 25,
+      "cancelled": 0
+    },
+    "stale_dma": {
+      "image_sha256": "b43298f8836fb9f4ff7990ed3cd595d521aa85b0e46ecb5732768a98c7e426aa",
+      "debug": "KFDZ",
+      "services": {
+        "active": 0,
+        "clean": 4
+      },
+      "invalidations": 1,
+      "rejected_dma": []
+    },
+    "worker_usb": {
+      "image_sha256": "5bd22b13c549b6c7b585272ea54f9c133578ec6ada0696223d319b527aab8c74",
+      "debug": "K",
+      "services": {
+        "active": 2,
+        "handles": [
+          196624,
+          131089
+        ],
+        "deliveries": [
+          2,
+          3
+        ],
+        "fault": 7
+      },
+      "invalidations": 0,
+      "received": 8,
+      "reader_digest": "ac542aa0ef8222ce6acb6b64963dc454cf6d6f699bfa226cd852845907df07a2",
+      "seed": null,
+      "rejected_dma": [],
+      "controller_recoveries": 0,
+      "denied": 28,
+      "cancelled": 0
+    },
+    "vendor": {
+      "image_sha256": "43ec22e0bb7060e53a453b9ca52a8d72b9129d3486c9e5373f5d66847980d919",
+      "debug": "KA!",
+      "invalidations": 0,
+      "authorized": false,
+      "rejected_dma": []
+    },
+    "signature": {
+      "image_sha256": "43ec22e0bb7060e53a453b9ca52a8d72b9129d3486c9e5373f5d66847980d919",
+      "debug": "K!",
+      "invalidations": 0,
+      "authorized": false,
+      "rejected_dma": []
+    },
+    "short": {
+      "image_sha256": "43ec22e0bb7060e53a453b9ca52a8d72b9129d3486c9e5373f5d66847980d919",
+      "debug": "KA!",
+      "invalidations": 0,
+      "authorized": false,
+      "rejected_dma": []
+    },
+    "extra": {
+      "image_sha256": "43ec22e0bb7060e53a453b9ca52a8d72b9129d3486c9e5373f5d66847980d919",
+      "debug": "KA!",
+      "invalidations": 0,
+      "authorized": false,
+      "rejected_dma": []
+    },
+    "duplicate": {
+      "image_sha256": "5e8035c79e77030f16c8681f12fab857aea0a17721f7fb3f78921f942b2aceed",
+      "debug": "KA!",
+      "invalidations": 0,
+      "authorized": false,
+      "rejected_dma": []
+    },
+    "flags": {
+      "image_sha256": "32484b117d2349b6edc63c7cf58fb0e910c7709471f8259aaa3ea66b3de7447f",
+      "debug": "KA!",
+      "invalidations": 0,
+      "authorized": false,
+      "rejected_dma": []
+    },
+    "no_syscall": {
+      "image_sha256": "43ec22e0bb7060e53a453b9ca52a8d72b9129d3486c9e5373f5d66847980d919",
+      "debug": "K!",
+      "invalidations": 0,
+      "authorized": false,
+      "rejected_dma": []
+    }
+  },
+  "sample": {
+    "idle": {
+      "wall_seconds": 0.219,
+      "ticks": 35,
+      "qemu_cpu_seconds": 0.0156
+    },
+    "load": {
+      "cycles": 1024,
+      "wall_seconds": 14.9635,
+      "qemu_cpu_seconds": 6.125,
+      "cycle_qmp_us": {
+        "p50": 14390.1,
+        "p95": 21961.5,
+        "p99": 25325.8,
+        "p100": 27610.1
+      }
+    },
+    "irq_count": 2027
+  }
+}

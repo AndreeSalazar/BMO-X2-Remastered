@@ -45,7 +45,7 @@ se registra en el byte 30 del diario antes de retirar el envio y la
 recepcion. El valor inicial 0xff permite distinguir #DE del caso sin
 fallo registrado. La direccion de B queda a cero en los siete casos.
 
-El [banco](../../tools/fault_contract.py) sustituye solo el prefijo
+El [banco](../../tools/core/fault_contract.py) sustituye solo el prefijo
 de B en la pagina RX del cliente antes de arrancar. Para #SS cambia
 ademas el descriptor 0x30 a datos de usuario sin presencia y usa
 el selector 0x33. El verificador exige el parche exacto y comprueba

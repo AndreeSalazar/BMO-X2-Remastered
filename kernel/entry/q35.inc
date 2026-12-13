@@ -23,10 +23,18 @@ _start:
 %endif
     mov al, 'K'
     out 0xe9, al
-    ; Antes del primer RDMSR. Un solo BSP, sin depender del fabricante.
+    ; Antes del primer RDMSR. Un solo BSP. INPUT_PARKED exige firma y fabricante.
 .cpu:
+%ifdef INPUT_PARKED
+    xor eax, eax
+    inc eax
+    cpuid
+    cmp eax, 0x00a20f12
+    jne .no_framebuffer
+%else
     mov eax, 1
     cpuid
+%endif
     ; FPU, MSR, PAE, APIC, PAT, MMX, FXSR, SSE y SSE2.
     not edx
     test edx, 0x07810261

@@ -1,0 +1,716 @@
+{
+  "commands": {
+    "amd_bench": "tools.amd.amd_bench",
+    "parked_bench": "tools.amd.parked_bench",
+    "ryzen_bench": "tools.amd.ryzen_bench",
+    "ryzen_inventory": "tools.amd.ryzen_inventory",
+    "test_ryzen": "tools.amd.test_ryzen",
+    "check_boot": "tools.boot.check_boot",
+    "diagnostic": "tools.boot.diagnostic",
+    "wake": "tools.boot.wake",
+    "checkpoint": "tools.checkpoint",
+    "closure": "tools.closure",
+    "test_fault_contract": "tools.core.test_fault_contract",
+    "dependencies": "tools.dependencies",
+    "input_bench": "tools.input.input_bench",
+    "input_review": "tools.input.input_review",
+    "metal_bench": "tools.metal.metal_bench",
+    "metal_host": "tools.metal.metal_host",
+    "quarantine_bench": "tools.metal.quarantine_bench",
+    "usb_b_bench": "tools.metal.usb_b_bench",
+    "inspect_acpi": "tools.platform.inspect_acpi",
+    "pci_review": "tools.platform.pci_review",
+    "platform_bench": "tools.platform.platform_bench",
+    "review_ring0": "tools.review_ring0",
+    "services_bench": "tools.services.services_bench",
+    "unified_bench": "tools.services.unified_bench",
+    "verify": "tools.verify"
+  },
+  "imports": {
+    "tools.amd.amd_bench": [
+      "tools.amd.amd_contract",
+      "tools.core.resources",
+      "tools.input.input_bench",
+      "tools.platform.inspect_acpi",
+      "tools.platform.platform_contract"
+    ],
+    "tools.amd.amd_contract": [
+      "tools.platform.platform_contract"
+    ],
+    "tools.amd.parked_bench": [
+      "tools.input.input_bench",
+      "tools.input.input_inventory",
+      "tools.platform.platform_contract",
+      "tools.services.unified_bench",
+      "tools.services.unified_contract"
+    ],
+    "tools.amd.ryzen_bench": [
+      "tools.amd.ryzen_contract",
+      "tools.amd.ryzen_inventory",
+      "tools.core.resources",
+      "tools.input.input_bench",
+      "tools.platform.dte_plan",
+      "tools.platform.platform_contract"
+    ],
+    "tools.amd.ryzen_contract": [
+      "tools.amd.ryzen_inventory",
+      "tools.platform.platform_contract"
+    ],
+    "tools.amd.ryzen_inventory": [
+      "tools.amd.ryzen_prt",
+      "tools.platform.dte_plan",
+      "tools.platform.inspect_acpi",
+      "tools.platform.pci_review"
+    ],
+    "tools.amd.ryzen_prt": [
+      "tools.platform.inspect_acpi",
+      "tools.platform.pci_review"
+    ],
+    "tools.amd.test_ryzen": [
+      "tools.amd.ryzen_inventory",
+      "tools.amd.ryzen_prt",
+      "tools.platform.pci_review"
+    ],
+    "tools.boot.boot_cost": [],
+    "tools.boot.check_boot": [
+      "tools.boot.boot_cost"
+    ],
+    "tools.boot.diagnostic": [
+      "tools.boot.boot_cost",
+      "tools.boot.visual",
+      "tools.boot.wake",
+      "tools.verify"
+    ],
+    "tools.boot.visual": [
+      "tools.verify"
+    ],
+    "tools.boot.wake": [
+      "tools.boot.visual",
+      "tools.core.authority",
+      "tools.core.domain_contract",
+      "tools.core.fault_contract",
+      "tools.core.qmp",
+      "tools.core.resources",
+      "tools.input.usb_bench",
+      "tools.verify"
+    ],
+    "tools.checkpoint": [
+      "tools.boot.wake",
+      "tools.core.fault_contract",
+      "tools.core.resources",
+      "tools.input.usb_bench",
+      "tools.verify"
+    ],
+    "tools.closure": [
+      "tools.input.input_bench",
+      "tools.input.input_inventory",
+      "tools.platform.dte_plan",
+      "tools.platform.platform_contract",
+      "tools.services.unified_bench"
+    ],
+    "tools.core.authority": [],
+    "tools.core.domain_contract": [],
+    "tools.core.fault_contract": [],
+    "tools.core.qmp": [],
+    "tools.core.resources": [],
+    "tools.core.test_fault_contract": [
+      "tools.core.fault_contract"
+    ],
+    "tools.dependencies": [
+      "tools.amd.ryzen_inventory"
+    ],
+    "tools.input.bridge_contract": [
+      "tools.platform.platform_contract"
+    ],
+    "tools.input.input_bench": [
+      "tools.core.qmp",
+      "tools.core.resources",
+      "tools.input.input_contract",
+      "tools.input.input_dma",
+      "tools.input.input_inventory",
+      "tools.input.usb_bench"
+    ],
+    "tools.input.input_contract": [
+      "tools.input.bridge_contract",
+      "tools.platform.platform_contract",
+      "tools.services.unified_contract"
+    ],
+    "tools.input.input_dma": [
+      "tools.platform.platform_contract"
+    ],
+    "tools.input.input_inventory": [
+      "tools.platform.platform_contract"
+    ],
+    "tools.input.input_review": [
+      "tools.core.resources",
+      "tools.input.input_contract",
+      "tools.input.input_dma",
+      "tools.input.input_inventory"
+    ],
+    "tools.input.usb_bench": [
+      "tools.core.domain_contract",
+      "tools.core.qmp",
+      "tools.core.resources",
+      "tools.input.usb_session",
+      "tools.verify"
+    ],
+    "tools.input.usb_session": [
+      "tools.core.domain_contract",
+      "tools.core.resources"
+    ],
+    "tools.metal.metal_bench": [
+      "tools.core.resources",
+      "tools.input.input_bench",
+      "tools.metal.metal_cases",
+      "tools.metal.metal_contract",
+      "tools.platform.platform_contract"
+    ],
+    "tools.metal.metal_cases": [
+      "tools.platform.platform_contract"
+    ],
+    "tools.metal.metal_contract": [
+      "tools.platform.platform_contract"
+    ],
+    "tools.metal.metal_host": [
+      "tools.amd.ryzen_prt",
+      "tools.metal.metal_contract",
+      "tools.platform.inspect_acpi",
+      "tools.platform.platform_contract"
+    ],
+    "tools.metal.quarantine_bench": [
+      "tools.core.resources",
+      "tools.input.input_bench",
+      "tools.metal.metal_bench",
+      "tools.metal.metal_cases",
+      "tools.metal.metal_contract",
+      "tools.metal.usb_b_controls",
+      "tools.platform.platform_contract"
+    ],
+    "tools.metal.usb_b_bench": [
+      "tools.core.resources",
+      "tools.input.input_bench",
+      "tools.metal.metal_bench",
+      "tools.metal.metal_cases",
+      "tools.metal.metal_contract",
+      "tools.metal.usb_b_controls",
+      "tools.platform.dte_plan",
+      "tools.platform.platform_contract"
+    ],
+    "tools.metal.usb_b_controls": [
+      "tools.input.input_bench",
+      "tools.platform.dte_plan",
+      "tools.platform.platform_contract",
+      "tools.services.unified_bench"
+    ],
+    "tools.platform.dte_plan": [],
+    "tools.platform.inspect_acpi": [],
+    "tools.platform.pci_review": [
+      "tools.platform.dte_plan",
+      "tools.platform.inspect_acpi"
+    ],
+    "tools.platform.platform_bench": [
+      "tools.boot.wake",
+      "tools.core.resources",
+      "tools.platform.platform_contract"
+    ],
+    "tools.platform.platform_contract": [
+      "tools.verify"
+    ],
+    "tools.review_ring0": [
+      "tools.core.fault_contract",
+      "tools.core.resources",
+      "tools.platform.dte_plan",
+      "tools.platform.platform_bench",
+      "tools.platform.platform_contract",
+      "tools.verify"
+    ],
+    "tools.services.services_bench": [
+      "tools.core.resources",
+      "tools.input.input_bench",
+      "tools.services.services_contract"
+    ],
+    "tools.services.services_contract": [
+      "tools.platform.platform_contract"
+    ],
+    "tools.services.unified_bench": [
+      "tools.core.resources",
+      "tools.input.input_bench",
+      "tools.input.input_contract",
+      "tools.input.input_review",
+      "tools.platform.platform_contract",
+      "tools.services.unified_contract"
+    ],
+    "tools.services.unified_contract": [
+      "tools.platform.platform_contract"
+    ],
+    "tools.verify": [
+      "tools.core.authority",
+      "tools.core.domain_contract",
+      "tools.core.fault_contract",
+      "tools.core.resources"
+    ]
+  },
+  "external": {
+    "tools.amd.amd_bench": [
+      "tools/amd/amd_threads.ps1"
+    ],
+    "tools.amd.ryzen_inventory": [
+      "tools/amd/ryzen_topology.ps1"
+    ],
+    "tools.platform.inspect_acpi": [
+      "tools/platform/madt_host.rs",
+      "ring3/probes/madt.rs"
+    ],
+    "tools.platform.pci_review": [
+      "tools/platform/usb_topology.ps1"
+    ],
+    "tools.verify": [
+      "kernel/manifest.json",
+      "tools/line_exceptions.json"
+    ],
+    "tools.checkpoint": [
+      "tools/boot/wake.py",
+      "ring3/drivers/usb-hid-boot/Cargo.toml"
+    ]
+  },
+  "load_order": [
+    "tools.core.resources",
+    "tools.platform.inspect_acpi",
+    "tools.platform.dte_plan",
+    "tools.boot.boot_cost",
+    "tools.core.authority",
+    "tools.core.domain_contract",
+    "tools.core.fault_contract",
+    "tools.core.qmp",
+    "tools.platform.pci_review",
+    "tools.boot.check_boot",
+    "tools.input.usb_session",
+    "tools.core.test_fault_contract",
+    "tools.verify",
+    "tools.amd.ryzen_prt",
+    "tools.boot.visual",
+    "tools.input.usb_bench",
+    "tools.platform.platform_contract",
+    "tools.amd.ryzen_inventory",
+    "tools.boot.wake",
+    "tools.amd.amd_contract",
+    "tools.input.bridge_contract",
+    "tools.input.input_dma",
+    "tools.input.input_inventory",
+    "tools.metal.metal_cases",
+    "tools.metal.metal_contract",
+    "tools.services.services_contract",
+    "tools.services.unified_contract",
+    "tools.amd.ryzen_contract",
+    "tools.amd.test_ryzen",
+    "tools.dependencies",
+    "tools.boot.diagnostic",
+    "tools.checkpoint",
+    "tools.platform.platform_bench",
+    "tools.metal.metal_host",
+    "tools.input.input_contract",
+    "tools.review_ring0",
+    "tools.input.input_bench",
+    "tools.input.input_review",
+    "tools.amd.amd_bench",
+    "tools.amd.ryzen_bench",
+    "tools.metal.metal_bench",
+    "tools.services.services_bench",
+    "tools.services.unified_bench",
+    "tools.amd.parked_bench",
+    "tools.closure",
+    "tools.metal.usb_b_controls",
+    "tools.metal.quarantine_bench",
+    "tools.metal.usb_b_bench"
+  ],
+  "profiles": {
+    "platform": {
+      "sources": [
+        "kernel/cpu/early_tables.inc",
+        "kernel/entry/limine.inc",
+        "kernel/entry/marker.inc",
+        "kernel/memory/boot_stack.inc",
+        "kernel/memory/paging_root.inc",
+        "kernel/platform/blocked.inc",
+        "kernel/platform/boot.asm",
+        "kernel/platform/boot.ld",
+        "kernel/platform/gate.inc",
+        "kernel/platform/map.inc",
+        "kernel/platform/peer.inc",
+        "kernel/platform/schedule.inc",
+        "kernel/platform/sleep.inc",
+        "kernel/platform/state.inc",
+        "kernel/platform/tables.inc",
+        "kernel/platform/tick.inc",
+        "kernel/platform/watch.inc",
+        "ring3/probes/madt.rs",
+        "ring3/probes/platform.ld",
+        "ring3/probes/platform.rs"
+      ],
+      "sites": "kernel/manifest.json",
+      "elf_sha256": "9a052fc43ef132b99ef0e4006a9ce0d2d88f8ef697ea68e14511f6a99d52deb0",
+      "reports": [
+        "Reports/platform.json"
+      ]
+    },
+    "input_pair": {
+      "sources": [
+        "kernel/cpu/early_tables.inc",
+        "kernel/entry/limine.inc",
+        "kernel/entry/marker.inc",
+        "kernel/entry/q35.inc",
+        "kernel/entry/requests.inc",
+        "kernel/input/acpi.inc",
+        "kernel/input/boot.asm",
+        "kernel/input/boot.ld",
+        "kernel/input/clock.inc",
+        "kernel/input/gate.inc",
+        "kernel/input/irq.inc",
+        "kernel/input/lifetime.inc",
+        "kernel/input/pci.inc",
+        "kernel/input/queue.inc",
+        "kernel/input/rebuild.inc",
+        "kernel/input/reset.inc",
+        "kernel/input/schedule.inc",
+        "kernel/input/state.inc",
+        "kernel/input/transfer.inc",
+        "kernel/memory/boot_stack.inc",
+        "kernel/memory/domain.inc",
+        "kernel/memory/paging_root.inc",
+        "kernel/time/device_irq.inc",
+        "ring3/drivers/usb-hid-boot/src/lib.rs",
+        "ring3/drivers/xhci/rings.rs",
+        "ring3/drivers/xhci/service.rs",
+        "ring3/input/call.rs",
+        "ring3/input/client.ld",
+        "ring3/input/driver.rs",
+        "ring3/input/reader.rs"
+      ],
+      "sites": "kernel/input/sites.json",
+      "elf_sha256": "3ff0185ff7de2e8fff1ff2d086ebe38628037bf6293888118aef293679b50558",
+      "reports": [
+        "Reports/input.json"
+      ]
+    },
+    "input_bridge": {
+      "sources": [
+        "kernel/cpu/early_tables.inc",
+        "kernel/entry/limine.inc",
+        "kernel/entry/marker.inc",
+        "kernel/entry/q35.inc",
+        "kernel/entry/requests.inc",
+        "kernel/input/acpi.inc",
+        "kernel/input/boot.asm",
+        "kernel/input/boot.ld",
+        "kernel/input/bridge.inc",
+        "kernel/input/clock.inc",
+        "kernel/input/gate.inc",
+        "kernel/input/irq.inc",
+        "kernel/input/lifetime.inc",
+        "kernel/input/pci.inc",
+        "kernel/input/queue.inc",
+        "kernel/input/rebuild.inc",
+        "kernel/input/reset.inc",
+        "kernel/input/route.inc",
+        "kernel/input/schedule.inc",
+        "kernel/input/state.inc",
+        "kernel/input/transfer.inc",
+        "kernel/memory/boot_stack.inc",
+        "kernel/memory/domain.inc",
+        "kernel/memory/paging_root.inc",
+        "kernel/time/device_irq.inc",
+        "ring3/drivers/usb-hid-boot/src/lib.rs",
+        "ring3/drivers/xhci/rings.rs",
+        "ring3/drivers/xhci/service.rs",
+        "ring3/input/call.rs",
+        "ring3/input/client.ld",
+        "ring3/input/driver.rs",
+        "ring3/input/reader.rs"
+      ],
+      "sites": "kernel/input/bridge-sites.json",
+      "elf_sha256": "a8f41eba7921030ab87d125c8731f40c28e71f3fcc6e049da9d5f8ffa0c84f1e",
+      "reports": [
+        "Reports/input-bridge.json"
+      ]
+    },
+    "services": {
+      "sources": [
+        "kernel/cpu/early_tables.inc",
+        "kernel/entry/limine.inc",
+        "kernel/entry/marker.inc",
+        "kernel/entry/q35.inc",
+        "kernel/entry/requests.inc",
+        "kernel/input/acpi.inc",
+        "kernel/input/clock.inc",
+        "kernel/memory/boot_stack.inc",
+        "kernel/memory/paging_root.inc",
+        "kernel/services/boot.asm",
+        "kernel/services/boot.ld",
+        "kernel/services/gate.inc",
+        "kernel/services/map.inc",
+        "kernel/services/recover.inc",
+        "kernel/services/state.inc",
+        "kernel/services/switch.inc",
+        "ring3/input/call.rs",
+        "ring3/input/client.ld",
+        "ring3/services/manager.rs",
+        "ring3/services/worker.rs"
+      ],
+      "sites": "kernel/services/sites.json",
+      "elf_sha256": "98a4c20bf08456992955830f0c942484db55eb5b32cc1037333db7c9e1d72404",
+      "reports": [
+        "Reports/services.json"
+      ]
+    },
+    "unified": {
+      "sources": [
+        "kernel/cpu/early_tables.inc",
+        "kernel/entry/limine.inc",
+        "kernel/entry/q35.inc",
+        "kernel/entry/requests.inc",
+        "kernel/input/acpi.inc",
+        "kernel/input/boot.asm",
+        "kernel/input/boot.ld",
+        "kernel/input/bridge.inc",
+        "kernel/input/clock.inc",
+        "kernel/input/gate.inc",
+        "kernel/input/irq.inc",
+        "kernel/input/lifetime.inc",
+        "kernel/input/pci.inc",
+        "kernel/input/queue.inc",
+        "kernel/input/rebuild.inc",
+        "kernel/input/reset.inc",
+        "kernel/input/route.inc",
+        "kernel/input/schedule.inc",
+        "kernel/input/state.inc",
+        "kernel/input/transfer.inc",
+        "kernel/memory/boot_stack.inc",
+        "kernel/memory/domain.inc",
+        "kernel/memory/paging_root.inc",
+        "kernel/time/device_irq.inc",
+        "kernel/unified/gate.inc",
+        "ring3/drivers/usb-hid-boot/src/lib.rs",
+        "ring3/drivers/xhci/rings.rs",
+        "ring3/drivers/xhci/service.rs",
+        "ring3/input/call.rs",
+        "ring3/input/client.ld",
+        "ring3/input/driver.rs",
+        "ring3/input/reader.rs",
+        "ring3/input/services.rs"
+      ],
+      "sites": "kernel/unified/sites.json",
+      "elf_sha256": "7640d61aed2012014085a03f1e657e649f2167796dbb687150af361962e9221f",
+      "reports": [
+        "Reports/unified.json"
+      ]
+    },
+    "ryzen_probe": {
+      "sources": [
+        "Reports/ryzen-host.json",
+        "kernel/entry/requests.inc",
+        "kernel/ryzen/boot.asm",
+        "kernel/ryzen/boot.ld",
+        "kernel/ryzen/groups.inc",
+        "kernel/ryzen/routes.inc",
+        "kernel/ryzen/tables.inc",
+        "snapshot.bin"
+      ],
+      "sites": "kernel/ryzen/sites.json",
+      "elf_sha256": "f48885fbe5f1ca6554bb744c5a4ce73507e26f96f6746c048e1ea3a5e0bf7e73",
+      "reports": [
+        "Reports/ryzen.json"
+      ]
+    },
+    "metal_probe": {
+      "sources": [
+        "kernel/boot/limine.conf",
+        "kernel/entry/limine.inc",
+        "kernel/entry/requests.inc",
+        "kernel/metal/acpi.inc",
+        "kernel/metal/boot.asm",
+        "kernel/metal/boot.ld",
+        "kernel/metal/branch.inc",
+        "kernel/metal/devices.inc",
+        "kernel/metal/display.inc",
+        "kernel/metal/font.inc",
+        "kernel/metal/irq.inc",
+        "kernel/metal/paging.inc",
+        "kernel/metal/profiles.inc",
+        "kernel/metal/prt.inc"
+      ],
+      "sites": "kernel/metal/sites.json",
+      "elf_sha256": "a710fccaeb2dd35f2ece62fed7ea2ed9bf064926ea27992976192443ed9aac78",
+      "reports": [
+        "Reports/metal-probe.json"
+      ]
+    },
+    "usb_b": {
+      "sources": [
+        "kernel/boot/limine.conf",
+        "kernel/entry/limine.inc",
+        "kernel/entry/requests.inc",
+        "kernel/metal/acpi.inc",
+        "kernel/metal/boot.asm",
+        "kernel/metal/branch.inc",
+        "kernel/metal/devices.inc",
+        "kernel/metal/display.inc",
+        "kernel/metal/font.inc",
+        "kernel/metal/irq.inc",
+        "kernel/metal/paging.inc",
+        "kernel/metal/profiles.inc",
+        "kernel/metal/prt.inc",
+        "kernel/usb_b/boot.ld",
+        "kernel/usb_b/members.inc",
+        "kernel/usb_b/prepare.inc",
+        "kernel/usb_b/state.inc"
+      ],
+      "sites": "kernel/usb_b/sites.json",
+      "elf_sha256": "cd2b93a4520521549c4796b221e7338c3d419bb5ecba99823171a3a641e1661e",
+      "reports": [
+        "Reports/usb-b.json"
+      ]
+    },
+    "quarantine": {
+      "sources": [
+        "kernel/boot/limine.conf",
+        "kernel/entry/limine.inc",
+        "kernel/entry/requests.inc",
+        "kernel/metal/acpi.inc",
+        "kernel/metal/boot.asm",
+        "kernel/metal/branch.inc",
+        "kernel/metal/devices.inc",
+        "kernel/metal/display.inc",
+        "kernel/metal/font.inc",
+        "kernel/metal/irq.inc",
+        "kernel/metal/paging.inc",
+        "kernel/metal/profiles.inc",
+        "kernel/metal/prt.inc",
+        "kernel/quarantine/boot.ld",
+        "kernel/quarantine/group.inc",
+        "kernel/quarantine/recover.inc",
+        "kernel/usb_b/members.inc",
+        "kernel/usb_b/state.inc"
+      ],
+      "sites": "kernel/quarantine/sites.json",
+      "elf_sha256": "94f2206bd91deb89c23e622068b5834fc47a01a4fbd0ba1288e2e288047a8bdd",
+      "reports": [
+        "Reports/quarantine.json"
+      ]
+    },
+    "amd_mp": {
+      "sources": [
+        "kernel/boot/limine.conf",
+        "kernel/cpu/amd/ryzen_5_5600x/boot.asm",
+        "kernel/cpu/amd/ryzen_5_5600x/boot.ld",
+        "kernel/cpu/amd/ryzen_5_5600x/topology.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/work.inc"
+      ],
+      "sites": "kernel/cpu/amd/ryzen_5_5600x/sites.json",
+      "elf_sha256": "b693111071ea84de981540f8ba9a639c46b9f908ba1beae36e9d01dd69378bde",
+      "reports": [
+        "Reports/amd-mp.json"
+      ]
+    },
+    "parked": {
+      "sources": [
+        "kernel/boot/ryzen_5_5600x.conf",
+        "kernel/cpu/amd/ryzen_5_5600x/parked.inc",
+        "kernel/cpu/early_tables.inc",
+        "kernel/entry/limine.inc",
+        "kernel/entry/q35.inc",
+        "kernel/entry/requests.inc",
+        "kernel/input/acpi.inc",
+        "kernel/input/boot.asm",
+        "kernel/input/boot.ld",
+        "kernel/input/bridge.inc",
+        "kernel/input/clock.inc",
+        "kernel/input/gate.inc",
+        "kernel/input/irq.inc",
+        "kernel/input/lifetime.inc",
+        "kernel/input/pci.inc",
+        "kernel/input/queue.inc",
+        "kernel/input/rebuild.inc",
+        "kernel/input/reset.inc",
+        "kernel/input/route.inc",
+        "kernel/input/schedule.inc",
+        "kernel/input/state.inc",
+        "kernel/input/transfer.inc",
+        "kernel/memory/boot_stack.inc",
+        "kernel/memory/domain.inc",
+        "kernel/memory/paging_root.inc",
+        "kernel/time/device_irq.inc",
+        "kernel/unified/gate.inc",
+        "ring3/drivers/usb-hid-boot/src/lib.rs",
+        "ring3/drivers/xhci/rings.rs",
+        "ring3/drivers/xhci/service.rs",
+        "ring3/input/call.rs",
+        "ring3/input/client.ld",
+        "ring3/input/driver.rs",
+        "ring3/input/reader.rs",
+        "ring3/input/services.rs"
+      ],
+      "sites": "kernel/cpu/amd/ryzen_5_5600x/parked-sites.json",
+      "elf_sha256": "43ec22e0bb7060e53a453b9ca52a8d72b9129d3486c9e5373f5d66847980d919",
+      "reports": [
+        "Reports/parked.json"
+      ]
+    }
+  },
+  "review": [
+    [
+      "dependencies"
+    ],
+    [
+      "verify",
+      "--check-manifest"
+    ],
+    [
+      "test_fault_contract"
+    ],
+    [
+      "input_review"
+    ],
+    [
+      "input_review",
+      "--bridge"
+    ],
+    [
+      "services_bench",
+      "--review"
+    ],
+    [
+      "unified_bench",
+      "--review"
+    ],
+    [
+      "test_ryzen"
+    ],
+    [
+      "ryzen_bench",
+      "--review"
+    ],
+    [
+      "metal_bench",
+      "--review"
+    ],
+    [
+      "usb_b_bench",
+      "--review"
+    ],
+    [
+      "quarantine_bench",
+      "--review"
+    ],
+    [
+      "amd_bench",
+      "--review"
+    ],
+    [
+      "parked_bench",
+      "--review"
+    ],
+    [
+      "closure"
+    ]
+  ]
+}

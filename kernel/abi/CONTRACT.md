@@ -70,7 +70,7 @@ pila de 0x402100 a 0x4022ff. El #UD intencional en 0x40003e deja la
 maquina detenida para inspeccionar el estado antes de cualquier relevo.
 Es una prueba terminal. No inicia B ni representa el cierre de un proceso.
 
-El [banco](../../tools/authority.py) comprueba el marco de CPL3, las 32
+El [banco](../../tools/core/authority.py) comprueba el marco de CPL3, las 32
 respuestas, la tabla final de 48 bytes, el evento, la fase y el reloj.
 Las consultas de control exigen pendiente tras los rechazos iniciales,
 listo tras una revocacion invalida y pendiente en la segunda generacion.

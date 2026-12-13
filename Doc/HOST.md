@@ -5,7 +5,7 @@
 Hoy [bmo-host](../tools/host/src/main.rs) lee el manifiesto del kernel,
 comprueba NASM y Python y coordina la sonda plana y su verificador.
 [Cargo.toml](../tools/host/Cargo.toml) declara serde y serde_json.
-El banco UEFI usa [wake.py](../tools/wake.py) y
+El banco UEFI usa [wake.py](../tools/boot/wake.py) y
 [checkpoint.py](../tools/checkpoint.py). Conservar la comprobacion
 independiente de los bytes mientras se madura Ring 0.
 

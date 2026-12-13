@@ -52,7 +52,7 @@ paginacion en los dieciseis casos con tablas activas. La imagen normal termina
 en #UD intencional. El banco usa un BSP. Solo el emisor B entra con IF=1
 durante la espera. Los casos de interrupcion y fallo usan el selector 5
 y un segundo byte de prueba con valores 0, 1 o 2. Las siete sondas de
-[excepcion de B](../tools/fault_contract.py) usan 1 y cambian una
+[excepcion de B](../tools/core/fault_contract.py) usan 1 y cambian una
 secuencia conocida desde 0x400210. Solo #SS prepara ademas un descriptor
 de datos no presente en la copia de la GDT de esa variante. El valor 3 corresponde
 al [perfil USB](USB-Q35.md) separado que ejecuta el checkpoint. La pila B
@@ -77,7 +77,7 @@ if ((Get-FileHash $archive).Hash -ne $manifest.bootloader.archive_sha256) {
     throw 'SHA-256 de Limine distinto del manifiesto'
 }
 tar -xf $archive -C build/limine limine-binary/BOOTX64.EFI
-python -B tools/wake.py --efi build/limine/limine-binary/BOOTX64.EFI
+python -B -m tools wake --efi build/limine/limine-binary/BOOTX64.EFI
 ```
 
 La corrida imprime su directorio en `build/host`. Ahi deja `entry.elf`,
@@ -99,10 +99,10 @@ directorio de la primera corrida que imprime el banco. Sustituir el
 nombre de ejemplo por el real.
 
 ```powershell
-python -B tools/diagnostic.py build/host/uefi-XXXXXXXX --record
+python -B -m tools diagnostic build/host/uefi-XXXXXXXX --record
 ```
 
-El [ensayo](../tools/diagnostic.py) vuelve a verificar el ELF normal,
+El [ensayo](../tools/boot/diagnostic.py) vuelve a verificar el ELF normal,
 sus dependencias, el segundo enlace y la huella de Limine. Crea una
 carpeta temporal independiente y prueba en QEMU la seleccion de
 `\EFI\BMO-X2\BOOTX64.EFI` mediante la consola de OVMF. El archivo
@@ -183,7 +183,7 @@ No transferir evidencia de una version a otra.
 
 ### Evidencia y semaforos
 
-**Verde en QEMU** cuando [diagnostic.py](../tools/diagnostic.py) verifica la
+**Verde en QEMU** cuando [diagnostic.py](../tools/boot/diagnostic.py) verifica la
 base, ensambla dos veces, compara dependencias y contrato de bytes, rechaza
 mutaciones de codigo, datos, cliente y destino, y observa ocho bloques,
 `KP`, #PF 5, CR2 en la base del kernel, marco IST1, 16 respuestas y HLT.

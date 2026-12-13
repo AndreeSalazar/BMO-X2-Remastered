@@ -479,8 +479,8 @@
   ],
   "permissions": [],
   "sources": {
-    "tools/ryzen_prt.py": "82ad53adfa554b8005a10e08384d345a1872cb506609bd5df73221976dafb1a7",
-    "tools/ryzen_topology.ps1": "8c7e09f4b0a48e2abd0204c061ee93c2f0e916733f3975d89f137fc3d7d83885",
-    "tools/ryzen_inventory.py": "11f31f09123c328037e29ca457bf1451475d29aa6e9ec095f1acb523235d4fc3"
+    "tools/amd/ryzen_prt.py": "f4192ffb40a5609f2b86969ec87f1dd21120789770298f1e221c6983a5cb51b8",
+    "tools/amd/ryzen_topology.ps1": "8c7e09f4b0a48e2abd0204c061ee93c2f0e916733f3975d89f137fc3d7d83885",
+    "tools/amd/ryzen_inventory.py": "a8683060e9ad5c0b64d50065ea1c7f72c8580940af42887859f9063066e2dadc"
   }
 }

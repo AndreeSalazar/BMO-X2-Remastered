@@ -34,7 +34,7 @@ El driver USB nunca recibe los otros dispositivos por compartir puerto.
 
 ## Experimento reproducible
 
-Ejecutar `python -B tools/quarantine_bench.py` para reconstruir y probar.
+Ejecutar `python -B -m tools quarantine_bench` para reconstruir y probar.
 `--review` revisa el ELF y las evidencias. `--record` renueva la
 [captura](../Reports/quarantine.png) y el [informe](../Reports/quarantine.json).
 Usar exclusivamente la maquina desechable del banco, sin dispositivos

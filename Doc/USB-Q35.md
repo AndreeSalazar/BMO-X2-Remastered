@@ -5,7 +5,7 @@ El [banco de entrada integrado](ENTRADA-IPC.md) agrega otro proceso Rust,
 rescate HPET y retirada con un reinicio. Las direcciones y la IRQ fijas
 de este documento pertenecen al perfil USB aislado.
 
-Estado `qemu`. La variante del [banco](../tools/usb_bench.py) usa un BSP,
+Estado `qemu`. La variante del [banco](../tools/input/usb_bench.py) usa un BSP,
 TCG, qemu64 y 128 MiB. El ELF normal queda sin concesion. La sonda USB
 tiene el mismo codigo. El banco selecciona un cliente Rust independiente
 y prepara el handle 0x10003 antes de entrar al kernel. Es una concesion
@@ -110,7 +110,7 @@ despues de cotejar los eventos, los marcos de retorno y la IRQ. El
 servicio no termina al alcanzar un numero de eventos.
 
 Para iniciar QEMU sin inyeccion automatica ni limite de eventos usar
-`python -B tools/wake.py --efi build/limine/limine-binary/BOOTX64.EFI --usb-service`.
+`python -B -m tools wake --efi build/limine/limine-binary/BOOTX64.EFI --usb-service`.
 El monitor permite observar el contador con `x /1wx 0x402024` y cerrar con
 `quit`. La pantalla conserva el marcador de inicio, sin escritorio.
 

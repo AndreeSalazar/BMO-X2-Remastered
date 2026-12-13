@@ -2,8 +2,9 @@
 
 ## Alcance
 
-El directorio [kernel/cpu/amd](../kernel/cpu/amd) contiene un ELF NASM
-independiente. Su consumidor futuro es el planificador de Ring 3. Hoy
+El directorio [ryzen_5_5600x](../kernel/cpu/amd/ryzen_5_5600x) separa
+las comprobaciones del perfil integrado del ensayo MP descrito abajo.
+El segundo tiene un ELF NASM independiente. Su consumidor futuro es el planificador de Ring 3. Hoy
 prueba que se puede asignar trabajo independiente a todos los hilos del
 perfil. No concede handles ni inicia procesos. La imagen unificada y
 los diagnosticos de la unidad de arranque conservan sus bytes.
@@ -40,7 +41,61 @@ recursos. El criterio sera tiempo de cuadro, percentiles de latencia y
 energia bajo la misma carga. El reparto de esta sonda no compara esos
 rendimientos ni ajusta frecuencia o limites electricos.
 
-## Contrato de arranque
+## Perfil integrado parked
+
+La [entrada de Limine](../kernel/boot/ryzen_5_5600x.conf) muestra
+`BMO-X2_R - Ryzen 5 5600X - Q35 BSP` durante dos segundos en la ESP
+virtual. Ver la [captura de QEMU](../Reports/ryzen-5-5600x-q35.png).
+El nombre sirve para distinguir imagenes. La firma coincide
+con la CPU medida pero puede compartirse con otros modelos. No certifica
+un SKU, el cableado de la placa ni los pares SMT del equipo real.
+
+1. [La entrada](../kernel/entry/q35.inc) comprueba la firma en CPUID.1
+   y las capacidades comunes. [El inventario](../kernel/input/acpi.inc)
+   utiliza [parked.inc](../kernel/cpu/amd/ryzen_5_5600x/parked.inc)
+   para contrastar AuthenticAMD y recoger los LAPIC. Usa R8D como
+   mascara temporal, sin reservar memoria. La MADT puede enumerarlos
+   en cualquier orden. Los registros deshabilitados con flags cero
+   pueden repetir un ID. Los habilitados deben cubrir exactamente
+   0..11 una vez cada uno. Quedan fuera x2APIC y altas en caliente.
+2. La imagen conserva las cinco peticiones del perfil unificado sin MP.
+   El cargador y el firmware deben dejar los AP inactivos. El BSP 0
+   conserva la unica pila de servicio y el reloj. Se confia en la
+   entrega del firmware. El kernel no vigila ni detiene otros AP.
+3. [El banco](../tools/amd/parked_bench.py) verifica los doce indices
+   y la geometria 6 por 2 por QMP. Antes y despues de los casos de
+   servicios comprueba en cada AP HLT, CPL0, IF=0 y que no cambien
+   RIP, RSP y CR3. Son muestras, no un historial de ejecucion.
+   El aviso de TCG sobre SMT impide inferir rendimiento de Zen 3.
+4. [Los 32 casos](../Reports/parked.json) incluyen 1024 ciclos de
+   teclado y raton, IPC, cancelacion, recuperacion y rechazos de firma,
+   fabricante, once o trece CPU, duplicado, flags y falta de SYSCALL.
+   Los dos controles de lectura alteran instrucciones en una copia del
+   ELF. Tras rechazo temprano se contrasta que no haya actividad AMD-Vi.
+
+| Recurso | unified | parked |
+|---|---:|---:|
+| NASM enlazado | 8164 B | 8189 B |
+| Datos del puente Q35 | 68 KiB | 68 KiB |
+| Driver y lector Rust | 6440 + 2208 B | 6440 + 2208 B |
+| Reserva total del ELF | 120 KiB | 120 KiB |
+
+Verde en QEMU para el contrato comprobado con dos enlaces y 48 mutaciones.
+Amarillo para rendimiento. El banco persistente registro 2027 IRQ,
+6.125 s de CPU del emulador en 14.9635 s de carga y 0.0156 s de CPU en
+0.219 s de reposo. Hubo otras pruebas en paralelo en el anfitrion.
+Vatios y temperatura sin sensor atribuido. Rojo para SMP
+de servicios, instalacion en el Ryzen y cesion de USB B. Falta comprobar
+la entrega del firmware en metal, el grupo PCI, la cobertura de las DTE,
+el drenaje y las interrupciones. El [cierre v1](../Reports/closure.json)
+mantiene separado el rechazo de la imagen original con doce CPU.
+
+Ejecutar `python -B -m tools parked_bench` desde la raiz. La ESP se
+genera en `build/host/parked-*/persistent/esp`. Usar `--review` para
+reconstruir y cotejar sin arrancar QEMU. Solo `--record` sustituye el
+informe del proyecto. El EFI de la unidad fisica queda fuera del banco.
+
+## Contrato de arranque del ensayo MP
 
 Se usa [MP de Limine](https://github.com/limine-bootloader/limine-protocol/blob/trunk/PROTOCOL.md#mp-feature).
 El cargador entrega los AP aparcados y un directorio prestado de
@@ -107,7 +162,7 @@ servicio, TSS, proteccion por proceso ni protocolo de TLB entre CPU.
 
 - Verde en host para las muestras y en QEMU para los 11 casos, incluidos
   dos arranques correctos y seis mutaciones adicionales del ELF. Ejecutar
-  `python -B tools/amd_bench.py` en el anfitrion de referencia. Usar
+  `python -B -m tools amd_bench` en el anfitrion de referencia. Usar
   `--review` para cotejar el informe sin volver a medir el equipo.
 - Amarillo para rendimiento. El proceso QEMU consumio 5.0469 y 4.9688 s
   de CPU incluyendo firmware. No se midieron vatios, temperatura ni

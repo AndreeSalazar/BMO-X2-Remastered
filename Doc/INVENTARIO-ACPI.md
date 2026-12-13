@@ -43,7 +43,7 @@ Se conservan WAIT e INVOKE.
    la identidad HPET, periodo de 10 ns y comparador 2 con MSI antes
    de activar el dominio. El prefijo 0xfee00000 del mensaje MSI lleva
    el ID del BSP. Las direcciones virtuales son internas al contrato.
-   [Capstone](../tools/input_contract.py) comprueba las llamadas, los
+   [Capstone](../tools/input/input_contract.py) comprueba las llamadas, los
    retornos y los inmediatos del ELF contra las antiguas bases fisicas.
 
 ## Coste y evidencia reproducible
@@ -63,9 +63,9 @@ El recorrido se hace al arrancar. El filtro cuesta hasta dos lecturas
 PCI adicionales por funcion presente (tipo y clase), sin anidar llamadas. No se repite por evento ni al
 reiniciar el driver. CPU por modulo, vatios y temperatura sin medicion.
 
-Ejecutar `python -B tools/input_bench.py`. El [monitor](../tools/input_inventory.py)
+Ejecutar `python -B -m tools input_bench`. El [monitor](../tools/input/input_inventory.py)
 vuelve a leer la RAM fisica por QMP, compara tablas, PCI, hojas y orden
-de invalidacion. El [banco](../tools/input_bench.py) contrasta la traza
+de invalidacion. El [banco](../tools/input/input_bench.py) contrasta la traza
 de traducciones con la funcion y el marco de cada generacion.
 
 | [Caso](../Reports/input.json) | RSDP | AMD-Vi | xHCI | BAR | IRQ |
@@ -105,10 +105,10 @@ El ELF actual toma las tres decisiones en PCI antes de llegar a IVRS.
 | empty_bridge | Un xHCI en la raiz y un puerto sin hijos | KP! |
 | other_xhci | 1b36:000d y 1033:0194 en la raiz | KP! |
 
-El [monitor](../tools/input_inventory.py) consulta los dispositivos
-reales de la maquina virtual. El [banco](../tools/input_bench.py)
+El [monitor](../tools/input/input_inventory.py) consulta los dispositivos
+reales de la maquina virtual. El [banco](../tools/input/input_bench.py)
 exige HLT y ausencia de escrituras MMIO de AMD-Vi, invalidaciones,
-traducciones y fallos DMA. El [revisor](../tools/input_review.py)
+traducciones y fallos DMA. El [revisor](../tools/input/input_review.py)
 comprueba la identidad del ELF y el registro de cada topologia.
 La imagen de bus raiz mantiene estos rechazos incluso si hay memoria libre.
 
@@ -140,7 +140,7 @@ distintos y selectores individuales del bus secundario.
 | Cambio sobre el perfil raiz | 12288 B mas de tabla y 269 B mas de codigo |
 
 El mismo RID de 16 bits llega a la DTE y al comando de invalidacion.
-El [verificador](../tools/bridge_contract.py) coteja el campo de tamano
+El [verificador](../tools/input/bridge_contract.py) coteja el campo de tamano
 3, la ruta, los rechazos y la publicacion. El banco contrasta en QMP
 las cuatro paginas completas. Una entrada apunta a la PT del dominio 1.
 Las otras 511 conservan los cuatro qwords (1, 0, 0, 0), sin permisos.
@@ -163,23 +163,23 @@ longitud programadas y la IOVA del unico marco en cada generacion.
   ni drenaje fisico. Este ensayo no autoriza los controladores Ryzen.
 
 ~~~powershell
-python -B tools/input_bench.py --bridge --record
-python -B tools/input_review.py --bridge
+python -B -m tools input_bench --bridge --record
+python -B -m tools input_review --bridge
 ~~~
 
 ## Contraste con el anfitrion Ryzen
 
 El [inventario PCI](../Reports/pci-host.json) esta en estado host.
-La [consulta de Windows](../tools/usb_topology.ps1) lee modelo,
+La [consulta de Windows](../tools/platform/usb_topology.ps1) lee modelo,
 [bus](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/devpkey-device-busnumber),
 [direccion PCI](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/ne-wdm-device_registry_property)
 y ruta. La palabra alta de la direccion da el dispositivo y la baja
 la funcion. Se contrasta el ultimo salto de la ruta. El programa
-[de revision](../tools/pci_review.py) coteja MCFG e IVRS con dos
+[de revision](../tools/platform/pci_review.py) coteja MCFG e IVRS con dos
 lecturas ACPI. Se limita a la forma observada en este equipo.
 
 ~~~powershell
-./tools/usb_topology.ps1 | python -B tools/pci_review.py --record
+./tools/platform/usb_topology.ps1 | python -B -m tools pci_review --record
 ~~~
 
 MCFG contiene una ventana del segmento 0 para buses 0 a 127. Los
@@ -205,7 +205,7 @@ ejecuta solo en el anfitrion. CPU, potencia y temperatura sin medir.
 
 ### Capacidad de la tabla en Ryzen
 
-El [calculador local](../tools/dte_plan.py) genera en RAM del anfitrion
+El [calculador local](../tools/platform/dte_plan.py) genera en RAM del anfitrion
 tablas de denegacion para los dos RID, verifica limites y reconstruye
 cada RID a partir de segmento y desplazamiento. Las huellas y costes
 quedan en [pci-host.json](../Reports/pci-host.json). El sustrato son

@@ -132,11 +132,11 @@ sin medir. El ELF unificado y el inventario anterior conservan sus bytes.
   controlador en un grupo exclusivo o una politica de confianza que
   abarque el conjunto sin ceder el hardware hermano al driver.
 
-Ejecutar `python -B tools/usb_b_bench.py` para repetir QEMU y crear el ZIP
+Ejecutar `python -B -m tools usb_b_bench` para repetir QEMU y crear el ZIP
 en el directorio de trabajo que imprime. `--review` coteja el informe y
 el ELF sin ejecutar el invitado. La imagen de prueba lleva el panel USB B.
 Para reproducir la instalacion junto a otra entrada ejecutar
-`python -B tools/usb_b_bench.py --local`. OVMF usa un startup.nsh
+`python -B -m tools usb_b_bench --local`. OVMF usa un startup.nsh
 temporal fuera de EFI/BMO-X2. El banco comprueba que el cargador y
 limine.conf coincidan con los de e8fa91a, exige la misma pantalla del
 ZIP y deja las tres huellas y la lectura de QEMU en local.json.

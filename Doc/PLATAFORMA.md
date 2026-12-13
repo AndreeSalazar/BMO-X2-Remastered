@@ -18,7 +18,7 @@ y sus vectores propios. Sus resultados no se suman a los del perfil USB.
 
 ## Inventario de lectura
 
-El [adaptador](../tools/inspect_acpi.py) usa
+El [adaptador](../tools/platform/inspect_acpi.py) usa
 [GetSystemFirmwareTable](https://learn.microsoft.com/en-us/windows/win32/api/sysinfoapi/nf-sysinfoapi-getsystemfirmwaretable)
 en el equipo de desarrollo. Exige exactamente una tabla de cada firma del
 perfil, longitud de hasta 64 KiB y suma correcta. Repite la lectura y
@@ -272,7 +272,7 @@ QMP distingue el reposo con IF=1 de la parada terminal con IF=0.
   La segunda contiene 1049 B de tablas ACPI, 487 B de respaldo, 440 B
   de preparacion y cierre MMIO y 646 B de calibracion, reposo y cancelacion.
   El [manifiesto](../kernel/manifest.json) fija los intervalos. El
-  [verificador](../tools/platform_contract.py) coteja dos enlaces,
+  [verificador](../tools/platform/platform_contract.py) coteja dos enlaces,
   dependencias, siete segmentos, las 256 puertas IDT, instrucciones,
   destinos, escrituras, sitios especiales, controles y huellas.
 - Datos de Ring 0 al limite de 56 KiB. Una pagina de estado, tres pilas,
@@ -295,7 +295,7 @@ QMP distingue el reposo con IF=1 de la parada terminal con IF=0.
 - Tiempo hasta HLT incluye arranque y sondeo del anfitrion. Potencia,
   temperatura, porcentaje de CPU y latencia fisica sin medir.
 
-El [banco](../tools/platform_bench.py) verifica 4096 entradas fisicas
+El [banco](../tools/platform/platform_bench.py) verifica 4096 entradas fisicas
 cuando se alcanza la fase de clientes. Exige que el mismo ELF con una
 y dos CPU anunciadas cambie el testigo Rust y la huella MADT.
 Los controles negativos no se distribuyen.
@@ -339,11 +339,11 @@ target Rust instalado. El primer comando requiere Windows y el perfil de
 cinco tablas. La comprobacion historica requiere el commit 677ffd5 local.
 
 ```text
-python -B tools/inspect_acpi.py
+python -B -m tools inspect_acpi
 python -B tools/checkpoint.py --whpx
-python -B tools/diagnostic.py build/host/uefi-XXXXXXXX
-python -B tools/check_boot.py A:/EFI/BMO-X2
-python -B tools/platform_bench.py --record
+python -B -m tools diagnostic build/host/uefi-XXXXXXXX
+python -B -m tools check_boot A:/EFI/BMO-X2
+python -B -m tools platform_bench --record
 ```
 
 Sustituir el directorio de ejemplo por la primera corrida que muestra el

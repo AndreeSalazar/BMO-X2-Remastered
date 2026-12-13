@@ -7,6 +7,17 @@
     "threads": 12,
     "amdvi_writes": 0
   },
+  "twelve_cpu_variant": {
+    "profile": "parked",
+    "state": "qemu",
+    "sha256": "43ec22e0bb7060e53a453b9ca52a8d72b9129d3486c9e5373f5d66847980d919",
+    "qemu_cases": 32,
+    "critical_free": 0,
+    "code_free": 3,
+    "active": 1,
+    "parked": 11,
+    "metal_verified": false
+  },
   "profile": "unified",
   "state": "qemu",
   "frozen": false,
@@ -14,7 +25,7 @@
   "contracts": {
     "ABI.md": "91d73ccafa7d23ab4fcf5f0c469d619521bf5ee72525fb20463f44f622f88f03",
     "INVOKE.md": "f44106de29f90a23d48c49f06b880b1b78699d897954f7eb950f47e73745979f",
-    "Rule-RING0.md": "e52e792b8cad336761983c31cb99c507c3cea6430b696b8f0e64d9aa50c7e588"
+    "Rule-RING0.md": "4adf59b059fefc9230a5137c6c398ffd0804bca74376ac26f21e0bdb56aed99b"
   },
   "qemu_cases": 73,
   "captures": 2,
