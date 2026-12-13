@@ -1,0 +1,136 @@
+"""Contrato del diagnostico visual. Dos cargas, solo NASM. Nunca concede DMA."""
+import json
+import struct
+
+import capstone as cs
+from platform_contract import H, LLVM, PAGE, ROOT, require, run, sha256
+
+ASM = "kernel/metal/boot.asm"
+LD = "kernel/metal/boot.ld"
+SITES = "kernel/metal/sites.json"
+REPORT = "Reports/metal-probe.json"
+CONFIG = "kernel/boot/limine.conf"
+EFI = "build/limine/limine-binary/BOOTX64.EFI"
+MODULES = [
+    ("_start","boot.asm","Validar entrega y limites GOP","no_fb"),
+    ("inventory","acpi.inc","Identificar aperturas y origen de tablas","no_ivrs"),
+    ("match_prt","prt.inc","Cotejar dos paquetes directos de la DSDT","bad_pin"),
+    ("paging","paging.inc","Aislar una sola pagina UC y contener fallos","guard"),
+    ("devices","devices.inc","Validar unidad y fuentes IOAPIC","wrong_efr"),
+    ("branch","branch.inc","Contar funciones y riesgos de cada rama","shared_group"),
+    ("read_routes","irq.inc","Tomar muestra estable sin entregar IRQ","bad_index"),
+    ("finish","display.inc","Mostrar resultado y parada","no_ivrs"),
+]
+
+
+def assemble(folder):
+    folder.mkdir(parents=True)
+    obj = folder/"kernel.o"
+    run("nasm","-Wall","-w-reloc-rel-dword","-w-reloc-abs-dword","-w-reloc-abs-qword",
+        "-Werror","-f","elf64","-I","kernel/","-MD",folder/"asm.d","-MT","kernel.o","-o",obj,ASM)
+    deps = (folder/"asm.d").read_text().replace("\\\n"," ").split()[2:]
+    expected = [ASM,"kernel/entry/limine.inc","kernel/entry/requests.inc",
+                *["kernel/metal/"+m[1] for m in MODULES[1:]],
+                "kernel/metal/profiles.inc","kernel/metal/font.inc"]
+    require(deps==expected,"dependencias NASM")
+    hashes = {f:sha256((ROOT/f).read_bytes()) for f in deps+[LD,CONFIG]}
+    args = [LLVM/"ld.lld.exe","-T",LD,"-z","max-page-size=4096","--build-id=none",obj]
+    run(*args,"-o",folder/"symbols.elf")
+    run(*args,"--strip-all","-o",folder/"entry.elf")
+    labels = {}
+    for line in run(LLVM/"llvm-nm.exe","-n",folder/"symbols.elf").splitlines():
+        address,kind,name = line.split()
+        if kind.lower()!="a":
+            labels[name] = int(address,16)-H
+    return (folder/"entry.elf").read_bytes(), labels, hashes
+
+
+def audit_headers(image, labels):
+    require(image[:7]==b"\x7fELF\x02\x01\x01" and struct.unpack_from("<HHIQQ",image,16)==(2,62,1,H,64)
+            and struct.unpack_from("<HHH",image,52)==(64,56,2),"cabecera")
+    size = labels["code_end"]
+    used = labels["state_end"]-PAGE
+    require(0<size<=PAGE and 0<used<=PAGE and labels["_start"]==0,"presupuesto")
+    for n,(flags,length,mem) in enumerate([(5,size,size),(6,used,8*PAGE)]):
+        va = H+n*PAGE
+        require(struct.unpack_from("<II6Q",image,64+56*n)==
+                (1,flags,(n+1)*PAGE,va,va,length,mem,PAGE),"segmento")
+    shoff = struct.unpack_from("<Q",image,40)[0]
+    stride,count = struct.unpack_from("<HH",image,58)
+    require(stride==64 and shoff+count*64==len(image) and count==6,"secciones")
+    sections = [struct.unpack_from("<IIQQQQ",image,shoff+i*64) for i in range(1,count)]
+    require([s[1:3] for s in sections]==[(1,6),(1,3),(1,3),(8,3),(3,0)],"seccion imprevista")
+    require([labels[k] for k in ("gates","guard","stack","root","pdpt","pd","pt")]==
+            [n*PAGE for n in range(2,9)] and labels["stack_top"]==5*PAGE,"reserva")
+    def read(name,size):
+        a = PAGE+labels[name]
+        return image[a:a+size]
+    require(read("gdtr",10)==struct.pack("<HQ",15,H+labels["gdt"]) and
+            read("idtr",10)==struct.pack("<HQ",511,H+2*PAGE) and
+            read("gdt",16)==struct.pack("<QQ",0,0x00af9b000000ffff),"descriptores")
+    require(read("results",120)==b"\1"+bytes(119) and read("pending",32)==bytes(32)
+            and read("candidates",8)==bytes([32,33,34,35,37,38,39,36]),"estado inicial")
+    require(labels["glyphs"]-labels["panel"]==19*32 and labels["complete"]-labels["glyphs"]==64*5
+            and all(32<=c<=95 for c in read("panel",19*32)+read("complete",64)),"panel")
+    for name,widths,unit,base in (("q35_tables",(164,84,24),0xfed80000,0xe0000000),
+                                  ("zen_tables",(172,314,24),0xfd500000,0xf0000000)):
+        off = PAGE+labels[name]
+        blobs = []
+        for width in widths:
+            require(struct.unpack_from("<H",image,off)[0]==width,"longitud de tabla")
+            blobs.append(image[off+2:off+2+width])
+            off += 2+width
+        ivrs,apic,mcfg = blobs
+        require(struct.unpack_from("<Q",ivrs,20)[0]==unit and struct.unpack_from("<Q",mcfg,8)[0]==base
+                and struct.pack("<I",0xfec00000) in apic,"aperturas de firmware")
+    return size,used
+
+
+def analyze(image, labels, hashes):
+    size,used = audit_headers(image,labels)
+    rx = image[PAGE:PAGE+size]
+    cpu = cs.Cs(cs.CS_ARCH_X86,cs.CS_MODE_64)
+    cpu.detail = True
+    ops = list(cpu.disasm(rx,0))
+    starts = {i.address for i in ops}
+    require(sum(i.size for i in ops)==size and labels["trap"] in starts,"RX")
+    writes, special, edges, refs = [], [], [], []
+    calls = {labels[k] for k in ("draw","span","checksum","aperture","map_read","map_page")}
+    allowed = set(("add and bt bts call cld cli cmovb cmp cpuid dec div hlt imul inc invlpg ja jae jb "
+                   "jbe je jmp jne lea lgdt lidt lodsd loop mov movabs movsxd movzx not or out rdmsr "
+                   "rep_movsb repe_cmpsb ret rol shl shr stosd stosq sub test xor").split())
+    for i in ops:
+        mn = i.mnemonic
+        site = f"{i.address} {mn} {i.op_str}".strip()
+        require(mn.replace(" ","_") in allowed,site)
+        if i.group(cs.CS_GRP_JUMP) or mn in ("call","loop"):
+            arg = i.operands[0]
+            require(arg.type==cs.CS_OP_IMM and arg.imm in starts,"destino "+site)
+            if mn=="call":
+                require(arg.imm in calls and i.address+i.size in starts,"llamada "+site)
+            edges.append(f"{i.address}>{arg.imm}")
+        for arg in i.operands:
+            if arg.type==cs.CS_OP_MEM and arg.mem.base==cs.x86.X86_REG_RIP:
+                dst = i.address+i.size+i.disp
+                require(0<=dst<=9*PAGE and (mn=="lea" or PAGE<=dst<=9*PAGE-arg.size),"direccion "+site)
+                refs.append(f"{i.address}>{dst}")
+        if mn in ("call","rep movsb","stosd","stosq") or any(
+                a.type==cs.CS_OP_MEM and a.access&cs.CS_AC_WRITE for a in i.operands):
+            writes.append(site)
+        if mn in ("cli","cld","out","hlt","cpuid","rdmsr","invlpg","lgdt","lidt","ret") or "cr" in i.op_str:
+            special.append(site)
+    require([i.op_str for i in ops if i.mnemonic=="out"]==["0xe9, al"],"salida")
+    io = [i.op_str for i in ops if i.mnemonic=="mov" and i.operands[0].type==cs.CS_OP_MEM
+          and i.operands[0].mem.base==cs.x86.X86_REG_RBX]
+    require(io==["dword ptr [rbx], "+v for v in ("0","1","edx","ecx","ecx","ecx","edx")],"selector IOAPIC")
+    require([i.op_str for i in ops if i.op_str.startswith("cr")]==["cr3, rax"]*3,"CR")
+    sites = json.dumps(dict(writes=writes,special=special,edges=edges,references=refs),indent=2)+"\n"
+    bounds = [labels[m[0]] for m in MODULES]+[size]
+    modules = {}
+    for (name,src,purpose,negative),a,b in zip(MODULES,bounds,bounds[1:]):
+        require(a in starts and 0<b-a<=(512 if a==0 else 2048),"modulo "+name)
+        modules[name] = dict(source="kernel/metal/"+src,binary="entry.elf",offset=a,bytes=b-a,
+                             sha256=sha256(rx[a:b]),purpose=purpose,negative=negative,evidence=REPORT,
+                             allowed=sorted({i.mnemonic for i in ops if a<=i.address<b}))
+    return dict(bytes=size,critical_bytes=size,data_bytes=8*PAGE,state_bytes=used,sha256=sha256(image),
+                dependencies=hashes,modules=modules,sites=SITES,sites_sha256=sha256(sites.encode())),sites

@@ -19,19 +19,12 @@
       "source": "kernel/probes/halt.asm",
       "includes": [],
       "writes": [],
-      "special": [
-        {"offset": 0, "bytes": "fa"},
-        {"offset": 1, "bytes": "f4"}
-      ],
+      "special": [{"offset": 0, "bytes": "fa"}, {"offset": 1, "bytes": "f4"}],
       "binary": "build/ring0/halt.bin",
       "bytes": 4,
       "binary_sha256": "9a545e0ea6252ff15db95ea87d4f4cb060402fe28277a6ca39448cab6a88af85",
       "max_bytes": 64,
-      "allowed": [
-        "cli",
-        "hlt",
-        "jmp"
-      ],
+      "allowed": ["cli", "hlt", "jmp"],
       "negative_hex": "FAF4EB00",
       "evidence": "Reports/ring0-halt.json",
       "limits": "Prueba de herramienta. No arranca, no inicializa CPU y no es producto."
@@ -622,9 +615,7 @@
         "evidence": "Reports/platform.json",
         "negative": "peer_rx",
         "purpose": "Restringir las ventanas y la pantalla",
-        "allowed": [
-          "add", "and", "bts", "call", "cmp", "dec", "imul", "ja", "jb", "jmp", "jne", "lea", "loop", "mov", "movzx", "or", "rep stosd", "rep stosq", "ret", "shl", "shr", "stosq", "sub", "test", "xor"
-        ]
+        "allowed": ["add", "and", "bts", "call", "cmp", "dec", "imul", "ja", "jb", "jmp", "jne", "lea", "loop", "mov", "movzx", "or", "rep stosd", "rep stosq", "ret", "shl", "shr", "stosq", "sub", "test", "xor"]
       },
       "install_early_tables": {
         "source": "kernel/cpu/early_tables.inc",
@@ -646,9 +637,7 @@
         "evidence": "Reports/platform.json",
         "negative": "wrong_token",
         "purpose": "Retirar prestamo y proteger la puerta",
-        "allowed": [
-          "and", "bts", "call", "cli", "cmp", "cpuid", "fxrstor64", "hlt", "inc", "invlpg", "iretq", "je", "jmp", "jne", "lea", "mov", "or", "out", "pop", "push", "rdmsr", "shr", "test", "wrmsr", "xor"
-        ]
+        "allowed": ["and", "bts", "call", "cli", "cmp", "cpuid", "fxrstor64", "hlt", "inc", "invlpg", "iretq", "je", "jmp", "jne", "lea", "mov", "or", "out", "pop", "push", "rdmsr", "shr", "test", "wrmsr", "xor"]
       },
       "start_peer": {
         "source": "kernel/platform/peer.inc",
@@ -681,10 +670,7 @@
         "evidence": "Reports/platform.json",
         "negative": "slice_limit",
         "purpose": "Alternar dos contextos CPL3 por IRQ y acotar el trabajo",
-        "allowed": [
-          "add", "bt", "bts", "call", "cld", "cmp", "fxrstor64", "fxsave64", "inc", "invlpg", "iretq", "jae", "jb", "je", "jmp", "jne", "lea", "mov", "movabs", "or", "pop", "push", "rep movsq", "rep stosq",
-          "ret", "shr", "sub", "test", "xor"
-        ]
+        "allowed": ["add", "bt", "bts", "call", "cld", "cmp", "fxrstor64", "fxsave64", "inc", "invlpg", "iretq", "jae", "jb", "je", "jmp", "jne", "lea", "mov", "movabs", "or", "pop", "push", "rep movsq", "rep stosq", "ret", "shr", "sub", "test", "xor"]
       },
       "run_blocked": {
         "source": "kernel/platform/blocked.inc",
@@ -706,9 +692,7 @@
         "evidence": "Reports/platform.json",
         "negative": "bad_copy",
         "purpose": "Validar mapa y copiar solo MADT",
-        "allowed": [
-          "add", "call", "cmp", "inc", "ja", "jae", "jb", "jbe", "je", "jmp", "jne", "lea", "loop", "mov", "movabs", "neg", "out", "pop", "push", "rep movsb", "ret", "shr", "sub", "test", "xor"
-        ]
+        "allowed": ["add", "call", "cmp", "inc", "ja", "jae", "jb", "jbe", "je", "jmp", "jne", "lea", "loop", "mov", "movabs", "neg", "out", "pop", "push", "rep movsb", "ret", "shr", "sub", "test", "xor"]
       },
       "watch_open": {
         "source": "kernel/platform/watch.inc",
@@ -741,10 +725,7 @@
         "evidence": "Reports/platform.json",
         "negative": "lost_repeat",
         "purpose": "Calibrar con PM Timer, cancelar y dormir hasta el plazo",
-        "allowed": [
-          "add", "and", "call", "cli", "cmovb", "cmp", "dec", "div", "hlt", "imul", "in", "inc", "ja", "jae", "jb", "jbe", "je", "jmp", "jne", "lea", "mov", "movabs", "pop", "shr", "sti", "sub", "test",
-          "xchg", "xor"
-        ]
+        "allowed": ["add", "and", "call", "cli", "cmovb", "cmp", "dec", "div", "hlt", "imul", "in", "inc", "ja", "jae", "jb", "jbe", "je", "jmp", "jne", "lea", "mov", "movabs", "pop", "shr", "sti", "sub", "test", "xchg", "xor"]
       }
     },
     "writes": [
@@ -993,5 +974,25 @@
     },
     "sites": "kernel/ryzen/sites.json",
     "sites_sha256": "8c181ee3904183da17d23f8a34834c47a8af6190f518a9decc7eb57d535738c7"
+  },
+  "metal_probe": {
+    "bytes": 3711,
+    "critical_bytes": 3711,
+    "data_bytes": 32768,
+    "state_bytes": 2406,
+    "sha256": "a710fccaeb2dd35f2ece62fed7ea2ed9bf064926ea27992976192443ed9aac78",
+    "dependencies": {"kernel/metal/boot.asm": "02a43eda25d80787d5096d0db802597ff7003d94e4974b0607a0c27d1f05d42c", "kernel/entry/limine.inc": "f051bf2adbf2e6c56f63de48bd13cd4326b60ce21b88d691f7e1372ebe8eff3b", "kernel/entry/requests.inc": "f71a638e3eae32deeafbce279d6e4e922d2ea65e38f73337d271d0104090e1cd", "kernel/metal/acpi.inc": "1f6e1ef61caa0e1645483ba85c8a3a8b3db3e833b975eb3431951fffc746c28e", "kernel/metal/prt.inc": "9e47f9823b9757a89492ed3947589d602f01b00959f92c624aa424713db30620", "kernel/metal/paging.inc": "fc6d974b74f3624ec4722df8433818ffc910fc33eba41e459ab98aa17a0feb22", "kernel/metal/devices.inc": "176f1687f52cb4e911844222f13a5c365493af102a458e1600c404771856172b", "kernel/metal/branch.inc": "f382790e3e0fbd212348e02042c2c975a9ddff0db1eef3064d06799608359357", "kernel/metal/irq.inc": "62bbb1610faa84d25b7f9a341fcb7810a3144cc9d708558713cb9de2aedc7b38", "kernel/metal/display.inc": "a7b41600c333ee1ee5aa4e248470d8a06bc164fa7c4752485385782891d0d3a6", "kernel/metal/profiles.inc": "cbad706a66420d01c81f2fb17860c3006f17b8dab1a0abb30f979bc64b52a054", "kernel/metal/font.inc": "d5e3ed7426e7acb3fd955fc3925a0f3585704bd4e91c75f91c9fa1062b92a60a", "kernel/metal/boot.ld": "910804a9fe6c7eb1bc860d6840abb2f695c9d892f139361249fdc47b9f432d51", "kernel/boot/limine.conf": "5b905e12c9b8c90fbde8983648552d2d8fa03ff0bd38aa8805c47c7403357c28"},
+    "modules": {
+      "_start": {"source": "kernel/metal/boot.asm", "binary": "entry.elf", "offset": 0, "bytes": 187, "sha256": "107ed732707313d5b18c7f7d4ab33c3bd97a469fdadb8c1fa78b91acff316475", "purpose": "Validar entrega y limites GOP", "negative": "no_fb", "evidence": "Reports/metal-probe.json", "allowed": ["add", "cld", "cli", "cmp", "hlt", "imul", "ja", "jb", "je", "jmp", "jne", "lea", "mov", "out", "test"]},
+      "inventory": {"source": "kernel/metal/acpi.inc", "binary": "entry.elf", "offset": 187, "bytes": 807, "sha256": "506ff65111a545b83d75cda744b20efe74bf3045bd11cb84e7ea9e04137baaf5", "purpose": "Identificar aperturas y origen de tablas", "negative": "no_ivrs", "evidence": "Reports/metal-probe.json", "allowed": ["add", "call", "cmp", "dec", "imul", "inc", "ja", "jb", "jbe", "je", "jmp", "jne", "lea", "loop", "mov", "movabs", "movzx", "repe cmpsb", "ret", "shr", "sub", "test", "xor"]},
+      "match_prt": {"source": "kernel/metal/prt.inc", "binary": "entry.elf", "offset": 994, "bytes": 365, "sha256": "abe8f3d3744d984b445ad1400212b03fedfbbd1cd091f0817dcf006df34fb141", "purpose": "Cotejar dos paquetes directos de la DSDT", "negative": "bad_pin", "evidence": "Reports/metal-probe.json", "allowed": ["add", "call", "cmp", "dec", "inc", "jb", "je", "jmp", "jne", "lea", "mov", "movzx", "test", "xor"]},
+      "paging": {"source": "kernel/metal/paging.inc", "binary": "entry.elf", "offset": 1359, "bytes": 571, "sha256": "07e0b1f275f40b9567248a805b991e8676bb5878164b3fda748c5879cfd60d5a", "purpose": "Aislar una sola pagina UC y contener fallos", "negative": "guard", "evidence": "Reports/metal-probe.json", "allowed": ["add", "and", "bt", "bts", "call", "cld", "cli", "cmp", "cpuid", "inc", "invlpg", "ja", "jae", "jb", "jbe", "je", "jmp", "jne", "lea", "lgdt", "lidt", "loop", "mov", "movzx", "not", "or", "rdmsr", "ret", "shl", "shr", "stosq", "sub", "test", "xor"]},
+      "devices": {"source": "kernel/metal/devices.inc", "binary": "entry.elf", "offset": 1930, "bytes": 357, "sha256": "e52ea047c1e5f5657fc8a77e17833db864934837f71080dcc8962d372a9e7ddd", "purpose": "Validar unidad y fuentes IOAPIC", "negative": "wrong_efr", "evidence": "Reports/metal-probe.json", "allowed": ["add", "and", "bt", "call", "cmp", "cpuid", "inc", "ja", "jae", "jbe", "je", "jmp", "jne", "lea", "mov", "movzx", "shl", "shr", "sub", "test", "xor"]},
+      "branch": {"source": "kernel/metal/branch.inc", "binary": "entry.elf", "offset": 2287, "bytes": 875, "sha256": "58ce40329be6d0a544722ed1a83392c4fa75659cfce1e3c641e9a1e0ef34878f", "purpose": "Contar funciones y riesgos de cada rama", "negative": "shared_group", "evidence": "Reports/metal-probe.json", "allowed": ["add", "and", "bt", "call", "cmp", "dec", "inc", "ja", "jae", "jb", "jbe", "je", "jmp", "jne", "lea", "mov", "movzx", "or", "shl", "shr", "test", "xor"]},
+      "read_routes": {"source": "kernel/metal/irq.inc", "binary": "entry.elf", "offset": 3162, "bytes": 149, "sha256": "4d6b8162d39ab578ee989373eb52aa609c48d5dbb40d7a665740fafecff9b493", "purpose": "Tomar muestra estable sin entregar IRQ", "negative": "bad_index", "evidence": "Reports/metal-probe.json", "allowed": ["add", "call", "cmp", "dec", "inc", "ja", "jbe", "je", "jmp", "jne", "lea", "mov", "movzx", "shl", "stosd", "sub", "xor"]},
+      "finish": {"source": "kernel/metal/display.inc", "binary": "entry.elf", "offset": 3311, "bytes": 400, "sha256": "1be5d3a14b64a6f36fec828f1020c9e4a57e0b2522f9c2ba055035d839950ae8", "purpose": "Mostrar resultado y parada", "negative": "no_ivrs", "evidence": "Reports/metal-probe.json", "allowed": ["add", "and", "bt", "call", "cmovb", "cmp", "dec", "div", "imul", "inc", "ja", "jae", "jb", "jbe", "je", "jmp", "jne", "lea", "lodsd", "loop", "mov", "movzx", "rep movsb", "ret", "rol", "shl", "shr", "stosd", "sub", "test", "xor"]}
+    },
+    "sites": "kernel/metal/sites.json",
+    "sites_sha256": "58d1e58a10e81ba3359f7b7c7f4c4ffd48964eeda8f95b4838fcde222eee2d8a"
   }
 }

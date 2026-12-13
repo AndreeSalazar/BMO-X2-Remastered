@@ -63,9 +63,28 @@ y caso negativo.
   vive en CPL3. La [frontera de drivers](DRIVERS-RING3.md) fija las
   condiciones para MMIO, IRQ, DMA y retirada.
 
+### Inventario PCI para prueba fisica
+
+- El [diagnostico metal_probe](PRUEBA-PCI.md) consume 32 KiB de datos
+  dentro del limite ordinario. Las dos cargas RX y RW/NX son privadas.
+  Cobrar todo RX como critico y verificar cada salto, llamada, escritura
+  y referencia, incluidas las implicitas y el mapa de parada.
+- Mantener IF a cero y un solo BSP. Aceptar exclusivamente los cuerpos
+  ACPI cotejados. Limitar el recorrido a ocho buses secundarios por rama,
+  256 funciones por bus, 48 capacidades convencionales y 64 extendidas
+  por funcion. Ante discrepancia, cerrar el recorrido con el codigo de fase.
+- Prohibir escrituras PCI y AMD-Vi. Solo IOREGSEL admite cambios
+  temporales de 32 bits para leer ID, version y RTE. Restaurar antes de
+  decidir. Prohibir cambios de IOREGWIN, activacion o entrega de IRQ,
+  DTE, bus maestro y handles. Contar permisos heredados por separado.
+- Validar formato, paso y prestamo de pantalla. Despues de recorrer
+  hardware retirar la ventana UC, dibujar bajo el mapa de entrega y
+  detenerse con CR3 privado. La evidencia de QEMU y los paquetes de
+  control se mantienen separados de la fotografia del Ryzen.
+
 ### Sonda Ryzen en QEMU
 
-- Excepcion autorizada solo para [ryzen_probe](RYZEN.md). Dos cargas
+- Ensayo historico de [ryzen_probe](RYZEN.md) limitado al banco anterior. Dos cargas
   ELF, una RX y otra RW/NX. Todo el codigo cuenta como critico. Los
   148 KiB incluyen el inventario, la pila y la BSS. No acumular con
   servicios ni transferir el limite al perfil unificado o a metal.
@@ -188,7 +207,7 @@ Capstone por si solos no prueban esos invariantes.
 | Codigo total Ring 0 | 8,192 B |
 | Datos mapeados de Ring 0, incluidas pilas, tablas y BSS | 57,344 B |
 | Datos solo en input_bridge Q35 y su variante unified con un puerto, incluidas cuatro paginas DTE | 69,632 B |
-| Solo ryzen_probe en QEMU sin DMA, una pagina privada y 36 de DTE | 151,552 B |
+| Referencia historica ryzen_probe, sin autorizacion para nuevos perfiles | 151,552 B |
 | Modulo normal | 2,048 B |
 | Entrada | 512 B |
 | Subconjunto critico al congelar entrada, tablas, CR/MSR y transiciones | 4,096 B dentro del total |

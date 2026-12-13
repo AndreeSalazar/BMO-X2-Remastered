@@ -37,6 +37,15 @@ gestiona dos trabajadores aislados para teclado y raton. Las
 del driver y del gestor, fallos de un trabajador y progreso del otro.
 Se conservan WAIT=0 e INVOKE=1. El perfil es para QEMU con puente.
 
+**[Diagnostico fisico de PCI y DMA](Doc/PRUEBA-PCI.md).** Listo para
+la primera prueba del inventario en esta placa. La [imagen de QEMU](Reports/metal-probe.png)
+muestra los campos que hay que fotografiar. El ELF lee ACPI, PCI, AMD-Vi
+y los dos IOAPIC del perfil Ryzen. Recorre los puentes y conserva cero
+concesiones, incluso si el firmware ya habia habilitado bus maestro.
+Los [12 casos de QEMU](Reports/metal-probe.json) dejan la prueba fisica
+pendiente. Son 3711 B de NASM y 32 KiB de datos en una imagen separada.
+No se ha cambiado el arranque de ocho marcas.
+
 **[Memoria y rutas del Ryzen](Doc/RYZEN.md).** Sonda independiente en
 QEMU con el inventario de 39 funciones PCI del anfitrion. 707 B de NASM,
 148 KiB de datos autorizados solo para el ensayo. Las ocho tablas suman
@@ -440,7 +449,8 @@ Repetir con `python -B tools/unified_bench.py`. Revisar el informe
 con `python -B tools/unified_bench.py --review`. El ELF de QEMU usa
 la marca K por el puerto de depuracion. Sin instalacion en metal.
 
-**Siguiente paso para el cierre.** Contrastar desde BMO el EFR de AMD-Vi,
+**Siguiente paso para el cierre.** [Arrancar el inventario](Doc/PRUEBA-PCI.md)
+en Ryzen y fotografiar el panel. Contrastar desde BMO el EFR de AMD-Vi,
 los limites de los buses, alias y ACS en cada salto de las dos ramas
 [observadas en Ryzen](Reports/ryzen-host.json). Leer el pin PCI y los
 limites de IOAPIC o acreditar el remapeo MSI. Exigir prueba de entrega,
@@ -557,6 +567,16 @@ pierda eventos admitidos o impida avanzar a otro cliente queda bloqueada.
 Todavia no hay medidas de IPC general ni garantia de rendimiento maximo.
 
 ## FAT32 y UEFI
+
+### Sonda PCI para el Ryzen
+
+El [procedimiento de prueba](Doc/PRUEBA-PCI.md) usa un medio FAT32
+separado con el cargador en la ruta UEFI extraible. El banco
+`python -B tools/metal_bench.py` deja un paquete verificado
+`BMO-X2_R-PCI.zip` en la carpeta que imprime. La fase 09 confirma
+que se termino de leer el inventario. Ninguna fase habilita DMA o IRQ.
+
+![Inventario PCI de QEMU](Reports/metal-probe.png)
 
 ### Diagnostico BMO-X2 junto a otra instalacion
 
