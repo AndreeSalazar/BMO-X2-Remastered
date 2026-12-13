@@ -1,10 +1,35 @@
 ; BSP IF=DF=0. R13=PML4, R14=base fisica. Conserva ambos y RSP.
-; RAX, RDX y flags volatiles. Sin pila. Solo texto, pila y BAR[0].
+; RAX, RDI, RDX y flags volatiles. CALL usa 8 B. Solo texto, pila y BAR[0].
 ; La pila del lector conserva WAIT. No hay hoja de DMA ni bus master.
 reset_only:
     cmp qword [_start+14*PAGE+8], 0
     jne domain_stop
     mov byte [closed], 3
+    ; Ya sin bus master, tras recibo AMD-Vi y antes de conceder el reset.
+    ; Q35 sin MSI ni MSI-X. Exigir PCIe en la primera capacidad.
+.cap:
+    mov edi, [pci_device]
+    lea eax, [rdi+0x34]
+    call pci_read
+    cmp al, 0xa0
+    jne .blocked
+    mov eax, edi
+    mov al, 0xa0
+    call pci_read
+    cmp al, 0x10
+    jne .blocked
+    mov eax, edi
+    mov al, 0xa8
+    call pci_read
+    ; Device Status bit 5. Un pendiente basta para cerrar sin reintento.
+.pending:
+    bt eax, 21
+    jnc .ready
+.blocked:
+    mov al, 'T'
+    out 0xe9, al
+    jmp domain_fault
+.ready:
     mov qword [domain_handle], 0x20007
     mov dword [abs 0x40200c], 0x20007
     lea rax, [r14+12*PAGE+5]

@@ -7,7 +7,7 @@ import capstone as cs
 from platform_contract import ROOT, run, LLVM, H, PAGE, sha256, require
 
 MODULES = [
-    ("_start","input/boot.asm","Entrega, pila y marca","missing"),
+    ("_start","input/boot.asm","Entrega, pila, marca y requisitos CPUID","no_syscall"),
     ("install_paging_root","memory/paging_root.inc","Separar CPL y guardas","reader_kernel"),
     ("install_early_tables","cpu/early_tables.inc","Instalar GDT, IDT y TSS","reader_dma"),
     ("wake_fault","input/boot.asm","Validar estado FX","reader_spin"),
@@ -23,7 +23,7 @@ MODULES = [
     ("find_usb","input/pci.inc","Descubrir una funcion xHCI y su ruta INTx","duplicate_usb"),
     ("check_ivrs","input/pci.inc","Exigir cobertura y cotejar IOMMU con PCI","bad_rid"),
     ("check_windows","input/pci.inc","Separar MMIO de RAM y publicar DTE por RID","alias_mmio"),
-    ("reset_only","input/reset.inc","Acotar reset Rust sin DMA antes de renovar","reset_dma"),
+    ("reset_only","input/reset.inc","Impedir reset con PCIe pendiente y acotar Rust sin DMA","dma_pending"),
     ("enqueue","input/queue.inc","Acotar credito y resolver WAIT de espacio","quota"),
     ("reader_loss","input/rebuild.inc","Renovar el lector sin heredar estado","reader_twice"),
 ]
@@ -211,7 +211,16 @@ def variants(image,labels):
         return blob[:offset]+struct.pack("<Q",tail-32)+blob[offset+8:]
     # El control sin Store deja el recibo en cero aunque la cola avance.
     store=aux("check_windows.receipt")-16
-    controls = {}
+    # Simular respuestas de PCI solo en imagenes adversas. Conservar
+    # el selector, las comparaciones y toda la retirada del controlador.
+    def pci_reply(offset, value):
+        pos = aux("reset_only.pending")+offset
+        target = labels["reset_only.pending"]+offset
+        require(image[pos:pos+5]==b"\xe8"+struct.pack("<i",labels["pci_read"]-target-5),
+                "lectura PCI inesperada")
+        data = crash(ud)
+        return data[:pos]+b"\xb8"+struct.pack("<I",value)+data[pos+5:]
+    controls = dict(dma_pending=pci_reply(-5,1<<21), lost_cap=pci_reply(-18,0xff))
     if extra:
         # Solo en la sonda, sustituir la lectura de la ventana por una
         # apertura que termina antes del BAR. Mantener las ramas reales.
@@ -337,6 +346,25 @@ def check_inventory_and_cleanup(ops, labels):
 
     read = ("call", "pci_read")
     fail = ("jne", "find_usb.bad")
+    sequence("_start.cpu", [
+        "mov eax, 1", "cpuid", "not edx", "test edx, 0x7810261", ("jne", "_start.no_framebuffer"),
+        "mov eax, 0x80000001", "cpuid", "not edx", "test edx, 0x20100800", ("jne", "_start.no_framebuffer"),
+        ("mov", "qword ptr {}, 0x10003", labels["domain_handle"]), ("jmp", "install_paging_root")],
+        "_start.no_framebuffer")
+    sequence("_start.no_framebuffer", [("jmp","domain_stop")], "install_paging_root")
+    require(not any(i.mnemonic in ("rdmsr","wrmsr") and i.address<labels["install_paging_root"]
+                    for i in ops), "MSR antes de CPUID")
+    reject = ("jne", "reset_only.blocked")
+    sequence("reset_only", [("cmp","qword ptr {}, 0",14*PAGE+8), ("jne","domain_stop"),
+        ("mov","byte ptr {}, 3",labels["closed"])], "reset_only.cap")
+    sequence("reset_only.cap", [("mov","edi, dword ptr {}",labels["pci_device"]),
+        "lea eax, [rdi + 0x34]", read, "cmp al, 0xa0", reject,
+        "mov eax, edi", "mov al, 0xa0", read, "cmp al, 0x10", reject,
+        "mov eax, edi", "mov al, 0xa8", read], "reset_only.pending")
+    sequence("reset_only.pending", ["bt eax, 0x15", ("jae", "reset_only.ready")], "reset_only.blocked")
+    sequence("reset_only.blocked", ["mov al, 0x54", "out 0xe9, al", ("jmp","domain_fault")],
+             "reset_only.ready")
+    sequence("reset_only.ready", [("mov","qword ptr {}, 0x20007",labels["domain_handle"])])
     aux_frame = 25 if "bridge_selector" in labels else 22
     extent = (aux_frame+1)*PAGE
     sequence("domain_map", [
@@ -517,6 +545,8 @@ def analyze(image,clients,labels,deps):
             all(labels["inventory"]<=i.address<labels["acpi_span"] or
                 labels["find_usb"]<=i.address<labels["pci_read"] or
                 labels["check_ivrs"]<=i.address<labels["check_windows"] or
+                (labels["reset_only.cap"]<=i.address<labels["reset_only.pending"]
+                 and i.operands[0].imm==labels["pci_read"]) or
                 (bridge and labels["bridge_route"]<=i.address<size and i.operands[0].imm==labels["pci_read"])
                 for i in calls),
             "retorno o llamada anidada")

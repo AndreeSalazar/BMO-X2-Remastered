@@ -3,9 +3,11 @@ import struct
 from platform_contract import PAGE, require, sha256
 
 
-TOPOLOGIES = ("relocated", "dual", "no_hpet", "no_ivrs", "duplicate_usb", "high_rid", "bridged", "mixed_bridge", "empty_bridge", "other_xhci")
+CPU_MODELS = {"no_mmx":"qemu64,-mmx", "no_syscall":"qemu64,-syscall",
+              "nehalem":"Nehalem", "phenom":"phenom,-fxsr-opt"}
+TOPOLOGIES = (*CPU_MODELS, "relocated", "dual", "no_hpet", "no_ivrs", "duplicate_usb", "high_rid", "bridged", "mixed_bridge", "empty_bridge", "other_xhci")
 REJECT = {
-    "no_rsdp": "KA!", "bad_sum": "KA!", "bad_span": "KA!", "dual": "KA!",
+    "no_mmx":"K!", "no_syscall":"K!", "no_rsdp": "KA!", "bad_sum": "KA!", "bad_span": "KA!", "dual": "KA!",
     "no_hpet": "KA!", "no_ivrs": "KA!", "duplicate_usb": "KP!", "high_rid": "KP!", "bridged": "KP!",
     "mixed_bridge": "KP!", "empty_bridge": "KP!", "other_xhci": "KP!",
     "bad_window": "KP!", "bad_rid": "KI!", "alias_mmio": "KW!", "missing": "K!",
@@ -18,6 +20,8 @@ REJECT.update(dict.fromkeys(BRIDGE_NEGATIVE, "KP!"))
 
 
 def configure(args, name, bridge=False):
+    if name in CPU_MODELS:
+        args[args.index("qemu64")] = CPU_MODELS[name]
     if name in ("relocated", "relocated_restart", "moved_fault"):
         # Mover tambien la funcion AMD-Vi y la apertura PCI elegida por OVMF.
         args[args.index("qemu64")] = "qemu64,phys-bits=39"

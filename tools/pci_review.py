@@ -6,6 +6,7 @@ import struct
 import sys
 
 from inspect_acpi import ROOT, collect, digest
+from dte_plan import controls, coverage
 
 
 def check(test, reason):
@@ -44,7 +45,10 @@ def ivrs(data):
         entries.append((unit, cap, base, ranges(data[pos + header:pos + size])))
         pos += size
     check(pos == len(data) and entries[0] == entries[1], "IVHD ambiguas")
-    return entries[0][3]
+    # Solo la copia de firmware. IVInfo.EFRSup y EFR[39:38] de IVHD 11h.
+    # El registro vivo y el estado de la unidad siguen sin verificar.
+    efr = struct.unpack_from("<Q", data, pos-size+24)[0] if data[36]&1 else None
+    return entries[0][3], efr
 
 
 def inspect(tables, rows):
@@ -52,7 +56,7 @@ def inspect(tables, rows):
     check(len(mcfg) == 60, "se requiere una ventana MCFG")
     base, segment, first, last, reserved = struct.unpack_from("<QHBBI", mcfg, 44)
     check(base and not segment and not first and not reserved, "ventana no admitida")
-    groups = ivrs(tables["IVRS"])
+    groups, efr = ivrs(tables["IVRS"])
     devices = {}
     for row in rows:
         bus, address = row["bus"], row["address"]
@@ -71,15 +75,21 @@ def inspect(tables, rows):
     check(devices, "sin controladores")
     return dict(state="host", source="Windows PnP + GetSystemFirmwareTable",
                 sources_lf={f: digest((ROOT / f).read_bytes().replace(b"\r\n", b"\n")) for f in
-                         ("tools/inspect_acpi.py", "tools/usb_topology.ps1", "tools/pci_review.py")},
+                         ("tools/inspect_acpi.py", "tools/usb_topology.ps1", "tools/pci_review.py",
+                          "tools/dte_plan.py")},
                 tables={k: digest(tables[k]) for k in ("MCFG", "IVRS")},
                 segment=0, last_bus=last, ivhd_ranges=groups,
                 usb=[devices[rid] for rid in sorted(devices)],
+                dte=coverage(devices, groups, last, efr),
                 permissions=[], kernel_delta_bytes=0,
                 scope="Comparacion parcial. No prueba rutas, aislamiento ni capacidad de AMD-Vi.")
 
 
 def negative(tables, rows):
+    controls()
+    absent = bytearray(tables["IVRS"])
+    absent[36] &= 0xfe
+    check(ivrs(absent)[1] is None,"EFR no anunciado")
     broken = bytearray(tables["IVRS"])
     broken[50:52] = b"\0\0"
     mismatch = dict(rows[0], path="PCIROOT(0)#PCI(FFFF)")

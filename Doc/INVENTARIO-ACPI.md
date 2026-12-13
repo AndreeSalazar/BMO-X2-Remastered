@@ -203,6 +203,41 @@ sin sumar las dos filas. Es una cota de representacion. La plataforma
 puede exigir mas cobertura. El inventario cuesta 0 B al kernel y se
 ejecuta solo en el anfitrion. CPU, potencia y temperatura sin medir.
 
+### Capacidad de la tabla en Ryzen
+
+El [calculador local](../tools/dte_plan.py) genera en RAM del anfitrion
+tablas de denegacion para los dos RID, verifica limites y reconstruye
+cada RID a partir de segmento y desplazamiento. Las huellas y costes
+quedan en [pci-host.json](../Reports/pci-host.json). El sustrato son
+entradas de 32 B y paginas de 4096 B. Se cobra al menos una pagina por
+segmento sin superponer bases. Los calculos siguen la [especificacion
+AMD, seccion 2.2.2.3](https://www.amd.com/content/dam/amd/en/documents/processor-tech-docs/specifications/48882_IOMMU.pdf#page=76).
+
+| Segmentos | Paginas de cada segmento para ambos RID | Coste de tabla |
+|---:|---|---:|
+| 1 | 87 | 348 KiB |
+| 2 | 87, 1 | 352 KiB |
+| 4 | 87, 1, 1, 1 | 360 KiB |
+| 8 | 7, 23, 1, 1, 1, 1, 1, 1 | 144 KiB |
+
+El firmware anuncia ocho segmentos. Se exige IVInfo.EFRSup y se lee
+la [copia EFR del bloque 11h](https://github.com/torvalds/linux/blob/master/drivers/iommu/amd/init.c)
+en el desplazamiento 24. El [campo DevTblSegSup](https://github.com/freebsd/freebsd-src/blob/main/sys/x86/iommu/amd_reg.h)
+en los bits 39 y 38 vale 3. Con ocho segmentos, 11011 cae en el segundo,
+indice 2819. El primero conserva el RID 768. Se ahorrarian 204 KiB
+frente a la tabla lineal. Es una proyeccion para estos dos indices.
+Cubrir de forma densa todos los buses MCFG costaria 1 MiB y llegar
+al final del rango IVRS, 2 MiB. No se suman estos escenarios.
+
+- Verde en host para el calculo, los limites de pagina y la denegacion
+  inicial. Se rechazan RID duplicados, truncados o destino de alias,
+  permisos residuales y segmentos cortos. El informe conserva cero permisos.
+- Amarillo para la capacidad anunciada. Pendiente leer EFR en la propia
+  maquina desde BMO, comprobar los segmentos, alias y grupos completos.
+  La herramienta no programa la IOMMU. Coste nuevo en el kernel de 0 B.
+- Rojo para instalar estas tablas con el presupuesto de Q35. Incluso
+  el modelo menor excede en 128 KiB las cuatro paginas del puente.
+
 - Verde en QEMU para el rechazo temprano de `bridged`. QMP encuentra
   xHCI en un bus secundario. La traza da KP! sin programar el dominio.
 - Amarillo en host para la correlacion parcial PnP, MCFG e IVRS.

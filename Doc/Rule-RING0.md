@@ -112,6 +112,10 @@ Capstone por si solos no prueban esos invariantes.
   fallos instaladas. Las instrucciones privilegiadas y las trampas
   deliberadas se declaran por sitio y bytes. `out 0xe9` pertenece al
   diagnostico del banco de arranque.
+- En entrada Q35 exigir las [dos mascaras CPUID](ENTRADA-IPC.md#cpu-admitida-y-camino-a-smp)
+  antes del primer MSR. Rechazar una segunda CPU en MADT. Congelar el
+  perfil de un BSP no permite habilitar SMP. Una ampliacion exige estado
+  por CPU, coherencia de mapas y pruebas de carreras de revocacion e IPC.
 - Las esperas, reintentos y recorridos tienen cota, plazo o una razon
   explicita para permanecer en `hlt`. Una excepcion prevista termina
   en un estado registrado. Las rutas de `#UD`, `#GP`, `#PF` y
@@ -281,6 +285,10 @@ Estas condiciones se verifican por perfil antes de ampliar la ABI.
   y conservar en cuarentena el primer marco. Ante un fallo en esa fase
   cerrar sin publicar el segundo marco. Limpiar pila y FX en ambos
   cambios de fase. Al agotar la segunda generacion cerrar sin reciclar.
+- Antes del permiso de reset y tras el recibo 64 verificar el selector
+  original, la capacidad PCIe y Transactions Pending a cero. Una lectura
+  incompatible obliga a cerrar sin nueva concesion y sin sondeo infinito.
+  No deducir drenaje de escrituras fisicas de ese bit ni de QEMU.
 - Contrastar por QMP el mapa restringido y el rechazo de acceso a DMA.
   Exigir silencio en la traza de traducciones entre invalidaciones.
   Repetir carga con varias semillas y comprobar el marco retirado,

@@ -119,6 +119,21 @@ def review_ipc(cases):
             cases["reset_dma"]["ipc"]["rx_abort"] == 1, "retirada de esperas")
 
 
+def review_cpu(cases):
+    for name in ("dual", "no_mmx", "no_syscall", "phenom", "nehalem"):
+        row = cases[name]
+        cpu = row["cpu"]
+        require(cpu["count"] == 1+(name=="dual") and cpu["mmx"] is (name!="no_mmx")
+                and cpu["syscall"] is (name!="no_syscall"), name+" CPUID")
+        if name in ("phenom","nehalem"):
+            vendor = "AuthenticAMD" if name=="phenom" else "GenuineIntel"
+            require(cpu["vendor"]==vendor and name in cpu["model"].lower()
+                    and row["debug"]=="K" and row["sent"]==row["received"]==8
+                    and len(row["frames"])==1 and not row["rejected_dma"], name+" entrada USB")
+        else:
+            require(row["authorized"] is False and "frames" not in row, name+" CPU admitida")
+
+
 def review(report, pin, controls):
     cases = report["cases"]
     bridge = pin["sites"] == "kernel/input/bridge-sites.json"
@@ -132,7 +147,15 @@ def review(report, pin, controls):
             and report["critical_bytes"] == pin["critical_bytes"] <= PAGE
             and report["data_bytes"] == pin["data_bytes"] == (14+extra)*PAGE
             and report["reserved_bytes"] == (23+extra)*PAGE, "coste o cliente")
+    review_cpu(cases)
     review_dma(cases, extra)
+    for name in ("dma_pending","lost_cap"):
+        row = cases[name]
+        require(row["debug"]=="KFTZ" and row["invalidations"]==1 and row["cancelled"]==1
+                and len(row["frames"])==1 and not row["rejected_dma"]
+                and row["completion"]["observed"]==64 and not row["completion"]["stopped_at"]
+                and not any(row[k] for k in ("handles","dma_leaves","user_leaves")),
+                name+" reentrada sin confirmar PCIe")
     if bridge:
         require(cases["shared_group"]["group_functions"] == [0,1] and cases["shared_group"]["ports"]==1
                 and cases["two_ports"]["ports"]==2 and cases["two_ports"]["group_functions"]==[0]

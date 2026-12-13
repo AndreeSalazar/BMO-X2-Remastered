@@ -4,7 +4,8 @@
   "sources_lf": {
     "tools/inspect_acpi.py": "1badf2b5aa75896ed04f03ef79ef94aea97371797aa502204df9461ed5b5f4f8",
     "tools/usb_topology.ps1": "095c6b1f738a503f0fc2683645c468a66dad806203408e579f20f83a45228a01",
-    "tools/pci_review.py": "f97445ccb655f32a0d6eafb7644a7c0554f184a07357a1cfee7361166ff1099f"
+    "tools/pci_review.py": "8add21b5b982422f80e2f8c9f53275f4a279542d9fb47ca756917590320d27b4",
+    "tools/dte_plan.py": "2c7299bc33f2a2aa78b139e3058dc1b2967b4dcac2db6122fffdae4e1ab393c1"
   },
   "tables": {
     "MCFG": "97d8f6868aa4cf47b91d0f6496d2685508ab4bab3eca06de47fc72d33c8a618f",
@@ -42,6 +43,126 @@
       "dense_pages": 87
     }
   ],
+  "dte": {
+    "entry_bytes": 32,
+    "q35_bridge_table_bytes": 16384,
+    "firmware_efr": "0x58f77ef22294a5a",
+    "advertised_segments": 8,
+    "models": [
+      {
+        "pages": [
+          87
+        ],
+        "bytes": 356352,
+        "offsets": [
+          {
+            "rid": 768,
+            "segment": 0,
+            "byte": 24576
+          },
+          {
+            "rid": 11011,
+            "segment": 0,
+            "byte": 352352
+          }
+        ],
+        "sha256": [
+          "fb442fccb699ebd6d0250eff690fca2cba7b6645d278c985df0f7d20e7cef3fd"
+        ]
+      },
+      {
+        "pages": [
+          87,
+          1
+        ],
+        "bytes": 360448,
+        "offsets": [
+          {
+            "rid": 768,
+            "segment": 0,
+            "byte": 24576
+          },
+          {
+            "rid": 11011,
+            "segment": 0,
+            "byte": 352352
+          }
+        ],
+        "sha256": [
+          "fb442fccb699ebd6d0250eff690fca2cba7b6645d278c985df0f7d20e7cef3fd",
+          "89d3ebbbd6a42a0b02e537d4741b21cc56d9fcf8dd9ba2ce29f0b1212b0f0529"
+        ]
+      },
+      {
+        "pages": [
+          87,
+          1,
+          1,
+          1
+        ],
+        "bytes": 368640,
+        "offsets": [
+          {
+            "rid": 768,
+            "segment": 0,
+            "byte": 24576
+          },
+          {
+            "rid": 11011,
+            "segment": 0,
+            "byte": 352352
+          }
+        ],
+        "sha256": [
+          "fb442fccb699ebd6d0250eff690fca2cba7b6645d278c985df0f7d20e7cef3fd",
+          "89d3ebbbd6a42a0b02e537d4741b21cc56d9fcf8dd9ba2ce29f0b1212b0f0529",
+          "89d3ebbbd6a42a0b02e537d4741b21cc56d9fcf8dd9ba2ce29f0b1212b0f0529",
+          "89d3ebbbd6a42a0b02e537d4741b21cc56d9fcf8dd9ba2ce29f0b1212b0f0529"
+        ]
+      },
+      {
+        "pages": [
+          7,
+          23,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "bytes": 147456,
+        "offsets": [
+          {
+            "rid": 768,
+            "segment": 0,
+            "byte": 24576
+          },
+          {
+            "rid": 11011,
+            "segment": 1,
+            "byte": 90208
+          }
+        ],
+        "sha256": [
+          "e8571fdb35ca486ae963b3ca3050ac4755b36201086c8ae888826ece80ddf632",
+          "ae72ad010d34e1ed2b65618059f18691eff4f787274ee742749f14706ac58ec9",
+          "89d3ebbbd6a42a0b02e537d4741b21cc56d9fcf8dd9ba2ce29f0b1212b0f0529",
+          "89d3ebbbd6a42a0b02e537d4741b21cc56d9fcf8dd9ba2ce29f0b1212b0f0529",
+          "89d3ebbbd6a42a0b02e537d4741b21cc56d9fcf8dd9ba2ce29f0b1212b0f0529",
+          "89d3ebbbd6a42a0b02e537d4741b21cc56d9fcf8dd9ba2ce29f0b1212b0f0529",
+          "89d3ebbbd6a42a0b02e537d4741b21cc56d9fcf8dd9ba2ce29f0b1212b0f0529",
+          "89d3ebbbd6a42a0b02e537d4741b21cc56d9fcf8dd9ba2ce29f0b1212b0f0529"
+        ]
+      }
+    ],
+    "minimum_model_bytes": 147456,
+    "mcfg_dense_bytes": 1048576,
+    "ivrs_dense_bytes": 2097152,
+    "segment_support_verified": false,
+    "selected": null,
+    "programmed": false
+  },
   "permissions": [],
   "kernel_delta_bytes": 0,
   "scope": "Comparacion parcial. No prueba rutas, aislamiento ni capacidad de AMD-Vi."

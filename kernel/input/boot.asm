@@ -40,6 +40,20 @@ _start:
     %include "entry/marker.inc"
     mov al, 'K'
     out 0xe9, al
+    ; Antes del primer RDMSR. Un solo BSP, sin depender del fabricante.
+.cpu:
+    mov eax, 1
+    cpuid
+    ; FPU, MSR, PAE, APIC, PAT, MMX, FXSR, SSE y SSE2.
+    not edx
+    test edx, 0x07810261
+    jne .no_framebuffer
+    mov eax, 0x80000001
+    cpuid
+    ; SYSCALL, NX y modo largo.
+    not edx
+    test edx, 0x20100800
+    jne .no_framebuffer
     mov qword [domain_handle], 0x10003
     jmp install_paging_root
 .no_framebuffer:
@@ -48,13 +62,6 @@ _start:
 %include "cpu/early_tables.inc"
 section .text
 wake_fault:
-    mov eax, 1
-    cpuid
-    test edx, 1<<9
-    jz domain_stop
-    and edx, 0x07000000
-    cmp edx, 0x07000000
-    jne domain_stop
     mov rax, cr0
     test eax, 12
     jnz domain_stop

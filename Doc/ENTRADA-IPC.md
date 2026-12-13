@@ -12,7 +12,7 @@ El ensayo usa discos virtuales.
 
 | Marcos desde la imagen | Propiedad y acceso |
 |---|---|
-| 0 | NASM supervisor RX. 3970 B de entrada, proteccion y cambios de contexto |
+| 0 | NASM supervisor RX. 3983 B de entrada, proteccion y cambios de contexto |
 | 1 a 11 | Estado, tres pilas de kernel y siete tablas. 44 KiB |
 | 12 y 14 | Driver Rust RX en 0x403000 y 0x404000. 6440 B |
 | 13 | Pila del driver RW/NX, VA 0x402000 |
@@ -21,12 +21,12 @@ El ensayo usa discos virtuales.
 | 18 | DMA RW/NX de la primera instancia. Cuarentena tras retirada |
 | 19 y 20 | Consumidor Rust RX de 1032 B en 0x400000 y pila privada RW/NX en 0x402000 |
 | 21 | DMA RW/NX de reserva para una sola instancia nueva |
-| 22 | NASM supervisor RX. 3862 B de inventario, reloj, IRQ, recuperacion y contabilidad IPC |
+| 22 | NASM supervisor RX. 3917 B de inventario, reloj, IRQ, recuperacion y contabilidad IPC |
 
 La reserva total es de 23 paginas o 92 KiB. Se cobran 56 KiB de datos
 a Ring 0 y 28 KiB a Ring 3, incluidos los dos buffers DMA. Las dos paginas RX del
-kernel suman 7832 B de codigo. Quedan 126 B en la pagina critica
-y 234 B en la auxiliar.
+kernel suman 7900 B de codigo. Quedan 113 B en la pagina critica
+y 179 B en la auxiliar.
 En los 96 B antes de la TSS caben el registro IPC de 82 B, 6 B de
 alineacion y el recibo de AMD-Vi de 8 B. El estado alcanza
 4048 B, con 944 B para limites y mapas de retorno. Quedan 48 B al
@@ -44,10 +44,10 @@ de E/S hasta la segunda pagina RX. Ring 0 usa 68 KiB de datos. El
 selector y la ventana del puerto consumen 8 B al final del estado,
 con 40 B libres. El mapa de retornos conserva sus 944 B.
 
-El codigo suma 8101 B. De los 269 B adicionales, 111 corresponden al
+El codigo suma 8169 B. De los 269 B adicionales, 111 corresponden al
 recorrido PCI, 66 al contraste IVRS y 92 a la ruta del puerto. Esta
-ultima cabe en la pagina critica, que pasa a 4062 B. La auxiliar usa
-4039 B. Quedan 34 y 57 B respectivamente. El ABI y los dos clientes
+ultima cabe en la pagina critica, que pasa a 4075 B. La auxiliar usa
+4094 B. Quedan 21 y 2 B respectivamente. El ABI y los dos clientes
 Rust son identicos. La excepcion se selecciona al construir el ELF.
 
 ### Coste de la compactacion
@@ -65,7 +65,10 @@ modulos que cambiaron de tamano. La prueba compara bytes enlazados.
 | inventory | 940 | 821 | -119 |
 | find_usb | 219 | 247 | +28 |
 | check_ivrs | 339 | 321 | -18 |
-| Total del kernel | 8124 | 7832 | -292 |
+| _start | 247 | 297 | +50 |
+| wake_fault | 144 | 107 | -37 |
+| reset_only | 275 | 330 | +55 |
+| Total del kernel | 8124 | 7900 | -224 |
 
 Las comprobaciones cercanas comparten un salto al cierre que ya
 correspondia a cada error. El [verificador](../tools/input_contract.py)
@@ -76,6 +79,34 @@ El contador sent queda fuera. Se comprueban en el ELF el origen,
 los limites y el orden de los campos. Los controles alteran el numero
 de escrituras, los saltos y las comparaciones PCI. Las trazas y los
 diarios verifican la recuperacion tras las dos retiradas.
+
+### CPU admitida y camino a SMP
+
+El [punto de entrada](../kernel/input/boot.asm) supone el modo largo
+entregado por Limine. Antes del primer RDMSR comprueba CPUID. En la
+hoja 1 exige los bits EDX 0, 5, 6, 9, 16, 23, 24, 25 y 26. Cubren FPU,
+MSR, PAE, APIC, PAT, MMX, FXSR, SSE y SSE2. En 80000001h exige los bits
+11, 20 y 29 para SYSCALL, NX y modo largo. NOT y TEST detectan un bit
+ausente. Se retiran las comprobaciones duplicadas de wake_fault. Coste
+neto de 13 B una vez por arranque. No se usa el fabricante para admitir.
+
+El perfil necesita ademas WP, NXE, paginacion de cuatro niveles, un BSP
+xAPIC y las tablas y dispositivos del [inventario](INVENTARIO-ACPI.md).
+Las sondas Nehalem y Phenom con una vCPU usan el mismo xHCI y AMD-Vi
+emulados en Q35. Se desactiva fxsr-opt en Phenom. El monitor coteja
+fabricante y modelo virtuales, numero de CPU y bits MMX y SYSCALL.
+Sin MMX o sin SYSCALL se obtiene K!. Con dos CPU se obtiene KA! al leer
+MADT. Las tres rutas paran sin programar AMD-Vi. Ninguna demuestra VT-d.
+
+Para SMP crear un perfil independiente. El [manual de Intel, volumen 3A](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html)
+describe el arranque de procesadores secundarios. Antes de compartir
+trabajo exigir identificadores unicos, arranque con confirmacion y
+plazo, pilas, TSS, IST, estado FX, temporizador y contexto por CPU.
+La PT unica actual se reescribe al cambiar de proceso. Probar separacion
+de mapas y retirada de traducciones en todas las CPU antes de reutilizar
+memoria. Verificar que un WAIT no pueda completarse dos veces por IRQ,
+cancelacion o vencimiento concurrentes. Medir RAM por CPU y probar al
+menos dos y cuatro vCPU, incluida una que no confirme el arranque.
 
 ### Contextos y pilas
 
@@ -292,6 +323,16 @@ El nuevo WAIT permite iniciar el reset restringido del driver.
    conserva su pila, recibe -2, rechaza el token viejo y registra
    liberaciones de teclado y mouse. Su siguiente WAIT usa 0x20005.
 2. [Reset restringido](../kernel/input/reset.inc). Se limpian pila y FX.
+   Antes de conceder el reset, Ring 0 comprueba el primer enlace de
+   capacidades PCI en 34h, el ID PCIe 10h en A0h y Device Status en AAh.
+   El [xHCI de QEMU](https://github.com/qemu/qemu/blob/master/hw/usb/hcd-xhci-pci.c)
+   con MSI y MSI-X desactivados usa esa posicion. Se exige a cero el
+   bit 5 de [Device Status](https://kernel.googlesource.com/pub/scm/linux/kernel/git/torvalds/linux.git/+/master/include/uapi/linux/pci_regs.h)
+   en una lectura de 32 bits desde A8h. Si hay transacciones pendientes
+   o falta la capacidad, cerrar sin reintento. Son 55 B, tres lecturas
+   y hasta 8 B temporales de pila en CALL, solo al intentar recuperar.
+   Este bit no acredita la llegada de todas las escrituras al destino.
+   Si las tres comprobaciones pasan, se abre la fase de reset.
    El driver recibe en 0x40200c el permiso 0x20007. Solo ve texto RX,
    pila RW/NX y la primera pagina de registros del BAR. PCI Command
    queda en 0x402, con INTx y bus master desactivados. No hay DMA,
@@ -302,13 +343,19 @@ El nuevo WAIT permite iniciar el reset restringido del driver.
    activo, CNR a cero y PCI Command intacto. Esto comprueba el estado
    final en QEMU, sin acreditar drenaje fisico ni la secuencia de escrituras.
 3. [Reentrada](../kernel/input/lifetime.inc). Se desecha el marco de
-   SYSCALL y se limpian otra vez la pila y FX. Se publica el marco 21
-   en lugar del 18, se invalida y se reabre el servicio con nuevos
-   handles. El marco 18 permanece aislado hasta apagar. En el segundo
+   SYSCALL y se limpian otra vez la pila y FX. En raiz se publica 21
+   en lugar de 18 y en puente 24 en lugar de 21, se invalida y se reabre el servicio con nuevos
+   handles. El marco anterior permanece aislado hasta apagar. En el segundo
    cierre del driver el consumidor libera las entradas y se termina sin tercera
-   generacion. Si falla el reset, termina sin publicar el marco 21.
+   generacion. Si falla el reset, termina sin publicar la reserva.
 
 ### Controles del anfitrion
+
+Los controles dma_pending y lost_cap sustituyen una lectura PCI en
+la imagen adversa por el bit pendiente o el identificador ausente.
+Se exige KFTZ, recibo 64 y una sola invalidacion de pagina. Nunca debe
+aparecer Q ni R, ni otro marco, hoja o permiso. La inyeccion pertenece
+al ELF de prueba. QEMU no reproduce la demora de un dispositivo fisico.
 
 El banco localiza la funcion de retirada de Rust en el mapa de enlace.
 En los controles de perdida con USB activo sustituye el inicio de esa

@@ -225,11 +225,23 @@ el perfil interactivo. La pantalla conserva la marca UEFI. En el monitor,
 python -B tools/wake.py --efi build/limine/limine-binary/BOOTX64.EFI --usb-service
 ```
 
+## Que CPU admite el perfil integrado
+
+El contrato de entrada exige x86-64 y un procesador logico habilitado.
+[CPUID](Doc/ENTRADA-IPC.md#cpu-admitida-y-camino-a-smp) comprueba las
+funciones usadas por el kernel antes del primer acceso a MSR. QEMU
+probo el mismo ELF con Nehalem y Phenom, un BSP, xAPIC, HPET y AMD-Vi.
+Sin MMX o SYSCALL el kernel para. Dos vCPU tambien provocan rechazo
+al comprobar MADT. El planificador alterna dos procesos en una CPU.
+SMP requiere otro perfil con arranque de los demas procesadores,
+estado por CPU y coordinacion de memoria, interrupciones e IPC.
+El modelo Intel de la prueba usa AMD-Vi virtual. VT-d sigue pendiente.
+
 ## Entrada USB e IPC en Q35
 
 El [banco integrado](Doc/ENTRADA-IPC.md) ejecuta ambos clientes en un
 mismo arranque. El driver tiene xHCI, envio y control de cancelacion.
-El lector solo recibe palabras. En el [informe de 57 casos](Reports/input.json)
+El lector solo recibe palabras. En el [informe de 63 casos](Reports/input.json)
 se prueban saturacion, accesos denegados, espera con INTx silenciada,
 desconexion y reconexion, cierre y reinicio con una tecla y un boton
 pulsados. Si el driver cae con xHCI activo, el lector en WAIT libera
@@ -250,7 +262,10 @@ en memoria supervisora y la posicion esperada de la cola. Se probaron
 la ausencia de escritura al iniciar y tres confirmaciones obsoletas.
 Las cuatro rutas terminan con cero permisos y sin hojas de usuario ni
 de E/S. Los buffers permanecen en cuarentena. Esto suma 81 B de NASM
-sin ampliar la RAM reservada. El drenaje en metal sigue pendiente.
+sin ampliar la RAM reservada. Otros 55 B impiden emitir el permiso
+de reset si falta la capacidad PCIe o quedan transacciones pendientes.
+Ambas sondas cierran con el recibo 64 sin entregar un segundo marco.
+El drenaje de escrituras en metal sigue pendiente.
 
 Las [esperas de recepcion y espacio](Doc/ENTRADA-IPC.md#dos-esperas-y-cuotas)
 tienen plazos HPET independientes de 50 ms. Vencer la espera de espacio
@@ -275,7 +290,7 @@ el primer xHCI este en el bus raiz. Es un limite del perfil Q35.
 
 ### Puente PCIe y aislamiento
 
-El [perfil con puente](Reports/input-bridge.json) supera 60 casos en
+El [perfil con puente](Reports/input-bridge.json) supera 66 casos en
 QEMU. La imagen admite un grupo de una
 sola funcion. El puerto cambia de 00:05.0 a 00:06.0 y el xHCI permanece
 en 01:00.0. El identificador completo vale 256. Cada una de las dos
@@ -293,14 +308,17 @@ El perfil raiz no incorpora el recorrido secundario ni las tres paginas.
 En el [inventario del anfitrion](Doc/INVENTARIO-ACPI.md#contraste-con-el-anfitrion-ryzen)
 los dos controladores USB estan tras puentes. Sus indices PCI requieren
 al menos 87 paginas (348 KiB) para una tabla lineal conjunta del formato
-actual. Ninguna de las dos imagenes cubre esos indices. Ambas siguen
+actual. El firmware anuncia ocho segmentos. El [modelo de memoria](Doc/INVENTARIO-ACPI.md#capacidad-de-la-tabla-en-ryzen)
+para esos dos indices baja a 144 KiB, 204 KiB menos. Falta cotejar la
+capacidad con el registro fisico, los alias y el grupo de cada puerto.
+Ninguna de las dos imagenes cubre esos indices. Ambas siguen
 bloqueadas para metal.
 La sonda USB aislada conserva su configuracion original para regresion.
 
 El [planificador](kernel/input/schedule.inc) usa turnos xAPIC nominales
 de 6,25 ms y HPET como referencia y respaldo. En la prueba de carga de
-CPU se observaron cuatro interrupciones con relevo del driver y dos del
-lector. Con la alarma local enmascarada, HPET sostuvo el relevo en las
+CPU se observaron cinco relevos del driver y tres del lector en raiz,
+cuatro y dos con puente. Con la alarma local enmascarada, HPET sostuvo el relevo en las
 dos direcciones. Se comprobo que solo se puede cancelar el WAIT vigente
 con el permiso de control. En los dos controles de frontera se inyecto
 una lectura igual y otra posterior al plazo. En ambos gano el plazo.
@@ -308,18 +326,18 @@ El permiso de envio por si solo no permite cancelar.
 
 | Recurso o medida | Resultado del perfil integrado de bus raiz |
 |---|---|
-| NASM RX y datos de Ring 0 | 7832 de 8192 B de codigo. El bloque critico usa 3970 de 4096 B. Datos de 56 KiB. Antes de la TSS hay 82 B de IPC, 6 B de alineacion y 8 B de recibo. Quedan 48 B al final de la pagina de estado |
+| NASM RX y datos de Ring 0 | 7900 de 8192 B de codigo. El bloque critico usa 3983 de 4096 B. Datos de 56 KiB. Antes de la TSS hay 82 B de IPC, 6 B de alineacion y 8 B de recibo. Quedan 48 B al final de la pagina de estado |
 | Rust en Ring 3 | 6440 B de driver y 1032 B de lector. Reserva total de usuario de 28 KiB con pilas y dos marcos DMA |
-| ELF y reserva total | 58128 B en disco, 92 KiB en RAM incluidas las dos paginas RX de Ring 0 |
-| Margen del kernel | 360 B de codigo, incluidos 126 B criticos. Se mantienen las dos llamadas WAIT e INVOKE |
+| ELF y reserva total | 58184 B en disco, 92 KiB en RAM incluidas las dos paginas RX de Ring 0 |
+| Margen del kernel | 292 B de codigo, incluidos 113 B criticos. Se mantienen las dos llamadas WAIT e INVOKE |
 
-El ELF con [puente](kernel/input/bridge-sites.json) mide 70592 B en
+El ELF con [puente](kernel/input/bridge-sites.json) mide 70648 B en
 disco. En RAM reserva 104 KiB. Ring 0 ocupa 68 KiB de datos mas dos
-paginas RX con 8101 B de codigo. Quedan 34 B criticos y 57 auxiliares.
+paginas RX con 8169 B de codigo. Quedan 21 B criticos y 2 auxiliares.
 En el estado caben el selector y la ventana del puerto con 40 B libres.
 Los clientes Rust conservan las mismas huellas y los mismos 28 KiB.
 
-Frente a c42ab83 el perfil raiz recupero 292 B de NASM. El [desglose por
+Frente a c42ab83 el perfil raiz recupero 224 B de NASM. El [desglose por
 modulo](Doc/ENTRADA-IPC.md#coste-de-la-compactacion) incluye el coste
 del filtro PCI. Las paginas reservadas y los dos clientes Rust mantienen
 su tamano. El ahorro de codigo no implica un ahorro medido de CPU.
@@ -330,14 +348,14 @@ carga. CPU y reloj corresponden solo al tramo de carga.
 
 | Perfil | Prueba y semilla | Palabras IPC recibidas de las enviadas | CPU de QEMU / reloj | p50 / p99 del ciclo |
 |---|---|---:|---:|---:|
-| Raiz | Persistente 0x5842 | 2576 de 2576 | 5,0157 / 16,3961 s | 14,52 / 25,65 ms |
-| Puente | Persistente 0x5842 | 2576 de 2576 | 4,9687 / 14,5467 s | 13,40 / 26,00 ms |
-| Raiz | Tras agotar la cuota de CPU del driver 0x5843 | 2559 de 2559 | 4,3437 / 15,7481 s | 13,28 / 24,13 ms |
-| Puente | Tras agotar la cuota de CPU del driver 0x5843 | 2559 de 2559 | 5,3281 / 15,1925 s | 14,03 / 28,43 ms |
-| Raiz | Tras #GP con PCI reubicado 0x5844 | 2592 de 2592 | 4,7968 / 15,6009 s | 12,91 / 23,30 ms |
-| Puente | Tras #GP con PCI reubicado 0x5844 | 2592 de 2592 | 4,8750 / 14,5445 s | 13,58 / 25,72 ms |
-| Raiz | Tras #UD del lector 0x5845 | 2585 de 2585 | 5,1875 / 16,0313 s | 13,43 / 25,71 ms |
-| Puente | Tras #UD del lector 0x5845 | 2585 de 2585 | 5,2187 / 14,7676 s | 13,70 / 26,92 ms |
+| Raiz | Persistente 0x5842 | 2576 de 2576 | 5,2969 / 15,0732 s | 13,67 / 23,80 ms |
+| Puente | Persistente 0x5842 | 2576 de 2576 | 5,5781 / 14,8719 s | 13,38 / 23,52 ms |
+| Raiz | Tras agotar la cuota de CPU del driver 0x5843 | 2559 de 2559 | 5,2188 / 15,5738 s | 12,75 / 28,55 ms |
+| Puente | Tras agotar la cuota de CPU del driver 0x5843 | 2559 de 2559 | 5,4375 / 15,2357 s | 13,97 / 26,61 ms |
+| Raiz | Tras #GP con PCI reubicado 0x5844 | 2592 de 2592 | 4,3125 / 15,2449 s | 13,01 / 22,36 ms |
+| Puente | Tras #GP con PCI reubicado 0x5844 | 2592 de 2592 | 4,9531 / 14,1763 s | 13,46 / 25,01 ms |
+| Raiz | Tras #UD del lector 0x5845 | 2585 de 2585 | 4,9844 / 15,5183 s | 14,02 / 24,06 ms |
+| Puente | Tras #UD del lector 0x5845 | 2585 de 2585 | 5,3125 / 14,3021 s | 13,50 / 25,13 ms |
 
 Al inicio y al final de cada prueba se contaron 7 hojas de usuario, una
 DMA, 4 handles, una espera y cero pendientes. Se recibieron las 10312
@@ -350,8 +368,8 @@ una marca local. El revisor contrasta cada diario final por separado.
 El ciclo incluye QMP, USB emulado y observacion del diario. La latencia
 propia del IPC queda sin medir. Ambos bancos corrieron en paralelo.
 Los tiempos dependen de la carga del anfitrion. En reposo los casos
-persistentes registraron 36 ticks en 219 ms. Las ocho muestras de CPU
-de QEMU dieron 0 s en 218 a 234 ms. Un cero a esta resolucion no
+persistentes registraron 36 ticks en raiz y 35 con puente en 219 ms.
+Las ocho muestras de CPU de QEMU dieron entre 0 y 0,0157 s en 218 a 219 ms. Un cero a esta resolucion no
 demuestra consumo nulo. Vatios y temperatura sin medicion.
 
 El [revisor](tools/input_review.py) recompila, coteja huellas y reconstruye
@@ -665,9 +683,9 @@ Si falta evidencia de aislamiento, el dispositivo queda sin conceder.
   umbral de 1000 lineas con excepcion individual justificada.
 - El banco general de 3900 B deja 4292 B de codigo y 196 B criticos.
   En plataforma quedan 1723 B de codigo, incluidos 249 B criticos.
-  En entrada integrada raiz quedan 360 B de codigo, incluidos 126 B criticos.
+  En entrada integrada raiz quedan 292 B de codigo, incluidos 113 B criticos.
   Plataforma y USB de bus raiz ocupan 56 de 56 KiB de datos de Ring 0.
-  Solo input_bridge usa 68 de 68 KiB y deja 91 B de codigo, 34 criticos.
+  Solo input_bridge usa 68 de 68 KiB y deja 23 B de codigo, 21 criticos.
   Estos margenes no se suman. Medir el nuevo mapa,
   incluyendo alineacion, antes de proponer cambios de presupuesto.
 - Registrar huellas y versiones, resultados de host y QEMU, casos

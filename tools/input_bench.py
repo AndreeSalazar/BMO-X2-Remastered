@@ -17,13 +17,13 @@ from resources import source_lines, process_seconds
 from usb_bench import controller_args, inject
 from wake import Monitor
 from input_dma import BLOCKED, capture, verify_order
-from input_inventory import configure, inventory, rejected_pci, REJECT, TOPOLOGIES, BRIDGE_TOPOLOGIES
+from input_inventory import configure, inventory, rejected_pci, REJECT, TOPOLOGIES, BRIDGE_TOPOLOGIES, CPU_MODELS
 
 
 EARLY=("virgin","queued","paused")
 STRESS={"persistent":0x5842,"active_spin":0x5843,"moved_fault":0x5844,"renew_reader":0x5845}
 FORCED={"moved_fault":"KGFQR","active_twice":"KFQR","stale_final":"KFQR","active_spin":"KFQR","active_fault":"KGFQR","active_page":"KPFQR"}
-FAILED={"reset_dma":"KFQPZ","reset_spin":"KFQZ","reset_live":"KFQZ"}
+FAILED={"dma_pending":"KFTZ","lost_cap":"KFTZ","reset_dma":"KFQPZ","reset_spin":"KFQZ","reset_live":"KFQZ"}
 REBUILD=("renew_reader","renew_stall","reader_twice")
 RESTART=("restart","relocated_restart","combined","exhaust",*FORCED,*FAILED)
 
@@ -70,6 +70,14 @@ def boot(case,image,observe,bridge=False):
 
 def inspect(m,case,proc,name,labels):
     result = observe(m,case,proc,name,labels)
+    if name in CPU_MODELS or name=="dual":
+        cpus=m.command("query-cpus-fast")
+        def feature(key):
+            return m.command("qom-get",path=cpus[0]["qom-path"],property=key)
+        result["cpu"]=dict(count=len(cpus),model=feature("model-id"),vendor=feature("vendor"),
+                           mmx=feature("mmx"),syscall=feature("syscall"))
+        require(len(cpus)==1+(name=="dual") and feature("mmx")==(name!="no_mmx")
+                and feature("syscall")==(name!="no_syscall"),"configuracion CPUID")
     if name not in REJECT and name != "no_msi":
         def physical(n):
             m.command("pmemsave",val=base+n*PAGE,size=PAGE,filename="receipt.bin")
@@ -540,7 +548,9 @@ def main():
                      image.index(bytes.fromhex("498d8603000100"))+3,PAGE+labels["bridge_selector"])
     else:
         scan_checks=(scan+24,scan+42,aux("find_usb.xhci")+2)
-    checks=(PAGE+labels["domain_map"]+2,PAGE+labels["domain_map"]+23,(8+extra)*PAGE-1,
+    checks=(PAGE+labels["_start.cpu"]+11,PAGE+labels["_start.cpu"]+28,
+            aux("reset_only.pending")+3,aux("reset_only.pending")-6,aux("reset_only.cap")+28,
+            PAGE+labels["domain_map"]+2,PAGE+labels["domain_map"]+23,(8+extra)*PAGE-1,
             mask+7,PAGE+labels["client_fault"],PAGE+labels["domain_fault.clear_usb"],
             *scan_checks,
             PAGE+labels["clear_channel"]+10,PAGE+labels["domain_fault.clear_usb"]+9,
@@ -551,7 +561,7 @@ def main():
             aux("reader_loss")+6,command,PAGE+labels["space_due"],PAGE+labels["credits"],
             PAGE+labels["clear_client"]+6,PAGE+labels["retire_driver"]+6,
             aux("resolve_space.compare")+7)
-    for offset in (*checks,reset+40,68,PAGE+labels["memory_response"]-24,PAGE+labels["lapic_pa"],6*PAGE,PAGE+labels["pair_gate"],PAGE+labels["idt"]+14*16,
+    for offset in (*checks,reset+95,68,PAGE+labels["memory_response"]-24,PAGE+labels["lapic_pa"],6*PAGE,PAGE+labels["pair_gate"],PAGE+labels["idt"]+14*16,
                    PAGE+labels["idt"]+49*16,(13+extra)*PAGE,aux("sample_resume")-2,
                    PAGE+labels["early_tss"]+36,PAGE+labels["reader_limit"]+6,3*PAGE,5*PAGE+20,(10+extra)*PAGE):
         changed=bytearray(image)
