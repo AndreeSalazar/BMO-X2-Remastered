@@ -48,7 +48,7 @@ def assemble(folder, usb_b=False, fence=False, survey=False):
     options = ["-DUSB_B=1"] if usb_b else []
     if survey:
         require(not usb_b and not fence,"sonda de CPU sin PCI")
-        ld = SURVEY+"survey.ld"
+        ld = SURVEY+"diagnostics/survey.ld"
         options.append("-DCPU_SURVEY=1")
     if fence:
         require(usb_b,"se requiere el inventario de cinco miembros")
@@ -61,7 +61,7 @@ def assemble(folder, usb_b=False, fence=False, survey=False):
                 *["kernel/metal/"+m[1] for m in MODULES[1:]],
                 "kernel/metal/profiles.inc","kernel/metal/font.inc"]
     if survey:
-        expected = expected[:4]+[SURVEY+"survey.inc",SURVEY+"parked.inc",
+        expected = expected[:4]+[SURVEY+"diagnostics/survey.inc",SURVEY+"topology/parked.inc",
                                 "kernel/metal/display.inc","kernel/metal/font.inc"]
     if usb_b:
         expected.extend(B_FILES)

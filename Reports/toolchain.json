@@ -1,6 +1,7 @@
 {
   "commands": {
     "amd_bench": "tools.amd.amd_bench",
+    "master_bench": "tools.amd.master_bench",
     "parked_bench": "tools.amd.parked_bench",
     "ryzen_bench": "tools.amd.ryzen_bench",
     "ryzen_inventory": "tools.amd.ryzen_inventory",
@@ -38,7 +39,16 @@
     "tools.amd.amd_contract": [
       "tools.platform.platform_contract"
     ],
+    "tools.amd.master_bench": [
+      "tools.amd.amd_bench",
+      "tools.amd.amd_contract",
+      "tools.core.qmp",
+      "tools.core.resources",
+      "tools.input.input_bench",
+      "tools.platform.platform_contract"
+    ],
     "tools.amd.parked_bench": [
+      "tools.core.qmp",
       "tools.input.input_bench",
       "tools.input.input_inventory",
       "tools.platform.platform_contract",
@@ -71,6 +81,7 @@
       "tools.amd.amd_bench",
       "tools.amd.parked_bench",
       "tools.amd.survey_contract",
+      "tools.core.qmp",
       "tools.core.resources",
       "tools.input.input_bench",
       "tools.metal.metal_bench",
@@ -291,12 +302,12 @@
   "load_order": [
     "tools.core.resources",
     "tools.platform.inspect_acpi",
+    "tools.core.qmp",
     "tools.platform.dte_plan",
     "tools.boot.boot_cost",
     "tools.core.authority",
     "tools.core.domain_contract",
     "tools.core.fault_contract",
-    "tools.core.qmp",
     "tools.platform.pci_review",
     "tools.boot.check_boot",
     "tools.input.usb_session",
@@ -333,6 +344,7 @@
     "tools.metal.metal_bench",
     "tools.services.services_bench",
     "tools.services.unified_bench",
+    "tools.amd.master_bench",
     "tools.amd.parked_bench",
     "tools.closure",
     "tools.metal.usb_b_controls",
@@ -617,12 +629,12 @@
     "amd_mp": {
       "sources": [
         "kernel/boot/limine.conf",
-        "kernel/cpu/amd/ryzen_5_5600x/boot.asm",
-        "kernel/cpu/amd/ryzen_5_5600x/boot.ld",
-        "kernel/cpu/amd/ryzen_5_5600x/topology.inc",
-        "kernel/cpu/amd/ryzen_5_5600x/work.inc"
+        "kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.asm",
+        "kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.ld",
+        "kernel/cpu/amd/ryzen_5_5600x/diagnostics/work.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/topology/topology.inc"
       ],
-      "sites": "kernel/cpu/amd/ryzen_5_5600x/sites.json",
+      "sites": "kernel/cpu/amd/ryzen_5_5600x/contracts/sites.json",
       "elf_sha256": "b693111071ea84de981540f8ba9a639c46b9f908ba1beae36e9d01dd69378bde",
       "reports": [
         "Reports/amd-mp.json"
@@ -631,7 +643,7 @@
     "parked": {
       "sources": [
         "kernel/boot/ryzen_5_5600x.conf",
-        "kernel/cpu/amd/ryzen_5_5600x/parked.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/topology/parked.inc",
         "kernel/cpu/early_tables.inc",
         "kernel/entry/limine.inc",
         "kernel/entry/q35.inc",
@@ -666,7 +678,7 @@
         "ring3/input/reader.rs",
         "ring3/input/services.rs"
       ],
-      "sites": "kernel/cpu/amd/ryzen_5_5600x/parked-sites.json",
+      "sites": "kernel/cpu/amd/ryzen_5_5600x/contracts/parked-sites.json",
       "elf_sha256": "43ec22e0bb7060e53a453b9ca52a8d72b9129d3486c9e5373f5d66847980d919",
       "reports": [
         "Reports/parked.json"
@@ -675,9 +687,9 @@
     "ryzen_survey": {
       "sources": [
         "kernel/boot/ryzen_survey.conf",
-        "kernel/cpu/amd/ryzen_5_5600x/parked.inc",
-        "kernel/cpu/amd/ryzen_5_5600x/survey.inc",
-        "kernel/cpu/amd/ryzen_5_5600x/survey.ld",
+        "kernel/cpu/amd/ryzen_5_5600x/diagnostics/survey.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/diagnostics/survey.ld",
+        "kernel/cpu/amd/ryzen_5_5600x/topology/parked.inc",
         "kernel/entry/limine.inc",
         "kernel/entry/requests.inc",
         "kernel/metal/acpi.inc",
@@ -685,10 +697,26 @@
         "kernel/metal/display.inc",
         "kernel/metal/font.inc"
       ],
-      "sites": "kernel/cpu/amd/ryzen_5_5600x/survey-sites.json",
+      "sites": "kernel/cpu/amd/ryzen_5_5600x/contracts/survey-sites.json",
       "elf_sha256": "7bd6aaf9193bb9d3b2b747338f25039f2a033fa443d407fa077c1bca73c89fb0",
       "reports": [
         "Reports/ryzen-survey.json"
+      ]
+    },
+    "amd_master": {
+      "sources": [
+        "kernel/boot/limine.conf",
+        "kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.asm",
+        "kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.ld",
+        "kernel/cpu/amd/ryzen_5_5600x/identity/profile.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/smp/master.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/smp/worker.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/topology/topology.inc"
+      ],
+      "sites": "kernel/cpu/amd/ryzen_5_5600x/contracts/master-sites.json",
+      "elf_sha256": "89c345a9b7d7c910b16942ef849113bd40593ce41cbf29002dbabc5c713d8de6",
+      "reports": [
+        "Reports/amd-master.json"
       ]
     }
   },
@@ -739,6 +767,10 @@
     ],
     [
       "amd_bench",
+      "--review"
+    ],
+    [
+      "master_bench",
       "--review"
     ],
     [

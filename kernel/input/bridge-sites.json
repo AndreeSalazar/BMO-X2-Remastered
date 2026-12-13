@@ -973,7 +973,7 @@
     "kernel/entry/marker.inc": "4621372d365a69cd2fc2aba7bfec49d5620a8e8cfe14af9149ca73202f3fbc0a",
     "kernel/entry/q35.inc": "d4e46a40a8d56d1f1165cd954f465d7aeace54e3b2bbaaa61cb16cdfb1d9375b",
     "kernel/entry/requests.inc": "f71a638e3eae32deeafbce279d6e4e922d2ea65e38f73337d271d0104090e1cd",
-    "kernel/input/acpi.inc": "6c0d9b7f75a1be2131b708b06419b9fa4454cf9a06a6462590cc122524fefa22",
+    "kernel/input/acpi.inc": "8c525e5954383ac81c4cd00da690bf7dd7cc3d84fc45a17d22eff0d0f4b8d1ce",
     "kernel/input/boot.asm": "af2738ac76ef16dd765fc77f1991060a891620b5236cfc35a1ceea03dcc320c6",
     "kernel/input/boot.ld": "01f30056eb6b1bcb855b007cdb6885640963ec96f9da73004cc8500c8a61c03a",
     "kernel/input/bridge.inc": "4909b7f4fc5b8f57cb4bed0f1231a71d4c03377d22a3c33554286e183faef380",

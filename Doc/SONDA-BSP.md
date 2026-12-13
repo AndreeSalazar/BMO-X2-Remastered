@@ -47,7 +47,7 @@ hoja extendida y ECX de 80000001h. Las diferencias son datos de la prueba.
   QEMU cuenta doce habilitadas y veinte deshabilitadas, pero su hoja virtual
   anuncia otra geometria y se detiene en 07. El control replay sustituye la
   lectura en una copia por datos del anfitrion. Esa copia nunca se instala.
-- Amarillo en metal hasta recibir la foto. La [sonda](../kernel/cpu/amd/ryzen_5_5600x/survey.inc)
+- Amarillo en metal hasta recibir la foto. La [sonda](../kernel/cpu/amd/ryzen_5_5600x/diagnostics/survey.inc)
   observa solo el BSP y la tabla de firmware. No solicita MP ni despierta AP.
   No demuestra el estado de los once AP en placa ni el rendimiento de SMT.
 - Rojo para instalar el perfil Q35 de servicios o entregar USB B. La sonda

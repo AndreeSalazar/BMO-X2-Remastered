@@ -94,7 +94,7 @@ def dependencies(folder):
     names = [n.replace("|"," ") for n in raw.split()[2:]]
     require(names[-4:]==[(folder/n).as_posix() for n in ("driver.bits","reader.bits","driver.bin","reader.bin")], "incbin externo")
     files = set(names[:-4]) | {"kernel/input/boot.ld","ring3/input/client.ld"}
-    if "kernel/cpu/amd/ryzen_5_5600x/parked.inc" in files:
+    if "kernel/cpu/amd/ryzen_5_5600x/topology/parked.inc" in files:
         files.add("kernel/boot/ryzen_5_5600x.conf")
     for role in ("driver","reader"):
         line = (folder/(role+".d")).read_text().splitlines()[0].rsplit(": ",1)[1]
@@ -706,4 +706,4 @@ def analyze(image,clients,labels,deps):
     data=(json.dumps(sites,indent=2)+"\n").encode("ascii")
     return dict(image_sha256=sha256(image),bytes=size+aux,critical_bytes=size,data_bytes=(14+extra)*PAGE,
                 clients={n:dict(bytes=len(x),sha256=sha256(x)) for n,x in clients.items()},
-                modules=modules,sites="kernel/cpu/amd/ryzen_5_5600x/parked-sites.json" if parked else "kernel/unified/sites.json" if unified else "kernel/input/bridge-sites.json" if bridge else "kernel/input/sites.json",sites_sha256=sha256(data)),data
+                modules=modules,sites="kernel/cpu/amd/ryzen_5_5600x/contracts/parked-sites.json" if parked else "kernel/unified/sites.json" if unified else "kernel/input/bridge-sites.json" if bridge else "kernel/input/sites.json",sites_sha256=sha256(data)),data

@@ -7,12 +7,12 @@ from tools.metal.metal_contract import ASM, SURVEY
 from tools.platform.platform_contract import H, PAGE, require, sha256
 
 REPORT = "Reports/ryzen-survey.json"
-SITES = SURVEY+"survey-sites.json"
+SITES = SURVEY+"contracts/survey-sites.json"
 MODULES = (
     ("_start",ASM,"Limitar GOP y tomar pila propia","no_fb"),
     ("inventory","kernel/metal/acpi.inc","Cotejar mapa, sumas y MADT unica","no_rsdp"),
-    ("survey",SURVEY+"survey.inc","Validar firma, BSP y doce LAPIC sin envio","duplicate"),
-    ("topology",SURVEY+"survey.inc","Medir SMT del BSP y distinguir hoja virtual","no_smt"),
+    ("survey",SURVEY+"diagnostics/survey.inc","Validar firma, BSP y doce LAPIC sin envio","duplicate"),
+    ("topology",SURVEY+"diagnostics/survey.inc","Medir SMT del BSP y distinguir hoja virtual","no_smt"),
     ("finish","kernel/metal/display.inc","Mostrar datos y parar con IF a cero","model"),
 )
 

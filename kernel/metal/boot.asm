@@ -77,7 +77,7 @@ halt:
 
 %include "metal/acpi.inc"
 %ifdef CPU_SURVEY
-%include "cpu/amd/ryzen_5_5600x/survey.inc"
+%include "cpu/amd/ryzen_5_5600x/diagnostics/survey.inc"
 %else
 %include "metal/prt.inc"
 %include "metal/paging.inc"

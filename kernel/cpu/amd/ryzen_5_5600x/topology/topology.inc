@@ -29,9 +29,13 @@ sample:
     cpuid
     mov [r9+4], eax
     mov r10d, ecx
+%ifdef AMD_MASTER
+    cmp eax, SIGNATURE
+%else
     ; Perfil especifico familia 19h, modelo 21h, sin fijar stepping.
     and eax, 0xfffffff0
     cmp eax, 0xa20f10
+%endif
     jne .bad
     shr ebx, 24
     cmp ebx, r8d

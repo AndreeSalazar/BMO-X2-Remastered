@@ -26,3 +26,7 @@ class Monitor:
             "human-monitor-command", **{"command-line": f"x /1{width}x {address:#x}"}
         )
         return int(re.search(r":\s+0x([0-9a-fA-F]+)", result)[1], 16)
+
+
+def registers(m, i):
+    return m.command("human-monitor-command",**{"command-line":"info registers","cpu-index":i})

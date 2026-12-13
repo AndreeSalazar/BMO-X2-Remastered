@@ -9,6 +9,11 @@ prueba que se puede asignar trabajo independiente a todos los hilos del
 perfil. No concede handles ni inicia procesos. La imagen unificada y
 los diagnosticos de la unidad de arranque conservan sus bytes.
 
+El [ensayo MASTER](MASTER-SMP.md) anade ocho rondas de trabajo y
+validacion por hilo en otro ELF. Comparte la entrada MP y la validacion
+de topologia con el ensayo inicial. El [mapa del perfil](../kernel/cpu/amd/ryzen_5_5600x/README.md)
+indica que piezas usa cada imagen. Ver tambien el [plan CPU y GPU](CPU-GPU.md).
+
 ## Lectura de la maquina
 
 El propietario tiene un Ryzen 5 5600X. Dos recorridos de CPUID en el
@@ -52,7 +57,7 @@ un SKU, el cableado de la placa ni los pares SMT del equipo real.
 
 1. [La entrada](../kernel/entry/q35.inc) comprueba la firma en CPUID.1
    y las capacidades comunes. [El inventario](../kernel/input/acpi.inc)
-   utiliza [parked.inc](../kernel/cpu/amd/ryzen_5_5600x/parked.inc)
+   utiliza [parked.inc](../kernel/cpu/amd/ryzen_5_5600x/topology/parked.inc)
    para contrastar AuthenticAMD y recoger los LAPIC. Usa R8D como
    mascara temporal, sin reservar memoria. La MADT puede enumerarlos
    en cualquier orden. Los registros deshabilitados con flags cero

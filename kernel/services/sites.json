@@ -522,7 +522,7 @@
     "kernel/entry/marker.inc": "4621372d365a69cd2fc2aba7bfec49d5620a8e8cfe14af9149ca73202f3fbc0a",
     "kernel/entry/q35.inc": "d4e46a40a8d56d1f1165cd954f465d7aeace54e3b2bbaaa61cb16cdfb1d9375b",
     "kernel/entry/requests.inc": "f71a638e3eae32deeafbce279d6e4e922d2ea65e38f73337d271d0104090e1cd",
-    "kernel/input/acpi.inc": "6c0d9b7f75a1be2131b708b06419b9fa4454cf9a06a6462590cc122524fefa22",
+    "kernel/input/acpi.inc": "8c525e5954383ac81c4cd00da690bf7dd7cc3d84fc45a17d22eff0d0f4b8d1ce",
     "kernel/input/clock.inc": "dfbb50d3967b13d25e88979135ac20073804660b4e8a98b3cf1e09b3ca64a195",
     "kernel/memory/boot_stack.inc": "fe0e4af0dca35fe65a24b7811414debd4193c2f38fdc48ac3d958c2a642b8e78",
     "kernel/memory/paging_root.inc": "ce892d1a0b2fa6b2647b18f021b106f1bc8e1c0af091de11696ba7afbe42b7be",

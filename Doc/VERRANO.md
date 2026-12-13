@@ -4,6 +4,10 @@ Estado `diseno`. BMO-X es el original. BMO-X2_R retoma la experiencia
 con una implementacion independiente. Primero se cierra Ring 0. Este
 plan agrega 0 B de codigo y datos a la imagen de arranque actual.
 
+El [plan de cooperacion CPU y GPU](CPU-GPU.md) separa las decisiones
+de MASTER, los trabajadores de Ring 3 y las colas de VERRANO. La prueba
+de SMP actual usa solo CPU y no concede acceso a una tarjeta grafica.
+
 ## Una interfaz nativa para dibujar
 
 La aplicacion nativa pide a VERRANO que dibuje. Puede hacerlo sin

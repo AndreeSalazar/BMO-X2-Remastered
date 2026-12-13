@@ -5,6 +5,7 @@ import re
 import tempfile
 from pathlib import Path
 
+from tools.core.qmp import registers
 from tools.input.input_bench import boot, inspect, verify_trace
 from tools.input.input_inventory import configure
 from tools.platform.platform_contract import PAGE, ROOT, require, sha256
@@ -27,10 +28,6 @@ def machine(args, name, bridge):
     args[args.index("-cpu")+1] = (f"qemu64,vendor={vendor},family=25,model={model},stepping=2,"
                                  "level=13,xlevel=0x8000001e"+(",-syscall" if name=="no_syscall" else ""))
     return args
-
-
-def registers(m, i):
-    return m.command("human-monitor-command",**{"command-line":"info registers","cpu-index":i})
 
 
 def parked(m):

@@ -8,7 +8,8 @@ import tempfile
 from pathlib import Path
 
 from tools.amd.amd_bench import configure, host_check
-from tools.amd.parked_bench import parked, registers
+from tools.amd.parked_bench import parked
+from tools.core.qmp import registers
 from tools.amd.survey_contract import REPORT, analyze
 from tools.core.resources import process_seconds, source_lines
 from tools.input.input_bench import boot

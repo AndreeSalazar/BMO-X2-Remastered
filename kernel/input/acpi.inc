@@ -2,7 +2,7 @@
 ; R9/R10 describen el mapa, R11=HHDM. Los otros registros y flags
 ; son temporales. Las llamadas no se anidan. Maximo 8 B de pila.
 %ifdef INPUT_PARKED
-%include "cpu/amd/ryzen_5_5600x/parked.inc"
+%include "cpu/amd/ryzen_5_5600x/topology/parked.inc"
 %endif
 inventory:
     mov rax, [direct_response]

@@ -1,7 +1,7 @@
 ; Solo BSP, IF=DF=0. Mapa de entrega, pila propia, sin peticion MP.
 ; Estado privado de un escritor. No hay CPL3, IPI, PCI, MMIO ni WRMSR.
 ; RAX..RDX y R8..R12 volatiles. RSI recorre la MADT ya acotada.
-%include "cpu/amd/ryzen_5_5600x/parked.inc"
+%include "cpu/amd/ryzen_5_5600x/topology/parked.inc"
 survey:
     mov byte [stage], 3
     check_vendor

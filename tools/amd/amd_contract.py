@@ -6,23 +6,34 @@ import capstone as cs
 from tools.platform.platform_contract import ROOT, LLVM, H, PAGE, require, run, sha256
 
 DIR = "kernel/cpu/amd/ryzen_5_5600x/"
-SITES = DIR+"sites.json"
+SITES = DIR+"contracts/sites.json"
 MODULES = [
-    ("_start","boot.asm","Admitir 12 LAPIC distintos antes del primer envio","duplicate"),
-    ("ap_entry","topology.inc","Contrastar CPUID y seleccionar una pila por LAPIC","no_smt"),
-    ("release","work.inc","Publicar una vez y comprobar doce sumas disjuntas","missing"),
+    ("_start","bootstrap/boot.asm","Admitir 12 LAPIC distintos antes del primer envio","duplicate"),
+    ("ap_entry","topology/topology.inc","Contrastar CPUID y seleccionar una pila por LAPIC","no_smt"),
+    ("release","diagnostics/work.inc","Publicar una vez y comprobar doce sumas disjuntas","missing"),
 ]
 
 
-def assemble(folder):
+MASTER = [
+    *MODULES[:2],
+    ("release","smp/master.inc","Liberar once AP y exigir once altas","missing"),
+    ("dispatch","smp/master.inc","Repartir por nucleos o por hilos","wrong_rank"),
+    ("collect","smp/master.inc","Comprobar acuse, cuenta y suma de cada AP","wrong_sum"),
+    ("partition","smp/worker.inc","Consumir solo el turno propio y registrar la causa","future"),
+]
+
+
+def assemble(folder,master=False):
     folder.mkdir(parents=True)
     obj = folder/"amd.o"
-    run("nasm","-Wall","-w-reloc-rel-dword","-Werror","-I","kernel/","-f","elf64",
-        "-MD",folder/"files.d","-MT","amd.o",DIR+"boot.asm","-o",obj)
+    run("nasm","-Wall","-w-reloc-rel-dword","-Werror",*(["-DAMD_MASTER=1"] if master else []),"-I","kernel/","-f","elf64",
+        "-MD",folder/"files.d","-MT","amd.o",DIR+"bootstrap/boot.asm","-o",obj)
     files = (folder/"files.d").read_text().replace("\\\n"," ").split()[2:]
-    require(files==[DIR+part[1] for part in MODULES],"includes AMD")
-    hashes = {name:sha256((ROOT/name).read_bytes()) for name in files+[DIR+"boot.ld","kernel/boot/limine.conf"]}
-    args = [LLVM/"ld.lld.exe","-T",DIR+"boot.ld","-z","max-page-size=4096","--build-id=none",obj]
+    inputs = ["bootstrap/boot.asm","identity/profile.inc","topology/topology.inc",
+              "smp/master.inc","smp/worker.inc"] if master else [part[1] for part in MODULES]
+    require(files==[DIR+part for part in inputs],"includes AMD")
+    hashes = {name:sha256((ROOT/name).read_bytes()) for name in files+[DIR+"bootstrap/boot.ld","kernel/boot/limine.conf"]}
+    args = [LLVM/"ld.lld.exe","-T",DIR+"bootstrap/boot.ld","-z","max-page-size=4096","--build-id=none",obj]
     run(*args,"-o",folder/"symbols.elf")
     run(*args,"--strip-all","-o",folder/"entry.elf")
     labels = {}
@@ -33,7 +44,9 @@ def assemble(folder):
     return (folder/"entry.elf").read_bytes(),labels,hashes
 
 
-def analyze(image,labels,hashes):
+def analyze(image,labels,hashes,master=False):
+    require(master==("dispatch" in labels),"perfil MP")
+    parts = MASTER if master else MODULES
     size = labels["code_end"]
     require(image[:7]==b"\x7fELF\x02\x01\x01" and 0<size<=PAGE and labels["_start"]==0
             and struct.unpack_from("<HHIQQ",image,16)==(2,62,1,H,64)
@@ -57,6 +70,8 @@ def analyze(image,labels,hashes):
     require(sum(i.size for i in ops)==size and labels["release.send"] in starts,"RX AMD")
     allowed = set(("add and bt bts cld cli cmp cpuid dec hlt inc ja jae jb je jmp jne lea loop "
                    "mov or out pause shl shr test xor").split())
+    if master:
+        allowed.update(("imul","movzx"))
     writes,edges,special,refs = [],[],[],[]
     for i in ops:
         site = f"{i.address} {i.mnemonic} {i.op_str}".strip()
@@ -70,7 +85,8 @@ def analyze(image,labels,hashes):
                 continue
             if arg.mem.base==cs.x86.X86_REG_RIP:
                 dst = i.address+i.size+i.disp
-                require(dst==labels["revision"]+16 or dst in [labels[k] for k in ("slots","revision","leader","response","status",
+                require((master and dst==labels["slots"]+PAGE and i.mnemonic=="lea") or
+                        dst==labels["revision"]+16 or dst in [labels[k] for k in ("slots","revision","leader","response","status",
                                                     "directory","ap_entry")],site)
                 refs.append(f"{i.address}>{dst}")
             if arg.access&cs.CS_AC_WRITE:
@@ -78,22 +94,47 @@ def analyze(image,labels,hashes):
                 writes.append(site)
         if i.mnemonic in ("cli","cld","cpuid","out","hlt","pause"):
             special.append(site)
-    require([s.split(" mov ")[1] for s in writes]==[
-        "dword ptr [rip + 0x1014], eax","qword ptr [rdx + rax*8], rdi","dword ptr [r9 + 4], eax",
-        "dword ptr [r9 + 8], eax","dword ptr [r9 + 0xc], ebx","dword ptr [r9 + 0x10], ecx",
-        "dword ptr [r9 + 8], edx","dword ptr [r9 + 0xc], edx","dword ptr [r9 + 0x10], 0xb0000",
-        "qword ptr [rdi + 0x10], rax","dword ptr [r9 + 0x14], edx","qword ptr [r9 + 0x18], rsp",
-        "dword ptr [r9], 1","byte ptr [rip + 0xdac], al"],"escrituras AMD")
+    if master:
+        check_master(ops,rx,labels)
+    else:
+        require([s.split(" mov ")[1] for s in writes]==[
+            "dword ptr [rip + 0x1014], eax","qword ptr [rdx + rax*8], rdi","dword ptr [r9 + 4], eax",
+            "dword ptr [r9 + 8], eax","dword ptr [r9 + 0xc], ebx","dword ptr [r9 + 0x10], ecx",
+            "dword ptr [r9 + 8], edx","dword ptr [r9 + 0xc], edx","dword ptr [r9 + 0x10], 0xb0000",
+            "qword ptr [rdi + 0x10], rax","dword ptr [r9 + 0x14], edx","qword ptr [r9 + 0x18], rsp",
+            "dword ptr [r9], 1","byte ptr [rip + 0xdac], al"],"escrituras AMD")
     require(rx[labels["release.send"]:labels["release.skip"]]==bytes.fromhex("48894710")
-            and rx[labels["park"]-2:]==bytes.fromhex("e6e9f4ebfd")
+            and rx[labels["park"]-2:labels["park"]+3]==bytes.fromhex("e6e9f4ebfd")
             and [i.op_str for i in ops if i.mnemonic=="out"]==["0xe9, al"],"publicacion")
     sites = json.dumps(dict(writes=writes,special=special,edges=edges,references=refs),indent=2)+"\n"
     modules = {}
-    bounds = [labels[m[0]] for m in MODULES]+[size]
-    for (name,src,purpose,negative),a,b in zip(MODULES,bounds,bounds[1:]):
+    bounds = [labels[m[0]] for m in parts]+[size]
+    for (name,src,purpose,negative),a,b in zip(parts,bounds,bounds[1:]):
         require(a in starts and 0<b-a<=(512 if a==0 else 2048),"tamano "+name)
         modules[name] = dict(source=DIR+src,binary="entry.elf",offset=a,bytes=b-a,sha256=sha256(rx[a:b]),
-                             purpose=purpose,negative=negative,evidence="Reports/amd-mp.json",
+                             purpose=purpose,negative=negative,evidence="Reports/amd-master.json" if master else "Reports/amd-mp.json",
                              allowed=sorted({i.mnemonic for i in ops if a<=i.address<b}))
     return dict(bytes=size,critical_bytes=size,data_bytes=14*PAGE,sha256=sha256(image),
-                dependencies=hashes,modules=modules,sites=SITES,sites_sha256=sha256(sites.encode())),sites
+                dependencies=hashes,modules=modules,sites=DIR+"contracts/master-sites.json" if master else SITES,sites_sha256=sha256(sites.encode())),sites
+
+def check_master(ops,rx,l):
+    # Orden completo, ancho, registro base y desplazamiento de cada store.
+    stores = [i.bytes.hex() for i in ops if any(
+        a.type==cs.CS_OP_MEM and a.access&cs.CS_AC_WRITE for a in i.operands)]
+    require(stores==[
+        "890515100000","48893cc2","41894104","41894108","4189590c","41894910",
+        "41895108","4189510c","41c7411000000b00","49896118","48894710","894640",
+        "478974e178","47897ce17c","458921","8805070d0000","49896118","41c701ffffffff",
+        "41895114","41897120","438954e178","438974e17c","458921","41c701feffffff"],
+        "escrituras MASTER")
+    for name,code in (("dispatch.pack","4489e2c1e21009d0894640"),
+                      ("partition.changed","41ffc44439e27574"),
+                      ("partition.done","4189511441897120438954e178438974e17c458921"),
+                      ("partition.ack","4589214183fc08"),
+                      ("partition.fail","41c701feffffff")):
+        pos = l[name]
+        require(rx[pos:pos+len(code)//2].hex()==code,"protocolo "+name)
+    require(rx.count(bytes.fromhex("3d120fa200"))==1 and
+            rx.count(bytes.fromhex("4881c600100000"))==2 and
+            [i.mnemonic for i in ops if i.mnemonic in ("pause","hlt","out")]==
+            ["pause","out","hlt","pause"],"identidad, avance o parada")

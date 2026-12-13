@@ -7,6 +7,7 @@
 An independent x86-64 operating system for the AMD Ryzen 5 5600X.</p>
 <p align="center">
   <a href="#first-boot-on-ryzen">First boot</a> &middot;
+  <a href="#one-master-eleven-workers">CPU and GPU</a> &middot;
   <a href="#how-a-keystroke-reaches-an-application">Architecture</a> &middot;
   <a href="#what-the-tests-prove">Evidence</a> &middot;
   <a href="#reproduce-the-results">Build and test</a> &middot;
@@ -75,7 +76,46 @@ The probe uses a private stack and the bootloader's memory map. It does
 not start secondary processors, enable interrupts, program devices or
 grant DMA. It cannot certify the state of every secondary processor on
 hardware. A successful screen proves only the checks in this image.
-[Probe and phase guide](Doc/SONDA-BSP.md) &middot; [Assembly](kernel/cpu/amd/ryzen_5_5600x/survey.inc) &middot; [Test report](Reports/ryzen-survey.json)
+[Probe and phase guide](Doc/SONDA-BSP.md) &middot; [Assembly](kernel/cpu/amd/ryzen_5_5600x/diagnostics/survey.inc) &middot; [Test report](Reports/ryzen-survey.json)
+
+## One MASTER, eleven workers
+
+The [MASTER experiment](Doc/MASTER-SMP.md) boots one NASM kernel on
+twelve virtual processors. Core 0, thread 0 checks the topology and
+coordinates the work. Each of the other eleven processors validates its
+own assignment and executes a batch locally. A worker never has to call
+back to MASTER for every item.
+
+| Assignment | Physical cores first | With SMT siblings |
+|---|---|---|
+| Core 0, thread 0 | Coordinate and verify | Coordinate and verify |
+| Cores 1 through 5, thread 0 | 11 blocks each | 5 blocks each |
+| Cores 0 through 5, thread 1 | Acknowledge standby | 5 blocks each |
+
+The test alternates these assignments for eight rounds. Each round covers
+the same 14,080 integers in 55 blocks. MASTER checks every partial result
+before accepting the round. A missing response, bad assignment or incorrect
+sum stops the test. This establishes correctness in QEMU. Running SMT on
+physical silicon and measuring frame times are separate milestones.
+
+Run `python -B -m tools master_bench --review --show` to see the recorded
+core, thread, block counts and reason for each assignment. Drop `--review`
+to rerun the 16 cases in QEMU. The [Ryzen directory](kernel/cpu/amd/ryzen_5_5600x/README.md)
+separates boot, identity, topology, SMP, diagnostics and binary contracts.
+The physical BSP probe and the USB service image remain separate.
+
+### CPU and GPU cooperation
+
+The proposed [CPU and GPU design](Doc/CPU-GPU.md) keeps CPU scheduling
+and device permissions in Ring 0. A Rust service selects workload policy
+in Ring 3. VERRANO prepares GPU work for graphics, compute and copy queues
+where the device supports them. The GPU executes batches independently.
+Completion events tell the CPU when a resource can be used again.
+
+For a game, the CPU could prepare frame N+1 while the GPU renders frame N.
+The goal is fewer late frames and lower input latency. The plan calls for
+measuring queue delays, frame time percentiles and resource contention.
+There is no GPU driver or frame-rate result in the CPU test.
 
 ## How a keystroke reaches an application
 
@@ -114,10 +154,16 @@ virtual hardware.
 | [Ryzen BSP diagnostic](Reports/ryzen-survey.json) | 1,741 B | 8 KiB | QEMU boot and panel checks. Physical result pending. |
 | [USB B inventory](Reports/metal-e007276.json) | 4,516 B | 176 KiB | Physical inventory. Tables prepared privately, zero DMA grants. |
 | [AMD multiprocessing experiment](Reports/amd-mp.json) | 725 B | 56 KiB | Twelve virtual processors computed separate sums. |
+| [MASTER and SMP](Reports/amd-master.json) | 1,076 B | 56 KiB | Eight rounds, 440 blocks, 16 QEMU cases and 16 binary mutations. |
 | [Unified services](Reports/unified.json) | 8,164 B | 68 KiB | 73 Q35 cases and two worker memory captures. |
 | [Unified services with twelve LAPICs](Reports/parked.json) | 8,189 B | 68 KiB | 32 Q35 cases. One active boot processor and eleven halted peers sampled through QMP. |
 
-The last profile has **3 bytes of code space left** and uses its full
+MASTER uses 351 additional code bytes over the first MP experiment and
+reuses its entire memory layout. Both reserve 60 KiB including the code
+page. The two successful MASTER runs accumulated 4.8125 and 5.2344 seconds
+of QEMU process CPU time including firmware.
+
+The unified profile with twelve LAPICs has **3 bytes of code space left** and uses its full
 4,096-byte critical budget. Its total ELF reservation is 120 KiB, including
 user space and page alignment. In 1,024 input cycles, QEMU accumulated
 6.125 CPU seconds over 14.9635 seconds. During 0.219 seconds of idle time

@@ -197,10 +197,10 @@ y caso negativo.
 
 ### Perfil AMD MP experimental
 
-- Solo [amd_mp](AMD-MP.md) usa la entrega MP. No permitir esa solicitud
+- Solo [amd_mp](AMD-MP.md) y [amd_master](MASTER-SMP.md) usan MP. Prohibirlo
   en el perfil v1. No modificar datos de USB ni ampliar presupuesto. El
   consumidor futuro es el planificador de servicios Rust. Por ahora el
-  ensayo solo mide el arranque y reparto de trabajo fijo en QEMU.
+  banco mide la entrega y el reparto de trabajo acotado en QEMU.
 - Validar segun el perfil exacto. Limitar la entrega a doce LAPIC unicos
   y a un BSP presente. Nunca deducir hermanos del orden de MADT. Rechazar
   nodos, firmas, capacidades o recuentos incompatibles. Guardar aparte
@@ -212,6 +212,27 @@ y caso negativo.
 - No activar IRQ, DMA, CPL3 ni recursos compartidos de servicios. Exigir
   por CPU IDT, TSS, pilas de excepcion, estado extendido y temporizador,
   mas coherencia de TLB y pruebas de revocacion antes de integrar SMP.
+
+### MASTER del Ryzen 5 5600X
+
+- El BSP debe ser LAPIC 0. Contrastar firma 00A20F12h y topologia por
+  ejecutor antes del primer trabajo. Un solo kernel NASM, sin autoridad
+  especial de usuario. Los once AP deben anunciarse antes del reparto.
+- Un escritor por buzon y uno por acuse. Publicar la generacion, la
+  cantidad de trabajadores y la posicion con una escritura alineada
+  de 32 bits en WB. Rechazar generacion inesperada, posicion ajena,
+  cambio de ancho o trabajo durante reserva. Publicar el acuse despues
+  del resultado. No sobrescribir el buzon hasta completar la barrera.
+- Ocho rondas como maximo, sin desbordar la generacion. Comprobar cada
+  suma y cuenta antes de confirmar la ronda. Un fallo impide la siguiente
+  ronda. En parada conservar las paginas y los prestamos. PAUSE con cota
+  solo para el ensayo, HLT terminal. Exigir reposo por evento en servicios.
+- Prohibir comandos GPU, punteros de juego y decisiones sobre fotogramas
+  en esta ruta. La futura telemetria de Ring 3 usara un handle revocable
+  de solo lectura y datos filtrados. QMP solo observa el banco.
+- Conservar el limite de 56 KiB de datos y contar todo RX como critico.
+  Antes de pasar a servicios medir pilas, guardas y estado por CPU,
+  y comprobar interrupciones, invalidaciones y retirada entre nucleos.
 
 ## 2. Escrituras y prestamos
 

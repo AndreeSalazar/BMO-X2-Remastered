@@ -37,8 +37,13 @@ _start:
     cmp qword [rsi+16], THREADS
     jne reject
     mov eax, [rsi+12]
+%ifdef AMD_MASTER
+    test eax, eax
+    jnz reject
+%else
     cmp eax, THREADS
     jae reject
+%endif
     mov [leader], eax
     mov rsi, [rsi+24]
     test rsi, rsi
@@ -83,8 +88,16 @@ reject:
     mov al, 'N'
     jmp publish
 
-%include "cpu/amd/ryzen_5_5600x/topology.inc"
-%include "cpu/amd/ryzen_5_5600x/work.inc"
+%ifdef AMD_MASTER
+%include "cpu/amd/ryzen_5_5600x/identity/profile.inc"
+%endif
+%include "cpu/amd/ryzen_5_5600x/topology/topology.inc"
+%ifdef AMD_MASTER
+%include "cpu/amd/ryzen_5_5600x/smp/master.inc"
+%include "cpu/amd/ryzen_5_5600x/smp/worker.inc"
+%else
+%include "cpu/amd/ryzen_5_5600x/diagnostics/work.inc"
+%endif
 code_end:
 
 section .data align=8
