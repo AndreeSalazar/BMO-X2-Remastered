@@ -123,6 +123,7 @@ Capstone por si solos no prueban esos invariantes.
 |---|---:|
 | Codigo total Ring 0 | 8,192 B |
 | Datos mapeados de Ring 0, incluidas pilas, tablas y BSS | 57,344 B |
+| Datos solo en input_bridge Q35 con un puerto, incluidas cuatro paginas DTE | 69,632 B |
 | Modulo normal | 2,048 B |
 | Entrada | 512 B |
 | Subconjunto critico al congelar entrada, tablas, CR/MSR y transiciones | 4,096 B dentro del total |
@@ -132,9 +133,12 @@ de 1000 lineas se aplica por defecto a cada fuente, incluidas herramientas.
 Solo se admite una excepcion por ruta exacta con justificacion y evidencia.
 No existe un segundo limite de lineas para esa excepcion. Siguen vigentes
 todos los limites binarios, permisos y controles de recursos.
-La reserva maxima incluye los 12 KiB bajo autoridad de AMD-Vi en Q35.
+La reserva ordinaria incluye los 12 KiB bajo autoridad de AMD-Vi en Q35.
+La excepcion autorizada para input_bridge suma 12 KiB exclusivamente
+para cubrir los RID hasta 511. En esa imagen la cola sigue en 15, las
+DTE en 16 a 19, la PT de E/S en 20 y la pila del lector en 23.
 En la sonda USB aislada el marco 14 cambia de pila a cola. En el perfil
-integrado el marco 15 es exclusivo de la cola y el 20 pertenece a la
+integrado de bus raiz el marco 15 es exclusivo de la cola y el 20 pertenece a la
 pila del lector. No sumar un marco dos veces. El driver Rust
 y la pagina que el dispositivo puede escribir se cobran a Ring 3.
 
@@ -202,6 +206,15 @@ Estas condiciones se verifican por perfil antes de ampliar la ABI.
   Rechazar puentes aunque esten vacios y comprobar un segundo xHCI
   de otro fabricante. La ausencia de soporte para buses secundarios
   obliga a rechazar una topologia mixta antes de activar el dominio.
+- Solo en input_bridge aceptar una ruta Q35 de un salto con un unico
+  xHCI en 01:00.0. Recorrer todas las funciones de ambos buses. Ante
+  otra funcion secundaria, otro puerto, alias o discrepancia de rango,
+  BAR o INTx, parar antes de programar AMD-Vi. Prohibir pasar al perfil
+  raiz como alternativa. No deducir aislamiento fisico de esta topologia.
+- Exigir selector del puerto y rango 256..511 en ambos IVHD. Inicializar
+  las 512 DTE sin permisos. Abrir solo el RID completo autorizado. Verificar
+  la tabla entera, la longitud publicada, los marcos y la invalidacion con
+  QMP y trazas, tambien al sustituir el driver. Ver [inventario](INVENTARIO-ACPI.md).
 - Una limpieza agrupada exige en el ELF base, direccion de avance,
   ancho, cuenta y limite exactos. Comprobar que retirar el canal deja
   fuera sus contadores y retirar las hojas USB conserva la pila del

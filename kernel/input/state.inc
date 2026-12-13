@@ -100,7 +100,7 @@ idt:
 %assign n 0
 %macro gate 2
 %if n == 39 || (n >= 41 && n <= 43) || n == 47 || n == 48 || n == 49 || n == 63
-    dw %1-aux_begin+0x6000,8
+    dw %1-aux_begin+(AUX_FRAME-16)*PAGE,8
     db %2,0x8e
     dw 0x8001
 %else
@@ -142,6 +142,11 @@ driver_limit:
     incbin "driver.bits"
 reader_limit:
     incbin "reader.bits"
+resume_end:
+%ifdef INPUT_BRIDGE
+bridge_selector: dd 0
+bridge_window: dd 0
+%endif
 state_end:
 global idt
 section .payload progbits alloc noexec align=4096

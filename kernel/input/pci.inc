@@ -1,6 +1,9 @@
 ; BSP IF=DF=0, antes de CR3. R13/R14 preservados. R9..11 del inventario.
-; Resto volatil. PCI mecanismo 1, segmento y bus cero, una DTE por RID.
+; Resto volatil. PCI mecanismo 1, segmento cero, una DTE por RID.
 ; Ningun acceso de escritura al dispositivo hasta aceptar todo el perfil.
+%ifdef INPUT_BRIDGE
+%include "input/bridge.inc"
+%else
 find_usb:
     mov ebx, 0x80000000
 .scan:
@@ -42,18 +45,21 @@ find_usb:
     jae .bad
     mov [pci_device], ebx
     jmp .next
+%endif
+.reject:
+    jmp .bad
 .route:
     lea eax, [rbx+0x3c]
     call pci_read
     cmp ah, 1
-    jne .bad
+    jne .reject
     ; INTx en el PIC esclavo. Exigir la misma ruta de nivel en MADT.
     movzx ecx, al
     sub al, 9
     cmp al, 2
-    ja .bad
+    ja .reject
     bt word [iso_map], cx
-    jnc .bad
+    jnc .reject
     mov [irq_line], cl
     sub cl, 8
     mov al, 1
@@ -64,16 +70,20 @@ find_usb:
     mov edi, eax
     and eax, 0x3fff
     cmp eax, 4
-    jne .bad
+    jne .reject
     and edi, -16384
     lea eax, [rbx+0x14]
     call pci_read
     shl rax, 32
     or rax, rdi
     mov [bar_pa], rax
+%ifdef INPUT_BRIDGE
+    jmp bridge_route
+%else
     movzx eax, bh
     mov r12d, eax
     jmp check_ivrs
+%endif
 ; EAX=selector completo validado. Devuelve EAX, destruye DX.
 pci_read:
     mov dx, PCI_SELECT
@@ -83,49 +93,51 @@ pci_read:
     ret
 
 ; R12D=RID xHCI. Dos descripciones de una unidad. Exigir la misma
-; funcion y base en 10h y 11h y una seleccion explicita en cada una.
+; funcion y base en 10h y 11h. Seleccion directa o puerto y rango exactos.
 check_ivrs:
     mov rsi, [ivrs_pa]
     add rsi, r11
     mov ebp, [rsi+4]
     sub ebp, 48
-    jb .bad
+    jb .reject
     add rsi, 48
     mov edi, 0x10
 .block:
     cmp ebp, 24
-    jb .bad
+    jb .reject
     movzx eax, byte [rsi]
     cmp eax, edi
-    jne .bad
+    jne .reject
     movzx ecx, word [rsi+2]
     cmp ecx, ebp
-    ja .bad
+    ja .reject
     sub ebp, ecx
     cmp word [rsi+16], 0
-    jne .bad
+    jne .reject
     movzx eax, word [rsi+4]
     cmp eax, 256
-    jae .bad
+    jae .reject
     shl eax, 8
     bts eax, 31
     movzx edx, word [rsi+6]
     test edx, 0xff03
-    jnz .bad
+    jnz .reject
     cmp dl, 0x40
-    jb .bad
+    jb .reject
     cmp dl, 0xf4
-    ja .bad
+    ja .reject
     or eax, edx
     mov rdx, [rsi+8]
     test dx, 0x3fff
-    jnz .bad
+    jnz .reject
     cmp edi, 0x10
     jne .again
     mov [pci_amd], eax
     mov [iommu_pa], rdx
     mov eax, 24
     jmp .records
+.reject:
+    jmp .bad
 .again:
     cmp [pci_amd], eax
     jne .bad
@@ -142,10 +154,31 @@ check_ivrs:
     jb .bad
     cmp byte [rsi], 2
     je .select
+%ifdef INPUT_BRIDGE
+    cmp byte [rsi], 3
+    jne .special
+    cmp ecx, 8
+    jb .bad
+    ; Un solo rango 0100h..01ffh, ambos atributos a cero.
+    mov rax, 0x0001ff0400010003
+    cmp [rsi], rax
+    jne .bad
+    bts ebx, 1
+    jc .bad
+    jmp .wide
+.special:
+%endif
     cmp byte [rsi], 0x48
     jne .bad
     cmp ecx, 8
     jb .bad
+%ifdef INPUT_BRIDGE
+    ; Solo el IOAPIC de Q35, nunca un alias del hijo.
+    mov rax, 0x0100a00000000048
+    cmp [rsi], rax
+    jne .bad
+%endif
+.wide:
     sub ecx, 4
     add rsi, 4
     jmp .skip
@@ -154,17 +187,34 @@ check_ivrs:
     out 0xe9, al
     jmp domain_stop
 .select:
+%ifdef INPUT_BRIDGE
+    ; Solo selectores del bus raiz. El puerto debe figurar una vez.
+    cmp byte [rsi+2], 0
+    jne .bad
+    mov al, [bridge_selector+1]
+    cmp [rsi+1], al
+%else
     cmp [rsi+1], r12w
+%endif
     jne .skip
     cmp byte [rsi+3], 0
     jne .bad
+%ifdef INPUT_BRIDGE
+    bts ebx, 0
+    jc .bad
+%else
     inc ebx
+%endif
 .skip:
     add rsi, 4
     sub ecx, 4
     jc .bad
     jnz .record
+%ifdef INPUT_BRIDGE
+    cmp ebx, 3
+%else
     cmp ebx, 1
+%endif
     jne .bad
     inc edi
     cmp edi, 0x11
@@ -275,7 +325,7 @@ check_windows:
     loop .receipt
     shl r12d, 5
     lea rdi, [devices]
-    lea rax, [r14 + 17*PAGE + 0x203]
+    lea rax, [r14 + (17+DTE_EXTRA)*PAGE + 0x203]
     bts rax, 61
     bts rax, 62
     mov [rdi+r12], rax
@@ -294,7 +344,7 @@ check_windows:
     mov [paging_pt+12*8], rax
     add rax, 0x2000
     mov [paging_pt+13*8], rax
-    lea rax, [r14+17*PAGE+3]
+    lea rax, [r14+(17+DTE_EXTRA)*PAGE+3]
     bts rax, 63
     mov [paging_pt+14*8], rax
     jmp publish_domain

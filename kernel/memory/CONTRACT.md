@@ -8,6 +8,11 @@ Los marcos adicionales
 El marco 22 es RX supervisor para el inventario, el reloj y las IRQ. Las ventanas
 virtuales supervisoras H+15 y H+16 paginas apuntan a xAPIC y HPET
 con UC y NX. No confundir esos alias con los marcos fisicos 15 y 16.
+Solo input_bridge reserva 26 paginas bajo 4 GiB, base maxima 0xfffe6000.
+Los marcos 16 a 19 contienen las 512 DTE sin vista posterior a CR3.
+La PT de E/S en 20 conserva H[14]. DMA inicial 21, lector 22, pila 23,
+reserva DMA 24 y auxiliar RX 25. Los marcos 0 a 15 no se desplazan.
+El coste adicional es de 12288 B de datos de Ring 0, sin ampliar CPL3.
 La tabla siguiente corresponde a la imagen general y USB aislado.
 
 Estado `qemu`. Un BSP, IF=DF=0 durante la instalacion. La entrega confiable de Limine debe

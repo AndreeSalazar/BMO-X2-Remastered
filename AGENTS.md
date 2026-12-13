@@ -17,6 +17,8 @@
   revocables. El ABI carece de root, permiso global y bypass por identidad.
 - Presupuesto: codigo <= 8192 bytes y datos <= 57344 bytes. Un modulo <= 2048
   bytes salvo la entrada, <= 512. Crecer exige decision del propietario y medida.
+  Unica excepcion de datos autorizada para input_bridge en Q35, 69632 bytes
+  por las tres paginas DTE adicionales. input_pair conserva 57344 bytes.
 - NASM 3.02 ensambla. Python y Capstone verifican el binario. El verificador no
   confia en la fuente: lee los bytes y rechaza instrucciones fuera del contrato.
 - Cada modulo declara fuente, binario, hash, bytes, instrucciones permitidas,

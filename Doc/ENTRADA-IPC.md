@@ -21,17 +21,34 @@ El ensayo usa discos virtuales.
 | 18 | DMA RW/NX de la primera instancia. Cuarentena tras retirada |
 | 19 y 20 | Consumidor Rust RX de 1032 B en 0x400000 y pila privada RW/NX en 0x402000 |
 | 21 | DMA RW/NX de reserva para una sola instancia nueva |
-| 22 | NASM supervisor RX. 3878 B de inventario, reloj, IRQ, recuperacion y contabilidad IPC |
+| 22 | NASM supervisor RX. 3862 B de inventario, reloj, IRQ, recuperacion y contabilidad IPC |
 
 La reserva total es de 23 paginas o 92 KiB. Se cobran 56 KiB de datos
 a Ring 0 y 28 KiB a Ring 3, incluidos los dos buffers DMA. Las dos paginas RX del
-kernel suman 7848 B de codigo. Quedan 126 B en la pagina critica
-y 218 B en la auxiliar.
+kernel suman 7832 B de codigo. Quedan 126 B en la pagina critica
+y 234 B en la auxiliar.
 En los 96 B antes de la TSS caben el registro IPC de 82 B, 6 B de
 alineacion y el recibo de AMD-Vi de 8 B. El estado alcanza
 4048 B, con 944 B para limites y mapas de retorno. Quedan 48 B al
 final de la pagina. Se conserva la reserva previa de RAM.
 Las ventanas MMIO de supervisor y usuario no son RAM privada.
+
+### Excepcion para un puerto Q35
+
+El [perfil de puente](INVENTARIO-ACPI.md#grupo-exclusivo-en-q35) tiene
+[contrato separado](../kernel/input/bridge-sites.json) bajo input_bridge
+e [informe propio](../Reports/input-bridge.json). Reserva 26 paginas,
+104 KiB en total. Cambian solo los marcos a partir de 16. Las cuatro
+paginas de DTE desplazan tres posiciones todos los marcos desde la PT
+de E/S hasta la segunda pagina RX. Ring 0 usa 68 KiB de datos. El
+selector y la ventana del puerto consumen 8 B al final del estado,
+con 40 B libres. El mapa de retornos conserva sus 944 B.
+
+El codigo suma 8101 B. De los 269 B adicionales, 111 corresponden al
+recorrido PCI, 66 al contraste IVRS y 92 a la ruta del puerto. Esta
+ultima cabe en la pagina critica, que pasa a 4062 B. La auxiliar usa
+4039 B. Quedan 34 y 57 B respectivamente. El ABI y los dos clientes
+Rust son identicos. La excepcion se selecciona al construir el ELF.
 
 ### Coste de la compactacion
 
@@ -46,8 +63,9 @@ modulos que cambiaron de tamano. La prueba compara bytes enlazados.
 | clock_open | 636 | 603 | -33 |
 | sleep_input | 688 | 619 | -69 |
 | inventory | 940 | 821 | -119 |
-| find_usb | 219 | 245 | +26 |
-| Total del kernel | 8124 | 7848 | -276 |
+| find_usb | 219 | 247 | +28 |
+| check_ivrs | 339 | 321 | -18 |
+| Total del kernel | 8124 | 7832 | -292 |
 
 Las comprobaciones cercanas comparten un salto al cierre que ya
 correspondia a cada error. El [verificador](../tools/input_contract.py)
@@ -338,7 +356,8 @@ El [revisor](../tools/input_review.py) contrasta los hashes de los
 ELF y reconstruye los diarios de las cuatro semillas. Probar con
 `python -B tools/input_review.py`. Este control usa el informe guardado.
 Ejecutar `python -B tools/input_bench.py` para repetir o agregar
-`--record` para renovar el informe. El banco compila dos veces, lee
+`--record` para renovar el informe. Para la imagen de puente agregar
+`--bridge` a ambos comandos. El banco compila dos veces, lee
 los segmentos, las 64 puertas, instrucciones, destinos, escrituras,
 recursos y huellas. Se rechazan mutaciones antes de lanzar QEMU.
 Los controles adversos se generan en el anfitrion. En `persistent` cada

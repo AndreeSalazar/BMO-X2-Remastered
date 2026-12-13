@@ -6,7 +6,7 @@ bajo `input_pair` obtiene esos recursos antes de lanzar los clientes.
 Ningun cliente recibe puertos PCI, tablas ACPI ni una operacion nueva.
 Se conservan WAIT e INVOKE.
 
-## Orden de admision
+## Orden de admision en el bus raiz
 
 1. [NASM](../kernel/input/acpi.inc) confia en las respuestas de Limine
    base 4 para HHDM, mapa y RSDP. Con IF=0 y la pila del BSP limita el
@@ -51,12 +51,12 @@ Se conservan WAIT e INVOKE.
 | Modulo | Bytes RX | Fallo que evita |
 |---|---:|---|
 | inventory | 821 | Leer punteros sin rango, tablas ambiguas o con suma incorrecta |
-| find_usb | 245 | Entregar una funcion distinta o fuera de la tabla |
-| check_ivrs | 339 | Asociar el USB a una unidad que no lo cubre |
+| find_usb | 247 | Entregar una funcion distinta o fuera de la tabla |
+| check_ivrs | 321 | Asociar el USB a una unidad que no lo cubre |
 | check_windows | 383 | Publicar ventanas solapadas o un RID fijo |
 
 Las tres rutinas auxiliares usan como maximo 8 B de pila sin anidacion.
-Los cuatro modulos ocupan 1788 B. De ellos 27 B preparan los destinos
+Los cuatro modulos ocupan 1772 B. De ellos 27 B preparan los destinos
 de [confirmacion AMD-Vi](ENTRADA-IPC.md#confirmacion-de-amd-vi).
 El inventario ocupa 96 B en la pagina de estado existente.
 El recorrido se hace al arrancar. El filtro cuesta hasta dos lecturas
@@ -85,12 +85,12 @@ de traducciones con la funcion y el marco de cada generacion.
   Sus bases coincidieron en ambas maquinas. La ventana del BAR depende
   del modelo admitido. El monitor comprueba su tamano sin redimensionar
   el BAR desde el kernel.
-- Rojo para metal, SMP, puentes, grupos DMA con alias y rutas generales
+- Rojo para metal, SMP, puentes generales, grupos DMA con alias y rutas generales
   de PCI. La linea PCI y MADT no demuestran el cableado de otro equipo.
   Quedan fuera AML, _PRT, remapeo de interrupciones y drenaje ante una
   caida arbitraria. El perfil USB aislado conserva su mapa de regresion.
 
-## Topologias rechazadas antes de DMA
+## Topologias rechazadas por input_pair antes de DMA
 
 Con el ELF de c42ab83, un segundo modelo de xHCI en el bus raiz
 quedaba fuera de la busqueda por fabricante. QEMU registro la
@@ -110,9 +110,62 @@ reales de la maquina virtual. El [banco](../tools/input_bench.py)
 exige HLT y ausencia de escrituras MMIO de AMD-Vi, invalidaciones,
 traducciones y fallos DMA. El [revisor](../tools/input_review.py)
 comprueba la identidad del ELF y el registro de cada topologia.
-Estos rechazos demuestran el limite de admision. El soporte de puentes
-requiere validar el camino completo, los alias, las IRQ y la cobertura
-de la tabla antes de levantar esa restriccion.
+La imagen de bus raiz mantiene estos rechazos incluso si hay memoria libre.
+
+## Grupo exclusivo en Q35
+
+El perfil separado `input_bridge` se construye con `--bridge`. Su
+[recorrido](../kernel/input/bridge.inc) inspecciona los 512 selectores
+de los buses 0 y 1 una vez al arrancar, con IF=0. Admite un puerto PCIe
+1b36:000c de clase 060400 con buses primario 0, secundario 1 y subordinado
+1. Rechaza xHCI en raiz, otro puerto o cualquier funcion en el bus 1
+salvo 01:00.0, de clase 0c0330 y modelo 1b36:000d. No hay concesiones
+parciales dentro de un grupo compartido. La topologia PCI es estatica.
+Solo se permite conectar o desconectar perifericos USB.
+
+La [ruta](../kernel/input/route.inc) comprueba que el puerto reenvia
+memoria y bus master, que coincide el pin A y la IRQ, y que el BAR cabe
+en su ventana no prefetch. El BAR de 16 KiB esta alineado y la ventana
+tiene granularidad de 1 MiB. El [filtro IVRS](../kernel/input/pci.inc)
+exige en cada IVHD una seleccion del puerto y un solo rango 0100h a
+01ffh sin atributos. Solo admite otras selecciones directas de raiz y
+el registro especial conocido del IOAPIC de Q35. Rechaza alias, rangos
+distintos y selectores individuales del bus secundario.
+
+| Medida antes de ampliar | Resultado |
+|---|---|
+| RID observado de 01:00.0 | 256, desplazamiento 8192 B |
+| Minimo para direccionar solo ese RID | 3 paginas, deja sin cubrir 384 a 511 |
+| Cobertura completa desde cero | 512 x 32 B = 16384 B, cuatro paginas |
+| Cambio sobre el perfil raiz | 12288 B mas de tabla y 269 B mas de codigo |
+
+El mismo RID de 16 bits llega a la DTE y al comando de invalidacion.
+El [verificador](../tools/bridge_contract.py) coteja el campo de tamano
+3, la ruta, los rechazos y la publicacion. El banco contrasta en QMP
+las cuatro paginas completas. Una entrada apunta a la PT del dominio 1.
+Las otras 511 conservan los cuatro qwords (1, 0, 0, 0), sin permisos.
+El [modelo AMD-Vi](https://github.com/qemu/qemu/blob/master/hw/i386/amd_iommu.c)
+distingue la validez de la entrada de la validez de su traduccion.
+La traza debe identificar solo a 01:00.0. Se verifican la base y
+longitud programadas y la IOVA del unico marco en cada generacion.
+
+- Verde en [QEMU](../Reports/input-bridge.json) para puerto en 00:05.0
+  y 00:06.0, reinicio y retirada. `shared_group` agrega 01:00.1,
+  `two_ports` agrega otro puerto y `no_bridge` elimina el puente.
+  Se exige KP! sin programar el dominio. `bad_rid` altera el extremo
+  superior esperado por el ELF de prueba y exige KI!. En `bad_window`
+  el control sustituye solo la lectura de la ventana por un valor que
+  excluye el BAR y exige KP!. Ninguna sonda modifica el firmware.
+- Amarillo para el coste de CPU del inventario y para generalizar a
+  otras funciones, buses y lineas. No hay recorrido PCI por evento.
+- Rojo para metal, grupos compartidos, puentes anidados, cambios PCI
+  en caliente y alias. No se certifican ACS, trafico entre dispositivos
+  ni drenaje fisico. Este ensayo no autoriza los controladores Ryzen.
+
+~~~powershell
+python -B tools/input_bench.py --bridge --record
+python -B tools/input_review.py --bridge
+~~~
 
 ## Contraste con el anfitrion Ryzen
 

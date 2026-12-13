@@ -17,7 +17,7 @@ from resources import source_lines, process_seconds
 from usb_bench import controller_args, inject
 from wake import Monitor
 from input_dma import BLOCKED, capture, verify_order
-from input_inventory import configure, inventory, rejected_pci, REJECT, TOPOLOGIES
+from input_inventory import configure, inventory, rejected_pci, REJECT, TOPOLOGIES, BRIDGE_TOPOLOGIES
 
 
 EARLY=("virgin","queued","paused")
@@ -28,7 +28,7 @@ REBUILD=("renew_reader","renew_stall","reader_twice")
 RESTART=("restart","relocated_restart","combined","exhaust",*FORCED,*FAILED)
 
 
-def boot(case,image,observe):
+def boot(case,image,observe,bridge=False):
     esp=case/"esp"
     (esp/"EFI/BOOT").mkdir(parents=True)
     shutil.copyfile(ROOT/"build/limine/limine-binary/BOOTX64.EFI",esp/"EFI/BOOT/BOOTX64.EFI")
@@ -40,7 +40,7 @@ def boot(case,image,observe):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1",0))
         addr=sock.getsockname()
-    args=configure(controller_args(q),case.name)+["-display","none","-no-shutdown","-trace","enable=amdvi_*,file=trace","-qmp",f"tcp:127.0.0.1:{addr[1]},server=on,wait=off"]
+    args=configure(controller_args(q),case.name,bridge)+["-display","none","-no-shutdown","-trace","enable=amdvi_*,file=trace","-qmp",f"tcp:127.0.0.1:{addr[1]},server=on,wait=off"]
     if case.name != "no_msi":
         args += ["-global", "hpet.msi=on"]
     with subprocess.Popen(args,cwd=case) as proc:
@@ -91,10 +91,15 @@ def observe(m,case,proc,name,labels):
         require(debug()==REJECT[name] and "HLT=1" in regs(),f"{name}: rechazo inesperado {debug()}")
         return dict(debug=debug(),authorized=False,**rejected_pci(m,name))
     base=int(re.search(r"CR3=([0-9a-fA-F]+)",regs())[1],16)-5*PAGE
-    require(0<base<=0xfffe9000 and not base%PAGE,"CR3 invalido")
+    extra=3 if "bridge_selector" in labels else 0
+    require(0<base<=0xfffe9000-extra*PAGE and not base%PAGE,"CR3 invalido")
 
     def page(n):
-        m.command("pmemsave",val=base+n*PAGE,size=PAGE,filename=f"frame{n}")
+        # Los indices logicos posteriores a la tabla se desplazan juntos.
+        count = 1+extra if n==16 else 1
+        if n>=17:
+            n+=extra
+        m.command("pmemsave",val=base+n*PAGE,size=count*PAGE,filename=f"frame{n}")
         return (case/f"frame{n}").read_bytes()
 
     def field(key,kind="g"):
@@ -119,6 +124,8 @@ def observe(m,case,proc,name,labels):
     if name=="no_receipt":
         wait(lambda: debug().endswith("Z"),"parada antes de publicar USB")
     hardware=inventory(m,case,field,page,retired or name=="no_receipt")
+
+    require(("group" in hardware)==bool(extra),"perfil de aislamiento")
 
     def stopped(frames):
         tail, marker = BLOCKED[name]
@@ -178,7 +185,7 @@ def observe(m,case,proc,name,labels):
 
     def tables(gen):
         online(3)
-        dma=18 if gen==1 else 21
+        dma=(18 if gen==1 else 21)+extra
         nx=1<<63
         leaves={2:nx|base+13*PAGE|7,3:base+12*PAGE|5,4:base+14*PAGE|5,5:nx|base+dma*PAGE|7}
         leaves.update({6+i:nx|int(hardware["bar"],16)+i*PAGE|31 for i in range(3)})
@@ -187,8 +194,8 @@ def observe(m,case,proc,name,labels):
         expected=bytearray(PAGE)
         struct.pack_into("<Q",expected,8,0x6000000000000001|base+dma*PAGE)
         require(page(17)==expected,"alias DMA")
-        dte=bytearray(struct.pack("<4Q",1,0,0,0)*128)
-        struct.pack_into("<QQ",dte,hardware["rid"]*32,0x6000000000000203|base+17*PAGE,1)
+        dte=bytearray(struct.pack("<4Q",1,0,0,0)*128*(1+extra))
+        struct.pack_into("<QQ",dte,hardware["rid"]*32,0x6000000000000203|base+(17+extra)*PAGE,1)
         require(page(16)==dte,"DTE")
         require([field(k) for k in ("domain_handle","tx","rx","cancel_grant")]==[(gen<<16)+i for i in (3,4,5,6)],"tokens")
         return base+dma*PAGE
@@ -461,6 +468,10 @@ def verify_trace(case,name,result):
         result.update(invalidations=0,rejected_dma=[])
         return
     bdf=result["hardware"]["bdf"]
+    extra=3 if "group" in result["hardware"] else 0
+    base=int(result["completion"]["address"],16)-PAGE-504
+    config=re.findall(r"amdvi_mmio_write AMDVI_MMIO_DEVICE_TABLE write addr 0x0, size 8, val (0x[0-9a-f]+)",trace)
+    require(config==[hex(base+16*PAGE+extra)],"base o longitud DTE")
     require(re.findall(r"amdvi_devtab_inval .*?devid: (\S+)",trace)==[bdf],"RID de invalidacion")
     faults=re.findall(r"amdvi_page_fault .*?address (0x[0-9a-f]+)",trace)
     require(faults==(["0x2080","0x2084","0x2088","0x208c"] *({"combined":2,"recovery":1}.get(name,0))),"fallos DMA")
@@ -494,10 +505,13 @@ def verify_trace(case,name,result):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--record",action="store_true")
+    parser.add_argument("--bridge",action="store_true")
     args=parser.parse_args()
+    bridge=args.bridge
+    extra=3 if bridge else 0
     source_lines(ROOT)
     manifest=json.loads((ROOT/"kernel/manifest.json").read_bytes())
-    pin=manifest["input_pair"]
+    pin=manifest["input_bridge" if bridge else "input_pair"]
     nasm=run("nasm","-v")
     require(nasm.startswith("NASM version 3.02 "),"NASM")
     require(sha256((ROOT/"build/limine/limine-binary/BOOTX64.EFI").read_bytes())
@@ -507,29 +521,39 @@ def main():
     for key in ("first","repeat"):
         build=folder/key
         build.mkdir()
-        image,clients,labels=assemble(build)
+        image,clients,labels=assemble(build,bridge)
         deps=dependencies(build)
         contract,sites=analyze(image,clients,labels,deps)
         require(contract==pin and sites==(ROOT/pin["sites"]).read_bytes(),"contrato sin autorizar")
-    reset=13*PAGE+labels["reset_only"]-22*PAGE
+    def aux(name):
+        return (13+extra)*PAGE+labels[name]-(22+extra)*PAGE
+
+    reset=aux("reset_only")
     command=image.index(bytes.fromhex("66b8020466ef"),reset)+2
-    fresh=13*PAGE+labels["rebuild_reader"]-22*PAGE
-    receipt=13*PAGE+labels["check_windows.receipt"]-22*PAGE
-    scan=13*PAGE+labels["find_usb.scan"]-22*PAGE
+    fresh=aux("rebuild_reader")
+    receipt=aux("check_windows.receipt")
+    scan=aux("find_usb.scan")
     mask=image.index(bytes.fromhex("b9840000c0b800470400"),PAGE,PAGE+labels["critical_end"])
-    checks=(mask+7,PAGE+labels["client_fault"],PAGE+labels["domain_fault.clear_usb"],
-            scan+24,scan+42,13*PAGE+labels["find_usb.xhci"]-22*PAGE+2,
+    if bridge:
+        scan_checks=(aux("find_usb.child")+2,aux("find_usb.port")+50,
+                     aux("check_ivrs.record")+22,PAGE+labels["bridge_route"]+3,
+                     image.index(bytes.fromhex("498d8603000100"))+3,PAGE+labels["bridge_selector"])
+    else:
+        scan_checks=(scan+24,scan+42,aux("find_usb.xhci")+2)
+    checks=(PAGE+labels["domain_map"]+2,PAGE+labels["domain_map"]+23,(8+extra)*PAGE-1,
+            mask+7,PAGE+labels["client_fault"],PAGE+labels["domain_fault.clear_usb"],
+            *scan_checks,
             PAGE+labels["clear_channel"]+10,PAGE+labels["domain_fault.clear_usb"]+9,
-            PAGE+labels["pair_gate.reject"]+1,13*PAGE+labels["inventory.reject_madt"]-22*PAGE+1,
+            PAGE+labels["pair_gate.reject"]+1,aux("inventory.reject_madt")+1,
             receipt-16,receipt+5,PAGE+labels["submit_dma.poll"]-4,
             PAGE+labels["submit_dma.done"]+10,PAGE+labels["dma_reopen"]-9,
             PAGE+labels["dma_receipt"],6*PAGE+120,fresh+16,fresh+31,fresh+95,PAGE+labels["reader_entry"]+4,
-            13*PAGE+labels["reader_loss"]-22*PAGE+6,command,PAGE+labels["space_due"],PAGE+labels["credits"],
+            aux("reader_loss")+6,command,PAGE+labels["space_due"],PAGE+labels["credits"],
             PAGE+labels["clear_client"]+6,PAGE+labels["retire_driver"]+6,
-            13*PAGE+labels["resolve_space.compare"]-22*PAGE+7)
+            aux("resolve_space.compare")+7)
     for offset in (*checks,reset+40,68,PAGE+labels["memory_response"]-24,PAGE+labels["lapic_pa"],6*PAGE,PAGE+labels["pair_gate"],PAGE+labels["idt"]+14*16,
-                   PAGE+labels["idt"]+49*16,13*PAGE,13*PAGE+labels["sample_resume"]-22*PAGE-2,
-                   PAGE+labels["early_tss"]+36,PAGE+labels["reader_limit"]+6,3*PAGE,5*PAGE+20,10*PAGE):
+                   PAGE+labels["idt"]+49*16,(13+extra)*PAGE,aux("sample_resume")-2,
+                   PAGE+labels["early_tss"]+36,PAGE+labels["reader_limit"]+6,3*PAGE,5*PAGE+20,(10+extra)*PAGE):
         changed=bytearray(image)
         changed[offset]^=4 if offset==command else 1
         try:
@@ -538,29 +562,31 @@ def main():
             continue
         require(offset not in checks and bad["modules"]!=pin["modules"],"mutacion aceptada")
     report=dict(state="qemu",state_page_used=labels["state_end"]-PAGE,
-                state_page_free=2*PAGE-labels["state_end"],resume_map_bytes=labels["state_end"]-labels["driver_limit"],nasm=nasm,rustc=run("rustc","--version"),
+                state_page_free=2*PAGE-labels["state_end"],resume_map_bytes=labels["resume_end"]-labels["driver_limit"],nasm=nasm,rustc=run("rustc","--version"),
                 qemu=run(LLVM.parent.parent/"qemu/qemu-system-x86_64.exe","--version").splitlines()[0],
                 machine="q35 TCG qemu64 128 MiB, INTx AMD-Vi xAPIC HPET MSI, variantes en input_inventory.py",
-                kernel_bytes=pin["bytes"],data_bytes=pin["data_bytes"],critical_bytes=pin["critical_bytes"],reserved_bytes=23*PAGE,
+                kernel_bytes=pin["bytes"],data_bytes=pin["data_bytes"],critical_bytes=pin["critical_bytes"],reserved_bytes=(23+extra)*PAGE,
                 elf_bytes=len(image),clients=pin["clients"],cpu_w=None,cpu_c=None,repeat=True,cases={})
     probes=variants(image,labels)
-    cases={"persistent":image,"no_msi":image,**dict.fromkeys(TOPOLOGIES,image),
+    cases={"persistent":image,"no_msi":image,**dict.fromkeys(BRIDGE_TOPOLOGIES if bridge else TOPOLOGIES,image),
            "relocated_restart":probes["restart"],"moved_fault":probes["active_fault"],**probes}
     for name,blob in cases.items():
         case=folder/name
-        result=boot(case,blob,lambda m,c,p: inspect(m,c,p,name,labels))
+        result=boot(case,blob,lambda m,c,p: inspect(m,c,p,name,labels),bridge)
         result["image_sha256"]=sha256(blob)
         verify_trace(case,name,result)
         report["cases"][name]=result
         print("GREEN",name,result.get("reader_words"),result["debug"],flush=True)
     baseline=report["cases"]["persistent"]["hardware"]
     moved=report["cases"]["relocated"]["hardware"]
-    require(all(baseline[k]!=moved[k] for k in ("bar","rid","irq","amd")),"topologia sin cambio")
+    keys=("amd","irq") if bridge else ("bar","rid","irq","amd")
+    require(all(baseline[k]!=moved[k] for k in keys) and
+            (not bridge or baseline["group"]["port"]!=moved["group"]["port"]),"topologia sin cambio")
     require(report["cases"]["moved_fault"]["hardware"]==moved,"reinicio sin reubicar")
     require(len(set(STRESS.values()))==len(STRESS) and
             all(report["cases"][k]["load"]["cycles"]==1024 for k in STRESS),"resistencia incompleta")
     out=ROOT/"Reports" if args.record else folder
-    (out/"input.json").write_text(json.dumps(report,indent=2)+"\n","ascii",newline="\n")
+    (out/("input-bridge.json" if bridge else "input.json")).write_text(json.dumps(report,indent=2)+"\n","ascii",newline="\n")
 
 
 if __name__=="__main__":

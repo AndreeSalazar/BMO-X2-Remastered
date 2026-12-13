@@ -29,7 +29,12 @@
 
 section .domain progbits alloc write align=4096
 devices:
-%rep 128
+%ifdef INPUT_BRIDGE
+    %assign device_slots 512
+%else
+    %assign device_slots 128
+%endif
+%rep device_slots
     dq 1,0,0,0
 %endrep
 io_pt: times 512 dq 0
@@ -38,16 +43,16 @@ dma_frame: times 512 dq 0
 section .text
 domain_map:
 %ifdef INPUT_PAIR
-    ; Perfil de entrada con dos procesos. Limite de 23 marcos bajo 4 GiB.
-    mov eax, 0xfffe9000
+    ; Perfil de entrada con dos procesos. Limite de 23 o 26 marcos bajo 4 GiB.
+    mov eax, 0x100000000-INPUT_FRAMES*PAGE
     cmp r14, rax
     ja domain_stop
     mov rax, r12
     sub rax, r14
-    cmp rax, 23*PAGE
+    cmp rax, INPUT_FRAMES*PAGE
     jb domain_stop
-    lea rax, [r14+22*PAGE+1]
-    mov [paging_pt+22*8], rax
+    lea rax, [r14+AUX_FRAME*PAGE+1]
+    mov [paging_pt+AUX_FRAME*8], rax
     cmp qword [domain_handle], DMA_TOKEN
     jne domain_stop
     jmp inventory
@@ -111,7 +116,12 @@ domain_launch:
     jne domain_stop
     cmp qword [_start + 12*PAGE + 0x18], 0
     jne domain_stop
+%ifdef INPUT_BRIDGE
+    ; El campo de tamano es el numero de paginas menos uno.
+    lea rax, [r14 + 16*PAGE + DTE_EXTRA]
+%else
     lea rax, [r14 + 16*PAGE]
+%endif
     mov [_start + 12*PAGE], rax
     cmp [_start + 12*PAGE], rax
     jne domain_stop
@@ -171,7 +181,7 @@ domain_ready:
 %ifdef INPUT_PAIR
     lea rax, [r14 + 14*PAGE + 5]
     mov [client_pt + 4*8], rax
-    add rax, 4*PAGE + 2
+    add rax, (4+DTE_EXTRA)*PAGE + 2
 %else
     lea rax, [r14 + 15*PAGE + 5]
     mov [client_pt + 4*8], rax

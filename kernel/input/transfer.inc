@@ -12,7 +12,7 @@ map_reader:
     mov ecx, 6
     rep stosq
     mov rax, cr3
-    lea rdx, [rax+14*PAGE+5]
+    lea rdx, [rax+(14+DTE_EXTRA)*PAGE+5]
     mov [client_pt], rdx
     add rdx, PAGE+2
     bts rdx, 63

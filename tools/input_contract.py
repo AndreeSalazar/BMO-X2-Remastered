@@ -45,13 +45,13 @@ def resume_map(role,blob,end):
     return struct.pack("<I",end)+bits
 
 
-def assemble(folder):
+def assemble(folder, bridge=False):
     ld=LLVM/"ld.lld.exe"
     clients={}
     limits=[]
     for role,base in (("driver",0x403000),("reader",0x400000)):
         raw=folder/(role+".bin")
-        run("rustc","--crate-type=lib","--edition=2024","--target","x86_64-unknown-none","-Dwarnings",
+        run("rustc","--out-dir",folder,"--crate-type=lib","--edition=2024","--target","x86_64-unknown-none","-Dwarnings",
             "-Copt-level=z","-Cpanic=abort","-Crelocation-model=static",
             f"--emit=dep-info={folder/(role+'.d')},obj={folder/(role+'.o')}",f"ring3/input/{role}.rs")
         layout=folder/(role+".map")
@@ -65,6 +65,8 @@ def assemble(folder):
         limits.append(f"-D{role.upper()}_BYTES={end}")
         (folder/(role+".bits")).write_bytes(resume_map(role,clients[role],end))
     obj=folder/"kernel.o"
+    if bridge:
+        limits.append("-DINPUT_BRIDGE=1")
     run("nasm",*limits,"-Wall","-w-reloc-rel-dword","-w-reloc-abs-dword","-Werror","-f","elf64","-I","kernel/",
         "-I",folder.as_posix()+"/","-MD",folder/"asm.d","-MT","kernel.o","-o",obj,"kernel/input/boot.asm")
     args=["-T","kernel/input/boot.ld","-z","max-page-size=4096","--build-id=none",obj]
@@ -93,6 +95,7 @@ def dependencies(folder):
 
 
 def variants(image,labels):
+    extra = 3 if "bridge_selector" in labels else 0
     def patch(pos,before,after):
         require(len(before)==len(after) and image[pos:pos+len(before)]==before,"mutacion inesperada")
         return image[:pos]+after+image[pos+len(before):]
@@ -102,7 +105,7 @@ def variants(image,labels):
         require(code.count(data)==1,"control ambiguo")
         return PAGE+code.index(data)+len(data)-4
 
-    entry = 10*PAGE+16
+    entry = (10+extra)*PAGE+16
     trap = lambda address: patch(entry,image[entry:entry+8],b"\x48\x8b\x04\x25"+struct.pack("<I",address))
     mode = one(bytes.fromhex("c704252020400002000000"))
     cpu=cs.Cs(cs.CS_ARCH_X86,cs.CS_MODE_64)
@@ -130,7 +133,7 @@ def variants(image,labels):
     boundary=bytes.fromhex("488b05")+struct.pack("<i",labels["due"]-at-7)+b"\x90"
     after=bytes.fromhex("48c7c0ffffffff90")
     pressure=bytearray(image)
-    for frame in (4,11):
+    for frame in (4,11+extra):
         require(pressure[frame*PAGE+80]==0,"testigo de carga sucio")
         pressure[frame*PAGE+80]=1
     rescue=bytearray(pressure)
@@ -138,11 +141,14 @@ def variants(image,labels):
     bad=bytearray(patch(3*PAGE+16,image[3*PAGE+16:3*PAGE+18],bytes.fromhex("ebfe")))
     bad[PAGE+labels["driver_limit"]+6] &= 0xfe
     def aux(label):
-        return 13*PAGE+labels[label]-22*PAGE
+        return (13+extra)*PAGE+labels[label]-(22+extra)*PAGE
 
     # Controles de corrupcion locales, nunca escrituras sobre el firmware.
     inventory=image[aux("find_usb"):aux("check_ivrs")]
-    rid=bytes.fromhex("0fb6c74189c4")
+    # En puente alterar solo la cota superior del rango esperado.
+    rid=bytes.fromhex("0300010004ff0100" if extra else "0fb6c74189c4")
+    if extra:
+        inventory=image[aux("find_usb"):aux("check_windows")]
     require(inventory.count(rid)==1,"origen del RID")
     rsdp=PAGE+labels["rsdp_response"]-24
     # Solo en los ELF adversos. Interrumpir retire antes de su primer
@@ -188,16 +194,16 @@ def variants(image,labels):
     decision=aux("resolve_space.compare")-8
     due=bytes.fromhex("488b05")+struct.pack("<i",labels["space_due"]-labels["resolve_space.compare"]+1)+b"\x90"
     slow=bytearray(image)
-    slow[11*PAGE+80]=2
+    slow[(11+extra)*PAGE+80]=2
     stamp=aux("wait_space.busy")
     limit=image.index(struct.pack("<I",5_000_000),stamp,aux("resolve_space"))
     slow[limit:limit+4]=struct.pack("<I",1_250_000)
     # En la segunda baja el control debe cerrar aun con la pila limpia.
-    reader=image[10*PAGE:11*PAGE]
+    reader=image[(10+extra)*PAGE:(11+extra)*PAGE]
     guard=bytes.fromhex("0fb604255820400083f802")
     require(reader.count(guard)==1,"testigo del lector")
     pos=reader.index(guard)
-    again=10*PAGE+reader.index(bytes.fromhex("83f801"),pos,pos+24)+2
+    again=(10+extra)*PAGE+reader.index(bytes.fromhex("83f801"),pos,pos+24)+2
     # Sustituir solo el dato del recibo. La cabeza de comandos si avanza.
     def stale(blob, tail):
         offset=6*PAGE+tail-8
@@ -205,11 +211,18 @@ def variants(image,labels):
         return blob[:offset]+struct.pack("<Q",tail-32)+blob[offset+8:]
     # El control sin Store deja el recibo en cero aunque la cola avance.
     store=aux("check_windows.receipt")-16
-    return dict(no_receipt=patch(store,b"\xf9",b"\xf8"),stale_dma=stale(crash(ud),64),
+    controls = {}
+    if extra:
+        # Solo en la sonda, sustituir la lectura de la ventana por una
+        # apertura que termina antes del BAR. Mantener las ramas reales.
+        read_window = labels["bridge_route"]+4
+        load = bytes.fromhex("8b15")+struct.pack("<i",labels["bridge_window"]-read_window-6)
+        controls["bad_window"] = patch(PAGE+read_window,load,bytes.fromhex("ba0000000090"))
+    return dict(**controls,no_receipt=patch(store,b"\xf9",b"\xf8"),stale_dma=stale(crash(ud),64),
                 stale_reopen=stale(crash(ud),96),stale_final=stale(bytes(repeated),128),
                 reader_twice=patch(again,b"\1",b"\0"),
-                renew_reader=patch(11*PAGE+88,b"\0",b"\1"),
-                renew_stall=patch(11*PAGE+88,b"\0",b"\2"),
+                renew_reader=patch((11+extra)*PAGE+88,b"\0",b"\1"),
+                renew_stall=patch((11+extra)*PAGE+88,b"\0",b"\2"),
                 virgin=patch(virgin,first[:2],ud),queued=bytes(queued),paused=bytes(paused),
                 quota=patch(4*PAGE+84,b"\0",b"\1"),space_tick=bytes(slow),
                 space_equal=patch(decision,read,due),space_after=patch(decision,read,after),
@@ -220,7 +233,7 @@ def variants(image,labels):
                 no_rsdp=patch(rsdp,b"C",b"B"),
                 bad_sum=patch(aux("table_sum"),bytes.fromhex("31c0"),bytes.fromhex("b001")),
                 bad_span=patch(aux("inventory.scan"),bytes.fromhex("488b03"),bytes.fromhex("31c090")),
-                bad_rid=patch(aux("find_usb")+inventory.index(rid),rid,bytes.fromhex("41bc7f000000")),
+                bad_rid=patch(aux("find_usb")+inventory.index(rid),rid,bytes.fromhex("0300010004fe0100" if extra else "41bc7f000000")),
                 alias_mmio=patch(aux("check_windows.window"),bytes.fromhex("488b04ee"),bytes.fromhex("488b0690")),
                 bad_resume=bytes(bad),preempt=bytes(pressure),lost_slice=bytes(rescue),
                 cancel_equal=patch(PAGE+at,read,boundary),
@@ -324,19 +337,34 @@ def check_inventory_and_cleanup(ops, labels):
 
     read = ("call", "pci_read")
     fail = ("jne", "find_usb.bad")
+    aux_frame = 25 if "bridge_selector" in labels else 22
+    extent = (aux_frame+1)*PAGE
+    sequence("domain_map", [
+        f"mov eax, {2**32-extent:#x}", "cmp r14, rax", ("ja", "domain_stop"),
+        "mov rax, r12", "sub rax, r14", f"cmp rax, {extent:#x}", ("jb", "domain_stop"),
+        f"lea rax, [r14 + {aux_frame*PAGE+1:#x}]",
+        ("mov", "qword ptr {}, rax", labels["paging_pt"]+8*aux_frame),
+        ("cmp", "qword ptr {}, 0x10003", labels["domain_handle"]),
+        ("jne", "domain_stop"), ("jmp", "inventory")])
     sequence("find_usb", ["mov ebx, 0x80000000"], "find_usb.scan")
-    sequence("find_usb.scan", [
-        "mov eax, ebx", read, "cmp ax, -1", ("je", "find_usb.next"), "mov edi, eax",
-        "lea eax, [rbx + 0xc]", read, "test eax, 0x7f0000", fail,
-        "lea eax, [rbx + 8]", read, "shr eax, 8", "cmp eax, 0xc0330", ("je", "find_usb.xhci"),
-        "cmp edi, 0xd1b36", ("je", "find_usb.bad")], "find_usb.next")
-    usb = labels["pci_device"]
-    sequence("find_usb.next", ["add ebx, 0x100", "cmp ebx, 0x80010000", ("jb", "find_usb.scan"),
-        ("mov", "ebx, dword ptr {}", usb), "test ebx, ebx", ("jne", "find_usb.route")], "find_usb.bad")
-    sequence("find_usb.bad", ["mov al, 0x50", "out 0xe9, al", ("jmp", "domain_stop")], "find_usb.xhci")
-    sequence("find_usb.xhci", ["cmp edi, 0xd1b36", fail, ("cmp", "dword ptr {}, 0", usb), fail,
-        "cmp ebx, 0x80008000", ("jae", "find_usb.bad"), ("mov", "dword ptr {}, ebx", usb),
-        ("jmp", "find_usb.next")], "find_usb.route")
+    if "bridge_selector" in labels:
+        from bridge_contract import check_bridge
+        check_bridge(ops, labels, sequence)
+    else:
+        sequence("find_usb.scan", [
+            "mov eax, ebx", read, "cmp ax, -1", ("je", "find_usb.next"), "mov edi, eax",
+            "lea eax, [rbx + 0xc]", read, "test eax, 0x7f0000", fail,
+            "lea eax, [rbx + 8]", read, "shr eax, 8", "cmp eax, 0xc0330", ("je", "find_usb.xhci"),
+            "cmp edi, 0xd1b36", ("je", "find_usb.bad")], "find_usb.next")
+        usb = labels["pci_device"]
+        sequence("find_usb.next", ["add ebx, 0x100", "cmp ebx, 0x80010000", ("jb", "find_usb.scan"),
+            ("mov", "ebx, dword ptr {}", usb), "test ebx, ebx", ("jne", "find_usb.route")], "find_usb.bad")
+        sequence("find_usb.bad", ["mov al, 0x50", "out 0xe9, al", ("jmp", "domain_stop")], "find_usb.xhci")
+        sequence("find_usb.xhci", ["cmp edi, 0xd1b36", fail, ("cmp", "dword ptr {}, 0", usb), fail,
+            "cmp ebx, 0x80008000", ("jae", "find_usb.bad"), ("mov", "dword ptr {}, ebx", usb),
+            ("jmp", "find_usb.next")], "find_usb.reject")
+    sequence("find_usb.reject", [("jmp", "find_usb.bad")])
+    sequence("check_ivrs.reject", [("jmp", "check_ivrs.bad")])
 
     for src, dst in (("pair_gate.reject", "domain_fault"), ("retire_driver.bad", "domain_fault"),
                      ("bad_client_frame", "domain_stop"), ("clock_open.reject", "clock_open.fail"),
@@ -367,13 +395,23 @@ def check_inventory_and_cleanup(ops, labels):
 
 
 def analyze(image,clients,labels,deps):
+    bridge = "bridge_selector" in labels
+    extra = 3 if bridge else 0
+    definitions = MODULES.copy()
+    if bridge:
+        names = [item[0] for item in definitions]
+        definitions.insert(names.index("clock_open"),
+                           ("bridge_route","input/route.inc","Cotejar BAR e INTx con el puerto","bad_window"))
+        usb = next(index for index,item in enumerate(definitions) if item[0]=="find_usb")
+        definitions[usb] = (
+            "find_usb","input/bridge.inc","Admitir solo un puerto y un hijo","shared_group")
     require(image[:7]==b"\x7fELF\x02\x01\x01" and struct.unpack_from("<HHIQQ",image,16)==(2,62,1,H,64)
             and struct.unpack_from("<HHH",image,52)==(64,56,6),"cabecera ELF")
     size=struct.unpack_from("<Q",image,96)[0]
-    aux=labels["aux_end"]-22*PAGE
-    require(0<aux<=PAGE and labels["clock_open"]==22*PAGE and labels["critical_end"]==size and 0<size<=PAGE and labels["_start"]==0 and labels["state_end"]<=2*PAGE,"presupuesto")
+    aux=labels["aux_end"]-(22+extra)*PAGE
+    require(0<aux<=PAGE and labels["clock_open"]==(22+extra)*PAGE and labels["critical_end"]==size and 0<size<=PAGE and labels["_start"]==0 and labels["state_end"]<=2*PAGE,"presupuesto")
     layout=[(5,1,0,size,size),(6,2,1,labels["state_end"]-PAGE,11*PAGE),(4,3,12,3*PAGE,3*PAGE),
-            (6,6,15,4*PAGE,4*PAGE),(4,10,19,3*PAGE,3*PAGE),(5,13,22,aux,aux)]
+            (6,6,15,(4+extra)*PAGE,(4+extra)*PAGE),(4,10+extra,19+extra,3*PAGE,3*PAGE),(5,13+extra,22+extra,aux,aux)]
     for i,(flags,off,va,n,m) in enumerate(layout):
         require(struct.unpack_from("<II6Q",image,64+56*i)==
                 (1,flags,off*PAGE,H+va*PAGE,H+va*PAGE,n,m,PAGE),"segmento incorrecto")
@@ -386,7 +424,7 @@ def analyze(image,clients,labels,deps):
                 struct.unpack_from("<6Q",image,PAGE+labels[name]-40)==
                 (0xc7b1dd30df4c8b88,0x0a82e883a194f07b,a,b,0,0),"peticion de inventario")
     require(labels["commands"]==15*PAGE and labels["devices"]==16*PAGE and
-            labels["io_pt"]==17*PAGE and labels["dma_frame"]==18*PAGE,"dominio")
+            labels["io_pt"]==(17+extra)*PAGE and labels["dma_frame"]==(18+extra)*PAGE,"dominio")
     require([labels[k] for k in ("lapic_pa","hpet_pa","iommu_pa","bar_pa","ioapic_pa")]==
             [labels["lapic_pa"]+8*i for i in range(5)],"orden de ventanas")
     require(not any(image[PAGE+labels["lapic_pa"]:PAGE+labels["spin_probe"]]),"inventario inicial")
@@ -402,7 +440,9 @@ def analyze(image,clients,labels,deps):
     require(struct.unpack_from("<Q",image,tss+4)[0]==H+4*PAGE-1536 and
             struct.unpack_from("<3Q",image,tss+36)==(H+6*PAGE,H+8*PAGE,H+4*PAGE-1024)
             and struct.unpack_from("<H",image,tss+102)[0]==104,"RSP0/IST")
-    for role,next_label in (("driver","reader_limit"),("reader","state_end")):
+    require(labels["state_end"]==labels["resume_end"]+(8 if bridge else 0)
+            and not any(image[PAGE+labels["resume_end"]:PAGE+labels["state_end"]]),"estado inicial del puerto")
+    for role,next_label in (("driver","reader_limit"),("reader","resume_end")):
         pos=PAGE+labels[role+"_limit"]
         end=struct.unpack_from("<I",image,pos)[0]
         require(image[pos:PAGE+labels[next_label]]==resume_map(role,clients[role],end),"mapa de retorno")
@@ -414,13 +454,13 @@ def analyze(image,clients,labels,deps):
                      (0x3000000100000000,4096) ),0x1000000000000000,tail)
                  for tail in (32,64,96,128))
     require(image[3*PAGE:7*PAGE]==d[:PAGE]+bytes(PAGE)+d[PAGE:].ljust(PAGE,b"\0")+cmd.ljust(PAGE,b"\0")
-            and image[10*PAGE:13*PAGE]==r.ljust(3*PAGE,b"\0"),"pila, carga o invalidacion")
-    require(image[7*PAGE:10*PAGE]==struct.pack("<4Q",1,0,0,0)*128+bytes(2*PAGE),"dominio inicial")
+            and image[(10+extra)*PAGE:(13+extra)*PAGE]==r.ljust(3*PAGE,b"\0"),"pila, carga o invalidacion")
+    require(image[7*PAGE:(10+extra)*PAGE]==struct.pack("<4Q",1,0,0,0)*(128*(1+extra))+bytes(2*PAGE),"dominio inicial")
     code=image[PAGE:PAGE+size]
     cpu=cs.Cs(cs.CS_ARCH_X86,cs.CS_MODE_64)
     cpu.detail=True
     ops=list(cpu.disasm(code,0))
-    ops.extend(cpu.disasm(image[13*PAGE:13*PAGE+aux],22*PAGE))
+    ops.extend(cpu.disasm(image[(13+extra)*PAGE:(13+extra)*PAGE+aux],(22+extra)*PAGE))
     starts={i.address for i in ops}
     require(sum(i.size for i in ops)==size+aux,"hueco RX")
     for n in range(64):
@@ -476,7 +516,9 @@ def analyze(image,clients,labels,deps):
             {labels[k] for k in ("table_sum","bad_acpi","check_ivrs")} and
             all(labels["inventory"]<=i.address<labels["acpi_span"] or
                 labels["find_usb"]<=i.address<labels["pci_read"] or
-                labels["check_ivrs"]<=i.address<labels["check_windows"] for i in calls),
+                labels["check_ivrs"]<=i.address<labels["check_windows"] or
+                (bridge and labels["bridge_route"]<=i.address<size and i.operands[0].imm==labels["pci_read"])
+                for i in calls),
             "retorno o llamada anidada")
     # Excluir tambien direcciones incrustadas en PTE con NX y atributos.
     fixed={0xfee00000,0xfed00000,0xfed80000,0xfed82000,0xfec00000,
@@ -558,22 +600,22 @@ def analyze(image,clients,labels,deps):
     windows={labels[k] for k in ("device_resume","sample_resume")}
     require({i.address+2 for i in ops if i.mnemonic=="sti"}==windows,"ventana IF")
     for addr in windows:
-        off=13*PAGE+addr-22*PAGE
+        off=(13+extra)*PAGE+addr-(22+extra)*PAGE
         require(image[off-2:off+1]==b"\xfb\xf4\xfa","reposo fuera del contrato")
     modules={}
-    limits=[labels[n] for n,*_ in MODULES]+[labels["aux_end"]]
-    for (name,path,purpose,negative),a,b in zip(MODULES,limits,limits[1:]):
-        if b==22*PAGE:
+    limits=[labels[n] for n,*_ in definitions]+[labels["aux_end"]]
+    for (name,path,purpose,negative),a,b in zip(definitions,limits,limits[1:]):
+        if b==(22+extra)*PAGE:
             b=size
         require(a in starts and 0<b-a<=(512 if not a else 2048),"tamano de modulo")
-        pos=PAGE+a if a<PAGE else 13*PAGE+a-22*PAGE
+        pos=PAGE+a if a<PAGE else (13+extra)*PAGE+a-(22+extra)*PAGE
         modules[name]=dict(source="kernel/"+path,binary="entry.elf",offset=a,bytes=b-a,
                            sha256=sha256(image[pos:pos+b-a]),purpose=purpose,negative=negative,
-                           evidence="Reports/input.json",allowed=sorted({i.mnemonic for i in ops if a<=i.address<b}))
+                           evidence="Reports/input-bridge.json" if bridge else "Reports/input.json",allowed=sorted({i.mnemonic for i in ops if a<=i.address<b}))
     require(sum(m["bytes"] for m in modules.values())==size+aux,"modulos")
     sites=dict(writes=writes,special=special,edges=edges,dependencies=deps,
                controls={k:sha256(v) for k,v in variants(image,labels).items()})
     data=(json.dumps(sites,indent=2)+"\n").encode("ascii")
-    return dict(image_sha256=sha256(image),bytes=size+aux,critical_bytes=size,data_bytes=14*PAGE,
+    return dict(image_sha256=sha256(image),bytes=size+aux,critical_bytes=size,data_bytes=(14+extra)*PAGE,
                 clients={n:dict(bytes=len(x),sha256=sha256(x)) for n,x in clients.items()},
-                modules=modules,sites="kernel/input/sites.json",sites_sha256=sha256(data)),data
+                modules=modules,sites="kernel/input/bridge-sites.json" if bridge else "kernel/input/sites.json",sites_sha256=sha256(data)),data

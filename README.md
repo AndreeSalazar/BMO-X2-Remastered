@@ -83,6 +83,7 @@ Ring 0.
 |---|---:|
 | Codigo Ring 0 | 8192 bytes |
 | Datos Ring 0 | 57344 bytes |
+| Excepcion exclusiva de input_bridge en Q35 | 69632 bytes de datos |
 | Modulo normal | 2048 bytes |
 | Entrada | 512 bytes |
 
@@ -263,7 +264,7 @@ Si la palabra seguia pendiente, se descarta una sola vez al revocar.
 El banco comprueba por separado el inicio del lector despues de perder
 al primer emisor, el descarte con buzon lleno y el regreso desde IRQ.
 
-El mismo ELF arranco sin recompilar al cambiar xHCI de 00:05.0 a
+El ELF de bus raiz arranco sin recompilar al cambiar xHCI de 00:05.0 a
 00:06.0, la linea de IRQ10 a IRQ11, el BAR de 0xc000000000 a 0x800000000
 y AMD-Vi de 00:02.0 a 00:03.0. El [inventario](Doc/INVENTARIO-ACPI.md)
 exige que IVRS cubra el identificador PCI que usa la tabla de DMA.
@@ -271,10 +272,29 @@ Antes de abrir DMA el perfil exige cabeceras PCI tipo 0 y un solo
 xHCI de la clase y modelo admitidos. Rechaza un segundo fabricante,
 un puente vacio y un segundo controlador detras de un puente aunque
 el primer xHCI este en el bus raiz. Es un limite del perfil Q35.
+
+### Puente PCIe y aislamiento
+
+El [perfil con puente](Reports/input-bridge.json) supera 60 casos en
+QEMU. La imagen admite un grupo de una
+sola funcion. El puerto cambia de 00:05.0 a 00:06.0 y el xHCI permanece
+en 01:00.0. El identificador completo vale 256. Cada una de las dos
+descripciones IVHD de IVRS cubre hasta 511. Para representar todo el
+rango hacen falta 512 entradas de 32 B. Se reservan cuatro paginas de
+tabla en este perfil. Una apunta a la PT de E/S y las otras 511 quedan
+sin permisos. El banco coteja la tabla completa con la RAM de QEMU.
+
+El [filtro de grupo](Doc/INVENTARIO-ACPI.md#grupo-exclusivo-en-q35)
+detiene la entrega si falta el puerto, hay otro puerto o aparece una
+funcion hermana. Se exige cero actividad de dominio en esos rechazos.
+El recorrido se paga al arrancar. WAIT e INVOKE conservan su contrato.
+El perfil raiz no incorpora el recorrido secundario ni las tres paginas.
+
 En el [inventario del anfitrion](Doc/INVENTARIO-ACPI.md#contraste-con-el-anfitrion-ryzen)
 los dos controladores USB estan tras puentes. Sus indices PCI requieren
 al menos 87 paginas (348 KiB) para una tabla lineal conjunta del formato
-actual. El perfil conserva su unica pagina y sigue bloqueado para metal.
+actual. Ninguna de las dos imagenes cubre esos indices. Ambas siguen
+bloqueadas para metal.
 La sonda USB aislada conserva su configuracion original para regresion.
 
 El [planificador](kernel/input/schedule.inc) usa turnos xAPIC nominales
@@ -286,14 +306,20 @@ con el permiso de control. En los dos controles de frontera se inyecto
 una lectura igual y otra posterior al plazo. En ambos gano el plazo.
 El permiso de envio por si solo no permite cancelar.
 
-| Recurso o medida | Resultado del perfil integrado |
+| Recurso o medida | Resultado del perfil integrado de bus raiz |
 |---|---|
-| NASM RX y datos de Ring 0 | 7848 de 8192 B de codigo. El bloque critico usa 3970 de 4096 B. Datos de 56 KiB. Antes de la TSS hay 82 B de IPC, 6 B de alineacion y 8 B de recibo. Quedan 48 B al final de la pagina de estado |
+| NASM RX y datos de Ring 0 | 7832 de 8192 B de codigo. El bloque critico usa 3970 de 4096 B. Datos de 56 KiB. Antes de la TSS hay 82 B de IPC, 6 B de alineacion y 8 B de recibo. Quedan 48 B al final de la pagina de estado |
 | Rust en Ring 3 | 6440 B de driver y 1032 B de lector. Reserva total de usuario de 28 KiB con pilas y dos marcos DMA |
-| ELF y reserva total | 58144 B en disco, 92 KiB en RAM incluidas las dos paginas RX de Ring 0 |
-| Margen del kernel | 344 B de codigo, incluidos 126 B criticos. Se mantienen las dos llamadas WAIT e INVOKE |
+| ELF y reserva total | 58128 B en disco, 92 KiB en RAM incluidas las dos paginas RX de Ring 0 |
+| Margen del kernel | 360 B de codigo, incluidos 126 B criticos. Se mantienen las dos llamadas WAIT e INVOKE |
 
-Frente a c42ab83 se recuperaron 276 B de NASM. El [desglose por
+El ELF con [puente](kernel/input/bridge-sites.json) mide 70592 B en
+disco. En RAM reserva 104 KiB. Ring 0 ocupa 68 KiB de datos mas dos
+paginas RX con 8101 B de codigo. Quedan 34 B criticos y 57 auxiliares.
+En el estado caben el selector y la ventana del puerto con 40 B libres.
+Los clientes Rust conservan las mismas huellas y los mismos 28 KiB.
+
+Frente a c42ab83 el perfil raiz recupero 292 B de NASM. El [desglose por
 modulo](Doc/ENTRADA-IPC.md#coste-de-la-compactacion) incluye el coste
 del filtro PCI. Las paginas reservadas y los dos clientes Rust mantienen
 su tamano. El ahorro de codigo no implica un ahorro medido de CPU.
@@ -302,25 +328,30 @@ Cada prueba de resistencia mezcla 1024 ciclos de teclado y mouse.
 Las columnas de IPC incluyen el arranque y las maniobras previas a la
 carga. CPU y reloj corresponden solo al tramo de carga.
 
-| Prueba y semilla | Palabras IPC recibidas de las enviadas | CPU de QEMU / reloj | p50 / p99 del ciclo |
-|---|---:|---:|---:|
-| Persistente 0x5842 | 2576 de 2576 | 4,9062 / 15,9363 s | 13,50 / 23,55 ms |
-| Tras agotar la cuota de CPU del driver 0x5843 | 2559 de 2559 | 4,9375 / 15,6003 s | 12,74 / 28,96 ms |
-| Tras #GP con xHCI reubicado 0x5844 | 2592 de 2592 | 4,7344 / 15,6490 s | 13,33 / 23,59 ms |
-| Tras #UD del lector 0x5845 | 2585 de 2585 | 4,8438 / 15,2785 s | 12,69 / 22,36 ms |
+| Perfil | Prueba y semilla | Palabras IPC recibidas de las enviadas | CPU de QEMU / reloj | p50 / p99 del ciclo |
+|---|---|---:|---:|---:|
+| Raiz | Persistente 0x5842 | 2576 de 2576 | 5,0157 / 16,3961 s | 14,52 / 25,65 ms |
+| Puente | Persistente 0x5842 | 2576 de 2576 | 4,9687 / 14,5467 s | 13,40 / 26,00 ms |
+| Raiz | Tras agotar la cuota de CPU del driver 0x5843 | 2559 de 2559 | 4,3437 / 15,7481 s | 13,28 / 24,13 ms |
+| Puente | Tras agotar la cuota de CPU del driver 0x5843 | 2559 de 2559 | 5,3281 / 15,1925 s | 14,03 / 28,43 ms |
+| Raiz | Tras #GP con PCI reubicado 0x5844 | 2592 de 2592 | 4,7968 / 15,6009 s | 12,91 / 23,30 ms |
+| Puente | Tras #GP con PCI reubicado 0x5844 | 2592 de 2592 | 4,8750 / 14,5445 s | 13,58 / 25,72 ms |
+| Raiz | Tras #UD del lector 0x5845 | 2585 de 2585 | 5,1875 / 16,0313 s | 13,43 / 25,71 ms |
+| Puente | Tras #UD del lector 0x5845 | 2585 de 2585 | 5,2187 / 14,7676 s | 13,70 / 26,92 ms |
 
 Al inicio y al final de cada prueba se contaron 7 hojas de usuario, una
 DMA, 4 handles, una espera y cero pendientes. Se recibieron las 10312
-palabras aceptadas. Hubo 10307 coincidencias de espera de recepcion y
-espacio. Los dos reinicios del driver con lector vivo agregaron cuatro
+palabras aceptadas por perfil. Hubo 10308 coincidencias de espera de
+recepcion y espacio en raiz y 10307 con puente. Los dos reinicios del driver con lector vivo agregaron cuatro
 liberaciones locales. Al reemplazar al lector, cinco palabras ya
 consumidas quedaron en la sesion retirada. El diario nuevo empieza con
 una marca local. El revisor contrasta cada diario final por separado.
 
 El ciclo incluye QMP, USB emulado y observacion del diario. La latencia
-propia del IPC queda sin medir. En reposo el primer caso registro 35
-ticks en 219 ms. Las cuatro muestras de CPU de QEMU en reposo dieron
-entre 0 y 0,0156 s en 219 a 234 ms. Un cero a esta resolucion no
+propia del IPC queda sin medir. Ambos bancos corrieron en paralelo.
+Los tiempos dependen de la carga del anfitrion. En reposo los casos
+persistentes registraron 36 ticks en 219 ms. Las ocho muestras de CPU
+de QEMU dieron 0 s en 218 a 234 ms. Un cero a esta resolucion no
 demuestra consumo nulo. Vatios y temperatura sin medicion.
 
 El [revisor](tools/input_review.py) recompila, coteja huellas y reconstruye
@@ -330,6 +361,8 @@ evidencia nueva. Ninguno de estos comandos promueve el perfil a metal.
 ```powershell
 python -B tools/input_bench.py --record
 python -B tools/input_review.py
+python -B tools/input_bench.py --bridge --record
+python -B tools/input_review.py --bridge
 ```
 
 ## Semaforos por carril
@@ -355,7 +388,7 @@ bus PCI raiz y una sola unidad AMD-Vi con seleccion explicita de xHCI.
 | 1. Contextos y plazos | Preempcion entre driver y lector, respaldo HPET, cancelacion por permiso y epoca antes del plazo y rechazo al vencer | Validar que futuros consumidores de Ring 3 suelten la entrada al cambiar la sesion del lector |
 | 2. IPC | Un emisor, un lector, una palabra, dos esperas concurrentes y credito de 64 envios | Comparar buzon y entrega directa antes de proponer mas canales o plazos configurables |
 | 3. Entrada | Recuperacion tras #GP, #PF o bloqueo con xHCI activo. Cierre al fallar el reset, faltar el recibo AMD-Vi o agotar la segunda instancia | Acreditar drenaje fisico y definir la politica general del supervisor Rust |
-| 4. Plataforma y resistencia | Dos configuraciones Q35 y 4096 ciclos con cuatro semillas y recursos estables | Validar puentes, alias, grupos de aislamiento y rutas de interrupcion del destino |
+| 4. Plataforma y resistencia | Dos imagenes Q35, 4096 ciclos por imagen con cuatro semillas y recursos estables | Validar puentes, alias, grupos de aislamiento y rutas de interrupcion del destino |
 | 5. Metal y cierre | Observacion fisica del diagnostico de ocho marcas | En una fase posterior probar el perfil integrado en Ryzen, registrar equipo y resultados y fijar ABI y commit |
 
 La tabla siguiente detalla las pruebas de salida. Repetir las regresiones
@@ -615,7 +648,7 @@ La primera sonda fisica debe limitarse a entrada y diagnostico sin DMA
 de dispositivo. La marca visible acredita solo que se alcanzo ese punto.
 La imagen normal del banco provoca #UD a proposito.
 
-**Rojo en metal para los dos perfiles USB de Q35.** Antes de entregar un
+**Rojo en metal para todos los perfiles USB de Q35.** Antes de entregar un
 dispositivo, identificar ACPI, MADT, IVRS, dispositivos y alias PCI/PCIe,
 rangos MMIO, grupos de aislamiento AMD-Vi y rutas de interrupcion
 APIC/IOAPIC. Validar reloj, capacidades de CPU, permisos de memoria,
@@ -632,8 +665,9 @@ Si falta evidencia de aislamiento, el dispositivo queda sin conceder.
   umbral de 1000 lineas con excepcion individual justificada.
 - El banco general de 3900 B deja 4292 B de codigo y 196 B criticos.
   En plataforma quedan 1723 B de codigo, incluidos 249 B criticos.
-  En entrada integrada quedan 344 B de codigo, incluidos 126 B criticos.
-  Tanto plataforma como USB ocupan 56 de 56 KiB de datos de Ring 0.
+  En entrada integrada raiz quedan 360 B de codigo, incluidos 126 B criticos.
+  Plataforma y USB de bus raiz ocupan 56 de 56 KiB de datos de Ring 0.
+  Solo input_bridge usa 68 de 68 KiB y deja 91 B de codigo, 34 criticos.
   Estos margenes no se suman. Medir el nuevo mapa,
   incluyendo alineacion, antes de proponer cambios de presupuesto.
 - Registrar huellas y versiones, resultados de host y QEMU, casos

@@ -1,4 +1,5 @@
 kernel/input/sites.json text eol=lf
+kernel/input/bridge-sites.json text eol=lf
 kernel/**/*.asm text eol=lf
 kernel/**/*.inc text eol=lf
 kernel/**/*.ld text eol=lf

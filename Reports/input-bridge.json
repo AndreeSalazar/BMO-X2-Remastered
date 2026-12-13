@@ -1,0 +1,4130 @@
+{
+  "state": "qemu",
+  "state_page_used": 4056,
+  "state_page_free": 40,
+  "resume_map_bytes": 944,
+  "nasm": "NASM version 3.02 compiled on Jun 28 2026",
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "qemu": "QEMU emulator version 11.1.0 (v11.1.0-12130-ge470268ff4)",
+  "machine": "q35 TCG qemu64 128 MiB, INTx AMD-Vi xAPIC HPET MSI, variantes en input_inventory.py",
+  "kernel_bytes": 8101,
+  "data_bytes": 69632,
+  "critical_bytes": 4062,
+  "reserved_bytes": 106496,
+  "elf_bytes": 70592,
+  "clients": {
+    "driver": {
+      "bytes": 6440,
+      "sha256": "f340bbab4e36f3262b203d630391a78f8d52c0b6b1a163e4297dbbed0ff49305"
+    },
+    "reader": {
+      "bytes": 1032,
+      "sha256": "845181085709ab0c65185d26b3da2eee101ed85136cf61195f4002cf7ef0ace6"
+    }
+  },
+  "cpu_w": null,
+  "cpu_c": null,
+  "repeat": true,
+  "cases": {
+    "persistent": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "dbc3e96058287a562198b482f6d3674c4ac7f0de7a08b3efcf44ca11273532af",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 40,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": "0x81000000",
+        "irq": 10
+      },
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 2576,
+        "space_ok": 2576,
+        "space_late": 0,
+        "space_cancel": 0,
+        "overlap": 2575,
+        "discarded": 0,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 0
+      },
+      "timing": {
+        "period": 390436,
+        "rescues": 0,
+        "slices": 2431,
+        "preempt_driver": 0,
+        "preempt_reader": 0,
+        "ticket": 2587,
+        "external": 1,
+        "late": 0,
+        "stale": 3,
+        "wait_words": 2575,
+        "timeouts": 10,
+        "cancelled": 0,
+        "ticks": 2431,
+        "samples": [
+          390308,
+          390610,
+          390436
+        ],
+        "reply": 0,
+        "receiver": 1
+      },
+      "debug": "K",
+      "frames": [
+        98619392
+      ],
+      "seed": 22594,
+      "retired_dma": null,
+      "before": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "after": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "reader_words": 2576,
+      "reader_digest": "a0f4d4356a3b8f5b2b4aad24bf95bd7e1a34aac83efd3bdd86c9b9976d8735a0",
+      "controller_recoveries": 0,
+      "idle": {
+        "wall_seconds": 0.219,
+        "ticks": 36,
+        "qemu_cpu_seconds": 0.0
+      },
+      "load": {
+        "cycles": 1024,
+        "wall_seconds": 14.5467,
+        "qemu_cpu_seconds": 4.9687,
+        "cycle_qmp_us": {
+          "p50": 13397.5,
+          "p95": 22244.2,
+          "p99": 25999.6,
+          "p100": 38200.3
+        }
+      },
+      "sent": 2576,
+      "received": 2576,
+      "blocked": 2,
+      "denied": 11,
+      "cancelled": 0,
+      "timeouts": 10,
+      "irq_count": 2022,
+      "turns": 2587,
+      "expired": 0,
+      "spurious": 33,
+      "completion": {
+        "address": "0x5df91f8",
+        "observed": 32,
+        "stopped_at": 0
+      },
+      "image_sha256": "9ad565a18feda81e0e06ab51e1358e18ad25e4a318bfa57c875ad6b0637ce223",
+      "invalidations": 0,
+      "rejected_dma": []
+    },
+    "no_msi": {
+      "debug": "KC!",
+      "clock": false,
+      "image_sha256": "9ad565a18feda81e0e06ab51e1358e18ad25e4a318bfa57c875ad6b0637ce223",
+      "invalidations": 0,
+      "rejected_dma": []
+    },
+    "relocated": {
+      "hardware": {
+        "rsdp": "0x7b7e014",
+        "xsdt": "0x7b7d0e8",
+        "tables": {
+          "APIC": "0x7b78000",
+          "HPET": "0x7b77000",
+          "IVRS": "0x7b75000"
+        },
+        "digest": "52884aebbe6c061954590ab786d05fd0ac43a9223c8c19d9dc1168ad3714c5dd",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 24,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 48,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": "0x81000000",
+        "irq": 11
+      },
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 8,
+        "space_ok": 8,
+        "space_late": 0,
+        "space_cancel": 0,
+        "overlap": 7,
+        "discarded": 0,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 0
+      },
+      "timing": {
+        "period": 390500,
+        "rescues": 0,
+        "slices": 93,
+        "preempt_driver": 0,
+        "preempt_reader": 0,
+        "ticket": 18,
+        "external": 1,
+        "late": 0,
+        "stale": 3,
+        "wait_words": 7,
+        "timeouts": 9,
+        "cancelled": 0,
+        "ticks": 93,
+        "samples": [
+          389935,
+          390598,
+          390500
+        ],
+        "reply": 0,
+        "receiver": 1
+      },
+      "debug": "K",
+      "frames": [
+        102817792
+      ],
+      "seed": null,
+      "retired_dma": null,
+      "before": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "after": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "reader_words": 8,
+      "reader_digest": "ac542aa0ef8222ce6acb6b64963dc454cf6d6f699bfa226cd852845907df07a2",
+      "controller_recoveries": 0,
+      "idle": {
+        "wall_seconds": 0.219,
+        "ticks": 35,
+        "qemu_cpu_seconds": 0.0
+      },
+      "load": null,
+      "sent": 8,
+      "received": 8,
+      "blocked": 2,
+      "denied": 11,
+      "cancelled": 0,
+      "timeouts": 9,
+      "irq_count": 4,
+      "turns": 18,
+      "expired": 0,
+      "spurious": 0,
+      "completion": {
+        "address": "0x61fa1f8",
+        "observed": 32,
+        "stopped_at": 0
+      },
+      "image_sha256": "9ad565a18feda81e0e06ab51e1358e18ad25e4a318bfa57c875ad6b0637ce223",
+      "invalidations": 0,
+      "rejected_dma": []
+    },
+    "dual": {
+      "debug": "KA!",
+      "authorized": false,
+      "image_sha256": "9ad565a18feda81e0e06ab51e1358e18ad25e4a318bfa57c875ad6b0637ce223",
+      "invalidations": 0,
+      "rejected_dma": []
+    },
+    "no_hpet": {
+      "debug": "KA!",
+      "authorized": false,
+      "image_sha256": "9ad565a18feda81e0e06ab51e1358e18ad25e4a318bfa57c875ad6b0637ce223",
+      "invalidations": 0,
+      "rejected_dma": []
+    },
+    "no_ivrs": {
+      "debug": "KA!",
+      "authorized": false,
+      "image_sha256": "9ad565a18feda81e0e06ab51e1358e18ad25e4a318bfa57c875ad6b0637ce223",
+      "invalidations": 0,
+      "rejected_dma": []
+    },
+    "duplicate_usb": {
+      "debug": "KP!",
+      "authorized": false,
+      "image_sha256": "9ad565a18feda81e0e06ab51e1358e18ad25e4a318bfa57c875ad6b0637ce223",
+      "invalidations": 0,
+      "rejected_dma": []
+    },
+    "high_rid": {
+      "debug": "KP!",
+      "authorized": false,
+      "image_sha256": "9ad565a18feda81e0e06ab51e1358e18ad25e4a318bfa57c875ad6b0637ce223",
+      "invalidations": 0,
+      "rejected_dma": []
+    },
+    "mixed_bridge": {
+      "debug": "KP!",
+      "authorized": false,
+      "root_usb": 1,
+      "secondary_usb": 1,
+      "usb_bus": 1,
+      "image_sha256": "9ad565a18feda81e0e06ab51e1358e18ad25e4a318bfa57c875ad6b0637ce223",
+      "invalidations": 0,
+      "rejected_dma": []
+    },
+    "empty_bridge": {
+      "debug": "KP!",
+      "authorized": false,
+      "root_usb": 1,
+      "secondary_usb": 0,
+      "image_sha256": "9ad565a18feda81e0e06ab51e1358e18ad25e4a318bfa57c875ad6b0637ce223",
+      "invalidations": 0,
+      "rejected_dma": []
+    },
+    "other_xhci": {
+      "debug": "KP!",
+      "authorized": false,
+      "root_usb": 2,
+      "extra_model": "1033:0194",
+      "image_sha256": "9ad565a18feda81e0e06ab51e1358e18ad25e4a318bfa57c875ad6b0637ce223",
+      "invalidations": 0,
+      "rejected_dma": []
+    },
+    "no_bridge": {
+      "debug": "KP!",
+      "authorized": false,
+      "ports": 0,
+      "root_usb": 1,
+      "image_sha256": "9ad565a18feda81e0e06ab51e1358e18ad25e4a318bfa57c875ad6b0637ce223",
+      "invalidations": 0,
+      "rejected_dma": []
+    },
+    "shared_group": {
+      "debug": "KP!",
+      "authorized": false,
+      "ports": 1,
+      "group_functions": [
+        0,
+        1
+      ],
+      "image_sha256": "9ad565a18feda81e0e06ab51e1358e18ad25e4a318bfa57c875ad6b0637ce223",
+      "invalidations": 0,
+      "rejected_dma": []
+    },
+    "two_ports": {
+      "debug": "KP!",
+      "authorized": false,
+      "ports": 2,
+      "group_functions": [
+        0
+      ],
+      "image_sha256": "9ad565a18feda81e0e06ab51e1358e18ad25e4a318bfa57c875ad6b0637ce223",
+      "invalidations": 0,
+      "rejected_dma": []
+    },
+    "relocated_restart": {
+      "hardware": {
+        "rsdp": "0x7b7e014",
+        "xsdt": "0x7b7d0e8",
+        "tables": {
+          "APIC": "0x7b78000",
+          "HPET": "0x7b77000",
+          "IVRS": "0x7b75000"
+        },
+        "digest": "52884aebbe6c061954590ab786d05fd0ac43a9223c8c19d9dc1168ad3714c5dd",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 24,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 48,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": "0x81000000",
+        "irq": 11
+      },
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 11,
+        "space_ok": 11,
+        "space_late": 0,
+        "space_cancel": 0,
+        "overlap": 10,
+        "discarded": 0,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 0
+      },
+      "timing": {
+        "period": 390078,
+        "rescues": 0,
+        "slices": 99,
+        "preempt_driver": 0,
+        "preempt_reader": 0,
+        "ticket": 23,
+        "external": 2,
+        "late": 0,
+        "stale": 5,
+        "wait_words": 10,
+        "timeouts": 9,
+        "cancelled": 1,
+        "ticks": 99,
+        "samples": [
+          390187,
+          390078,
+          390072
+        ],
+        "reply": 0,
+        "receiver": 2
+      },
+      "debug": "KQR",
+      "frames": [
+        102817792,
+        102830080
+      ],
+      "seed": null,
+      "retired_dma": "185f1881c2ae2b5045ee4a20d508e02762ab380b30208cd4f3cf6603c5885bff",
+      "before": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "after": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "reader_words": 13,
+      "reader_digest": "a2c7f73d11b2b3b451df43ab2c1d81db8896ee8c85f92c67ab6d29f27b7f4412",
+      "controller_recoveries": 0,
+      "idle": {
+        "wall_seconds": 0.219,
+        "ticks": 35,
+        "qemu_cpu_seconds": 0.0156
+      },
+      "load": null,
+      "sent": 11,
+      "received": 11,
+      "blocked": 2,
+      "denied": 25,
+      "cancelled": 1,
+      "timeouts": 9,
+      "irq_count": 6,
+      "turns": 23,
+      "expired": 0,
+      "spurious": 0,
+      "completion": {
+        "address": "0x61fa1f8",
+        "observed": 96,
+        "stopped_at": 0
+      },
+      "image_sha256": "4a24d1691f0c5fdb76902b184813716c9981475c9324b632b85d32cc67826019",
+      "invalidations": 2,
+      "rejected_dma": []
+    },
+    "moved_fault": {
+      "hardware": {
+        "rsdp": "0x7b7e014",
+        "xsdt": "0x7b7d0e8",
+        "tables": {
+          "APIC": "0x7b78000",
+          "HPET": "0x7b77000",
+          "IVRS": "0x7b75000"
+        },
+        "digest": "52884aebbe6c061954590ab786d05fd0ac43a9223c8c19d9dc1168ad3714c5dd",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 24,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 48,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": "0x81000000",
+        "irq": 11
+      },
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 2591,
+        "space_ok": 2591,
+        "space_late": 0,
+        "space_cancel": 0,
+        "overlap": 2590,
+        "discarded": 0,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 0
+      },
+      "timing": {
+        "period": 390515,
+        "rescues": 0,
+        "slices": 2424,
+        "preempt_driver": 1,
+        "preempt_reader": 0,
+        "ticket": 2604,
+        "external": 2,
+        "late": 0,
+        "stale": 5,
+        "wait_words": 2591,
+        "timeouts": 9,
+        "cancelled": 1,
+        "ticks": 2424,
+        "samples": [
+          390124,
+          390515,
+          390594
+        ],
+        "reply": 0,
+        "receiver": 2
+      },
+      "debug": "KGFQR",
+      "frames": [
+        102817792,
+        102830080
+      ],
+      "seed": 22596,
+      "retired_dma": "185f1881c2ae2b5045ee4a20d508e02762ab380b30208cd4f3cf6603c5885bff",
+      "before": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "after": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "reader_words": 2594,
+      "reader_digest": "c9a5f12c550635ae31ce708b3698261b50f8c2c0b49076f0b004677287f3bc2a",
+      "controller_recoveries": 0,
+      "idle": {
+        "wall_seconds": 0.219,
+        "ticks": 35,
+        "qemu_cpu_seconds": 0.0
+      },
+      "load": {
+        "cycles": 1024,
+        "wall_seconds": 14.5445,
+        "qemu_cpu_seconds": 4.875,
+        "cycle_qmp_us": {
+          "p50": 13579.9,
+          "p95": 21918.5,
+          "p99": 25723.4,
+          "p100": 27882.4
+        }
+      },
+      "sent": 2592,
+      "received": 2592,
+      "blocked": 2,
+      "denied": 25,
+      "cancelled": 1,
+      "timeouts": 9,
+      "irq_count": 2008,
+      "turns": 2604,
+      "expired": 0,
+      "spurious": 46,
+      "completion": {
+        "address": "0x61fa1f8",
+        "observed": 96,
+        "stopped_at": 0
+      },
+      "image_sha256": "8457349a6403607eecc8dc82a42a620ee77851c6e8f2d305ef429da74b930d63",
+      "invalidations": 2,
+      "rejected_dma": []
+    },
+    "bad_window": {
+      "debug": "KP!",
+      "authorized": false,
+      "image_sha256": "f06e3ea4e9bb12af12c1479d16595ed9d7e35362975f6f31b785e9f9516b7bc4",
+      "invalidations": 0,
+      "rejected_dma": []
+    },
+    "no_receipt": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "dbc3e96058287a562198b482f6d3674c4ac7f0de7a08b3efcf44ca11273532af",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 40,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": null,
+        "irq": 10
+      },
+      "debug": "KDZ",
+      "frames": [],
+      "halted": true,
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 0,
+        "space_ok": 0,
+        "space_late": 0,
+        "space_cancel": 0,
+        "overlap": 0,
+        "discarded": 0,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 0
+      },
+      "handles": 0,
+      "dma_leaves": 0,
+      "user_leaves": 0,
+      "completion": {
+        "address": "0x5df91f8",
+        "observed": 0,
+        "stopped_at": 32
+      },
+      "image_sha256": "0d15d952f0076e83f5ca61ae1a165064fb3ac5c00c1186480cc8e63d9ac888c9",
+      "invalidations": 0,
+      "rejected_dma": []
+    },
+    "stale_dma": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "dbc3e96058287a562198b482f6d3674c4ac7f0de7a08b3efcf44ca11273532af",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 40,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": "0x81000000",
+        "irq": 10
+      },
+      "debug": "KFDZ",
+      "frames": [
+        98619392
+      ],
+      "halted": true,
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 6,
+        "space_ok": 6,
+        "space_late": 0,
+        "space_cancel": 0,
+        "overlap": 5,
+        "discarded": 0,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 1
+      },
+      "handles": 0,
+      "dma_leaves": 0,
+      "user_leaves": 0,
+      "completion": {
+        "address": "0x5df91f8",
+        "observed": 32,
+        "stopped_at": 64
+      },
+      "image_sha256": "a5b564b9e7c78c9ad608342cf65ecd09da505a4fcf47396e6ae8ff00227d5721",
+      "invalidations": 1,
+      "rejected_dma": []
+    },
+    "stale_reopen": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "dbc3e96058287a562198b482f6d3674c4ac7f0de7a08b3efcf44ca11273532af",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 40,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": "0x81000000",
+        "irq": 10
+      },
+      "debug": "KFQDZ",
+      "frames": [
+        98619392
+      ],
+      "halted": true,
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 6,
+        "space_ok": 6,
+        "space_late": 0,
+        "space_cancel": 0,
+        "overlap": 5,
+        "discarded": 0,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 1
+      },
+      "handles": 0,
+      "dma_leaves": 0,
+      "user_leaves": 0,
+      "completion": {
+        "address": "0x5df91f8",
+        "observed": 64,
+        "stopped_at": 96
+      },
+      "image_sha256": "68b11f5d0c9eae75ff359e838d53d275602d32368e9c25a783db3752db535efa",
+      "invalidations": 2,
+      "rejected_dma": []
+    },
+    "stale_final": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "dbc3e96058287a562198b482f6d3674c4ac7f0de7a08b3efcf44ca11273532af",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 40,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": "0x81000000",
+        "irq": 10
+      },
+      "debug": "KFQRFDZ",
+      "frames": [
+        98619392,
+        98631680
+      ],
+      "halted": true,
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 12,
+        "space_ok": 12,
+        "space_late": 0,
+        "space_cancel": 0,
+        "overlap": 11,
+        "discarded": 0,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 1
+      },
+      "handles": 0,
+      "dma_leaves": 0,
+      "user_leaves": 0,
+      "completion": {
+        "address": "0x5df91f8",
+        "observed": 96,
+        "stopped_at": 128
+      },
+      "image_sha256": "797f060679c1ccfd036591c9c2d04a5f958871f40caa20ff85495335e1bc929a",
+      "invalidations": 3,
+      "rejected_dma": []
+    },
+    "reader_twice": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "dbc3e96058287a562198b482f6d3674c4ac7f0de7a08b3efcf44ca11273532af",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 40,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": "0x81000000",
+        "irq": 10
+      },
+      "debug": "KLQRZ",
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 10,
+        "space_ok": 10,
+        "space_late": 0,
+        "space_cancel": 0,
+        "overlap": 9,
+        "discarded": 0,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 0
+      },
+      "frames": [
+        98619392,
+        98631680
+      ],
+      "reader_words": 6,
+      "replaced": 5,
+      "dma_leaves": 0,
+      "user_leaves": 0,
+      "handles": 0,
+      "completion": {
+        "address": "0x5df91f8",
+        "observed": 128,
+        "stopped_at": 0
+      },
+      "image_sha256": "f3e337e16ceb5276d1762253c99688863f70483171cda3d47dee97521ea89385",
+      "invalidations": 3,
+      "rejected_dma": []
+    },
+    "renew_reader": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "dbc3e96058287a562198b482f6d3674c4ac7f0de7a08b3efcf44ca11273532af",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 40,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": "0x81000000",
+        "irq": 10
+      },
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 2585,
+        "space_ok": 2585,
+        "space_late": 0,
+        "space_cancel": 0,
+        "overlap": 2584,
+        "discarded": 0,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 0,
+        "replaced": 5
+      },
+      "timing": {
+        "period": 390557,
+        "rescues": 0,
+        "slices": 2453,
+        "preempt_driver": 0,
+        "preempt_reader": 0,
+        "ticket": 2598,
+        "external": 2,
+        "late": 0,
+        "stale": 5,
+        "wait_words": 2584,
+        "timeouts": 11,
+        "cancelled": 0,
+        "ticks": 2453,
+        "samples": [
+          389971,
+          390557,
+          390557
+        ],
+        "reply": 0,
+        "receiver": 1
+      },
+      "debug": "KLQR",
+      "frames": [
+        98619392,
+        98631680
+      ],
+      "seed": 22597,
+      "retired_dma": "185f1881c2ae2b5045ee4a20d508e02762ab380b30208cd4f3cf6603c5885bff",
+      "before": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "after": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "reader_words": 2581,
+      "reader_digest": "fc9080aab82a4af1945204d12527f9be6c861b97ba951e80143f3bab8eff337a",
+      "controller_recoveries": 0,
+      "idle": {
+        "wall_seconds": 0.234,
+        "ticks": 36,
+        "qemu_cpu_seconds": 0.0
+      },
+      "load": {
+        "cycles": 1024,
+        "wall_seconds": 14.7676,
+        "qemu_cpu_seconds": 5.2187,
+        "cycle_qmp_us": {
+          "p50": 13699.2,
+          "p95": 23191.5,
+          "p99": 26924.3,
+          "p100": 29348.6
+        }
+      },
+      "sent": 2585,
+      "received": 2585,
+      "blocked": 2,
+      "denied": 27,
+      "cancelled": 0,
+      "timeouts": 10,
+      "irq_count": 2012,
+      "turns": 2597,
+      "expired": 0,
+      "spurious": 38,
+      "completion": {
+        "address": "0x5df91f8",
+        "observed": 96,
+        "stopped_at": 0
+      },
+      "image_sha256": "9051b390b7b65516d21f626c70b047c46425f6c6fb2f7e3bf3e7bb27b91ff906",
+      "invalidations": 2,
+      "rejected_dma": []
+    },
+    "renew_stall": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "dbc3e96058287a562198b482f6d3674c4ac7f0de7a08b3efcf44ca11273532af",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 40,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": "0x81000000",
+        "irq": 10
+      },
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 13,
+        "space_ok": 13,
+        "space_late": 0,
+        "space_cancel": 0,
+        "overlap": 12,
+        "discarded": 0,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 0,
+        "replaced": 5
+      },
+      "timing": {
+        "period": 390597,
+        "rescues": 0,
+        "slices": 122,
+        "preempt_driver": 0,
+        "preempt_reader": 0,
+        "ticket": 25,
+        "external": 2,
+        "late": 0,
+        "stale": 5,
+        "wait_words": 12,
+        "timeouts": 10,
+        "cancelled": 0,
+        "ticks": 122,
+        "samples": [
+          390401,
+          390597,
+          390607
+        ],
+        "reply": 0,
+        "receiver": 1
+      },
+      "debug": "KLQR",
+      "frames": [
+        98619392,
+        98631680
+      ],
+      "seed": null,
+      "retired_dma": "185f1881c2ae2b5045ee4a20d508e02762ab380b30208cd4f3cf6603c5885bff",
+      "before": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "after": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "reader_words": 9,
+      "reader_digest": "30b4d7ac50e79f641e5b4b16644cdc7e404b1cd248419063015934c2ef676d45",
+      "controller_recoveries": 0,
+      "idle": {
+        "wall_seconds": 0.234,
+        "ticks": 36,
+        "qemu_cpu_seconds": 0.0156
+      },
+      "load": null,
+      "sent": 13,
+      "received": 13,
+      "blocked": 2,
+      "denied": 27,
+      "cancelled": 0,
+      "timeouts": 10,
+      "irq_count": 8,
+      "turns": 25,
+      "expired": 1,
+      "spurious": 0,
+      "completion": {
+        "address": "0x5df91f8",
+        "observed": 96,
+        "stopped_at": 0
+      },
+      "image_sha256": "154d027647b6432103f5e42c2b0a083058dab0509031602c1b87626e52f2f0fa",
+      "invalidations": 2,
+      "rejected_dma": []
+    },
+    "virgin": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "dbc3e96058287a562198b482f6d3674c4ac7f0de7a08b3efcf44ca11273532af",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 40,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": "0x81000000",
+        "irq": 10
+      },
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 8,
+        "space_ok": 8,
+        "space_late": 0,
+        "space_cancel": 0,
+        "overlap": 8,
+        "discarded": 0,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 0
+      },
+      "timing": {
+        "period": 390131,
+        "rescues": 0,
+        "slices": 91,
+        "preempt_driver": 0,
+        "preempt_reader": 0,
+        "ticket": 20,
+        "external": 1,
+        "late": 0,
+        "stale": 3,
+        "wait_words": 8,
+        "timeouts": 10,
+        "cancelled": 0,
+        "ticks": 91,
+        "samples": [
+          390065,
+          390131,
+          390619
+        ],
+        "reply": 0,
+        "receiver": 1
+      },
+      "debug": "KFQR",
+      "frames": [
+        98631680
+      ],
+      "seed": null,
+      "retired_dma": "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+      "before": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "after": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "reader_words": 8,
+      "reader_digest": "69652decb498dd8f53eafff44fe2589ead8e310a4037d0a779294d4bbaf9dd01",
+      "controller_recoveries": 0,
+      "idle": {
+        "wall_seconds": 0.234,
+        "ticks": 36,
+        "qemu_cpu_seconds": 0.0
+      },
+      "load": null,
+      "sent": 8,
+      "received": 8,
+      "blocked": 0,
+      "denied": 23,
+      "cancelled": 0,
+      "timeouts": 9,
+      "irq_count": 4,
+      "turns": 19,
+      "expired": 0,
+      "spurious": 0,
+      "completion": {
+        "address": "0x5df91f8",
+        "observed": 96,
+        "stopped_at": 0
+      },
+      "image_sha256": "908dd3b01aea3d78bfcad900ee9c2d52d67e3b00842f36769d1b7b316544ff78",
+      "invalidations": 2,
+      "rejected_dma": []
+    },
+    "queued": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "dbc3e96058287a562198b482f6d3674c4ac7f0de7a08b3efcf44ca11273532af",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 40,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": "0x81000000",
+        "irq": 10
+      },
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 9,
+        "space_ok": 9,
+        "space_late": 0,
+        "space_cancel": 0,
+        "overlap": 8,
+        "discarded": 1,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 0
+      },
+      "timing": {
+        "period": 390099,
+        "rescues": 0,
+        "slices": 86,
+        "preempt_driver": 0,
+        "preempt_reader": 0,
+        "ticket": 20,
+        "external": 2,
+        "late": 0,
+        "stale": 5,
+        "wait_words": 8,
+        "timeouts": 8,
+        "cancelled": 1,
+        "ticks": 86,
+        "samples": [
+          390049,
+          390606,
+          390099
+        ],
+        "reply": 0,
+        "receiver": 2
+      },
+      "debug": "KFQR",
+      "frames": [
+        98631680
+      ],
+      "seed": null,
+      "retired_dma": "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+      "before": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "after": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "reader_words": 9,
+      "reader_digest": "d67dfe266a8e448da809a70a0b99e1ffa72b62e577a423d0a4ae20f43ddb70fb",
+      "controller_recoveries": 0,
+      "idle": {
+        "wall_seconds": 0.235,
+        "ticks": 36,
+        "qemu_cpu_seconds": 0.0
+      },
+      "load": null,
+      "sent": 10,
+      "received": 9,
+      "blocked": 2,
+      "denied": 24,
+      "cancelled": 1,
+      "timeouts": 8,
+      "irq_count": 4,
+      "turns": 20,
+      "expired": 0,
+      "spurious": 0,
+      "completion": {
+        "address": "0x5df91f8",
+        "observed": 96,
+        "stopped_at": 0
+      },
+      "image_sha256": "0e5824e7b59cad91403cb986066f7f57efbaa1d47f9c9e2ab5165a22a769a493",
+      "invalidations": 2,
+      "rejected_dma": []
+    },
+    "paused": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "dbc3e96058287a562198b482f6d3674c4ac7f0de7a08b3efcf44ca11273532af",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 40,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": "0x81000000",
+        "irq": 10
+      },
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 9,
+        "space_ok": 9,
+        "space_late": 0,
+        "space_cancel": 0,
+        "overlap": 8,
+        "discarded": 0,
+        "quota_denied": 0,
+        "resumed": 1,
+        "rx_abort": 0
+      },
+      "timing": {
+        "period": 390601,
+        "rescues": 0,
+        "slices": 92,
+        "preempt_driver": 2,
+        "preempt_reader": 1,
+        "ticket": 20,
+        "external": 2,
+        "late": 0,
+        "stale": 5,
+        "wait_words": 9,
+        "timeouts": 8,
+        "cancelled": 0,
+        "ticks": 92,
+        "samples": [
+          390276,
+          390601,
+          390639
+        ],
+        "reply": 0,
+        "receiver": 2
+      },
+      "debug": "KFQR",
+      "frames": [
+        98631680
+      ],
+      "seed": null,
+      "retired_dma": "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+      "before": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "after": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "reader_words": 10,
+      "reader_digest": "b8d0c4ce06c31fe78d30454d037a8c2826754cb027ec0b0ca0617a52b302291d",
+      "controller_recoveries": 0,
+      "idle": {
+        "wall_seconds": 0.219,
+        "ticks": 36,
+        "qemu_cpu_seconds": 0.0
+      },
+      "load": null,
+      "sent": 10,
+      "received": 10,
+      "blocked": 2,
+      "denied": 24,
+      "cancelled": 0,
+      "timeouts": 8,
+      "irq_count": 4,
+      "turns": 21,
+      "expired": 0,
+      "spurious": 0,
+      "completion": {
+        "address": "0x5df91f8",
+        "observed": 96,
+        "stopped_at": 0
+      },
+      "image_sha256": "807d6690e8abe0bb12508e7ce094c483071edd11c244f7d792bba68134e6feb7",
+      "invalidations": 2,
+      "rejected_dma": []
+    },
+    "quota": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "dbc3e96058287a562198b482f6d3674c4ac7f0de7a08b3efcf44ca11273532af",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 40,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": "0x81000000",
+        "irq": 10
+      },
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 69,
+        "space_ok": 69,
+        "space_late": 0,
+        "space_cancel": 0,
+        "overlap": 68,
+        "discarded": 0,
+        "quota_denied": 2,
+        "resumed": 0,
+        "rx_abort": 0
+      },
+      "timing": {
+        "period": 390505,
+        "rescues": 0,
+        "slices": 88,
+        "preempt_driver": 0,
+        "preempt_reader": 0,
+        "ticket": 79,
+        "external": 1,
+        "late": 0,
+        "stale": 3,
+        "wait_words": 68,
+        "timeouts": 9,
+        "cancelled": 0,
+        "ticks": 88,
+        "samples": [
+          389997,
+          390603,
+          390505
+        ],
+        "reply": 0,
+        "receiver": 1
+      },
+      "debug": "K",
+      "frames": [
+        98619392
+      ],
+      "seed": null,
+      "retired_dma": null,
+      "before": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "after": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "reader_words": 69,
+      "reader_digest": "68f7ad8b1a73d0e4287b79a99976746207342fdd3a357e5b46bb90617d292e3c",
+      "controller_recoveries": 0,
+      "idle": {
+        "wall_seconds": 0.235,
+        "ticks": 35,
+        "qemu_cpu_seconds": 0.0
+      },
+      "load": null,
+      "sent": 69,
+      "received": 69,
+      "blocked": 2,
+      "denied": 11,
+      "cancelled": 0,
+      "timeouts": 9,
+      "irq_count": 4,
+      "turns": 79,
+      "expired": 0,
+      "spurious": 0,
+      "completion": {
+        "address": "0x5df91f8",
+        "observed": 32,
+        "stopped_at": 0
+      },
+      "image_sha256": "ab6ccf48fc91dde3a3ad70238c7929630db08182515a4af651364278bcc30bdc",
+      "invalidations": 0,
+      "rejected_dma": []
+    },
+    "space_tick": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "dbc3e96058287a562198b482f6d3674c4ac7f0de7a08b3efcf44ca11273532af",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 40,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": "0x81000000",
+        "irq": 10
+      },
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 10,
+        "space_ok": 8,
+        "space_late": 2,
+        "space_cancel": 0,
+        "overlap": 7,
+        "discarded": 0,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 0,
+        "rust_timeouts": 2
+      },
+      "timing": {
+        "period": 390188,
+        "rescues": 0,
+        "slices": 89,
+        "preempt_driver": 0,
+        "preempt_reader": 2,
+        "ticket": 17,
+        "external": 1,
+        "late": 0,
+        "stale": 3,
+        "wait_words": 7,
+        "timeouts": 8,
+        "cancelled": 0,
+        "ticks": 89,
+        "samples": [
+          390033,
+          390188,
+          390610
+        ],
+        "reply": 0,
+        "receiver": 1
+      },
+      "debug": "K",
+      "frames": [
+        98619392
+      ],
+      "seed": null,
+      "retired_dma": null,
+      "before": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "after": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "reader_words": 8,
+      "reader_digest": "ac542aa0ef8222ce6acb6b64963dc454cf6d6f699bfa226cd852845907df07a2",
+      "controller_recoveries": 0,
+      "idle": {
+        "wall_seconds": 0.219,
+        "ticks": 36,
+        "qemu_cpu_seconds": 0.0
+      },
+      "load": null,
+      "sent": 8,
+      "received": 8,
+      "blocked": 2,
+      "denied": 11,
+      "cancelled": 0,
+      "timeouts": 8,
+      "irq_count": 4,
+      "turns": 19,
+      "expired": 0,
+      "spurious": 0,
+      "completion": {
+        "address": "0x5df91f8",
+        "observed": 32,
+        "stopped_at": 0
+      },
+      "image_sha256": "0088c68befca7376ed8bc5341ef7507e80484a766498a8ef9e945f9c77d21205",
+      "invalidations": 0,
+      "rejected_dma": []
+    },
+    "space_equal": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "dbc3e96058287a562198b482f6d3674c4ac7f0de7a08b3efcf44ca11273532af",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 40,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": "0x81000000",
+        "irq": 10
+      },
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 8,
+        "space_ok": 0,
+        "space_late": 8,
+        "space_cancel": 0,
+        "overlap": 7,
+        "discarded": 0,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 0,
+        "rust_timeouts": 8
+      },
+      "timing": {
+        "period": 390435,
+        "rescues": 0,
+        "slices": 92,
+        "preempt_driver": 0,
+        "preempt_reader": 0,
+        "ticket": 18,
+        "external": 1,
+        "late": 0,
+        "stale": 3,
+        "wait_words": 7,
+        "timeouts": 9,
+        "cancelled": 0,
+        "ticks": 92,
+        "samples": [
+          390185,
+          390585,
+          390435
+        ],
+        "reply": 0,
+        "receiver": 1
+      },
+      "debug": "K",
+      "frames": [
+        98619392
+      ],
+      "seed": null,
+      "retired_dma": null,
+      "before": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "after": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "reader_words": 8,
+      "reader_digest": "ac542aa0ef8222ce6acb6b64963dc454cf6d6f699bfa226cd852845907df07a2",
+      "controller_recoveries": 0,
+      "idle": {
+        "wall_seconds": 0.234,
+        "ticks": 35,
+        "qemu_cpu_seconds": 0.0312
+      },
+      "load": null,
+      "sent": 8,
+      "received": 8,
+      "blocked": 2,
+      "denied": 11,
+      "cancelled": 0,
+      "timeouts": 9,
+      "irq_count": 4,
+      "turns": 18,
+      "expired": 0,
+      "spurious": 0,
+      "completion": {
+        "address": "0x5df91f8",
+        "observed": 32,
+        "stopped_at": 0
+      },
+      "image_sha256": "caffc7704b74a1c4b4a0af229c5016ee594b09f9a304e546b6ef00264cee7f93",
+      "invalidations": 0,
+      "rejected_dma": []
+    },
+    "space_after": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "dbc3e96058287a562198b482f6d3674c4ac7f0de7a08b3efcf44ca11273532af",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 40,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": "0x81000000",
+        "irq": 10
+      },
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 8,
+        "space_ok": 0,
+        "space_late": 8,
+        "space_cancel": 0,
+        "overlap": 7,
+        "discarded": 0,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 0,
+        "rust_timeouts": 8
+      },
+      "timing": {
+        "period": 390194,
+        "rescues": 0,
+        "slices": 88,
+        "preempt_driver": 0,
+        "preempt_reader": 0,
+        "ticket": 18,
+        "external": 1,
+        "late": 0,
+        "stale": 3,
+        "wait_words": 7,
+        "timeouts": 9,
+        "cancelled": 0,
+        "ticks": 88,
+        "samples": [
+          390001,
+          390423,
+          390194
+        ],
+        "reply": 0,
+        "receiver": 1
+      },
+      "debug": "K",
+      "frames": [
+        98619392
+      ],
+      "seed": null,
+      "retired_dma": null,
+      "before": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "after": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "reader_words": 8,
+      "reader_digest": "ac542aa0ef8222ce6acb6b64963dc454cf6d6f699bfa226cd852845907df07a2",
+      "controller_recoveries": 0,
+      "idle": {
+        "wall_seconds": 0.234,
+        "ticks": 35,
+        "qemu_cpu_seconds": 0.0
+      },
+      "load": null,
+      "sent": 8,
+      "received": 8,
+      "blocked": 2,
+      "denied": 11,
+      "cancelled": 0,
+      "timeouts": 9,
+      "irq_count": 4,
+      "turns": 18,
+      "expired": 0,
+      "spurious": 0,
+      "completion": {
+        "address": "0x5df91f8",
+        "observed": 32,
+        "stopped_at": 0
+      },
+      "image_sha256": "e7a87701b5d6ab20a3d351d67ed120557a503fc525e321a423274ca680248e83",
+      "invalidations": 0,
+      "rejected_dma": []
+    },
+    "active_twice": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "dbc3e96058287a562198b482f6d3674c4ac7f0de7a08b3efcf44ca11273532af",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 40,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": "0x81000000",
+        "irq": 10
+      },
+      "debug": "KFQRFZ",
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 12,
+        "space_ok": 12,
+        "space_late": 0,
+        "space_cancel": 0,
+        "overlap": 11,
+        "discarded": 0,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 0
+      },
+      "frames": [
+        98619392,
+        98631680
+      ],
+      "reader_words": 16,
+      "cancelled": 2,
+      "dma_leaves": 0,
+      "user_leaves": 0,
+      "handles": 0,
+      "completion": {
+        "address": "0x5df91f8",
+        "observed": 128,
+        "stopped_at": 0
+      },
+      "image_sha256": "799e785088e709a68b378faf6133cbf0ab4427507a271e3d7c5468c0d8e0af7f",
+      "invalidations": 3,
+      "rejected_dma": []
+    },
+    "active_spin": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "dbc3e96058287a562198b482f6d3674c4ac7f0de7a08b3efcf44ca11273532af",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 40,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": "0x81000000",
+        "irq": 10
+      },
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 2559,
+        "space_ok": 2559,
+        "space_late": 0,
+        "space_cancel": 0,
+        "overlap": 2558,
+        "discarded": 0,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 0
+      },
+      "timing": {
+        "period": 390603,
+        "rescues": 0,
+        "slices": 3008,
+        "preempt_driver": 59,
+        "preempt_reader": 0,
+        "ticket": 2631,
+        "external": 2,
+        "late": 0,
+        "stale": 5,
+        "wait_words": 2558,
+        "timeouts": 69,
+        "cancelled": 1,
+        "ticks": 3008,
+        "samples": [
+          390162,
+          390603,
+          390615
+        ],
+        "reply": 0,
+        "receiver": 2
+      },
+      "debug": "KFQR",
+      "frames": [
+        98619392,
+        98631680
+      ],
+      "seed": 22595,
+      "retired_dma": "185f1881c2ae2b5045ee4a20d508e02762ab380b30208cd4f3cf6603c5885bff",
+      "before": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "after": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "reader_words": 2561,
+      "reader_digest": "2c1ea6fb54f6ce28fcd6d528e2b3116ae64159271e47b68821f73207939a6ea4",
+      "controller_recoveries": 0,
+      "idle": {
+        "wall_seconds": 0.219,
+        "ticks": 36,
+        "qemu_cpu_seconds": 0.0
+      },
+      "load": {
+        "cycles": 1024,
+        "wall_seconds": 15.1925,
+        "qemu_cpu_seconds": 5.3281,
+        "cycle_qmp_us": {
+          "p50": 14027.1,
+          "p95": 24488.7,
+          "p99": 28433.9,
+          "p100": 35655.0
+        }
+      },
+      "sent": 2559,
+      "received": 2559,
+      "blocked": 2,
+      "denied": 25,
+      "cancelled": 1,
+      "timeouts": 69,
+      "irq_count": 1999,
+      "turns": 2631,
+      "expired": 1,
+      "spurious": 54,
+      "completion": {
+        "address": "0x5df91f8",
+        "observed": 96,
+        "stopped_at": 0
+      },
+      "image_sha256": "07f643d65b22ad7ba96e5c94e70ca6e0523bece38b28213eb8f59fa939de7b80",
+      "invalidations": 2,
+      "rejected_dma": []
+    },
+    "active_fault": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "dbc3e96058287a562198b482f6d3674c4ac7f0de7a08b3efcf44ca11273532af",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 40,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": "0x81000000",
+        "irq": 10
+      },
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 11,
+        "space_ok": 11,
+        "space_late": 0,
+        "space_cancel": 0,
+        "overlap": 10,
+        "discarded": 0,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 0
+      },
+      "timing": {
+        "period": 390132,
+        "rescues": 0,
+        "slices": 99,
+        "preempt_driver": 0,
+        "preempt_reader": 0,
+        "ticket": 23,
+        "external": 2,
+        "late": 0,
+        "stale": 5,
+        "wait_words": 10,
+        "timeouts": 9,
+        "cancelled": 1,
+        "ticks": 99,
+        "samples": [
+          390023,
+          390595,
+          390132
+        ],
+        "reply": 0,
+        "receiver": 2
+      },
+      "debug": "KGFQR",
+      "frames": [
+        98619392,
+        98631680
+      ],
+      "seed": null,
+      "retired_dma": "185f1881c2ae2b5045ee4a20d508e02762ab380b30208cd4f3cf6603c5885bff",
+      "before": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "after": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "reader_words": 13,
+      "reader_digest": "a2c7f73d11b2b3b451df43ab2c1d81db8896ee8c85f92c67ab6d29f27b7f4412",
+      "controller_recoveries": 0,
+      "idle": {
+        "wall_seconds": 0.219,
+        "ticks": 35,
+        "qemu_cpu_seconds": 0.0
+      },
+      "load": null,
+      "sent": 11,
+      "received": 11,
+      "blocked": 2,
+      "denied": 25,
+      "cancelled": 1,
+      "timeouts": 9,
+      "irq_count": 5,
+      "turns": 23,
+      "expired": 0,
+      "spurious": 1,
+      "completion": {
+        "address": "0x5df91f8",
+        "observed": 96,
+        "stopped_at": 0
+      },
+      "image_sha256": "8457349a6403607eecc8dc82a42a620ee77851c6e8f2d305ef429da74b930d63",
+      "invalidations": 2,
+      "rejected_dma": []
+    },
+    "active_page": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "dbc3e96058287a562198b482f6d3674c4ac7f0de7a08b3efcf44ca11273532af",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 40,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": "0x81000000",
+        "irq": 10
+      },
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 11,
+        "space_ok": 11,
+        "space_late": 0,
+        "space_cancel": 0,
+        "overlap": 10,
+        "discarded": 0,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 0
+      },
+      "timing": {
+        "period": 390456,
+        "rescues": 0,
+        "slices": 93,
+        "preempt_driver": 0,
+        "preempt_reader": 0,
+        "ticket": 23,
+        "external": 2,
+        "late": 0,
+        "stale": 5,
+        "wait_words": 10,
+        "timeouts": 9,
+        "cancelled": 1,
+        "ticks": 93,
+        "samples": [
+          390126,
+          390456,
+          390613
+        ],
+        "reply": 0,
+        "receiver": 2
+      },
+      "debug": "KPFQR",
+      "frames": [
+        98619392,
+        98631680
+      ],
+      "seed": null,
+      "retired_dma": "185f1881c2ae2b5045ee4a20d508e02762ab380b30208cd4f3cf6603c5885bff",
+      "before": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "after": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "reader_words": 13,
+      "reader_digest": "a2c7f73d11b2b3b451df43ab2c1d81db8896ee8c85f92c67ab6d29f27b7f4412",
+      "controller_recoveries": 0,
+      "idle": {
+        "wall_seconds": 0.218,
+        "ticks": 35,
+        "qemu_cpu_seconds": 0.0
+      },
+      "load": null,
+      "sent": 11,
+      "received": 11,
+      "blocked": 2,
+      "denied": 25,
+      "cancelled": 1,
+      "timeouts": 9,
+      "irq_count": 6,
+      "turns": 23,
+      "expired": 0,
+      "spurious": 0,
+      "completion": {
+        "address": "0x5df91f8",
+        "observed": 96,
+        "stopped_at": 0
+      },
+      "image_sha256": "286d86f0d4512f83a400c558a30cba652b496ebedf70e5c1358f39d24ca78bf4",
+      "invalidations": 2,
+      "rejected_dma": []
+    },
+    "reset_dma": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "dbc3e96058287a562198b482f6d3674c4ac7f0de7a08b3efcf44ca11273532af",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 40,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": "0x81000000",
+        "irq": 10
+      },
+      "debug": "KFQPZ",
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 6,
+        "space_ok": 6,
+        "space_late": 0,
+        "space_cancel": 0,
+        "overlap": 5,
+        "discarded": 0,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 1
+      },
+      "frames": [
+        98619392
+      ],
+      "reader_words": 8,
+      "quarantine": null,
+      "expired": 0,
+      "cr2": "0x405000",
+      "cancelled": 1,
+      "dma_leaves": 0,
+      "user_leaves": 0,
+      "handles": 0,
+      "completion": {
+        "address": "0x5df91f8",
+        "observed": 64,
+        "stopped_at": 0
+      },
+      "image_sha256": "d951e73db174118de86b5dc1c297a30203970f7138ef0b7a08c016be070eb502",
+      "invalidations": 1,
+      "rejected_dma": []
+    },
+    "reset_spin": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "dbc3e96058287a562198b482f6d3674c4ac7f0de7a08b3efcf44ca11273532af",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 40,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": "0x81000000",
+        "irq": 10
+      },
+      "debug": "KFQZ",
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 6,
+        "space_ok": 6,
+        "space_late": 0,
+        "space_cancel": 0,
+        "overlap": 5,
+        "discarded": 0,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 1
+      },
+      "frames": [
+        98619392
+      ],
+      "reader_words": 8,
+      "quarantine": {
+        "leaves": [
+          2,
+          3,
+          4,
+          6
+        ],
+        "dma_leaves": 0,
+        "driver_grant": "0x20007"
+      },
+      "expired": 1,
+      "cr2": "0x0",
+      "cancelled": 1,
+      "dma_leaves": 0,
+      "user_leaves": 0,
+      "handles": 0,
+      "completion": {
+        "address": "0x5df91f8",
+        "observed": 64,
+        "stopped_at": 0
+      },
+      "image_sha256": "a6faa91935419d37447f3ff5ba91f7e534d33f2117be6bb20ac9b0e2904b9d24",
+      "invalidations": 1,
+      "rejected_dma": []
+    },
+    "reset_live": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "dbc3e96058287a562198b482f6d3674c4ac7f0de7a08b3efcf44ca11273532af",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 40,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": "0x81000000",
+        "irq": 10
+      },
+      "debug": "KFQZ",
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 6,
+        "space_ok": 6,
+        "space_late": 0,
+        "space_cancel": 0,
+        "overlap": 5,
+        "discarded": 0,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 1
+      },
+      "frames": [
+        98619392
+      ],
+      "reader_words": 8,
+      "quarantine": null,
+      "expired": 0,
+      "cr2": "0x0",
+      "cancelled": 1,
+      "dma_leaves": 0,
+      "user_leaves": 0,
+      "handles": 0,
+      "completion": {
+        "address": "0x5df91f8",
+        "observed": 64,
+        "stopped_at": 0
+      },
+      "image_sha256": "60a08d2c66cc03bfc3f746b9ddf2fc41b54093ca1936fe0c5976f97ddf49ae5e",
+      "invalidations": 1,
+      "rejected_dma": []
+    },
+    "no_rsdp": {
+      "debug": "KA!",
+      "authorized": false,
+      "image_sha256": "0d5f94919f4330a0ec9e96f8bce6b77cb8d7d24b1938d20ba43e40a78164d7fc",
+      "invalidations": 0,
+      "rejected_dma": []
+    },
+    "bad_sum": {
+      "debug": "KA!",
+      "authorized": false,
+      "image_sha256": "cd93bf1a2b67604f0c11de4fc92bf7b7fdf19e7d0a629ee1164ae9251a9141b5",
+      "invalidations": 0,
+      "rejected_dma": []
+    },
+    "bad_span": {
+      "debug": "KA!",
+      "authorized": false,
+      "image_sha256": "d83fbaa8835f497d1af699d36e9e94d100e8168a3c01809ed310e3568d194764",
+      "invalidations": 0,
+      "rejected_dma": []
+    },
+    "bad_rid": {
+      "debug": "KI!",
+      "authorized": false,
+      "image_sha256": "6140cefaffc551d297829fc8983d12b4459496a33a90482e463ed30c19b68d9b",
+      "invalidations": 0,
+      "rejected_dma": []
+    },
+    "alias_mmio": {
+      "debug": "KW!",
+      "authorized": false,
+      "image_sha256": "dfc69a21d98a029792100a997b9e413dd45281e5d63598bda234a3da4d4eb238",
+      "invalidations": 0,
+      "rejected_dma": []
+    },
+    "bad_resume": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "dbc3e96058287a562198b482f6d3674c4ac7f0de7a08b3efcf44ca11273532af",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 40,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": null,
+        "irq": 10
+      },
+      "debug": "KVZ",
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 0,
+        "space_ok": 0,
+        "space_late": 0,
+        "space_cancel": 0,
+        "overlap": 0,
+        "discarded": 0,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 0
+      },
+      "cr2": null,
+      "expired": 0,
+      "dma_leaves": 0,
+      "user_leaves": 0,
+      "handles": 0,
+      "completion": {
+        "address": "0x5df91f8",
+        "observed": 64,
+        "stopped_at": 0
+      },
+      "image_sha256": "0b722db8ba6b893df3dbf44b41a25a4fce06b0781cdeb821d03a88df0a6b48d3",
+      "invalidations": 1,
+      "rejected_dma": []
+    },
+    "preempt": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "dbc3e96058287a562198b482f6d3674c4ac7f0de7a08b3efcf44ca11273532af",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 40,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": "0x81000000",
+        "irq": 10
+      },
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 7,
+        "space_ok": 7,
+        "space_late": 0,
+        "space_cancel": 0,
+        "overlap": 6,
+        "discarded": 0,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 0
+      },
+      "timing": {
+        "period": 390562,
+        "rescues": 0,
+        "slices": 87,
+        "preempt_driver": 4,
+        "preempt_reader": 2,
+        "ticket": 16,
+        "external": 1,
+        "late": 0,
+        "stale": 3,
+        "wait_words": 7,
+        "timeouts": 7,
+        "cancelled": 0,
+        "ticks": 87,
+        "samples": [
+          390215,
+          390607,
+          390562
+        ],
+        "reply": 0,
+        "receiver": 1
+      },
+      "debug": "K",
+      "frames": [
+        98619392
+      ],
+      "seed": null,
+      "retired_dma": null,
+      "before": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "after": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "reader_words": 8,
+      "reader_digest": "ac542aa0ef8222ce6acb6b64963dc454cf6d6f699bfa226cd852845907df07a2",
+      "controller_recoveries": 0,
+      "idle": {
+        "wall_seconds": 0.219,
+        "ticks": 35,
+        "qemu_cpu_seconds": 0.0
+      },
+      "load": null,
+      "sent": 8,
+      "received": 8,
+      "blocked": 2,
+      "denied": 11,
+      "cancelled": 0,
+      "timeouts": 7,
+      "irq_count": 4,
+      "turns": 18,
+      "expired": 0,
+      "spurious": 0,
+      "completion": {
+        "address": "0x5df91f8",
+        "observed": 32,
+        "stopped_at": 0
+      },
+      "image_sha256": "2f67d7fe3b5197e7426723db7c1281778e28ae0472564dcc717462d6cfb76898",
+      "invalidations": 0,
+      "rejected_dma": []
+    },
+    "lost_slice": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "dbc3e96058287a562198b482f6d3674c4ac7f0de7a08b3efcf44ca11273532af",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 40,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": "0x81000000",
+        "irq": 10
+      },
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 7,
+        "space_ok": 7,
+        "space_late": 0,
+        "space_cancel": 0,
+        "overlap": 6,
+        "discarded": 0,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 0
+      },
+      "timing": {
+        "period": 390373,
+        "rescues": 21,
+        "slices": 0,
+        "preempt_driver": 2,
+        "preempt_reader": 1,
+        "ticket": 16,
+        "external": 1,
+        "late": 0,
+        "stale": 3,
+        "wait_words": 7,
+        "timeouts": 7,
+        "cancelled": 0,
+        "ticks": 21,
+        "samples": [
+          390026,
+          390605,
+          390373
+        ],
+        "reply": 0,
+        "receiver": 1
+      },
+      "debug": "K",
+      "frames": [
+        98619392
+      ],
+      "seed": null,
+      "retired_dma": null,
+      "before": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "after": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "reader_words": 8,
+      "reader_digest": "ac542aa0ef8222ce6acb6b64963dc454cf6d6f699bfa226cd852845907df07a2",
+      "controller_recoveries": 0,
+      "idle": {
+        "wall_seconds": 0.218,
+        "ticks": 9,
+        "qemu_cpu_seconds": 0.0
+      },
+      "load": null,
+      "sent": 8,
+      "received": 8,
+      "blocked": 2,
+      "denied": 11,
+      "cancelled": 0,
+      "timeouts": 7,
+      "irq_count": 4,
+      "turns": 17,
+      "expired": 0,
+      "spurious": 0,
+      "completion": {
+        "address": "0x5df91f8",
+        "observed": 32,
+        "stopped_at": 0
+      },
+      "image_sha256": "351f0ec9830ea133f0df3b4a1c82cf6ad80c3fcefb449f5c0a04d80a3ad121db",
+      "invalidations": 0,
+      "rejected_dma": []
+    },
+    "cancel_equal": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "dbc3e96058287a562198b482f6d3674c4ac7f0de7a08b3efcf44ca11273532af",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 40,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": "0x81000000",
+        "irq": 10
+      },
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 8,
+        "space_ok": 8,
+        "space_late": 0,
+        "space_cancel": 0,
+        "overlap": 7,
+        "discarded": 0,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 0
+      },
+      "timing": {
+        "period": 390227,
+        "rescues": 0,
+        "slices": 88,
+        "preempt_driver": 0,
+        "preempt_reader": 0,
+        "ticket": 18,
+        "external": 0,
+        "late": 1,
+        "stale": 3,
+        "wait_words": 7,
+        "timeouts": 10,
+        "cancelled": 0,
+        "ticks": 88,
+        "samples": [
+          390227,
+          390462,
+          390035
+        ],
+        "reply": -5,
+        "receiver": 0
+      },
+      "debug": "K",
+      "frames": [
+        98619392
+      ],
+      "seed": null,
+      "retired_dma": null,
+      "before": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "after": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "reader_words": 8,
+      "reader_digest": "ac542aa0ef8222ce6acb6b64963dc454cf6d6f699bfa226cd852845907df07a2",
+      "controller_recoveries": 0,
+      "idle": {
+        "wall_seconds": 0.219,
+        "ticks": 36,
+        "qemu_cpu_seconds": 0.0
+      },
+      "load": null,
+      "sent": 8,
+      "received": 8,
+      "blocked": 2,
+      "denied": 11,
+      "cancelled": 0,
+      "timeouts": 10,
+      "irq_count": 4,
+      "turns": 18,
+      "expired": 0,
+      "spurious": 0,
+      "completion": {
+        "address": "0x5df91f8",
+        "observed": 32,
+        "stopped_at": 0
+      },
+      "image_sha256": "c544997d7393a3b390a93e798326c3036bdeebc56f15ec4e38177ff5e9a65d9c",
+      "invalidations": 0,
+      "rejected_dma": []
+    },
+    "cancel_after": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "dbc3e96058287a562198b482f6d3674c4ac7f0de7a08b3efcf44ca11273532af",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 40,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": "0x81000000",
+        "irq": 10
+      },
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 8,
+        "space_ok": 8,
+        "space_late": 0,
+        "space_cancel": 0,
+        "overlap": 7,
+        "discarded": 0,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 0
+      },
+      "timing": {
+        "period": 389993,
+        "rescues": 0,
+        "slices": 87,
+        "preempt_driver": 0,
+        "preempt_reader": 0,
+        "ticket": 17,
+        "external": 0,
+        "late": 1,
+        "stale": 3,
+        "wait_words": 7,
+        "timeouts": 9,
+        "cancelled": 0,
+        "ticks": 87,
+        "samples": [
+          389957,
+          389993,
+          390610
+        ],
+        "reply": -5,
+        "receiver": 0
+      },
+      "debug": "K",
+      "frames": [
+        98619392
+      ],
+      "seed": null,
+      "retired_dma": null,
+      "before": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "after": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "reader_words": 8,
+      "reader_digest": "ac542aa0ef8222ce6acb6b64963dc454cf6d6f699bfa226cd852845907df07a2",
+      "controller_recoveries": 0,
+      "idle": {
+        "wall_seconds": 0.234,
+        "ticks": 35,
+        "qemu_cpu_seconds": 0.0
+      },
+      "load": null,
+      "sent": 8,
+      "received": 8,
+      "blocked": 2,
+      "denied": 11,
+      "cancelled": 0,
+      "timeouts": 9,
+      "irq_count": 4,
+      "turns": 17,
+      "expired": 0,
+      "spurious": 0,
+      "completion": {
+        "address": "0x5df91f8",
+        "observed": 32,
+        "stopped_at": 0
+      },
+      "image_sha256": "443ea81da90ecee7da496b3b010243b6635af495f9e4df1eb51202562fc2cb83",
+      "invalidations": 0,
+      "rejected_dma": []
+    },
+    "restart": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "dbc3e96058287a562198b482f6d3674c4ac7f0de7a08b3efcf44ca11273532af",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 40,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": "0x81000000",
+        "irq": 10
+      },
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 11,
+        "space_ok": 11,
+        "space_late": 0,
+        "space_cancel": 0,
+        "overlap": 10,
+        "discarded": 0,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 0
+      },
+      "timing": {
+        "period": 390591,
+        "rescues": 0,
+        "slices": 93,
+        "preempt_driver": 0,
+        "preempt_reader": 0,
+        "ticket": 23,
+        "external": 2,
+        "late": 0,
+        "stale": 5,
+        "wait_words": 10,
+        "timeouts": 9,
+        "cancelled": 1,
+        "ticks": 93,
+        "samples": [
+          389995,
+          390591,
+          390594
+        ],
+        "reply": 0,
+        "receiver": 2
+      },
+      "debug": "KQR",
+      "frames": [
+        98619392,
+        98631680
+      ],
+      "seed": null,
+      "retired_dma": "185f1881c2ae2b5045ee4a20d508e02762ab380b30208cd4f3cf6603c5885bff",
+      "before": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "after": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "reader_words": 13,
+      "reader_digest": "a2c7f73d11b2b3b451df43ab2c1d81db8896ee8c85f92c67ab6d29f27b7f4412",
+      "controller_recoveries": 0,
+      "idle": {
+        "wall_seconds": 0.218,
+        "ticks": 35,
+        "qemu_cpu_seconds": 0.0312
+      },
+      "load": null,
+      "sent": 11,
+      "received": 11,
+      "blocked": 2,
+      "denied": 25,
+      "cancelled": 1,
+      "timeouts": 9,
+      "irq_count": 6,
+      "turns": 23,
+      "expired": 0,
+      "spurious": 0,
+      "completion": {
+        "address": "0x5df91f8",
+        "observed": 96,
+        "stopped_at": 0
+      },
+      "image_sha256": "4a24d1691f0c5fdb76902b184813716c9981475c9324b632b85d32cc67826019",
+      "invalidations": 2,
+      "rejected_dma": []
+    },
+    "combined": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "dbc3e96058287a562198b482f6d3674c4ac7f0de7a08b3efcf44ca11273532af",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 40,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": "0x81000000",
+        "irq": 10
+      },
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 13,
+        "space_ok": 13,
+        "space_late": 0,
+        "space_cancel": 0,
+        "overlap": 12,
+        "discarded": 0,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 0
+      },
+      "timing": {
+        "period": 390602,
+        "rescues": 0,
+        "slices": 206,
+        "preempt_driver": 16,
+        "preempt_reader": 0,
+        "ticket": 38,
+        "external": 2,
+        "late": 0,
+        "stale": 5,
+        "wait_words": 12,
+        "timeouts": 22,
+        "cancelled": 1,
+        "ticks": 206,
+        "samples": [
+          389978,
+          390602,
+          390685
+        ],
+        "reply": 0,
+        "receiver": 2
+      },
+      "debug": "KQR",
+      "frames": [
+        98619392,
+        98631680
+      ],
+      "seed": null,
+      "retired_dma": "185f1881c2ae2b5045ee4a20d508e02762ab380b30208cd4f3cf6603c5885bff",
+      "before": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "after": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "reader_words": 15,
+      "reader_digest": "28d447dbc3242e9055d335bb18f27cf575a700c4e0571cdb42afc91458f39478",
+      "controller_recoveries": 1,
+      "idle": {
+        "wall_seconds": 0.218,
+        "ticks": 35,
+        "qemu_cpu_seconds": 0.0156
+      },
+      "load": null,
+      "sent": 13,
+      "received": 13,
+      "blocked": 2,
+      "denied": 25,
+      "cancelled": 1,
+      "timeouts": 22,
+      "irq_count": 0,
+      "turns": 38,
+      "expired": 0,
+      "spurious": 0,
+      "completion": {
+        "address": "0x5df91f8",
+        "observed": 96,
+        "stopped_at": 0
+      },
+      "image_sha256": "335177e137d6134c82e7e79d87b40e1e7d927f053b4e11938579cf88c51f2505",
+      "invalidations": 2,
+      "rejected_dma": [
+        "0x2080",
+        "0x2084",
+        "0x2088",
+        "0x208c",
+        "0x2080",
+        "0x2084",
+        "0x2088",
+        "0x208c"
+      ]
+    },
+    "exhaust": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "dbc3e96058287a562198b482f6d3674c4ac7f0de7a08b3efcf44ca11273532af",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 40,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": "0x81000000",
+        "irq": 10
+      },
+      "debug": "KQRZ",
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 12,
+        "space_ok": 12,
+        "space_late": 0,
+        "space_cancel": 0,
+        "overlap": 11,
+        "discarded": 0,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 0
+      },
+      "frames": [
+        98619392,
+        98631680
+      ],
+      "reader_words": 16,
+      "cancelled": 2,
+      "dma_leaves": 0,
+      "user_leaves": 0,
+      "handles": 0,
+      "completion": {
+        "address": "0x5df91f8",
+        "observed": 128,
+        "stopped_at": 0
+      },
+      "image_sha256": "292dd2385cd6c2b622ecd882f3dc4ecd8a3120a08f79e30b5fef2ab2b2a95558",
+      "invalidations": 3,
+      "rejected_dma": []
+    },
+    "silent": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "dbc3e96058287a562198b482f6d3674c4ac7f0de7a08b3efcf44ca11273532af",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 40,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": "0x81000000",
+        "irq": 10
+      },
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 8,
+        "space_ok": 8,
+        "space_late": 0,
+        "space_cancel": 0,
+        "overlap": 7,
+        "discarded": 0,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 0
+      },
+      "timing": {
+        "period": 390491,
+        "rescues": 0,
+        "slices": 89,
+        "preempt_driver": 0,
+        "preempt_reader": 0,
+        "ticket": 17,
+        "external": 1,
+        "late": 0,
+        "stale": 3,
+        "wait_words": 7,
+        "timeouts": 8,
+        "cancelled": 0,
+        "ticks": 89,
+        "samples": [
+          390049,
+          390597,
+          390491
+        ],
+        "reply": 0,
+        "receiver": 1
+      },
+      "debug": "K",
+      "frames": [
+        98619392
+      ],
+      "seed": null,
+      "retired_dma": null,
+      "before": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "after": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "reader_words": 8,
+      "reader_digest": "ac542aa0ef8222ce6acb6b64963dc454cf6d6f699bfa226cd852845907df07a2",
+      "controller_recoveries": 0,
+      "idle": {
+        "wall_seconds": 0.218,
+        "ticks": 35,
+        "qemu_cpu_seconds": 0.0
+      },
+      "load": null,
+      "sent": 8,
+      "received": 8,
+      "blocked": 2,
+      "denied": 11,
+      "cancelled": 0,
+      "timeouts": 8,
+      "irq_count": 0,
+      "turns": 17,
+      "expired": 0,
+      "spurious": 0,
+      "completion": {
+        "address": "0x5df91f8",
+        "observed": 32,
+        "stopped_at": 0
+      },
+      "image_sha256": "16c0fc50dd841420013fbb25cbe88dae14b9d1f7096043123f630b9fd11828ba",
+      "invalidations": 0,
+      "rejected_dma": []
+    },
+    "recovery": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "dbc3e96058287a562198b482f6d3674c4ac7f0de7a08b3efcf44ca11273532af",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 40,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": "0x81000000",
+        "irq": 10
+      },
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 8,
+        "space_ok": 8,
+        "space_late": 0,
+        "space_cancel": 0,
+        "overlap": 7,
+        "discarded": 0,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 0
+      },
+      "timing": {
+        "period": 390215,
+        "rescues": 0,
+        "slices": 121,
+        "preempt_driver": 8,
+        "preempt_reader": 0,
+        "ticket": 22,
+        "external": 1,
+        "late": 0,
+        "stale": 3,
+        "wait_words": 7,
+        "timeouts": 13,
+        "cancelled": 0,
+        "ticks": 121,
+        "samples": [
+          390171,
+          390215,
+          390456
+        ],
+        "reply": 0,
+        "receiver": 1
+      },
+      "debug": "K",
+      "frames": [
+        98619392
+      ],
+      "seed": null,
+      "retired_dma": null,
+      "before": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "after": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "reader_words": 8,
+      "reader_digest": "ac542aa0ef8222ce6acb6b64963dc454cf6d6f699bfa226cd852845907df07a2",
+      "controller_recoveries": 1,
+      "idle": {
+        "wall_seconds": 0.218,
+        "ticks": 36,
+        "qemu_cpu_seconds": 0.0
+      },
+      "load": null,
+      "sent": 8,
+      "received": 8,
+      "blocked": 2,
+      "denied": 11,
+      "cancelled": 0,
+      "timeouts": 13,
+      "irq_count": 4,
+      "turns": 22,
+      "expired": 0,
+      "spurious": 0,
+      "completion": {
+        "address": "0x5df91f8",
+        "observed": 32,
+        "stopped_at": 0
+      },
+      "image_sha256": "4a7793cc9c8cb6e156859d5dcf703b687f45bc135da1f7fe31a36ef33418fe9d",
+      "invalidations": 0,
+      "rejected_dma": [
+        "0x2080",
+        "0x2084",
+        "0x2088",
+        "0x208c"
+      ]
+    },
+    "missing": {
+      "debug": "K!",
+      "authorized": false,
+      "image_sha256": "f34739360706d06c91b152f033ecb748ca8f7b98e41b32be80af068e439cb784",
+      "invalidations": 0,
+      "rejected_dma": []
+    },
+    "driver_spin": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "dbc3e96058287a562198b482f6d3674c4ac7f0de7a08b3efcf44ca11273532af",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 40,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": null,
+        "irq": 10
+      },
+      "debug": "KFQZ",
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 0,
+        "space_ok": 0,
+        "space_late": 0,
+        "space_cancel": 0,
+        "overlap": 0,
+        "discarded": 0,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 1
+      },
+      "cr2": null,
+      "expired": 2,
+      "dma_leaves": 0,
+      "user_leaves": 0,
+      "handles": 0,
+      "completion": {
+        "address": "0x5df91f8",
+        "observed": 64,
+        "stopped_at": 0
+      },
+      "image_sha256": "2c0e592e633306bead7749860f90835b4817cbd3bcd37f8d79a5cde5754ccaf1",
+      "invalidations": 1,
+      "rejected_dma": []
+    },
+    "reader_spin": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "dbc3e96058287a562198b482f6d3674c4ac7f0de7a08b3efcf44ca11273532af",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 40,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": null,
+        "irq": 10
+      },
+      "debug": "KZ",
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 2,
+        "space_ok": 0,
+        "space_late": 1,
+        "space_cancel": 1,
+        "overlap": 0,
+        "discarded": 1,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 0
+      },
+      "cr2": null,
+      "expired": 1,
+      "dma_leaves": 0,
+      "user_leaves": 0,
+      "handles": 0,
+      "completion": {
+        "address": "0x5df91f8",
+        "observed": 64,
+        "stopped_at": 0
+      },
+      "image_sha256": "18cbdc0f184461b08fc7a4144bf7e14371ad87353ecd867a2934c03bd457e973",
+      "invalidations": 1,
+      "rejected_dma": []
+    },
+    "reader_gp": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "dbc3e96058287a562198b482f6d3674c4ac7f0de7a08b3efcf44ca11273532af",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 40,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": null,
+        "irq": 10
+      },
+      "debug": "KGZ",
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 1,
+        "space_ok": 0,
+        "space_late": 0,
+        "space_cancel": 1,
+        "overlap": 0,
+        "discarded": 1,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 0
+      },
+      "cr2": null,
+      "expired": 0,
+      "dma_leaves": 0,
+      "user_leaves": 0,
+      "handles": 0,
+      "completion": {
+        "address": "0x5df91f8",
+        "observed": 64,
+        "stopped_at": 0
+      },
+      "image_sha256": "e6ee402e2ba417338129305ed30036e1d80420b00179f363b7ac858dab5c0688",
+      "invalidations": 1,
+      "rejected_dma": []
+    },
+    "reader_kernel": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "dbc3e96058287a562198b482f6d3674c4ac7f0de7a08b3efcf44ca11273532af",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 40,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": null,
+        "irq": 10
+      },
+      "debug": "KPZ",
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 1,
+        "space_ok": 0,
+        "space_late": 0,
+        "space_cancel": 1,
+        "overlap": 0,
+        "discarded": 1,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 0
+      },
+      "cr2": "0xffffffff80000000",
+      "expired": 0,
+      "dma_leaves": 0,
+      "user_leaves": 0,
+      "handles": 0,
+      "completion": {
+        "address": "0x5df91f8",
+        "observed": 64,
+        "stopped_at": 0
+      },
+      "image_sha256": "e9c11e475b2a755899cd21c37af9f92a3fbe7de3343e5a879406b4825f7c6689",
+      "invalidations": 1,
+      "rejected_dma": []
+    },
+    "reader_dma": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "dbc3e96058287a562198b482f6d3674c4ac7f0de7a08b3efcf44ca11273532af",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 40,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": null,
+        "irq": 10
+      },
+      "debug": "KPZ",
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 1,
+        "space_ok": 0,
+        "space_late": 0,
+        "space_cancel": 1,
+        "overlap": 0,
+        "discarded": 1,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 0
+      },
+      "cr2": "0x405000",
+      "expired": 0,
+      "dma_leaves": 0,
+      "user_leaves": 0,
+      "handles": 0,
+      "completion": {
+        "address": "0x5df91f8",
+        "observed": 64,
+        "stopped_at": 0
+      },
+      "image_sha256": "0e3c95ad680b66097e78aeb9f60819159f00c0a75c28026db6ca62c3a61d5add",
+      "invalidations": 1,
+      "rejected_dma": []
+    },
+    "reader_mmio": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "dbc3e96058287a562198b482f6d3674c4ac7f0de7a08b3efcf44ca11273532af",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 40,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": null,
+        "irq": 10
+      },
+      "debug": "KPZ",
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 1,
+        "space_ok": 0,
+        "space_late": 0,
+        "space_cancel": 1,
+        "overlap": 0,
+        "discarded": 1,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 0
+      },
+      "cr2": "0x406000",
+      "expired": 0,
+      "dma_leaves": 0,
+      "user_leaves": 0,
+      "handles": 0,
+      "completion": {
+        "address": "0x5df91f8",
+        "observed": 64,
+        "stopped_at": 0
+      },
+      "image_sha256": "f419d3e7020306f8afb31e237a33faa67c4fc17125403e86c8c7b1cb24ce1fd0",
+      "invalidations": 1,
+      "rejected_dma": []
+    }
+  }
+}

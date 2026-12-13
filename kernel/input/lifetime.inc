@@ -146,7 +146,7 @@ clean_driver:
     cmp byte [closed], 3
     jne domain_stop
     ; El primer marco DMA permanece en cuarentena. Hoja nueva, misma IOVA.
-    lea rax, [r14+21*PAGE+1]
+    lea rax, [r14+(21+DTE_EXTRA)*PAGE+1]
     bts rax, 61
     bts rax, 62
     mov [_start+14*PAGE+8], rax

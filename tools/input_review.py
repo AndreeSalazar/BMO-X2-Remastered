@@ -1,4 +1,5 @@
 """Contrastar evidencia de entrada con el ELF actual. Nunca promueve a metal."""
+import argparse
 import json
 import random
 import struct
@@ -6,7 +7,7 @@ import tempfile
 from pathlib import Path
 
 from input_contract import ROOT, PAGE, analyze, assemble, dependencies, require, sha256
-from input_inventory import TOPOLOGIES, REJECT
+from input_inventory import TOPOLOGIES, BRIDGE_TOPOLOGIES, REJECT
 from input_dma import BLOCKED
 from resources import source_lines
 
@@ -30,7 +31,7 @@ def journal(seed, restarted):
     return len(words), sha256(struct.pack(f"<{len(words)}Q", *words))
 
 
-def review_dma(cases):
+def review_dma(cases, extra):
     for name, row in cases.items():
         if name in REJECT or name == "no_msi":
             require("completion" not in row and (name == "no_msi" or row["authorized"] is False),
@@ -42,7 +43,7 @@ def review_dma(cases):
         terminal = row["debug"].endswith("Z")
         expected = stopped or (128 if terminal and "R" in row["debug"] else
                                64 if terminal else 96 if "R" in row["debug"] else 32)
-        require(0 < address - PAGE - 504 <= 0xfffe9000 and address % PAGE == 504
+        require(0 < address - PAGE - 504 <= 0xfffe9000-extra*PAGE and address % PAGE == 504
                 and receipt["stopped_at"] == stopped and row["invalidations"] == expected // 32 - 1
                 and receipt["observed"] == expected - (32 if stopped else 0),
                 name + " recibo AMD-Vi")
@@ -54,7 +55,7 @@ def review_dma(cases):
                     and not row["rejected_dma"], name + " autoridad tras parada")
         base = address - PAGE - 504
         frames = row.get("frames", [])
-        require(all(frame in (base + 18*PAGE, base + 21*PAGE) for frame in frames),
+        require(all(frame in (base + (18+extra)*PAGE, base + (21+extra)*PAGE) for frame in frames),
                 name + " recibo fuera del estado")
 
 
@@ -93,6 +94,8 @@ def review_ipc(cases):
                 and (row["timing"]["preempt_reader"] > 0 if name == "space_tick" else not ipc["space_ok"]),
                 name + " plazo")
     for name in ("bridged", "mixed_bridge", "empty_bridge"):
+        if name not in cases:
+            continue
         bridge = cases[name]
         require(bridge["root_usb"] == int(name != "bridged")
                 and bridge["secondary_usb"] == int(name != "empty_bridge")
@@ -118,17 +121,40 @@ def review_ipc(cases):
 
 def review(report, pin, controls):
     cases = report["cases"]
-    expected = dict.fromkeys(("persistent", "no_msi", *TOPOLOGIES), pin["image_sha256"])
+    bridge = pin["sites"] == "kernel/input/bridge-sites.json"
+    extra = 3 if bridge else 0
+    topology = BRIDGE_TOPOLOGIES if bridge else TOPOLOGIES
+    expected = dict.fromkeys(("persistent", "no_msi", *topology), pin["image_sha256"])
     expected.update(controls, relocated_restart=controls["restart"], moved_fault=controls["active_fault"])
     require(report["state"] == "qemu" and report["repeat"] is True, "perfil o repeticion")
     require({k: v["image_sha256"] for k,v in cases.items()} == expected, "casos o imagenes")
     require(report["clients"] == pin["clients"] and report["kernel_bytes"] == pin["bytes"] <= 8192
             and report["critical_bytes"] == pin["critical_bytes"] <= PAGE
-            and report["data_bytes"] == pin["data_bytes"] == 14*PAGE
-            and report["reserved_bytes"] == 23*PAGE, "coste o cliente")
-    review_dma(cases)
+            and report["data_bytes"] == pin["data_bytes"] == (14+extra)*PAGE
+            and report["reserved_bytes"] == (23+extra)*PAGE, "coste o cliente")
+    review_dma(cases, extra)
+    if bridge:
+        require(cases["shared_group"]["group_functions"] == [0,1] and cases["shared_group"]["ports"]==1
+                and cases["two_ports"]["ports"]==2 and cases["two_ports"]["group_functions"]==[0]
+                and cases["no_bridge"]["ports"]==0 and cases["no_bridge"]["root_usb"]==1, "grupo rechazado")
+    for name, row in cases.items():
+        if name in REJECT or name=="no_msi":
+            continue
+        hw = row["hardware"]
+        if bridge:
+            group = hw["group"]
+            lo, hi = group["window"]
+            moved = name in ("relocated","relocated_restart","moved_fault")
+            require(hw["rid"]==256 and hw["bdf"]=="01:00.0" and group["port"]==(48 if moved else 40)
+                    and group["members"]==[256] and (group["first"],group["last"],group["dte_pages"])==(256,511,4)
+                    and 0<lo<=hi<2**32 and not (lo | (hi+1))%2**20
+                    and (hw["bar"] is None or lo<=int(hw["bar"],16)<=hi+1-4*PAGE), name+" grupo DMA")
+        else:
+            require("group" not in hw and 0<=hw["rid"]<128, name+" bus raiz")
     review_ipc(cases)
     for name, marker in {**REJECT, "no_msi": "KC!"}.items():
+        if name not in expected:
+            continue
         row = cases[name]
         require(row["debug"] == marker and not row["invalidations"] and not row["rejected_dma"], name)
     for name, seed, marker in (("persistent", 0x5842, "K"), ("active_spin", 0x5843, "KFQR"),
@@ -147,7 +173,7 @@ def review(report, pin, controls):
                 and bool(row["retired_dma"]) == restarted, name + " DMA")
     require(cases["moved_fault"]["hardware"] == cases["relocated"]["hardware"] and
             all(cases["persistent"]["hardware"][k] != cases["moved_fault"]["hardware"][k]
-                for k in ("rid", "amd", "irq", "bar")), "topologia")
+                for k in (("amd","irq") if bridge else ("rid", "amd", "irq", "bar"))), "topologia")
     for name, marker in (("reset_dma", "KFQPZ"), ("reset_spin", "KFQZ"),
                          ("reset_live", "KFQZ"), ("active_twice", "KFQRFZ"), ("reader_twice","KLQRZ")):
         row = cases[name]
@@ -158,17 +184,20 @@ def review(report, pin, controls):
 
 
 def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--bridge",action="store_true")
+    bridge=parser.parse_args().bridge
     source_lines(ROOT)
     with tempfile.TemporaryDirectory(dir=ROOT/"build/host") as tmp:
-        image, clients, labels = assemble(Path(tmp))
+        image, clients, labels = assemble(Path(tmp),bridge)
         contract, sites = analyze(image, clients, labels, dependencies(Path(tmp)))
-    require(contract == json.loads((ROOT/"kernel/manifest.json").read_bytes())["input_pair"]
+    require(contract == json.loads((ROOT/"kernel/manifest.json").read_bytes())["input_bridge" if bridge else "input_pair"]
             and sites == (ROOT/contract["sites"]).read_bytes(), "ELF distinto del autorizado")
-    report = json.loads((ROOT/"Reports/input.json").read_bytes())
+    report = json.loads((ROOT/("Reports/input-bridge.json" if bridge else "Reports/input.json")).read_bytes())
     require(report["elf_bytes"] == len(image)
             and report["state_page_used"] == labels["state_end"] - PAGE
             and report["state_page_free"] == 2*PAGE - labels["state_end"]
-            and report["resume_map_bytes"] == labels["state_end"] - labels["driver_limit"],
+            and report["resume_map_bytes"] == labels["resume_end"] - labels["driver_limit"],
             "imagen o reserva de estado")
     review(report, contract, json.loads(sites)["controls"])
     print(f"QEMU entrada, {len(report['cases'])} casos, cuotas y diarios cotejados.")
