@@ -100,6 +100,8 @@ def main():
     run("metal_bench", "--review")
     run("usb_b_bench", "--review")
     run("quarantine_bench", "--review")
+    run("amd_bench", "--review")
+    run("closure")
     require(manifest["unified"]["clients"]["driver"] == manifest["input_bridge"]["clients"]["driver"],
             "driver de servicios distinto del autorizado")
     print("Informes cotejados. Ocho marcas e inventario PCI acreditan solo su propio arranque.")

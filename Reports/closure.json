@@ -1,0 +1,44 @@
+{
+  "twelve_cpu_control": {
+    "state": "qemu",
+    "sha256": "7640d61aed2012014085a03f1e657e649f2167796dbb687150af361962e9221f",
+    "debug": "KA!",
+    "cores": 6,
+    "threads": 12,
+    "amdvi_writes": 0
+  },
+  "profile": "unified",
+  "state": "qemu",
+  "frozen": false,
+  "image_sha256": "7640d61aed2012014085a03f1e657e649f2167796dbb687150af361962e9221f",
+  "contracts": {
+    "ABI.md": "91d73ccafa7d23ab4fcf5f0c469d619521bf5ee72525fb20463f44f622f88f03",
+    "INVOKE.md": "f44106de29f90a23d48c49f06b880b1b78699d897954f7eb950f47e73745979f",
+    "Rule-RING0.md": "e52e792b8cad336761983c31cb99c507c3cea6430b696b8f0e64d9aa50c7e588"
+  },
+  "qemu_cases": 73,
+  "captures": 2,
+  "critical_free": 6,
+  "code_free": 28,
+  "data_bytes": 69632,
+  "q35_dte_bytes": 16384,
+  "q35_rids": [
+    256,
+    511
+  ],
+  "metal_rids": [
+    768,
+    11011
+  ],
+  "metal_enabled": 12,
+  "observed_dte_bytes": 147456,
+  "projected_data_bytes": 200704,
+  "blockers": [
+    "madt_single_bsp",
+    "pci_group",
+    "rid_and_dte",
+    "dma_and_drain",
+    "irq_delivery",
+    "integrated_metal_cases"
+  ]
+}

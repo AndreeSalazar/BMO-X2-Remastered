@@ -28,7 +28,7 @@ REBUILD=("renew_reader","renew_stall","reader_twice")
 RESTART=("restart","relocated_restart","combined","exhaust",*FORCED,*FAILED)
 
 
-def boot(case,image,observe,bridge=False,local=False):
+def boot(case,image,observe,bridge=False,local=False,configure_machine=configure):
     esp=case/"esp"
     loader=esp/("EFI/BMO-X2" if local else "EFI/BOOT")
     loader.mkdir(parents=True)
@@ -45,7 +45,7 @@ def boot(case,image,observe,bridge=False,local=False):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1",0))
         addr=sock.getsockname()
-    args=configure(controller_args(q),case.name,bridge)+["-display","none","-no-shutdown","-trace","enable=amdvi_*,file=trace","-qmp",f"tcp:127.0.0.1:{addr[1]},server=on,wait=off"]
+    args=configure_machine(controller_args(q),case.name,bridge)+["-display","none","-no-shutdown","-trace","enable=amdvi_*,file=trace","-qmp",f"tcp:127.0.0.1:{addr[1]},server=on,wait=off"]
     if case.name.startswith("usb_b_fence"):
         (case/"events").write_text("amdvi_*\npci_cfg_write\nusb_xhci_reset\n","ascii")
         args[args.index("-trace")+1] = "events=events,file=trace"

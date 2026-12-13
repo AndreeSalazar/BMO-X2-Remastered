@@ -1,0 +1,101 @@
+; RDI descriptor de Limine. Validar indice y puntero antes de elegir pila.
+; R8D LAPIC, R9 pagina propia. RAX..RDX, R10 y flags volatiles. Sin CALL.
+ap_entry:
+    cli
+    cld
+sample:
+    mov r8d, [rdi+4]
+    cmp r8d, THREADS
+    jae park
+    lea rdx, [directory]
+    cmp [rdx+r8*8], rdi
+    jne park
+    mov r9d, r8d
+    shl r9d, 12
+    lea rax, [slots]
+    add r9, rax
+    lea rsp, [r9+PAGE]
+    xor eax, eax
+    cpuid
+    cmp eax, 0xb
+    jb .bad
+    cmp ebx, 'Auth'
+    jne .bad
+    cmp edx, 'enti'
+    jne .bad
+    cmp ecx, 'cAMD'
+    jne .bad
+    mov eax, 1
+    cpuid
+    mov [r9+4], eax
+    mov r10d, ecx
+    ; Perfil especifico familia 19h, modelo 21h, sin fijar stepping.
+    and eax, 0xfffffff0
+    cmp eax, 0xa20f10
+    jne .bad
+    shr ebx, 24
+    cmp ebx, r8d
+    jne .bad
+    mov eax, 0x80000000
+    cpuid
+    cmp eax, 0x8000001e
+    jb .bad
+    mov eax, 0x80000001
+    cpuid
+    bt ecx, 22
+    jnc .virtual
+    mov eax, 0x8000001e
+    cpuid
+    mov [r9+8], eax
+    mov [r9+12], ebx
+    mov [r9+16], ecx
+    cmp eax, r8d
+    jne .bad
+    test ecx, 0x7ff
+    jnz .bad
+    shr eax, 1
+    or eax, 0x100
+    cmp eax, ebx
+    jne .bad
+    jmp .ready
+.virtual:
+    ; TCG sin TopologyExtensions. Solo si hay hipervisor y dos niveles
+    ; explicitos con el mismo APIC. Mantener el origen en el registro.
+    bt r10d, 31
+    jnc .bad
+    mov eax, 0xb
+    xor ecx, ecx
+    cpuid
+    cmp eax, 1
+    jne .bad
+    cmp ebx, 2
+    jne .bad
+    cmp ecx, 0x100
+    jne .bad
+    cmp edx, r8d
+    jne .bad
+    mov eax, 0xb
+    mov ecx, 1
+    cpuid
+    cmp eax, 4
+    jne .bad
+    cmp ebx, THREADS
+    jne .bad
+    cmp ecx, 0x201
+    jne .bad
+    cmp edx, r8d
+    jne .bad
+    mov [r9+8], edx
+    shr edx, 1
+    or edx, 0x100
+    mov [r9+12], edx
+    mov dword [r9+16], 0xb0000
+.ready:
+    cmp r8d, [leader]
+    jne partition
+    jmp release
+.bad:
+    cmp r8d, [leader]
+    jne park
+    mov al, 'C'
+    jmp publish

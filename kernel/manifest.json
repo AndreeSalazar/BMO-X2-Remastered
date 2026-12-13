@@ -909,5 +909,19 @@
     },
     "sites": "kernel/quarantine/sites.json",
     "sites_sha256": "0ad9f265a28932f97e94d6f03b027114e252e769f36ca519e65001cbeed2bf8c"
+  },
+  "amd_mp": {
+    "bytes": 725,
+    "critical_bytes": 725,
+    "data_bytes": 57344,
+    "sha256": "b693111071ea84de981540f8ba9a639c46b9f908ba1beae36e9d01dd69378bde",
+    "dependencies": {"kernel/cpu/amd/boot.asm": "de175d7f2dd8dbaa1450ca81a0d8c347c9d80aab1a99faf11c4fb635ef9631a4", "kernel/cpu/amd/topology.inc": "3c5f17d83799481514312feb84345547bf2fde50493e74c6c1342bd20fdf281f", "kernel/cpu/amd/work.inc": "d03893ca3befb2160dc468205b6209945b0e190c2d562322edb989a3e2abf7ca", "kernel/cpu/amd/boot.ld": "da563dabf4f0d2dd92d882139f7bff52fe25bcf7c5d9cf4957bfac89817992fd", "kernel/boot/limine.conf": "5b905e12c9b8c90fbde8983648552d2d8fa03ff0bd38aa8805c47c7403357c28"},
+    "modules": {
+      "_start": {"source": "kernel/cpu/amd/boot.asm", "binary": "entry.elf", "offset": 0, "bytes": 219, "sha256": "e1ea6b2af1448542199f6b650e3c0427235e93f7bd63f56cc4b6314de3b54252", "purpose": "Admitir 12 LAPIC distintos antes del primer envio", "negative": "duplicate", "evidence": "Reports/amd-mp.json", "allowed": ["bts", "cld", "cli", "cmp", "inc", "ja", "jae", "jb", "je", "jmp", "jne", "lea", "mov", "test", "xor"]},
+      "ap_entry": {"source": "kernel/cpu/amd/topology.inc", "binary": "entry.elf", "offset": 219, "bytes": 355, "sha256": "aea48813c8d96f9339bd4cd6912cd2504068f09187368fec00a1dd1aeb1fb078", "purpose": "Contrastar CPUID y seleccionar una pila por LAPIC", "negative": "no_smt", "evidence": "Reports/amd-mp.json", "allowed": ["add", "and", "bt", "cld", "cli", "cmp", "cpuid", "jae", "jb", "jmp", "jne", "lea", "mov", "or", "shl", "shr", "test", "xor"]},
+      "release": {"source": "kernel/cpu/amd/work.inc", "binary": "entry.elf", "offset": 574, "bytes": 151, "sha256": "a69f41caa41877886f064f570dc942de77dfdb0e7f2a4bcc49bf16a663743cba", "purpose": "Publicar una vez y comprobar doce sumas disjuntas", "negative": "missing", "evidence": "Reports/amd-mp.json", "allowed": ["add", "cmp", "dec", "hlt", "inc", "jb", "je", "jmp", "jne", "lea", "loop", "mov", "out", "pause", "xor"]}
+    },
+    "sites": "kernel/cpu/amd/sites.json",
+    "sites_sha256": "b51b8ad4884975ccea9fea8c9580c867fce7fbc965a4f404add27a9d3c88eeb3"
   }
 }

@@ -38,6 +38,13 @@ gestiona dos trabajadores aislados para teclado y raton. Las
 del driver y del gestor, fallos de un trabajador y progreso del otro.
 Se conservan WAIT=0 e INVOKE=1. El perfil es para QEMU con puente.
 
+**[AMD familia 19h y SMP](Doc/AMD-MP.md).** El Ryzen 5 5600X expuso
+seis nucleos y doce hilos al consultar CPUID en el anfitrion. El
+[ensayo separado](Reports/amd-mp.json) reparte 49152 enteros entre
+12 CPU virtuales y verifica cada suma y cada pila. Son 725 B de NASM y
+56 KiB de datos. QEMU TCG usa la hoja virtual 0Bh. La ruta nativa del
+kernel sigue pendiente. El perfil integrado v1 mantiene un BSP.
+
 **[USB B en Ryzen](Doc/USB-B.md).** El [inventario fisico](Reports/metal-e8fa91a.png)
 llego a fase 09 con el controlador 2b:00.3 en una rama de cinco miembros.
 Se observaron dos permisos de bus maestro heredados y ACS incompleto.
@@ -765,6 +772,31 @@ cargador o Ring 3 de las comprobaciones privilegiadas de Ring 0.
 Si falta evidencia de aislamiento, el dispositivo queda sin conceder.
 
 ## Cierre del perfil v1
+
+**Rojo para congelar en el Ryzen.** El [informe de cierre](Reports/closure.json)
+fija la huella del candidato Q35 y sus contratos. Al repetir en QEMU con
+seis nucleos y dos hilos por nucleo, el mismo ELF rechazo la MADT
+con KA! antes de escribir en AMD-Vi. Reproducir este control con
+`python -B tools/closure.py --record`. La revision distingue
+entre evidencia correcta y autorizacion para congelar. Ejecutar
+`python -B tools/closure.py --require-frozen` como control de publicacion.
+El codigo de salida 2 indica que faltan pruebas. Cotejar los informes con
+`review_ring0.py` antes de evaluar el cierre.
+
+| Condicion | Resultado en esta revision |
+|---|---|
+| CPU de arranque | La MADT del Ryzen habilita 12 procesadores. El banco v1 rechaza mas de uno. Hace falta admitir el BSP con los demas aparcados y comprobar que no inician trabajo |
+| Grupo PCI | Los dos xHCI fisicos estan en ramas compartidas. Falta acreditar aislamiento o custodia completa |
+| Identificadores y DTE | El puerto Q35 cubre 256..511. Ryzen necesita 768 y 11011 ademas del resto de la unidad |
+| DMA | Las tablas fisicas se prepararon en privado. Faltan activacion protegida, retirada y drenaje antes de reutilizar memoria |
+| Interrupciones | Ambas rutas fisicas estaban enmascaradas. Faltan entrega y retirada observadas |
+| Perfil en metal | Las fotos son de diagnosticos. Falta ejecutar los casos del perfil integrado destinado a la placa |
+
+Como estimacion, conservar los 52 KiB restantes de unified y sustituir
+sus 16 KiB de DTE por los 144 KiB de la sonda sumaria 196 KiB de datos.
+Esta cifra no autoriza crecer ni demuestra cobertura completa. Faltan
+alias, remapeo y recursos definitivos. El limite de 176 KiB de usb_b
+sigue reservado a la preparacion privada de ese diagnostico.
 
 Ejecutar `python -B tools/review_ring0.py` para cotejar el manifiesto,
 los informes de arranque, plataforma, entrada, servicios y el modelo de

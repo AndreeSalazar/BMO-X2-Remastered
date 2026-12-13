@@ -1,0 +1,98 @@
+; Ensayo MP aislado. Un solo escritor del directorio y una pila por LAPIC.
+; Entrada Limine, sin llamadas ni retorno. IF y DF se mantienen a cero.
+bits 64
+default rel
+%define PAGE 4096
+%define THREADS 12
+%define H 0xffffffff80000000
+section .limine_requests progbits alloc write align=8
+    dq 0xf6b8f4b39de7d1ae, 0xfab91a6940fcb9cf
+    dq 0x785c6ed015d3e316, 0x181e920a7852b9d9
+revision:
+    dq 0xf9562b2d5c95a6c8, 0x6a7b384944536bdc, 4
+    dq 0xc7b1dd30df4c8b88, 0x0a82e883a194f07b
+    dq 0x95a67b819a1b857e, 0xa0b61b723b6a73e0, 0
+response: dq 0
+    dq 0xadc0e0531bb10d03, 0x9572709f31764c62
+
+section .text
+global _start
+_start:
+    cli
+    cld
+    lea rsp, [stack_top]
+    cmp qword [revision+16], 0
+    jne reject
+    mov rsi, [response]
+    test rsi, rsi
+    jz reject
+    test sil, 7
+    jnz reject
+    cmp rsi, -32
+    ja reject
+    cmp qword [rsi], 0
+    jne reject
+    cmp dword [rsi+8], 0
+    jne reject
+    cmp qword [rsi+16], THREADS
+    jne reject
+    mov eax, [rsi+12]
+    cmp eax, THREADS
+    jae reject
+    mov [leader], eax
+    mov rsi, [rsi+24]
+    test rsi, rsi
+    jz reject
+    test sil, 7
+    jnz reject
+    cmp rsi, -96
+    ja reject
+    lea rdx, [directory]
+    xor ecx, ecx
+    xor ebp, ebp
+.check:
+    mov rdi, [rsi+rcx*8]
+    test rdi, rdi
+    jz reject
+    test dil, 7
+    jnz reject
+    cmp rdi, -32
+    ja reject
+    mov eax, [rdi+4]
+    cmp eax, THREADS
+    jae reject
+.unique:
+    bts ebp, eax
+    jc reject
+    cmp eax, [leader]
+    je .save
+    cmp qword [rdi+16], 0
+    jne reject
+.save:
+    mov [rdx+rax*8], rdi
+    inc ecx
+    cmp ecx, THREADS
+    jb .check
+    cmp ebp, 0xfff
+    jne reject
+    ; Prevalidar CPUID del BSP antes de liberar cualquier AP.
+    mov eax, [leader]
+    mov rdi, [rdx+rax*8]
+    jmp sample
+reject:
+    mov al, 'N'
+    jmp publish
+
+%include "cpu/amd/topology.inc"
+%include "cpu/amd/work.inc"
+code_end:
+
+section .data align=8
+leader: dd 0
+status: dd 0
+directory: times THREADS dq 0
+section .bss align=4096
+boot_stack: resb PAGE
+stack_top:
+slots: resb THREADS*PAGE
+end_slots:

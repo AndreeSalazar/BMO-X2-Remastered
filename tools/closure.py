@@ -1,0 +1,119 @@
+"""Comparar el candidato unificado con el Ryzen. No autoriza despliegue."""
+import argparse
+import json
+import tempfile
+from pathlib import Path
+
+from dte_plan import layout
+from platform_contract import ROOT, PAGE, require, sha256
+
+OUT = ROOT/"Reports/closure.json"
+
+
+def read(name):
+    return json.loads((ROOT/"Reports"/(name+".json")).read_bytes())
+
+
+def check_twelve():
+    from input_bench import boot
+    from input_inventory import configure
+    from unified_bench import build
+    with tempfile.TemporaryDirectory(prefix="closure-",dir=ROOT/"build/host") as directory:
+        folder = Path(directory)
+        manifest = json.loads((ROOT/"kernel/manifest.json").read_bytes())
+        _,image,_,_ = build(folder,manifest)
+        def machine(args,name,bridge):
+            args = configure(args,name,bridge)
+            args[args.index("-smp")+1] = "12,sockets=1,cores=6,threads=2"
+            return args
+        def sample(m,c,p):
+            m.command("stop")
+            regs = m.command("human-monitor-command",**{"command-line":"info registers","cpu-index":0})
+            require("HLT=1" in regs and "CPL=0" in regs,"parada del BSP")
+            cores = sorted((t["props"]["core-id"],t["props"]["thread-id"])
+                           for t in m.command("query-cpus-fast"))
+            require(cores==[divmod(i,2) for i in range(12)],"geometria de control")
+            return (c/"debug.log").read_text("ascii")
+        case = folder/"twelve"
+        marker = boot(case,image,sample,True,configure_machine=machine)
+        trace = (case/"trace").read_text()
+        require(marker=="KA!" and "amdvi_mmio_write" not in trace and
+                "amdvi_translation_result" not in trace,"se admitio la topologia")
+        return dict(state="qemu",sha256=sha256(image),debug=marker,cores=6,threads=12,amdvi_writes=0)
+
+
+def assess(control):
+    manifest = json.loads((ROOT/"kernel/manifest.json").read_bytes())
+    pin = manifest["unified"]
+    run = read("unified")
+    cases = run["cases"]
+    image = pin["image_sha256"]
+    require(control==dict(state="qemu",sha256=image,debug="KA!",cores=6,threads=12,amdvi_writes=0),
+            "control MADT de doce procesadores")
+    hw = cases["persistent"]["hardware"]
+    bridge = hw["group"]
+    ryzen = read("ryzen-host")
+    b = read("metal-e007276")
+    cpu = read("acpi-host")["madt"]
+    v = b["observed"]
+    controls = read("usb-b")["controls"]
+    require(run["state"]=="qemu" and run["repeat"] and cases["persistent"]["image_sha256"]==image
+            and controls["usb_b"]["sha256"]==image and controls["usb_b"]["debug"]=="KP!"
+            and not controls["usb_b"]["amdvi_writes"],"rechazo de grupo")
+    require(all(k in cases for k in ("dual","preempt","cancel_equal","cancel_after","stale_reopen",
+                                    "worker_bar","worker_usb","wrong_reply","no_receipt","restart"))
+            and len(cases)==73 and len(run["captures"])==2,"evidencia unificada incompleta")
+    require(b["state"]=="metal" and b["profile"]=="usb_b" and v["stage"]==[9,1] and
+            b["files_checked_after_boot"]["entry.elf"]==manifest["usb_b"]["sha256"]
+            and sha256((ROOT/"Reports"/b["photo"]).read_bytes())==b["photo_sha256"],"foto USB B")
+    require([branch["usb"] for branch in ryzen["branches"]]==v["rid"]
+            and [len(branch["members"]) for branch in ryzen["branches"]]==v["members"],"ramas")
+    plan = layout(ryzen["represented"],8)
+    require(plan["bytes"]==int(v["pages_denied"][0],16)*PAGE==int(v["pages_denied"][1],16)*32,
+            "reserva de la sonda")
+    require(run["data_bytes"]==pin["data_bytes"]==69632 and run["kernel_bytes"]==pin["bytes"]<=8192
+            and run["critical_bytes"]==pin["critical_bytes"]<=4096,"limites v1")
+    table = bridge["dte_pages"]*PAGE
+    # Escenario contable. Sustituir las DTE de Q35 por la reserva de la sonda
+    # deja fuera las necesidades futuras de cobertura, colas y remapeo.
+    reasons = []
+    if cpu["enabled"]!=1:
+        reasons.append("madt_single_bsp")
+    if any(len(r["members"])!=2 or not r["private"] or not r["acs_verified"]
+           for r in ryzen["branches"]):
+        reasons.append("pci_group")
+    if any(not bridge["first"]<=r<=bridge["last"] for r in v["rid"]) or table<plan["bytes"]:
+        reasons.append("rid_and_dte")
+    if not b["permissions"] or not int(v["control"][0],16)&1:
+        reasons.append("dma_and_drain")
+    if all(int(x,16)&0x10000 for x in v["rte"]) and all(not int(x,16)&3 for x in v["irq_flags"]):
+        reasons.append("irq_delivery")
+    # Estos informes solo observan diagnosticos. Nunca conceder un cierre
+    # por presencia de una captura o por cambiar el nombre de un perfil.
+    reasons.append("integrated_metal_cases")
+    return dict(twelve_cpu_control=control,profile="unified",state="qemu",frozen=False,image_sha256=image,
+                contracts={n:sha256((ROOT/"Doc"/n).read_bytes().replace(b"\r\n",b"\n"))
+                           for n in ("ABI.md","INVOKE.md","Rule-RING0.md")},
+                qemu_cases=len(cases),captures=len(run["captures"]),critical_free=4096-pin["critical_bytes"],
+                code_free=8192-pin["bytes"],data_bytes=pin["data_bytes"],q35_dte_bytes=table,
+                q35_rids=[bridge["first"],bridge["last"]],metal_rids=v["rid"],metal_enabled=cpu["enabled"],
+                observed_dte_bytes=plan["bytes"],projected_data_bytes=pin["data_bytes"]-table+plan["bytes"],
+                blockers=reasons)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--record",action="store_true")
+    parser.add_argument("--require-frozen",action="store_true",help="fallar si falta evidencia de cierre")
+    args = parser.parse_args()
+    result = assess(check_twelve() if args.record else read("closure")["twelve_cpu_control"])
+    if args.record:
+        OUT.write_text(json.dumps(result,indent=2)+"\n","ascii",newline="\n")
+    require(result==read("closure"),"actualizar evidencia de cierre")
+    print("ROJO congelacion v1"," ".join(result["blockers"]))
+    if args.require_frozen and (not result["frozen"] or result["blockers"]):
+        raise SystemExit(2)
+
+
+if __name__=="__main__":
+    main()

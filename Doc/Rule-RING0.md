@@ -179,6 +179,24 @@ y caso negativo.
   Probar las dos capturas y repetir las cargas de cuatro semillas.
   La marca K sin framebuffer es exclusiva de esta variante de banco.
 
+### Perfil AMD MP experimental
+
+- Solo [amd_mp](AMD-MP.md) usa la entrega MP. No permitir esa solicitud
+  en el perfil v1. No modificar datos de USB ni ampliar presupuesto. El
+  consumidor futuro es el planificador de servicios Rust. Por ahora el
+  ensayo solo mide el arranque y reparto de trabajo fijo en QEMU.
+- Validar segun el perfil exacto. Limitar la entrega a doce LAPIC unicos
+  y a un BSP presente. Nunca deducir hermanos del orden de MADT. Rechazar
+  nodos, firmas, capacidades o recuentos incompatibles. Guardar aparte
+  la evidencia de CPUID del anfitrion y la hoja virtual del emulador.
+- Publicar la entrada de cada AP una vez, con escritura alineada de 64
+  bits. Una pagina privada por ejecutor para pila y resultado. Mantener
+  los puestos y las paginas del cargador hasta la parada. Prohibir
+  comenzar otra ronda o reciclar memoria tras un plazo agotado.
+- No activar IRQ, DMA, CPL3 ni recursos compartidos de servicios. Exigir
+  por CPU IDT, TSS, pilas de excepcion, estado extendido y temporizador,
+  mas coherencia de TLB y pruebas de revocacion antes de integrar SMP.
+
 ## 2. Escrituras y prestamos
 
 Estas reglas usan ideas de ownership, prestamos y lifetimes de Rust.
