@@ -41,11 +41,22 @@ Se conservan WAIT=0 e INVOKE=1. El perfil es para QEMU con puente.
 **[USB B en Ryzen](Doc/USB-B.md).** El [inventario fisico](Reports/metal-e8fa91a.png)
 llego a fase 09 con el controlador 2b:00.3 en una rama de cinco miembros.
 Se observaron dos permisos de bus maestro heredados y ACS incompleto.
-La nueva sonda identifica cada miembro y prepara 4608 entradas privadas
-de denegacion. Consume 4516 B de NASM y 176 KiB de datos exclusivos.
+La [segunda prueba fisica](Reports/metal-e007276.png) identifica al
+puente 00:08.1 y al xHCI 2b:00.3 con bus maestro heredado. La sonda
+preparo 4608 entradas privadas sin publicarlas. Consume 4516 B de NASM
+y 176 KiB de datos exclusivos.
 Los [13 casos y cuatro controles en QEMU](Reports/usb-b.json) comprueban
 el rechazo del grupo y, en otro puerto exclusivo, DMA e IRQ virtuales.
 En metal sigue en rojo habilitar DMA o interrupciones de USB B.
+
+**[Cuarentena PCI en Q35](Doc/CUARENTENA-PCI.md).** En un grupo
+sintetico de cinco miembros, BMO retira los permisos, reinicia una vez
+el bus secundario y comprueba que los cinco quedaron cerrados.
+Los [16 casos](Reports/quarantine.json) incluyen rechazo antes de
+escribir y parada tras un cierre parcial. El ensayo separado consume
+4698 B de NASM y 32 KiB de datos. QEMU registro 3.0938 s de CPU con
+firmware en el caso principal. Potencia y temperatura sin medir. Repetir con
+`python -B tools/quarantine_bench.py`. No instalar este ELF en la placa.
 
 **[Memoria y rutas del Ryzen](Doc/RYZEN.md).** Sonda independiente en
 QEMU con el inventario de 39 funciones PCI del anfitrion. 707 B de NASM,
@@ -450,11 +461,12 @@ Repetir con `python -B tools/unified_bench.py`. Revisar el informe
 con `python -B tools/unified_bench.py --review`. El ELF de QEMU usa
 la marca K por el puerto de depuracion. Sin instalacion en metal.
 
-**Siguiente paso para el cierre.** Fotografiar las cuatro filas nuevas de
-[USB B](Doc/USB-B.md) en el Ryzen. Resolver los permisos heredados, el
-aislamiento entre miembros y la cobertura de RID y alias antes de publicar
-tablas. Exigir pruebas de remapeo, entrega y retirada de IRQ y drenaje
-de DMA. Las cuatro paginas de DTE de Q35 siguen siendo exclusivas de ese perfil.
+**Siguiente paso para el cierre.** Ninguno de los dos controladores del
+inventario tiene aislamiento individual demostrado. Buscar una ruta
+exclusiva o acreditar la separacion interna del silicio y la cobertura
+de RID y alias. Antes de operar el grupo completo hay que controlar los
+cinco miembros, retirar sus permisos y demostrar drenaje. Siguen
+pendientes el remapeo, entrega y retirada de IRQ en la placa.
 
 | Orden de integracion | Evidencia disponible | Condicion que falta |
 |---|---|---|
@@ -462,7 +474,7 @@ de DMA. Las cuatro paginas de DTE de Q35 siguen siendo exclusivas de ese perfil.
 | 2. IPC y memoria | Entrada con dos esperas y cuota de 64 envios. Servicios con dos canales, prestamos revocables y reciclaje de cuatro marcos | Comparar latencia del buzon y entrega directa con la misma carga y controles |
 | 3. Entrada | Recuperacion tras #GP, #PF o bloqueo con xHCI activo. Cierre al fallar el reset, faltar el recibo AMD-Vi o agotar la segunda instancia | Acreditar drenaje fisico y definir la politica general del supervisor Rust |
 | 4. Plataforma y resistencia | Dos imagenes Q35, 4096 ciclos por imagen con cuatro semillas. Sonda Ryzen separada con tablas y rutas candidatas | Resolver aislamiento, alias y entrega de IRQ en el destino |
-| 5. Metal y cierre | Ocho marcas y fase 09 del inventario PCI en metal | En una fase posterior probar el perfil integrado en Ryzen, registrar equipo y resultados y fijar ABI y commit |
+| 5. Metal y cierre | Ocho marcas, inventario PCI y tablas privadas de USB B en metal | En una fase posterior probar el perfil integrado en Ryzen, registrar equipo y resultados y fijar ABI y commit |
 
 La tabla siguiente detalla las pruebas de salida. Repetir las regresiones
 afectadas tras cada cambio. El escritorio y la GPU quedan fuera del cierre.

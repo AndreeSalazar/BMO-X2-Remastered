@@ -4,6 +4,7 @@ kernel/unified/sites.json text eol=lf
 kernel/ryzen/sites.json text eol=lf
 kernel/metal/sites.json text eol=lf
 kernel/usb_b/sites.json text eol=lf
+kernel/quarantine/sites.json text eol=lf
 kernel/input/bridge-sites.json text eol=lf
 kernel/**/*.asm text eol=lf
 kernel/**/*.inc text eol=lf

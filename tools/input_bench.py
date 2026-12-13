@@ -46,6 +46,9 @@ def boot(case,image,observe,bridge=False,local=False):
         sock.bind(("127.0.0.1",0))
         addr=sock.getsockname()
     args=configure(controller_args(q),case.name,bridge)+["-display","none","-no-shutdown","-trace","enable=amdvi_*,file=trace","-qmp",f"tcp:127.0.0.1:{addr[1]},server=on,wait=off"]
+    if case.name.startswith("usb_b_fence"):
+        (case/"events").write_text("amdvi_*\npci_cfg_write\nusb_xhci_reset\n","ascii")
+        args[args.index("-trace")+1] = "events=events,file=trace"
     if case.name != "no_msi":
         args += ["-global", "hpet.msi=on"]
     with subprocess.Popen(args,cwd=case) as proc:

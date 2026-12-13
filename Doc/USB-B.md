@@ -22,7 +22,16 @@ explica este limite. No tratar un RID distinto como prueba de aislamiento.
 Con cinco miembros y ACS incompleto queda bloqueado entregar 2b:00.3
 por separado. Tampoco se concede toda la rama al driver USB.
 
-## Que debe mostrar la nueva sonda
+## Resultado en metal de USB B
+
+La [segunda fotografia](../Reports/metal-e007276.png) confirma fase 09,
+perfil 01, 24h paginas y 1200h entradas privadas. BME 108h identifica
+el puerto y xHCI. El mapa y las carencias ACS coinciden en 11Bh. Los
+cinco miembros tienen estado legible y ninguno reporto pendientes en
+esa muestra. Cuatro anuncian FLR. Ver [decision de aislamiento y
+recuperacion en Q35](CUARENTENA-PCI.md).
+
+## Como leer la sonda
 
 ![Control Q35 con cuatro funciones bajo un puerto](../Reports/usb-b.png)
 
@@ -50,8 +59,7 @@ El programa se detiene sin teclado y sin habilitar interrupciones.
 | 010h | 2b:00.4 | 1022:1487 |
 
 Cada columna de las tres primeras filas usa esos bits. Por ejemplo,
-108h identifica el puerto y xHCI. Es un ejemplo, no una lectura de la
-placa. El [registro PCIe](https://raw.githubusercontent.com/torvalds/linux/master/include/uapi/linux/pci_regs.h)
+108h identifica el puerto y xHCI, como se observo en la placa. El [registro PCIe](https://raw.githubusercontent.com/torvalds/linux/master/include/uapi/linux/pci_regs.h)
 distingue Transactions Pending en Device Status del anuncio de FLR en
 Device Capabilities.
 
@@ -116,8 +124,8 @@ sin medir. El ELF unificado y el inventario anterior conservan sus bytes.
   Tras un reinicio cambia el marco con dos invalidaciones. En el caso
   sin recibo la hoja se retira y quedan cero handles. No se extrapola
   ese comportamiento al grupo compartido.
-- Amarillo para los estados individuales del Ryzen hasta obtener la
-  fotografia nueva. Rojo para activar AMD-Vi, DMA, MSI o INTx fisicos
+- Verde en metal para la lectura de las mascaras de e007276. Amarillo
+  para la estabilidad entre arranques. Rojo para activar AMD-Vi, DMA, MSI o INTx fisicos
   y congelar el kernel. Falta resolver el aislamiento de pares, los
   permisos heredados, el dominio completo, la retirada y el drenaje.
   Si el silicio no ofrece separacion demostrable, se necesita un

@@ -82,9 +82,9 @@ paging:
     lea rdi, [pt+8]
 %ifdef USB_B
     mov [image_pa], r14
-    lea rdx, [r14+45*PAGE+1]
-    mov [pt+45*8], rdx
-    mov ecx, 44
+    lea rdx, [r14+(FRAMES-1)*PAGE+1]
+    mov [pt+(FRAMES-1)*8], rdx
+    mov ecx, FRAMES-2
 %else
     mov ecx, 8
 %endif
@@ -122,7 +122,7 @@ aperture:
     ret
 
 ; EAX es PA alineada bajo 4 GiB. RBX apunta al unico hueco UC.
-; Sin anidar. Solo la seleccion indirecta IOAPIC necesita escritura.
+; Sin anidar. RW para IOREGSEL y, solo en el banco FENCE, PCI.
 map_read:
     or eax, 0x19
 map_page:
@@ -132,6 +132,7 @@ map_page:
     ret
 leave_map:
 %ifdef USB_B
+%ifndef FENCE
     ; Tras preparar, incluso en fallo, las DTE solo admiten lectura.
     lea rdi, [pt+9*8]
     mov ecx, 36
@@ -139,6 +140,7 @@ leave_map:
     and byte [rdi], 0xfd
     add rdi, 8
     loop .seal
+%endif
 %endif
     mov qword [pt+FRAMES*8], 0
     mov rdx, cr3

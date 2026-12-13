@@ -1,6 +1,8 @@
 panel:
     db ' BMO-X2_R  /  PCI  AMD-VI  IRQ  '
-%ifdef USB_B
+%ifdef FENCE
+    db ' Q35 / GRUPO SIN ENTREGA        '
+%elifdef USB_B
     db ' USB B  /  SONDA SIN DMA        '
 %else
     db ' DIAGNOSTICO  /  HEX            '
@@ -24,7 +26,11 @@ panel:
     db ' B BME ACS   -------- --------  '
     db ' B PEND N/D  -------- --------  '
     db ' B MAPA FLR  -------- --------  '
+%ifdef FENCE
+    db ' SELLO RESET -------- --------  '
+%else
     db ' PAG DTE OFF -------- --------  '
+%endif
 %endif
     db ' BMO / CERO CONCESIONES DMA     '
     db ' PARADA / REVISAR FASE          '

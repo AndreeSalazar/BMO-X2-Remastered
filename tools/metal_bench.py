@@ -63,6 +63,8 @@ def check_tables(mem, base, labels):
         for n in range(9,45):
             want[1536+n] = (base+n*PAGE) | (1<<63) | 1
         want[1536+45] = (base+45*PAGE) | 1
+    if "quarantine" in labels:
+        want[1536+9] = (base+9*PAGE) | 1
     require(all((v & ~0x60 if w else v)==w for v,w in zip(words,want)),"mapa residual")
     trap = struct.pack("<HHBBHII",labels["trap"],8,0,0x8e,0x8000,0xffffffff,0)
     require(mem[2*PAGE:2*PAGE+512]==trap*32 and not any(mem[3*PAGE:4*PAGE]),"IDT o guarda")
@@ -81,7 +83,8 @@ def observe(m,case,proc,image,labels,status):
     if status=="F":
         return result
     usb_b = "dte_pool" in labels
-    frames = 46 if usb_b else 9
+    fence = "quarantine" in labels
+    frames = 46 if usb_b else 10 if fence else 9
     if status in "05789":
         base = reg("CR3")-5*PAGE
     else:
@@ -91,10 +94,11 @@ def observe(m,case,proc,image,labels,status):
     m.command("pmemsave",val=base,size=frames*PAGE,filename="ram.bin")
     mem = (case/"ram.bin").read_bytes()
     require(mem[:labels["code_end"]]==image[PAGE:PAGE+labels["code_end"]],"RX alterado")
-    if usb_b:
-        require(mem[45*PAGE:labels["aux_end"]]==image[3*PAGE:3*PAGE+labels["aux_end"]-45*PAGE],
+    if usb_b or fence:
+        start = (frames-1)*PAGE
+        require(mem[start:labels["aux_end"]]==image[3*PAGE:3*PAGE+labels["aux_end"]-start],
                 "auxiliar alterado")
-    values = list(struct.unpack_from("<38I" if usb_b else "<30I",mem,labels["results"]))
+    values = list(struct.unpack_from("<38I" if usb_b or fence else "<30I",mem,labels["results"]))
     require(values[0]==int(debug),"fase")
     if status in "05789":
         require(reg("CR3")==struct.unpack_from("<Q",mem,labels["closed_root"])[0] and
@@ -106,7 +110,7 @@ def observe(m,case,proc,image,labels,status):
     m.command("screendump", filename="screen.ppm")
     m.command("screendump", filename="screen.png",format="png")
     result.update(values=values,screen_sha256=validate_screen(case,image,labels,values))
-    if status=="9":
+    if status=="9" and not fence:
         devices = m.command("query-pci")[0]["devices"]
         port, = [d for d in devices if "pci_bridge" in d]
         children = port["pci_bridge"]["devices"]

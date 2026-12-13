@@ -1,0 +1,329 @@
+{
+  "state": "qemu",
+  "profile": "quarantine",
+  "metal_observation": {
+    "group": [65, 11008, 11009, 11011, 11012],
+    "inherited": [65, 11011],
+    "acs_incomplete": [65, 11008, 11009, 11011, 11012],
+    "flr_advertised": [11008, 11009, 11011, 11012],
+    "isolated": false,
+    "reset_allowed": false,
+    "permissions": []
+  },
+  "permissions": [],
+  "elf_bytes": 13696,
+  "mutations": 6,
+  "cpu_w": null,
+  "cpu_c": null,
+  "bytes": 4698,
+  "critical_bytes": 3789,
+  "state_bytes": 2632,
+  "data_bytes": 32768,
+  "sha256": "94f2206bd91deb89c23e622068b5834fc47a01a4fbd0ba1288e2e288047a8bdd",
+  "cases": {
+    "no_fb": {
+      "debug": "F",
+      "cpu_seconds": 3.7969,
+      "sha256": "8ca837db0fbf42446603a48c2c068c92976ba9a7c32d3d4a598ef855768b993f"
+    },
+    "no_ivrs": {
+      "debug": "3",
+      "cpu_seconds": 4.2969,
+      "values": [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "screen_sha256": "4b27fa8820b3bb19d50eba518a94a792597cd5f39074387d6840d97c59a2bf0d",
+      "sha256": "94f2206bd91deb89c23e622068b5834fc47a01a4fbd0ba1288e2e288047a8bdd"
+    },
+    "bad_pin": {
+      "debug": "3",
+      "cpu_seconds": 3.8906,
+      "values": [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "screen_sha256": "4b27fa8820b3bb19d50eba518a94a792597cd5f39074387d6840d97c59a2bf0d",
+      "sha256": "baa9c637a0c5c9e450cb668a632dbfe1dba886e271a63d143edec516a199452d"
+    },
+    "guard": {
+      "debug": "0",
+      "cpu_seconds": 3.7031,
+      "values": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "screen_sha256": "b2a923a2ce0528b506cd7de5ad5a822e0aee2d0bf53e6cc9464f6c479bfe4922",
+      "sha256": "e8e99e9e72d82b19456640479af37f7e0064ef2f3badf06be2cb7300d3989023"
+    },
+    "usb_b_fence": {
+      "debug": "9",
+      "cpu_seconds": 3.0938,
+      "values": [9, 0, 10707, 0, 0, 0, 23, 0, 5, 5, 259, 2561, 0, 0, 0, 0, 257, 0, 95, 0, 5, 0, 1, 0, 8, 0, 65536, 0, 0, 0, 283, 283, 0, 19, 283, 0, 283, 1],
+      "screen_sha256": "4d3558f60e3ed8f3b311056749b5fe1b82edff5ab8f66314a6669215b2faaa78",
+      "children": [0, 1, 3, 4],
+      "bar0": 4,
+      "ecam": [
+        [40, 793398, 1024, 0],
+        [256, 334646, 1024, 0],
+        [257, 334646, 1024, 0],
+        [259, 858934, 1024, 0],
+        [260, 334646, 1024, 0]
+      ],
+      "writes": [
+        "pci_cfg_write pcie-root-port 00:05.0 @0x4 <- 0x400",
+        "pci_cfg_write pci-testdev 01:00.0 @0x4 <- 0x400",
+        "pci_cfg_write pci-testdev 01:00.1 @0x4 <- 0x400",
+        "pci_cfg_write qemu-xhci 01:00.3 @0x4 <- 0x400",
+        "pci_cfg_write pci-testdev 01:00.4 @0x4 <- 0x400",
+        "pci_cfg_write pcie-root-port 00:05.0 @0x3e <- 0x40",
+        "usb_xhci_reset === RESET ===",
+        "pci_cfg_write pcie-root-port 00:05.0 @0x3e <- 0x0",
+        "pci_cfg_write pci-testdev 01:00.0 @0x4 <- 0x400",
+        "pci_cfg_write pci-testdev 01:00.1 @0x4 <- 0x400",
+        "pci_cfg_write qemu-xhci 01:00.3 @0x4 <- 0x400",
+        "pci_cfg_write pci-testdev 01:00.4 @0x4 <- 0x400"
+      ],
+      "amdvi_writes": 0,
+      "translations": 0,
+      "sha256": "94f2206bd91deb89c23e622068b5834fc47a01a4fbd0ba1288e2e288047a8bdd"
+    },
+    "usb_b_fence_extra": {
+      "debug": "7",
+      "cpu_seconds": 3.4062,
+      "values": [7, 0, 10707, 0, 0, 0, 23, 0, 6, 6, 259, 2561, 0, 0, 0, 0, 257, 0, 95, 0, 6, 0, 0, 0, 8, 0, 0, 0, 0, 0, 283, 283, 0, 19, 283, 0, 0, 0],
+      "screen_sha256": "807178db467331e66196f5b49c797c413a0341a023853e78d3bcddb3c4599050",
+      "children": [0, 1, 3, 4, 5],
+      "bar0": 2164260868,
+      "ecam": [
+        [40, 793398, 7, 0],
+        [256, 334646, 7, 0],
+        [257, 334646, 7, 0],
+        [259, 858934, 7, 0],
+        [260, 334646, 7, 0],
+        [261, 334646, 7, 0]
+      ],
+      "writes": [],
+      "amdvi_writes": 0,
+      "translations": 0,
+      "sha256": "94f2206bd91deb89c23e622068b5834fc47a01a4fbd0ba1288e2e288047a8bdd"
+    },
+    "usb_b_fence_missing": {
+      "debug": "7",
+      "cpu_seconds": 3.2812,
+      "values": [7, 0, 10707, 0, 0, 0, 23, 0, 4, 4, 259, 2561, 0, 0, 0, 0, 257, 0, 95, 0, 4, 0, 1, 0, 8, 0, 65536, 0, 0, 0, 267, 267, 0, 3, 267, 0, 0, 0],
+      "screen_sha256": "288fe25e1c7c5301d71242421d1143c31dfa31ea696b31a4fbee5376159f0623",
+      "children": [0, 1, 3],
+      "bar0": 2164260868,
+      "ecam": [
+        [40, 793398, 7, 0],
+        [256, 334646, 7, 0],
+        [257, 334646, 7, 0],
+        [259, 858934, 7, 0]
+      ],
+      "writes": [],
+      "amdvi_writes": 0,
+      "translations": 0,
+      "sha256": "94f2206bd91deb89c23e622068b5834fc47a01a4fbd0ba1288e2e288047a8bdd"
+    },
+    "usb_b_fence_unmarked": {
+      "debug": "5",
+      "cpu_seconds": 3.5938,
+      "values": [5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "screen_sha256": "39e25cab464b6a8d13f3a42d2f7333c11b3cb77845a67f14db88c853817078c2",
+      "children": [0, 1, 3, 4],
+      "bar0": 2164260868,
+      "ecam": [
+        [40, 793398, 7, 0],
+        [256, 334646, 7, 0],
+        [257, 334646, 7, 0],
+        [259, 858934, 7, 0],
+        [260, 334646, 7, 0]
+      ],
+      "writes": [],
+      "amdvi_writes": 0,
+      "translations": 0,
+      "sha256": "94f2206bd91deb89c23e622068b5834fc47a01a4fbd0ba1288e2e288047a8bdd"
+    },
+    "usb_b_fence_bad_index": {
+      "debug": "7",
+      "cpu_seconds": 3.1562,
+      "values": [7, 0, 10707, 0, 0, 0, 23, 0, 5, 5, 259, 2561, 0, 0, 0, 0, 257, 0, 95, 0, 5, 0, 1, 0, 8, 0, 0, 0, 0, 0, 283, 283, 0, 19, 283, 0, 0, 0],
+      "screen_sha256": "98d3f35eb59699789ec2b01ecf8dc2c1492a33b895c8459f3dc1ef66ed278c27",
+      "children": [0, 1, 3, 4],
+      "bar0": 2164260868,
+      "ecam": [
+        [40, 793398, 7, 0],
+        [256, 334646, 7, 0],
+        [257, 334646, 7, 0],
+        [259, 858934, 7, 0],
+        [260, 334646, 7, 0]
+      ],
+      "writes": [],
+      "amdvi_writes": 0,
+      "translations": 0,
+      "sha256": "971e15bcbb6e98cfbc9ac29f9564448edfb9ef362b46b426fa8679f1c07d94c3"
+    },
+    "usb_b_fence_identity": {
+      "debug": "7",
+      "cpu_seconds": 3.1719,
+      "values": [7, 0, 10707, 0, 0, 0, 23, 0, 5, 5, 259, 2561, 0, 0, 0, 0, 257, 0, 95, 0, 5, 0, 1, 0, 8, 0, 65536, 0, 0, 0, 283, 283, 0, 19, 283, 0, 0, 0],
+      "screen_sha256": "9f5737296a1937e7b546d88bbe7812f9fa24477090ab63831850075cad842015",
+      "children": [0, 1, 3, 4],
+      "bar0": 2164260868,
+      "ecam": [
+        [40, 793398, 7, 0],
+        [256, 334646, 7, 0],
+        [257, 334646, 7, 0],
+        [259, 858934, 7, 0],
+        [260, 334646, 7, 0]
+      ],
+      "writes": [],
+      "amdvi_writes": 0,
+      "translations": 0,
+      "sha256": "23a189023d0b8f3b490ce616b19e6878c7b2da5c5ac1cb26b1a2752cfa92c35c"
+    },
+    "usb_b_fence_budget": {
+      "debug": "7",
+      "cpu_seconds": 3.2188,
+      "values": [7, 0, 10707, 0, 0, 0, 23, 0, 5, 5, 259, 2561, 0, 0, 0, 0, 257, 0, 95, 0, 5, 0, 1, 0, 8, 0, 65536, 0, 0, 0, 283, 283, 0, 19, 283, 0, 0, 0],
+      "screen_sha256": "9f5737296a1937e7b546d88bbe7812f9fa24477090ab63831850075cad842015",
+      "children": [0, 1, 3, 4],
+      "bar0": 2164260868,
+      "ecam": [
+        [40, 793398, 7, 0],
+        [256, 334646, 7, 0],
+        [257, 334646, 7, 0],
+        [259, 858934, 7, 0],
+        [260, 334646, 7, 0]
+      ],
+      "writes": [],
+      "amdvi_writes": 0,
+      "translations": 0,
+      "sha256": "bd799b68fb4590e255a0ad8dad1e280c4332646c6a5e6bd75718ca6dfcce0dcb"
+    },
+    "usb_b_fence_locked": {
+      "debug": "8",
+      "cpu_seconds": 3.2031,
+      "values": [8, 0, 10707, 0, 0, 0, 23, 0, 5, 5, 259, 2561, 0, 0, 0, 0, 257, 0, 95, 0, 5, 0, 1, 0, 8, 0, 65536, 0, 0, 0, 283, 283, 0, 19, 283, 0, 0, 0],
+      "screen_sha256": "b69d2fea7742888e24f5c7dcb6ac2806fd0b5fe68b2c109c96b170f523bdaaf2",
+      "children": [0, 1, 3, 4],
+      "bar0": 2164260868,
+      "ecam": [
+        [40, 793398, 1024, 0],
+        [256, 334646, 7, 0],
+        [257, 334646, 7, 0],
+        [259, 858934, 7, 0],
+        [260, 334646, 7, 0]
+      ],
+      "writes": [
+        "pci_cfg_write pcie-root-port 00:05.0 @0x4 <- 0x400"
+      ],
+      "amdvi_writes": 0,
+      "translations": 0,
+      "sha256": "8bc6cac82ad028eb0e965753607f1d2efeb4e7cad00a75743c0e1540ed630327"
+    },
+    "usb_b_fence_receipt": {
+      "debug": "8",
+      "cpu_seconds": 3.6719,
+      "values": [8, 0, 10707, 0, 0, 0, 23, 0, 5, 5, 259, 2561, 0, 0, 0, 0, 257, 0, 95, 0, 5, 0, 1, 0, 8, 0, 65536, 0, 0, 0, 283, 283, 0, 19, 283, 0, 0, 1],
+      "screen_sha256": "23a09a66f4159b875fc3eb874a18794ff820d0ab02d24e9af4a9f643b8fd32f6",
+      "children": [0, 1, 3, 4],
+      "bar0": 4,
+      "ecam": [
+        [40, 793398, 1024, 0],
+        [256, 334646, 0, 0],
+        [257, 334646, 0, 0],
+        [259, 858934, 0, 0],
+        [260, 334646, 0, 0]
+      ],
+      "writes": [
+        "pci_cfg_write pcie-root-port 00:05.0 @0x4 <- 0x400",
+        "pci_cfg_write pci-testdev 01:00.0 @0x4 <- 0x400",
+        "pci_cfg_write pci-testdev 01:00.1 @0x4 <- 0x400",
+        "pci_cfg_write qemu-xhci 01:00.3 @0x4 <- 0x400",
+        "pci_cfg_write pci-testdev 01:00.4 @0x4 <- 0x400",
+        "pci_cfg_write pcie-root-port 00:05.0 @0x3e <- 0x40",
+        "usb_xhci_reset === RESET ===",
+        "pci_cfg_write pcie-root-port 00:05.0 @0x3e <- 0x0"
+      ],
+      "amdvi_writes": 0,
+      "translations": 0,
+      "sha256": "25e08312d5ad05f2e19399e9d9c10a630242ef8c1153d5449c4a91f0da6dc859"
+    },
+    "usb_b_fence_bar": {
+      "debug": "8",
+      "cpu_seconds": 3.2344,
+      "values": [8, 0, 10707, 0, 0, 0, 23, 0, 5, 5, 259, 2561, 0, 0, 0, 0, 257, 0, 95, 0, 5, 0, 1, 0, 8, 0, 65536, 0, 0, 0, 283, 283, 0, 19, 283, 0, 0, 1],
+      "screen_sha256": "23a09a66f4159b875fc3eb874a18794ff820d0ab02d24e9af4a9f643b8fd32f6",
+      "children": [0, 1, 3, 4],
+      "bar0": 4,
+      "ecam": [
+        [40, 793398, 1024, 0],
+        [256, 334646, 1024, 0],
+        [257, 334646, 1024, 0],
+        [259, 858934, 0, 0],
+        [260, 334646, 0, 0]
+      ],
+      "writes": [
+        "pci_cfg_write pcie-root-port 00:05.0 @0x4 <- 0x400",
+        "pci_cfg_write pci-testdev 01:00.0 @0x4 <- 0x400",
+        "pci_cfg_write pci-testdev 01:00.1 @0x4 <- 0x400",
+        "pci_cfg_write qemu-xhci 01:00.3 @0x4 <- 0x400",
+        "pci_cfg_write pci-testdev 01:00.4 @0x4 <- 0x400",
+        "pci_cfg_write pcie-root-port 00:05.0 @0x3e <- 0x40",
+        "usb_xhci_reset === RESET ===",
+        "pci_cfg_write pcie-root-port 00:05.0 @0x3e <- 0x0",
+        "pci_cfg_write pci-testdev 01:00.0 @0x4 <- 0x400",
+        "pci_cfg_write pci-testdev 01:00.1 @0x4 <- 0x400"
+      ],
+      "amdvi_writes": 0,
+      "translations": 0,
+      "sha256": "3111629909517cd7ffbb3831e04d5afaccd52bbe34f18c97cb6af433797d3828"
+    },
+    "usb_b_fence_final": {
+      "debug": "8",
+      "cpu_seconds": 3.2969,
+      "values": [8, 0, 10707, 0, 0, 0, 23, 0, 5, 5, 259, 2561, 0, 0, 0, 0, 257, 0, 95, 0, 5, 0, 1, 0, 8, 0, 65536, 0, 0, 0, 283, 283, 0, 19, 283, 0, 0, 1],
+      "screen_sha256": "23a09a66f4159b875fc3eb874a18794ff820d0ab02d24e9af4a9f643b8fd32f6",
+      "children": [0, 1, 3, 4],
+      "bar0": 4,
+      "ecam": [
+        [40, 793398, 1024, 0],
+        [256, 334646, 1024, 0],
+        [257, 334646, 1024, 0],
+        [259, 858934, 1024, 0],
+        [260, 334646, 1024, 0]
+      ],
+      "writes": [
+        "pci_cfg_write pcie-root-port 00:05.0 @0x4 <- 0x400",
+        "pci_cfg_write pci-testdev 01:00.0 @0x4 <- 0x400",
+        "pci_cfg_write pci-testdev 01:00.1 @0x4 <- 0x400",
+        "pci_cfg_write qemu-xhci 01:00.3 @0x4 <- 0x400",
+        "pci_cfg_write pci-testdev 01:00.4 @0x4 <- 0x400",
+        "pci_cfg_write pcie-root-port 00:05.0 @0x3e <- 0x40",
+        "usb_xhci_reset === RESET ===",
+        "pci_cfg_write pcie-root-port 00:05.0 @0x3e <- 0x0",
+        "pci_cfg_write pci-testdev 01:00.0 @0x4 <- 0x400",
+        "pci_cfg_write pci-testdev 01:00.1 @0x4 <- 0x400",
+        "pci_cfg_write qemu-xhci 01:00.3 @0x4 <- 0x400",
+        "pci_cfg_write pci-testdev 01:00.4 @0x4 <- 0x400"
+      ],
+      "amdvi_writes": 0,
+      "translations": 0,
+      "sha256": "6954a1f409672382c49955117c2af3f21a2b73a8fb5a819f99dc5b4a9bc459da"
+    },
+    "usb_b_fence_pending": {
+      "debug": "7",
+      "cpu_seconds": 3.3594,
+      "values": [7, 0, 10707, 0, 0, 0, 23, 0, 5, 5, 259, 2561, 0, 0, 0, 0, 257, 0, 95, 0, 5, 0, 1, 0, 8, 0, 65536, 0, 0, 0, 283, 283, 0, 19, 283, 0, 0, 0],
+      "screen_sha256": "9f5737296a1937e7b546d88bbe7812f9fa24477090ab63831850075cad842015",
+      "children": [0, 1, 3, 4],
+      "bar0": 2164260868,
+      "ecam": [
+        [40, 793398, 7, 0],
+        [256, 334646, 7, 0],
+        [257, 334646, 7, 0],
+        [259, 858934, 7, 0],
+        [260, 334646, 7, 0]
+      ],
+      "writes": [],
+      "amdvi_writes": 0,
+      "translations": 0,
+      "sha256": "14b6e0da8548e34ea4d88e36f9428217e685730097b64eea8b48bfcebb89f75f"
+    }
+  },
+  "nasm": "NASM version 3.02 compiled on Jun 28 2026",
+  "qemu": "QEMU emulator version 11.1.0 (v11.1.0-12130-ge470268ff4)"
+}

@@ -100,6 +100,25 @@ y caso negativo.
   pagina autorizada, IRQ, retirada y fallo de recibo. Separar esa evidencia
   de la lectura fisica y del presupuesto de la sonda.
 
+### Cuarentena del grupo sintetico en Q35
+
+- [quarantine](CUARENTENA-PCI.md) solo en Q35 desechable con marca de
+  laboratorio, cinco miembros sinteticos, sin passthrough ni hotplug.
+  Prohibida su instalacion. Mantener separada la compilacion FENCE y
+  comprobar que los ELF fisicos siguen sin escrituras de configuracion.
+- La unidad de retirada incluye puerto y todos sus hijos. Sin aislamiento
+  demostrado, prohibir delegar un miembro a Ring 3, reutilizar marcos,
+  armar IRQ o activar DMA. Un FLR anunciado no cambia la decision.
+- Comprobar identidad, permisos, pendientes y estado del grupo completo
+  antes del cierre. Solo se permite escribir Command de 16 bits a 0400h y
+  un pulso de Bridge Control de 16 bits en el puerto virtual validado.
+  Confirmar por lectura y por traza independiente. Un fallo es terminal,
+  sin reintento ni restauracion de permisos. Cotejar BAR0 y la retirada
+  de la ventana temporal antes de aceptar el estado final.
+- La fase de exito exige cinco miembros cerrados y un reset observado
+  por el banco. Ningun resultado habilita reset del bus fisico. No usar
+  la excepcion de 176 KiB ni introducir el ensayo en el ELF unificado.
+
 ### Sonda Ryzen en QEMU
 
 - Ensayo historico de [ryzen_probe](RYZEN.md) limitado al banco anterior. Dos cargas

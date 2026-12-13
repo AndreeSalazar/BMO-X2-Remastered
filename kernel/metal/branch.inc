@@ -31,6 +31,7 @@ branch:
     test di, di
     jz leave_map
 %ifdef USB_B
+%ifndef FENCE
     ; Ningun RID visitado puede exceder su segmento de la reserva privada.
     mov eax, r13d
     shr eax, 13
@@ -40,6 +41,7 @@ branch:
     lea rsi, [segment_pages]
     cmp dl, [rsi+rax]
     jae leave_map
+%endif
 %endif
     inc dword [r14+MEMBERS]
     lea rdx, [master]

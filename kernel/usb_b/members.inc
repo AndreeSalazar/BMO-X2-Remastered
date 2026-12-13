@@ -7,14 +7,17 @@ record_member:
     jz .slot
     mov edi, r13d
     sub edi, 0x100
+%ifndef FENCE
     cmp byte [profile], 0
     je .shape
     sub edi, 0x2a00
+%endif
 .shape:
     cmp edi, 4
     ja leave_map
     cmp edi, 2
     je leave_map
+%ifndef FENCE
     cmp byte [profile], 0
     je .virtual
     lea rsi, [models]
@@ -27,6 +30,7 @@ record_member:
     cmp eax, [rsi+rdi*4]
     jne leave_map
     jmp .slot
+%endif
 .virtual:
     cmp edi, 3
     je .slot

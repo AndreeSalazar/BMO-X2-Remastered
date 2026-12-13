@@ -4,7 +4,11 @@ default rel
 %define PAGE 4096
 %ifdef USB_B
     %define ROWS 23
-    %define FRAMES 46
+    %ifdef FENCE
+        %define FRAMES 10
+    %else
+        %define FRAMES 46
+    %endif
 %else
     %define ROWS 19
     %define FRAMES 9
@@ -117,8 +121,13 @@ pending_mask: dd 0
 unknown_mask: dd 0
 seen_mask: dd 0
 flr_mask: dd 0
+%ifdef FENCE
+sealed_mask: dd 0
+reset_count: dd 0
+%else
 table_pages: dd 0
 denied_count: dd 0
+%endif
 %endif
 results_end:
 pending: times 8 dd 0
@@ -143,9 +152,16 @@ pdpt: resb PAGE
 pd: resb PAGE
 pt: resb PAGE
 %ifdef USB_B
+%ifndef FENCE
 dte_pool: resb 36*PAGE
+%endif
 section .aux progbits alloc exec nowrite align=16
 %include "usb_b/members.inc"
+%ifdef FENCE
+%include "quarantine/group.inc"
+%include "quarantine/recover.inc"
+%else
 %include "usb_b/prepare.inc"
+%endif
 aux_end:
 %endif

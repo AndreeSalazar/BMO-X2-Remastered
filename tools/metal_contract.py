@@ -30,11 +30,22 @@ B_MODULES = [
 ]
 
 
-def assemble(folder, usb_b=False):
+F_MODULES = [
+    B_MODULES[0],
+    ("quarantine","group.inc","Retirar permisos al grupo Q35 sintetico","usb_b_fence_pending"),
+    ("recover_group","recover.inc","Un reset conjunto y nueva cuarentena en Q35","usb_b_fence_receipt"),
+]
+
+
+def assemble(folder, usb_b=False, fence=False):
     folder.mkdir(parents=True)
     obj = folder/"kernel.o"
     ld = "kernel/usb_b/boot.ld" if usb_b else LD
     options = ["-DUSB_B=1"] if usb_b else []
+    if fence:
+        require(usb_b,"se requiere el inventario de cinco miembros")
+        ld = "kernel/quarantine/boot.ld"
+        options.append("-DFENCE=1")
     run("nasm","-Wall","-w-reloc-rel-dword","-w-reloc-abs-dword","-w-reloc-abs-qword",
         "-Werror",*options,"-f","elf64","-I","kernel/","-MD",folder/"asm.d","-MT","kernel.o","-o",obj,ASM)
     deps = (folder/"asm.d").read_text().replace("\\\n"," ").split()[2:]
@@ -43,6 +54,8 @@ def assemble(folder, usb_b=False):
                 "kernel/metal/profiles.inc","kernel/metal/font.inc"]
     if usb_b:
         expected.extend(B_FILES)
+    if fence:
+        expected[-1:] = ["kernel/quarantine/"+m[1] for m in F_MODULES[1:]]
     require(deps==expected,"dependencias NASM")
     hashes = {f:sha256((ROOT/f).read_bytes()) for f in deps+[ld,CONFIG]}
     args = [LLVM/"ld.lld.exe","-T",ld,"-z","max-page-size=4096","--build-id=none",obj]
@@ -56,9 +69,10 @@ def assemble(folder, usb_b=False):
     return (folder/"entry.elf").read_bytes(), labels, hashes
 
 
-def audit_headers(image, labels, usb_b=False):
+def audit_headers(image, labels, usb_b=False, fence=False):
     extra = int(usb_b)
-    data_pages = 44 if usb_b else 8
+    data_pages = 44 if usb_b and not fence else 8
+    frame = data_pages+1
     require(image[:7]==b"\x7fELF\x02\x01\x01" and struct.unpack_from("<HHIQQ",image,16)==(2,62,1,H,64)
             and struct.unpack_from("<HHH",image,52)==(64,56,2+extra),"cabecera")
     size = labels["code_end"]
@@ -66,10 +80,14 @@ def audit_headers(image, labels, usb_b=False):
     require(0<size<=PAGE and 0<used<=PAGE and labels["_start"]==0,"presupuesto")
     loads = [(5,0,size,size),(6,1,used,data_pages*PAGE)]
     if usb_b:
-        aux = labels["aux_end"]-45*PAGE
-        require(0<aux<=PAGE and labels["record_member"]==45*PAGE
-                and labels["dte_pool"]==9*PAGE,"zona privada")
-        loads.append((5,45,aux,aux))
+        aux = labels["aux_end"]-frame*PAGE
+        require(0<aux<=PAGE and labels["record_member"]==frame*PAGE,"zona privada")
+        if fence:
+            require("dte_pool" not in labels and labels["quarantine"]<labels["recover_group"]
+                    and labels["reset_count"]==labels["results"]+148,"perfil sin DTE")
+        else:
+            require(labels["dte_pool"]==9*PAGE,"DTE")
+        loads.append((5,frame,aux,aux))
     for n,(flags,index,length,mem) in enumerate(loads):
         va = H+index*PAGE
         require(struct.unpack_from("<II6Q",image,64+56*n)==
@@ -90,7 +108,9 @@ def audit_headers(image, labels, usb_b=False):
     result_bytes = 120+extra*32
     require(read("results",result_bytes)==b"\1"+bytes(result_bytes-1) and read("pending",32)==bytes(32)
             and read("candidates",8)==bytes([32,33,34,35,37,38,39,36]),"estado inicial")
-    if usb_b:
+    if fence:
+        require(read("commands",18)==bytes(18) and read("acs_values",36)==bytes(36),"estado Q35")
+    elif usb_b:
         require(read("segment_pages",8)==bytes([7,23,1,1,1,1,1,1]) and
                 struct.unpack("<5H",read("target_rids",10))==(65,11008,11009,11011,11012)
                 and read("commands",18)==bytes(18) and read("segment_pa",64)==bytes(64)
@@ -113,19 +133,23 @@ def audit_headers(image, labels, usb_b=False):
     return size,used
 
 
-def analyze(image, labels, hashes, usb_b=False):
-    size,used = audit_headers(image,labels,usb_b)
-    end = (46 if usb_b else 9)*PAGE
+def analyze(image, labels, hashes, usb_b=False, fence=False):
+    size,used = audit_headers(image,labels,usb_b,fence)
+    frame = 45 if usb_b and not fence else 9
+    end = (frame+int(usb_b))*PAGE
     site_file = "kernel/usb_b/sites.json" if usb_b else SITES
     report = "Reports/usb-b.json" if usb_b else REPORT
+    if fence:
+        site_file = "kernel/quarantine/sites.json"
+        report = "Reports/quarantine.json"
     rx = image[PAGE:PAGE+size]
     cpu = cs.Cs(cs.CS_ARCH_X86,cs.CS_MODE_64)
     cpu.detail = True
     ops = list(cpu.disasm(rx,0))
     aux = b""
     if usb_b:
-        aux = image[3*PAGE:3*PAGE+labels["aux_end"]-45*PAGE]
-        ops.extend(cpu.disasm(aux,45*PAGE))
+        aux = image[3*PAGE:3*PAGE+labels["aux_end"]-frame*PAGE]
+        ops.extend(cpu.disasm(aux,frame*PAGE))
     starts = {i.address for i in ops}
     require(sum(i.size for i in ops)==size+len(aux) and labels["trap"] in starts,"RX")
     writes, special, edges, refs = [], [], [], []
@@ -150,7 +174,7 @@ def analyze(image, labels, hashes, usb_b=False):
         for arg in i.operands:
             if arg.type==cs.CS_OP_MEM and arg.mem.base==cs.x86.X86_REG_RIP:
                 dst = i.address+i.size+i.disp
-                require(0<=dst<=end and (mn=="lea" or PAGE<=dst<=(45*PAGE if usb_b else end)-arg.size),"direccion "+site)
+                require(0<=dst<=end and (mn=="lea" or PAGE<=dst<=(frame*PAGE)-arg.size),"direccion "+site)
                 refs.append(f"{i.address}>{dst}")
         if mn in ("call","rep movsb","stosd","stosq") or any(
                 a.type==cs.CS_OP_MEM and a.access&cs.CS_AC_WRITE for a in i.operands):
@@ -161,22 +185,51 @@ def analyze(image, labels, hashes, usb_b=False):
     require([i.op_str for i in ops if i.mnemonic=="out"]==["0xe9, al"],"salida")
     io = [i.op_str for i in ops if i.mnemonic=="mov" and i.operands[0].type==cs.CS_OP_MEM
           and i.operands[0].mem.base==cs.x86.X86_REG_RBX]
-    require(io==["dword ptr [rbx], "+v for v in ("0","1","edx","ecx","ecx","ecx","edx")],"selector IOAPIC")
+    expected_io = ["dword ptr [rbx], "+v for v in ("0","1","edx","ecx","ecx","ecx","edx")]
+    if fence:
+        # No autorizar ni siquiera una escritura PCI de otro ancho o
+        # un cambio del destino a los registros Status adyacentes.
+        pci = [(i.address,i.bytes.hex()) for i in ops if i.address>=labels["quarantine"]
+               and i.operands and i.operands[0].type==cs.x86.X86_OP_MEM
+               and i.operands[0].mem.base==cs.x86.X86_REG_RBX
+               and i.operands[0].access&cs.CS_AC_WRITE]
+        pulse = labels["recover_group.assert_reset"]
+        require(len(pci)==3 and labels["quarantine.close"]<pci[0][0]<labels["quarantine.locked"]
+                and pci[0][1]=="66c743040004" and pci[1:]==[(pulse,"66c7433e4000"),
+                (pulse+10,"66c7433e0000")],"bytes PCI")
+        expected_io.extend(["word ptr [rbx + 4], 0x400","word ptr [rbx + 0x3e], 0x40",
+                            "word ptr [rbx + 0x3e], 0"])
+        for i in ops:
+            if i.address<labels["quarantine"]:
+                continue
+            for a in i.operands:
+                if a.type==cs.CS_OP_MEM and a.access&cs.CS_AC_WRITE:
+                    require(i.mnemonic in ("mov","inc") and a.mem.index==0 and
+                            a.mem.base in (cs.x86.X86_REG_RBX,cs.x86.X86_REG_RIP),"escritura de grupo")
+                    if a.mem.base==cs.x86.X86_REG_RIP:
+                        require(i.address+i.size+i.disp in [labels[n] for n in
+                                ("stage","sealed_mask","reset_count")],"estado de grupo")
+    require(io==expected_io,"escrituras IOAPIC o PCI")
     require([i.op_str for i in ops if i.op_str.startswith("cr")]==["cr3, rax"]*3,"CR")
     sites = json.dumps(dict(writes=writes,special=special,edges=edges,references=refs),indent=2)+"\n"
     bounds = [labels[m[0]] for m in MODULES]+[size]
     modules = {}
     regions = [(m,a,b,"metal",rx[a:b]) for m,a,b in zip(MODULES,bounds,bounds[1:])]
     if usb_b:
-        boundaries = [labels[m[0]] for m in B_MODULES]+[labels["aux_end"]]
-        regions.extend((m,a,b,"usb_b",aux[a-45*PAGE:b-45*PAGE])
-                       for m,a,b in zip(B_MODULES,boundaries,boundaries[1:]))
+        parts = F_MODULES if fence else B_MODULES
+        boundaries = [labels[m[0]] for m in parts]+[labels["aux_end"]]
+        for m,a,b in zip(parts,boundaries,boundaries[1:]):
+            folder = "quarantine" if fence and m!=B_MODULES[0] else "usb_b"
+            regions.append((m,a,b,folder,aux[a-frame*PAGE:b-frame*PAGE]))
     for (name,src,purpose,negative),a,b,folder,code in regions:
         require(a in starts and 0<b-a<=(512 if a==0 else 2048),"modulo "+name)
         if usb_b and name=="read_routes":
             negative = "usb_b_bad_index"
+        if fence:
+            negative = {"wrong_efr":"usb_b_fence_unmarked","shared_group":"usb_b_fence_missing",
+                        "usb_b_bad_index":"usb_b_fence_bad_index","usb_b_extra":"usb_b_fence_extra"}.get(negative,negative)
         modules[name] = dict(source=f"kernel/{folder}/"+src,binary="entry.elf",offset=a,bytes=b-a,
                              sha256=sha256(code),purpose=purpose,negative=negative,evidence=report,
                              allowed=sorted({i.mnemonic for i in ops if a<=i.address<b}))
-    return dict(bytes=size+len(aux),critical_bytes=size,data_bytes=(44 if usb_b else 8)*PAGE,state_bytes=used,sha256=sha256(image),
+    return dict(bytes=size+len(aux),critical_bytes=size,data_bytes=(frame-1)*PAGE,state_bytes=used,sha256=sha256(image),
                 dependencies=hashes,modules=modules,sites=site_file,sites_sha256=sha256(sites.encode())),sites

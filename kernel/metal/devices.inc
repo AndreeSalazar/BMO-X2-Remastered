@@ -2,6 +2,19 @@
 ; Cero escrituras en ECAM, IOMMU, tablas de dispositivos o redirecciones.
 devices:
     mov byte [stage], 5
+%ifdef FENCE
+    ; Solo el laboratorio Q35 opta por este fabricante sintetico.
+    cmp dword [profile], 0
+    jne leave_map
+    xor eax, eax
+    cpuid
+    cmp ebx, 'BMOX'
+    jne leave_map
+    cmp edx, '2Q35'
+    jne leave_map
+    cmp ecx, 'LAB1'
+    jne leave_map
+%endif
     cmp byte [profile], 0
     jne .physical
     mov eax, 1

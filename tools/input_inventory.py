@@ -20,6 +20,8 @@ REJECT.update(dict.fromkeys(BRIDGE_NEGATIVE, "KP!"))
 
 
 def configure(args, name, bridge=False):
+    if name.startswith("usb_b_fence") and name!="usb_b_fence_unmarked":
+        args[args.index("qemu64")] = "qemu64,vendor=BMOX2Q35LAB1"
     if name in CPU_MODELS:
         args[args.index("qemu64")] = CPU_MODELS[name]
     if name in ("relocated", "relocated_restart", "moved_fault"):
@@ -42,7 +44,7 @@ def configure(args, name, bridge=False):
             # Un puerto, funciones 0,1,3,4 como la rama fisica. Sin passthrough.
             args[index+2] = args[index+2].replace("addr=00.0","addr=00.3")
             args[index+1:index+1] = ["-device","pci-testdev,bus=port1,addr=00.0,multifunction=on,id=fn0"]
-            for fn in ([1] if name=="usb_b_missing" else [1,4,5] if name=="usb_b_extra" else [1,4]):
+            for fn in ([1] if name in ("usb_b_missing","usb_b_fence_missing") else [1,4,5] if name in ("usb_b_extra","usb_b_fence_extra") else [1,4]):
                 args.extend(["-device",f"pci-testdev,bus=port1,addr=00.{fn},id=fn{fn}"])
         if name == "shared_group":
             args[index+2] += ",multifunction=on"

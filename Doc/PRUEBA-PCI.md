@@ -143,8 +143,8 @@ sin medir. La imagen de servicios no crece.
   Los dos paquetes se prueban tambien con fragmentos de control insertados
   en una variante Q35. Esa variante no sale del banco.
 - Verde en metal para la lectura visual de las dos ramas del Ryzen
-  en e8fa91a. Amarillo para las mascaras individuales de USB B en el
-  siguiente ELF. Una revision distinta puede requerir otro perfil.
+  en e8fa91a y de las [mascaras de USB B](CUARENTENA-PCI.md) en e007276.
+  Una revision distinta puede requerir otro perfil.
 - Rojo para conceder DMA o IRQ en metal. Las DTE segmentadas estimadas
   para el inventario requieren 144 KiB, mas que los 56 KiB totales
   ordinarios. La excepcion de USB B solo prepara tablas privadas.
