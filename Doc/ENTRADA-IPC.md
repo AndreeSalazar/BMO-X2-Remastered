@@ -82,7 +82,7 @@ diarios verifican la recuperacion tras las dos retiradas.
 
 ### CPU admitida y camino a SMP
 
-El [punto de entrada](../kernel/input/boot.asm) supone el modo largo
+El [punto de entrada](../kernel/entry/q35.inc) supone el modo largo
 entregado por Limine. Antes del primer RDMSR comprueba CPUID. En la
 hoja 1 exige los bits EDX 0, 5, 6, 9, 16, 23, 24, 25 y 26. Cubren FPU,
 MSR, PAE, APIC, PAT, MMX, FXSR, SSE y SSE2. En 80000001h exige los bits

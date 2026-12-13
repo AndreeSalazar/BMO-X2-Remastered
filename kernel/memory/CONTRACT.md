@@ -1,5 +1,10 @@
 # Memoria temprana
 
+En [servicios](../../Doc/SERVICIOS.md#marcos) se reservan 17 paginas
+para la imagen y cuatro del mapa de RAM util. Los prestamos son de CPU y
+solo la instancia vigente puede leer el suyo. La baja retira la vista y
+borra dos marcos antes de permitir el siguiente uso.
+
 El [perfil de entrada con IPC](../../Doc/ENTRADA-IPC.md) reserva 23
 paginas. El driver usa los marcos 12 y 14. La cola de AMD-Vi pasa al 15
 para inicializar el RID descubierto sin escribir en la carga Rust.

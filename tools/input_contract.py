@@ -7,10 +7,10 @@ import capstone as cs
 from platform_contract import ROOT, run, LLVM, H, PAGE, sha256, require
 
 MODULES = [
-    ("_start","input/boot.asm","Entrega, pila, marca y requisitos CPUID","no_syscall"),
+    ("_start","entry/q35.inc","Entrega, pila, marca y requisitos CPUID","no_syscall"),
     ("install_paging_root","memory/paging_root.inc","Separar CPL y guardas","reader_kernel"),
     ("install_early_tables","cpu/early_tables.inc","Instalar GDT, IDT y TSS","reader_dma"),
-    ("wake_fault","input/boot.asm","Validar estado FX","reader_spin"),
+    ("wake_fault","entry/q35.inc","Validar estado FX","reader_spin"),
     ("domain_map","memory/domain.inc","Confirmar cada lote AMD-Vi y retirar PCI","stale_dma"),
     ("device_setup","time/device_irq.inc","Preparar PIC y puerta","silent"),
     ("pair_gate","input/gate.inc","Resolver tokens y buzon","persistent"),

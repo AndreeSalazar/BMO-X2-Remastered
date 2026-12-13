@@ -35,6 +35,10 @@ Ser escritorio, HOST, padre o primer proceso nunca basta.
 
 ## Operaciones admitidas hoy
 
+En [servicios](SERVICIOS.md#puerta), el gestor usa la fabrica y sus
+canales. Cada trabajador solo puede responder con su propio permiso.
+Los numeros de token se interpretan dentro de su perfil y contexto.
+
 Estado `qemu`. El [banco ABI](../kernel/abi/CONTRACT.md) usa tres
 concesiones fijas. El [despacho NASM](../kernel/abi/authorize.inc) comprueba la
 combinacion exacta de token, slot y metadatos. Un bit adicional de

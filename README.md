@@ -31,8 +31,14 @@ reinicio. El canal admite dos esperas
 simultaneas, una por extremo, y una cuota de envio por tanda.
 El IPC general sigue en diseno.
 
+**[Servicios en Q35](Doc/SERVICIOS.md).** En un arranque independiente,
+un gestor Rust puede crear dos instancias de una imagen Rust verificada,
+enviar una palabra a cada una y prestarles paginas distintas. Ring 0
+recupera los marcos si una instancia falla o agota su plazo. El gestor
+puede reemplazarla sin reiniciar a la otra. [Resultados](Reports/services.json).
+
 **Primero se termina y se valida Ring 0.** La contencion de fallos
-CPL3 cubre al emisor de prueba y sigue pendiente para procesos generales.
+CPL3 cubre clientes concretos y sigue pendiente para procesos generales.
 El [planificador de plataforma](Doc/PLATAFORMA.md#planificador-minimo-con-preempcion)
 ya alterna dos contextos Rust por interrupcion en QEMU. La ampliacion del HOST para aplicaciones y
 los servicios de compatibilidad quedan para despues del cierre del perfil.
@@ -398,13 +404,20 @@ python -B tools/input_review.py --bridge
 la pila B con la cola AMD-Vi mediante [tres marcos de usuario adicionales](kernel/memory/CONTRACT.md).
 El planificador xAPIC comparte la segunda pagina RX con el inventario
 y las interrupciones. El [banco de plataforma](Doc/PLATAFORMA.md)
-conserva sus pruebas independientes. El perfil integrado exige un BSP,
-bus PCI raiz y una sola unidad AMD-Vi con seleccion explicita de xHCI.
+conserva sus pruebas independientes. Entrada exige un BSP y una unidad
+AMD-Vi. Se prueban el bus raiz y, en otra imagen, un puente concreto.
+
+**Proximo paso antes de metal.** Unificar la retirada de servicios con la
+de entrada. Si falla el driver, primero resolver DMA, IRQ y MMIO. Solo
+despues podran reciclarse sus marcos. Probar en el mismo ELF que el lector
+libera las teclas y botones, el vecino avanza y los permisos viejos fallan.
+El margen de 23 B del perfil con puente obliga a medir y compartir codigo
+antes de incorporar los mecanismos del banco de servicios.
 
 | Orden de integracion | Evidencia disponible | Condicion que falta |
 |---|---|---|
 | 1. Contextos y plazos | Preempcion entre driver y lector, respaldo HPET, cancelacion por permiso y epoca antes del plazo y rechazo al vencer | Validar que futuros consumidores de Ring 3 suelten la entrada al cambiar la sesion del lector |
-| 2. IPC | Un emisor, un lector, una palabra, dos esperas concurrentes y credito de 64 envios | Comparar buzon y entrega directa antes de proponer mas canales o plazos configurables |
+| 2. IPC y memoria | Entrada con dos esperas y cuota de 64 envios. Servicios con dos canales, prestamos revocables y reciclaje de cuatro marcos | Integrar ambos ciclos de vida y medir buzon frente a entrega directa |
 | 3. Entrada | Recuperacion tras #GP, #PF o bloqueo con xHCI activo. Cierre al fallar el reset, faltar el recibo AMD-Vi o agotar la segunda instancia | Acreditar drenaje fisico y definir la politica general del supervisor Rust |
 | 4. Plataforma y resistencia | Dos imagenes Q35, 4096 ciclos por imagen con cuatro semillas y recursos estables | Validar puentes, alias, grupos de aislamiento y rutas de interrupcion del destino |
 | 5. Metal y cierre | Observacion fisica del diagnostico de ocho marcas | En una fase posterior probar el perfil integrado en Ryzen, registrar equipo y resultados y fijar ABI y commit |
@@ -436,8 +449,9 @@ afectadas tras cada cambio. El escritorio y la GPU quedan fuera del cierre.
   la sonda de autoridad. En el [banco de fallos de B](kernel/fault/CONTRACT.md),
   A conserva su marco y prosigue tras #PF, #UD, #GP, #DE, #SS y #MF.
   Para #AC y #XM, TCG alcanza el UD2 de control y se marca amarillo.
-  WHPX entrega ambos vectores esperados. Siguen pendientes la
-  recuperacion fuera de esa espera y el reinicio de procesos generales.
+  WHPX entrega ambos vectores esperados. Entrada ya recupera al driver
+  fuera de WAIT. Servicios reinicia una plantilla fija. Queda pendiente
+  admitir procesos generales.
 - El planificador propuesto mueve un contexto de `CREATED` a `READY` y
   despues a `RUNNING`. Al agotar turno vuelve a `READY`. Una espera lo
   lleva a `WAITING` hasta evento, plazo o cancelacion. Tras un fallo,
@@ -676,6 +690,13 @@ Si falta evidencia de aislamiento, el dispositivo queda sin conceder.
 
 ## Cierre del perfil v1
 
+Ejecutar `python -B tools/review_ring0.py` para cotejar el manifiesto,
+los informes de arranque, plataforma, entrada, servicios y el modelo de
+tablas del Ryzen. La revision reconstruye los ELF de plataforma, entrada
+y servicios sin arrancar QEMU. [Repetir los casos de servicios](Doc/SERVICIOS.md#evidencia-reproducible)
+si cambian sus bytes. El resultado del comando solo acredita los datos
+que revisa. La prueba fisica del diagnostico de ocho marcas queda aparte.
+
 - Aplicar [Rule-RING0](Doc/Rule-RING0.md#5-criterio-de-congelado),
   [INVOKE](Doc/INVOKE.md) y [semaforos](Doc/SEMAFOROS.md). Cada cambio
   identifica consumidor, dueno, escrituras, coste, beneficio, fallo
@@ -686,6 +707,9 @@ Si falta evidencia de aislamiento, el dispositivo queda sin conceder.
   En entrada integrada raiz quedan 292 B de codigo, incluidos 113 B criticos.
   Plataforma y USB de bus raiz ocupan 56 de 56 KiB de datos de Ring 0.
   Solo input_bridge usa 68 de 68 KiB y deja 23 B de codigo, 21 criticos.
+  Servicios ocupa 4773 B de codigo, incluidos 3048 B criticos. Reserva
+  48 KiB de datos del kernel y 28 KiB de usuario. Con las dos paginas RX
+  son 84 KiB. [Medicion de CPU y limites](Doc/SERVICIOS.md#coste).
   Estos margenes no se suman. Medir el nuevo mapa,
   incluyendo alineacion, antes de proponer cambios de presupuesto.
 - Registrar huellas y versiones, resultados de host y QEMU, casos

@@ -6,6 +6,9 @@ clientes deben declarar el ABI de Remastered antes de cargar un binario.
 El ABI 1 del BMO-X2 original usa INVOKE = 0 y WAIT = 1. La admision debe
 rechazar esa ABI hasta que exista una adaptacion explicita y comprobada.
 
+El [perfil de servicios](SERVICIOS.md#puerta) agrega objetos locales
+a las mismas dos llamadas. Solo permite instanciar la plantilla medida.
+
 ## Carga y autoridad
 
 El HOST en Rust interpreta encabezados de paquetes, formatos de productor

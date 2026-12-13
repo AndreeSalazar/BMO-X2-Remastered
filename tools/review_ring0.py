@@ -1,0 +1,102 @@
+"""Cotejar informes locales de Ring 0. No arranca QEMU ni certifica metal."""
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import dte_plan
+import fault_contract
+import platform_bench
+from platform_contract import analyze, compile_one, variants, require
+from resources import source_lines
+from verify import ROOT, read_json, sha256
+
+
+def report(name):
+    return read_json(ROOT / "Reports" / (name + ".json"))
+
+
+def general(manifest):
+    boot = report("ring0-entry")
+    resources = report("resources")
+    data = boot["byte_verification"]
+    entry, = (m for m in manifest["modules"] if m["id"] == "entry")
+    require(boot["state"] == "qemu" and boot["reproducible_elf"] is True
+            and data["result"] == "GREEN" and not data["errors"]
+            and entry["binary_sha256"] == data["binary_sha256"]
+            and entry["bytes"] == data["bytes"]
+            and data["image_sha256"] == boot["normal"]["image_sha256"] == resources["image_sha256"]
+            and data["image_sha256"] == report("ring3-input")["qemu"]["ring0_elf_sha256"],
+            "ELF general distinto")
+    for path, digest in data["dependency_sha256"].items():
+        require(sha256((ROOT / path).read_bytes()) == digest, "dependencia general " + path)
+    require(resources["source_lines"] == source_lines(ROOT), "recuento de fuentes desactualizado")
+    for lane in ("TCG", "WHPX"):
+        cases = boot if lane == "TCG" else boot.get("whpx", {}).get("cases", {})
+        missed = []
+        for name, trap in fault_contract.BY_NAME.items():
+            if name not in cases and lane == "WHPX":
+                missed.append(name)
+                continue
+            row = cases[name]
+            fault = row["sender_fault"]
+            require(row["image_sha256"] == boot[name]["image_sha256"]
+                    and fault["expected_vector"] == trap.vector
+                    and fault["observed"] == (fault["vector"] == trap.vector), lane + " " + name)
+            if not fault["observed"]:
+                missed.append(name)
+        print(lane, "AMARILLO sin observar " + ", ".join(missed) if missed else "vectores observados")
+
+
+def platform(pin):
+    data = report("platform")
+    with tempfile.TemporaryDirectory(dir=ROOT / "build/host") as tmp:
+        built = compile_one(Path(tmp) / "platform")
+        image, _, labels, _ = built
+        contract = analyze(*built)
+        contract["controls"] = {k:sha256(b) for k,b in variants(image, labels).items()}
+    require(contract == pin and data["state"] == "qemu" and data["repeat"] is True
+            and data["files"]["entry.elf"] == pin["image_sha256"]
+            and data["kernel_bytes"] == pin["bytes"] and data["data_bytes"] == pin["data_bytes"]
+            and data["critical_bytes"] == pin["critical_bytes"], "plataforma distinta")
+    require({k:(v["debug"], v["blocks"]) for k,v in data["cases"].items()} == platform_bench.CASES,
+            "casos de plataforma")
+    print("Plataforma QEMU,", len(data["cases"]), "marcas y recuentos verificados")
+
+
+def capacity():
+    pci = report("pci-host")
+    for path, digest in pci["sources_lf"].items():
+        require(sha256((ROOT / path).read_bytes().replace(b"\r\n", b"\n")) == digest,
+                "fuente de inventario " + path)
+    dte_plan.controls()
+    efr = pci["dte"]["firmware_efr"]
+    model = dte_plan.coverage([d["rid"] for d in pci["usb"]], pci["ivhd_ranges"],
+                              pci["last_bus"], None if efr is None else int(efr, 16))
+    require(pci["state"] == "host" and pci["permissions"] == [] and pci["dte"] == model,
+            "inventario PCI o modelo de tabla incoherente")
+    print("Host, modelo DTE minimo", model["minimum_model_bytes"] // 1024,
+          "KiB. Reserva DTE Q35 con puente", model["q35_bridge_table_bytes"] // 1024, "KiB.")
+
+
+def main():
+    (ROOT / "build/host").mkdir(parents=True, exist_ok=True)
+    def run(tool, *args):
+        subprocess.run([sys.executable, "-B", "tools/" + tool + ".py", *args], cwd=ROOT, check=True)
+    run("verify", "--check-manifest")
+    run("test_fault_contract")
+    manifest = read_json(ROOT / "kernel/manifest.json")
+    general(manifest)
+    platform(manifest["platform"])
+    capacity()
+    run("input_review")
+    run("input_review", "--bridge")
+    require(manifest["input_pair"]["clients"] == manifest["input_bridge"]["clients"],
+            "los clientes USB difieren entre topologias")
+    run("services_bench", "--review")
+    print("Informes cotejados. El diagnostico de ocho marcas solo acredita su propio arranque.")
+    print("Pendiente comparar servicios y entrada en una imagen y verificar el perfil en metal.")
+
+
+if __name__ == "__main__":
+    main()

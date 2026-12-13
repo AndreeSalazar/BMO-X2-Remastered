@@ -1,0 +1,465 @@
+{
+  "state": "qemu",
+  "repeat": true,
+  "mutations": 24,
+  "nasm": "NASM version 3.02 compiled on Jun 28 2026",
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "qemu": "QEMU emulator version 11.1.0 (v11.1.0-12130-ge470268ff4)",
+  "code_bytes": 4773,
+  "critical_bytes": 3048,
+  "data_bytes": 49152,
+  "reserved_bytes": 86016,
+  "elf_bytes": 31192,
+  "clients": {
+    "manager": {
+      "bytes": 1341,
+      "sha256": "70666f990458184f8e93c802bd68026b733afa99758903032bd89edc6f66cd71"
+    },
+    "worker": {
+      "bytes": 472,
+      "sha256": "56f24916906c4ee9b4bb66aea76db176ea6b0c6834cd9edebd938a80246ff5e8"
+    }
+  },
+  "cpu_w": null,
+  "cpu_c": null,
+  "cases": {
+    "normal": {
+      "sha256": "98a4c20bf08456992955830f0c942484db55eb5b32cc1037333db7c9e1d72404",
+      "debug": "KMZ",
+      "base": 98615296,
+      "pool": 63299584,
+      "span": 34566144,
+      "checked_entries": 3584,
+      "user_leaves": [],
+      "clean_pages": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "journal": "0x58420047",
+      "page_faults": 3,
+      "fault_code": 5,
+      "fault_va": "0xffffffff80000000",
+      "ticks": 12,
+      "rescues": 3,
+      "counters": {
+        "created": 71,
+        "dropped": 71,
+        "sent": 1104,
+        "answered": 1098,
+        "discarded": 6,
+        "faults": 4,
+        "expired": 1,
+        "pressure": 515,
+        "rejected": 354
+      },
+      "qemu_cpu_seconds": 5.0312,
+      "wall_seconds": 4.485
+    },
+    "phenom": {
+      "sha256": "98a4c20bf08456992955830f0c942484db55eb5b32cc1037333db7c9e1d72404",
+      "debug": "KMZ",
+      "base": 102809600,
+      "pool": 67493888,
+      "span": 34566144,
+      "checked_entries": 3584,
+      "user_leaves": [],
+      "clean_pages": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "journal": "0x58420047",
+      "page_faults": 3,
+      "fault_code": 5,
+      "fault_va": "0xffffffff80000000",
+      "ticks": 12,
+      "rescues": 3,
+      "counters": {
+        "created": 71,
+        "dropped": 71,
+        "sent": 1104,
+        "answered": 1098,
+        "discarded": 6,
+        "faults": 4,
+        "expired": 1,
+        "pressure": 515,
+        "rejected": 354
+      },
+      "qemu_cpu_seconds": 4.6875,
+      "wall_seconds": 3.797
+    },
+    "dual": {
+      "sha256": "98a4c20bf08456992955830f0c942484db55eb5b32cc1037333db7c9e1d72404",
+      "debug": "KA!",
+      "qemu_cpu_seconds": 4.6875,
+      "wall_seconds": 4.172
+    },
+    "no_ivrs": {
+      "sha256": "98a4c20bf08456992955830f0c942484db55eb5b32cc1037333db7c9e1d72404",
+      "debug": "KA!",
+      "qemu_cpu_seconds": 4.6094,
+      "wall_seconds": 4.094
+    },
+    "no_msi": {
+      "sha256": "98a4c20bf08456992955830f0c942484db55eb5b32cc1037333db7c9e1d72404",
+      "debug": "KC!",
+      "qemu_cpu_seconds": 4.6406,
+      "wall_seconds": 3.937
+    },
+    "no_syscall": {
+      "sha256": "98a4c20bf08456992955830f0c942484db55eb5b32cc1037333db7c9e1d72404",
+      "debug": "K!",
+      "qemu_cpu_seconds": 4.4062,
+      "wall_seconds": 3.922
+    },
+    "abandon": {
+      "sha256": "a16ca4c4cd6dcdcff05d4944798c5ee80278ad51512a4d1656f219f087147182",
+      "debug": "KMX",
+      "base": 98615296,
+      "pool": 63299584,
+      "span": 34566144,
+      "checked_entries": 3584,
+      "user_leaves": [],
+      "clean_pages": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "journal": "0x0",
+      "page_faults": 0,
+      "fault_code": 0,
+      "fault_va": "0x0",
+      "ticks": 0,
+      "rescues": 0,
+      "counters": {
+        "created": 2,
+        "dropped": 2,
+        "sent": 0,
+        "answered": 0,
+        "discarded": 0,
+        "faults": 1,
+        "expired": 0,
+        "pressure": 0,
+        "rejected": 3
+      },
+      "qemu_cpu_seconds": 4.5625,
+      "wall_seconds": 3.938
+    },
+    "stalled": {
+      "sha256": "eb3568823535ccdf2f57f9237379b31ec223f412568c2efd47c7835fe234ec63",
+      "debug": "KMX",
+      "base": 98615296,
+      "pool": 63299584,
+      "span": 34566144,
+      "checked_entries": 3584,
+      "user_leaves": [],
+      "clean_pages": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "journal": "0x0",
+      "page_faults": 0,
+      "fault_code": 0,
+      "fault_va": "0x0",
+      "ticks": 800,
+      "rescues": 193,
+      "counters": {
+        "created": 2,
+        "dropped": 2,
+        "sent": 0,
+        "answered": 0,
+        "discarded": 0,
+        "faults": 0,
+        "expired": 0,
+        "pressure": 0,
+        "rejected": 3
+      },
+      "qemu_cpu_seconds": 9.5312,
+      "wall_seconds": 8.828
+    },
+    "revoked_page": {
+      "sha256": "131b0b582d438017c3ea0d1eb25f86f3e658216fa7d7c3f29b7fb3c7a1f69fb7",
+      "debug": "KMX",
+      "base": 98615296,
+      "pool": 63299584,
+      "span": 34566144,
+      "checked_entries": 3584,
+      "user_leaves": [],
+      "clean_pages": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "journal": "0x0",
+      "page_faults": 4,
+      "fault_code": 4,
+      "fault_va": "0x404000",
+      "ticks": 12,
+      "rescues": 3,
+      "counters": {
+        "created": 71,
+        "dropped": 71,
+        "sent": 1104,
+        "answered": 1098,
+        "discarded": 6,
+        "faults": 5,
+        "expired": 1,
+        "pressure": 515,
+        "rejected": 354
+      },
+      "qemu_cpu_seconds": 4.9062,
+      "wall_seconds": 4.109
+    },
+    "lost_timer": {
+      "sha256": "d5c946c31ca77b194a76cb10fa868cf41edd965df9dc37a95289bb256be6fa59",
+      "debug": "KMZ",
+      "base": 98615296,
+      "pool": 63299584,
+      "span": 34566144,
+      "checked_entries": 3584,
+      "user_leaves": [],
+      "clean_pages": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "journal": "0x58420047",
+      "page_faults": 3,
+      "fault_code": 5,
+      "fault_va": "0xffffffff80000000",
+      "ticks": 0,
+      "rescues": 3,
+      "counters": {
+        "created": 71,
+        "dropped": 71,
+        "sent": 1104,
+        "answered": 1098,
+        "discarded": 6,
+        "faults": 4,
+        "expired": 1,
+        "pressure": 515,
+        "rejected": 354
+      },
+      "qemu_cpu_seconds": 4.6719,
+      "wall_seconds": 4.25
+    },
+    "active": {
+      "sha256": "8d50c3f14490bf0a4f2c1e4c7f1e28fbae15c69fd944aee313b661835bfb37b1",
+      "debug": "KM",
+      "base": 98615296,
+      "pool": 63299584,
+      "span": 34566144,
+      "checked_entries": 3584,
+      "user_leaves": [
+        0,
+        2,
+        4
+      ],
+      "clean_pages": [
+        0,
+        2
+      ],
+      "journal": "0x0",
+      "page_faults": 0,
+      "fault_code": 0,
+      "fault_va": "0x0",
+      "ticks": 0,
+      "rescues": 0,
+      "counters": {
+        "created": 2,
+        "dropped": 0,
+        "sent": 2,
+        "answered": 0,
+        "discarded": 0,
+        "faults": 0,
+        "expired": 0,
+        "pressure": 4,
+        "rejected": 4
+      },
+      "qemu_cpu_seconds": 4.4844,
+      "wall_seconds": 3.985
+    },
+    "scrubbed": {
+      "sha256": "babb5404dae9356c7a167643a7df3fff1b321147445d6f03a9ea966f5df53156",
+      "debug": "KM",
+      "base": 98615296,
+      "pool": 63299584,
+      "span": 34566144,
+      "checked_entries": 3584,
+      "user_leaves": [],
+      "clean_pages": [
+        0,
+        1
+      ],
+      "journal": "0x0",
+      "page_faults": 1,
+      "fault_code": 7,
+      "fault_va": "0x404000",
+      "ticks": 3,
+      "rescues": 0,
+      "counters": {
+        "created": 2,
+        "dropped": 0,
+        "sent": 1025,
+        "answered": 1024,
+        "discarded": 1,
+        "faults": 1,
+        "expired": 0,
+        "pressure": 515,
+        "rejected": 10
+      },
+      "qemu_cpu_seconds": 4.7188,
+      "wall_seconds": 4.047
+    },
+    "manager_rx": {
+      "sha256": "903af6d7e56da9ffc8ef4fada4b60e97621411ac4f85c38d0010926f60daa434",
+      "debug": "KMX",
+      "base": 98615296,
+      "pool": 63299584,
+      "span": 34566144,
+      "checked_entries": 3584,
+      "user_leaves": [],
+      "clean_pages": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "journal": "0x0",
+      "page_faults": 1,
+      "fault_code": 7,
+      "fault_va": "0x400000",
+      "ticks": 0,
+      "rescues": 0,
+      "counters": {
+        "created": 0,
+        "dropped": 0,
+        "sent": 0,
+        "answered": 0,
+        "discarded": 0,
+        "faults": 1,
+        "expired": 0,
+        "pressure": 0,
+        "rejected": 0
+      },
+      "qemu_cpu_seconds": 4.1719,
+      "wall_seconds": 3.453
+    },
+    "bad_stack": {
+      "sha256": "3a5b551b9deac010ddef044cf1c5116ecfbc1d10a97361f5c82356109becf20c",
+      "debug": "KMX",
+      "base": 98615296,
+      "pool": 63299584,
+      "span": 34566144,
+      "checked_entries": 3584,
+      "user_leaves": [],
+      "clean_pages": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "journal": "0x0",
+      "page_faults": 0,
+      "fault_code": 0,
+      "fault_va": "0x0",
+      "ticks": 0,
+      "rescues": 0,
+      "counters": {
+        "created": 0,
+        "dropped": 0,
+        "sent": 0,
+        "answered": 0,
+        "discarded": 0,
+        "faults": 1,
+        "expired": 0,
+        "pressure": 0,
+        "rejected": 0
+      },
+      "qemu_cpu_seconds": 4.3281,
+      "wall_seconds": 3.672
+    },
+    "factory_rights": {
+      "sha256": "fa5d83b68a38ab2b58c3f443a63f6d6fac5f68f4c1082f1d50cdb0a4d2b58d72",
+      "debug": "KMX",
+      "base": 98615296,
+      "pool": 63299584,
+      "span": 34566144,
+      "checked_entries": 3584,
+      "user_leaves": [],
+      "clean_pages": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "journal": "0x0",
+      "page_faults": 0,
+      "fault_code": 0,
+      "fault_va": "0x0",
+      "ticks": 0,
+      "rescues": 0,
+      "counters": {
+        "created": 0,
+        "dropped": 0,
+        "sent": 0,
+        "answered": 0,
+        "discarded": 0,
+        "faults": 1,
+        "expired": 0,
+        "pressure": 0,
+        "rejected": 3
+      },
+      "qemu_cpu_seconds": 4.0312,
+      "wall_seconds": 3.375
+    },
+    "epoch_limit": {
+      "sha256": "e01a4556757a671a67927da843b0f161e2ab2687525957372c5cb3de67c5f291",
+      "debug": "KMX",
+      "base": 98615296,
+      "pool": 63299584,
+      "span": 34566144,
+      "checked_entries": 3584,
+      "user_leaves": [],
+      "clean_pages": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "journal": "0x0",
+      "page_faults": 0,
+      "fault_code": 0,
+      "fault_va": "0x0",
+      "ticks": 0,
+      "rescues": 0,
+      "counters": {
+        "created": 0,
+        "dropped": 0,
+        "sent": 0,
+        "answered": 0,
+        "discarded": 0,
+        "faults": 1,
+        "expired": 0,
+        "pressure": 1,
+        "rejected": 3
+      },
+      "qemu_cpu_seconds": 4.3438,
+      "wall_seconds": 3.906
+    },
+    "no_pool": {
+      "sha256": "0f2f2988d41d1bdddfb52c2fa7f29ab2a12617891cdf3f37705917a778e2ca23",
+      "debug": "KA!",
+      "qemu_cpu_seconds": 4.625,
+      "wall_seconds": 4.219
+    }
+  }
+}

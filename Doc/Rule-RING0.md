@@ -63,6 +63,24 @@ y caso negativo.
   vive en CPL3. La [frontera de drivers](DRIVERS-RING3.md) fija las
   condiciones para MMIO, IRQ, DMA y retirada.
 
+### Perfil de servicios Q35
+
+- El [perfil services](SERVICIOS.md) exige cinco cargas ELF. Verificar
+  critico RX, datos RW/NX, entrega Rust R/NX, IDT R/NX y auxiliar RX.
+  Reproducir las dos compilaciones y cotejar las 256 puertas, sitios,
+  destinos, permisos, clientes y variantes con el manifiesto.
+- Conceder la fabrica medida solo al gestor. Admitir dos instancias
+  de la plantilla verificada, una palabra por canal y una respuesta
+  por peticion. Validar token completo, dueno, derechos y generacion.
+  Retirar al agotar la generacion. Prohibir herencia y delegacion.
+- Reservar dos pares de marcos de RAM util. Publicar solo el mapa activo,
+  con IF=0 durante los relevos y recarga de CR3 antes de volver. Retirar
+  las hojas antes de limpiar pila, prestamo y FX. Probar doble baja,
+  rechazo de la pagina retirada y progreso del vecino.
+- El perfil no concede DMA. El borrado por CPU nunca sustituye al
+  drenaje de un dispositivo. Prohibir trasladar su evidencia al perfil
+  de entrada o activar estas ventanas Q35 en metal.
+
 ## 2. Escrituras y prestamos
 
 Estas reglas usan ideas de ownership, prestamos y lifetimes de Rust.

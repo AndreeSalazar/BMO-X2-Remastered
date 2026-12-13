@@ -1,5 +1,9 @@
 # IPC entre dos servicios de Ring 3
 
+El [banco de servicios Q35](SERVICIOS.md) prueba dos canales creados y
+retirados por un gestor. El prestamo de pagina dura lo que el canal.
+Solo el gestor escribe y cada trabajador lee su pagina en su turno.
+
 El [canal de entrada Q35](ENTRADA-IPC.md) ya tiene evidencia `qemu` con
 dos clientes fijos, buzon de una palabra, turnos xAPIC, cancelacion
 entre procesos por handle, retirada y un reinicio del emisor. Admite
