@@ -44,8 +44,8 @@ En servidor se compararan peticiones por segundo y latencia p99. En el
 escritorio se mediran respuesta al usuario, tiempo en reposo y energia.
 SMP habilitado permite dejar procesadores disponibles y dormirlos cuando
 no haya trabajo. MASTER usa espera acotada y HLT terminal. En [amd_pair](SMP-RUST.md)
-el supervisor duerme entre comprobaciones y el cliente Rust consulta
-WAIT con plazo cero. La notificacion entre nucleos queda por medir.
+el cliente Rust bloquea en WAIT y el par puede despertarlo con una IPI.
+Queda medir la latencia de despertarlo bajo carga sostenida.
 
 ## Flujo previsto de un cuadro
 

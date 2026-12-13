@@ -1,3 +1,12 @@
+; Huecos del perfil sin rondas MASTER ni retirada NMI. WB, palabra alineada.
+%define EVENT 64
+%define BLOCKS 68
+%define WAIT_END 72
+%define IPIS 80
+%define SENT 92
+%define WAIT_TICKS 204
+%define TIMEOUTS 208
+%define WAIT_START 232
 ; Entrada en pila supervisora por LAPIC. Inicializar FX sin datos heredados.
 local_tests:
     mov r10, APIC

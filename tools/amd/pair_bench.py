@@ -17,6 +17,29 @@ from tools.platform.platform_contract import require, run, sha256
 NX = 1<<63
 WORKERS = (2,4)
 FAILED = 0xfffffffe
+SPIN = 287
+
+
+def ordered(image,l,cpu,field):
+    """Solo controles. Retrasar el alta de un servicio hasta el hito del otro."""
+    blob = bytearray(image)
+    entry = l["rendezvous.ready"]+(4 if cpu==2 else 14)
+    end = l["code_end"]
+    target = l["slots"]+(cpu^6)*PAGE+field
+    def rel(dest,after):
+        return struct.pack("<i",dest-after)
+    with tempfile.TemporaryDirectory(dir=ROOT/"build/host") as work:
+        path = Path(work)/"order.bin"
+        run("nasm","-Wall","-Werror","-f","bin",f"-DSTUB={end}",f"-DFIELD={target}",
+            f"-DSERVICE={l['start_service']}",f"-DSLEEP={l['sleep_once']}",f"-DSTOP={l['unexpected']}",
+            "tools/amd/pair_order.asm","-o",path)
+        stub = path.read_bytes()
+    require(len(stub)==27 and end+27<=PAGE and not any(blob[PAGE+end:PAGE+end+27])
+            and blob[offset(entry):offset(entry)+6]==b"\x0f\x84"+rel(l["start_service"],entry+6),"orden")
+    blob[offset(entry)+2:offset(entry)+6] = rel(end,entry+6)
+    blob[PAGE+end:PAGE+end+27] = stub
+    struct.pack_into("<QQ",blob,64+32,end+27,end+27)
+    return bytes(blob)
 
 
 def variants(image,l):
@@ -37,19 +60,42 @@ def variants(image,l):
     pos = image.index(bytes.fromhex("41c781bc00000001000301"))+7
     patch("wrong_rights",pos,"01000301","01000701","PD")
     base = 3*PAGE
-    patch("spin",base+378,"f390","ebfe","PD")
+    patch("spin",base+SPIN,"6a01","ebfe","PD")
+    # Sustituir solo el segundo envio rechazado por el testigo XMM15.
+    # Trabajo finito en CPL3 para que la preempcion no dependa de WAIT.
+    patch("preempt",base+SPIN,"6a01594c89ff4889ce4c89f2e8d0feffff4883f0fe4809d07548",
+          "664d0f6efeb900800000f390e2fc664c0f7ef84c39f074020f0b","PR")
+    fx = image.index(bytes.fromhex("490fae8900060000"))
+    lost = bytearray(cases["preempt"][0])
+    lost[fx+5] = 8
+    cases["lost_fx"] = bytes(lost),"PD"
     for name,code in dict(io="e680",foreign_page="488b042500100080",stack_nx="b800204000ffe0",
                           write_rx="c604250000400001",guard="488b042500104000",bad_rip="0f05",
                           bad_stack="31e4e9e9ffffff",illegal="0f0b").items():
-        original = "5541574156415453"[:len(code)]
+        original = "4157415641545350"[:len(code)]
         patch(name,base+16,original,code,"PD")
-    # Solo la primera instancia falla. El segundo proceso conserva el prologo.
-    one = bytearray(image)
-    entry,stub = base+16,base+604
-    one[entry:entry+5] = b"\xe9"+struct.pack("<i",stub-entry-5)
-    prefix = bytes.fromhex("4080ff0275020f0b")+image[entry:entry+5]
-    one[stub:stub+len(prefix)+5] = prefix+b"\xe9"+struct.pack("<i",entry-stub-len(prefix))
-    cases["one_fault"] = bytes(one),"PD"
+    # #UD solo en LAPIC 2. Antes del envio o justo despues de publicar.
+    patch("one_fault",base+24,"48833c2500204000007404","4080ff0275090f0b909090","PD")
+    patch("after_send",base+SPIN,"6a01594c89ff4889ce4c89f2","4080ff0274f86a01594889ce","PD")
+    cases["early_fault"] = ordered(cases["one_fault"][0],l,4,0),"PD"
+    cases["cancel_race"] = ordered(cases["after_send"][0],l,2,68),"PD"
+    cases["after_send"] = ordered(cases["after_send"][0],l,4,0),"PD"
+    cases["one_fault"] = ordered(cases["one_fault"][0],l,2,68),"PD"
+    cases["wait_first"] = ordered(image,l,2,68),"PR"
+    cases["reverse"] = ordered(image,l,4,68),"PR"
+    change("lost_ipi","notify_peer.send",0,"41c7830003000032000000","90"*11,"PR")
+    for name in ("lost_ipi","lost_irq"):
+        cases[name] = ordered(cases[name][0],l,2,68),"PR"
+    both = bytearray(cases["lost_ipi"][0])
+    both[offset(l["arm_timer.source"])+9] = 1
+    cases["lost_both"] = bytes(both),"PR"
+    # Aviso tardio con ambos en CPL3, sin registro de WAIT.
+    late = bytearray(ordered(cases["spin"][0],l,2,120))
+    late[offset(l["notify_peer"])+3:offset(l["notify_peer"])+5] = b"\x78\x01"
+    cases["late_ipi"] = bytes(late),"PD"
+    for name,ticks in (("poll",0),("deadline",500000),("oversize",25000001)):
+        patch(name,base+314,"40787d01",struct.pack("<I",ticks).hex(),"PD")
+        cases[name] = ordered(cases[name][0],l,2,0),"PD"
     return cases
 
 
@@ -118,17 +164,19 @@ def snapshot(m,c,l,elf,live):
                     and reg("RSP")==read(24,"Q") and not reg("RFL")&0x600 and read(156)==1
                     and not any(slot[96:120]+slot[184:192]+slot[1536:2048]+slot[3248:3408]),"baja "+str(i))
         if i not in WORKERS:
-            require(not any(slot[96:156]),"alta ajena")
+            require(not any(slot[64:84]+slot[92:156]+slot[204:212]+slot[232:240]),"alta ajena")
             continue
         if not live:
             require(not any(slot[2560:3776]),"pilas supervisoras del servicio")
         if live:
             require(read(184)==1 and read(96,"Q")==0x10000+i and read(104,"Q")==0x20000+i
-                    and read(120)==1 and read(124)>0 and read(240,"Q")==0x400000+378,"simultaneidad")
+                    and read(120)==1 and read(124)>0 and read(240,"Q")==0x400000+SPIN,"simultaneidad")
         result.append(dict(cpu=i,ack=read(0),phase=read(120),slices=read(124),proof=read(128,"Q"),
                            refused=read(136),trap=read(140),calls=read(152),enter=read(160,"Q"),
                            exit=read(168,"Q"),irq=read(200),rescue=read(60),cr2=read(216,"Q"),
-                           rip=read(240,"Q"),rsp=read(248,"Q")))
+                           rip=read(240,"Q"),rsp=read(248,"Q"),event=read(64),halts=read(68),
+                           ipi=read(80),attempts=read(92),wait_ticks=read(204),timeouts=read(208),
+                           wait_start=read(232,"Q"),wait_end=read(72,"Q")))
     return result
 
 
@@ -170,27 +218,60 @@ def check(name,row,elf,status):
     require([w["cpu"] for w in workers]==list(WORKERS),name)
     if name=="spin":
         require([w["cpu"] for w in row["live"]]==list(WORKERS) and
-                all(w["phase"]==1 and w["slices"] and not w["exit"] and w["rip"]==0x40017a
+                all(w["phase"]==1 and w["slices"] and not w["exit"] and w["rip"]==0x400000+SPIN
                     for w in row["live"]),name)
+    a,b = workers
+    if name in ("wait_first","reverse","lost_ipi","lost_irq","lost_both","one_fault"):
+        sender,receiver = (b,a) if name=="reverse" else (a,b)
+        require(receiver["halts"]>0 and receiver["wait_start"]<=sender["enter"]<receiver["exit"]
+                and sender["attempts"]==1 and receiver["ipi"]==int(name not in ("lost_ipi","lost_both")),
+                name+" aviso")
+    if name=="late_ipi":
+        require(b["ipi"] and all(not w["wait_start"] and not w["halts"] for w in workers),name)
+    if name in ("early_fault","after_send"):
+        require(a["phase"]==int(name=="after_send") and a["exit"]<=b["enter"] and not b["halts"],name)
+    if name=="cancel_race":
+        require(a["phase"]==1 and b["halts"] and b["wait_start"]<=a["enter"]<b["exit"]
+                and b["event"] in (10,16) and not b["timeouts"],name)
+    if name in ("poll","deadline"):
+        limit = 500000 if name=="deadline" else 0
+        require(b["wait_end"]-b["wait_start"]==limit and b["wait_ticks"]>=limit
+                and bool(b["halts"])==bool(limit) and b["calls"]==9 and b["exit"]<=a["enter"],name)
+    if name=="oversize":
+        require(all(w["refused"]==8 and not w["wait_start"] for w in workers),name)
     for w in workers:
         i = w["cpu"]
-        require(0<w["enter"]<w["exit"],name)
-        if name=="spin":
+        require(0<w["enter"]<w["exit"] and not w["event"]&4 and w["calls"]<=16
+                and w["timeouts"]==int(name in ("poll","deadline") and i==4),name)
+        if w["wait_start"]:
+            require(w["enter"]<=w["wait_start"]<=w["wait_start"]+w["wait_ticks"]<=w["exit"]
+                    and 0<=w["wait_end"]-w["wait_start"]<=25000000,name+" reloj")
+        if name in ("spin","late_ipi"):
             require(w["exit"]-w["enter"]>=50000000 and w["slices"]>0,"plazo de desalojo")
-        if status=="PR":
+        if w["slices"]:
+            size = struct.unpack_from("<Q",elf,64+2*56+32)[0]
+            require(0x400000<=w["rip"]<0x400000+size and 0x402fc8<=w["rsp"]<=0x402ff8,name+" marco")
+        if name in ("preempt","lost_fx"):
+            require(w["slices"]>0,name+" sin preempcion")
+        claimed = name=="cancel_race" and i==4 and w["event"]==10
+        if status=="PR" or claimed:
             value = (0x10000+i)^0x5a5a
-            require(w["ack"]==1 and w["phase"]==3 and w["slices"] and w["refused"]==8
-                    and not w["trap"] and w["proof"]==((value^6)<<7)^value and 12<=w["calls"]<=8210
-                    and 0x400000<=w["rip"]<0x400288 and 0x402fc8<=w["rsp"]<=0x402ff8,name+" respuesta")
-            if name=="lost_irq":
-                require(not w["irq"] and w["rescue"]>=2,name)
+            skip = int(name=="preempt")
+            require(w["ack"]==1 and w["phase"]==3 and w["event"]==(10 if claimed else 8) and w["refused"]==8-skip
+                    and not w["trap"] and w["proof"]==((value^6)<<7)^value and w["calls"]==12-skip
+                    and w["wait_end"]-w["wait_start"]==25000000,name+" respuesta")
+            if name in ("lost_irq","lost_both"):
+                require(not w["irq"] and w["rescue"]>=1,name)
         else:
-            if name=="one_fault" and i==4:
+            if (name in ("one_fault","early_fault","after_send","cancel_race") and i==4 or
+                name in ("poll","deadline") and i==2):
                 require(w["ack"]==1 and w["phase"]==4 and not w["trap"] and w["refused"]==9
+                        and w["event"]==16 and w["calls"]==11
                         and w["proof"]==((0x10000+i)^0x5a5a),"cancelacion no observada por Rust")
                 continue
             trap = dict(io=13,foreign_page=14,guard=14,stack_nx=14,write_rx=14,bad_stack=2,
-                        bad_rip=2,illegal=6,wrong_rights=6,spin=1,one_fault=6)[name]
+                        bad_rip=2,illegal=6,wrong_rights=6,spin=1,one_fault=6,early_fault=6,
+                        after_send=6,cancel_race=6,late_ipi=1,poll=6,deadline=6,oversize=6,lost_fx=6)[name]
             require(w["ack"]==FAILED and w["trap"]==trap and not w["proof"],name+" fallo "+str(w))
             if trap==14:
                 require(w["cr2"]==dict(guard=0x401000,write_rx=0x400000,foreign_page=H+PAGE,
@@ -222,7 +303,8 @@ def main():
     require(all(m["negative"] in cases for m in pin["modules"].values()),"controles ausentes")
     changes = [68,124,180,236,292,2*PAGE+72,3*PAGE+3,3*PAGE+16]+[offset(l[k]) for k in
                (*pin["modules"],"start_service","switch_out","retire","user_frame","gate_b","gate_check",
-                "arm_timer.source","reload_space","finish_gate","flush_all")]
+                "arm_timer.source","reload_space","finish_gate","flush_all","notify_peer.send",
+                "wait_block","wait_woke","wait_check","delivered","pending","cancelled","send_word")]
     for pos in changes:
         image = bytearray(elf)
         image[pos] ^= 1

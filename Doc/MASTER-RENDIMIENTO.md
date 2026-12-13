@@ -139,14 +139,14 @@ publicacion del evento hasta que el consumidor vuelve a ejecutar.
 
 - Verde en QEMU para el reparto de [MASTER](MASTER-SMP.md), la
   preempcion local y el [intercambio entre dos servicios](SMP-RUST.md).
-  En el control sin IRQ local se registraron 686 y 630 llamadas por
-  instancia, incluidas consultas y operaciones de control.
-- Amarillo para WAIT bloqueante entre nucleos, SMT adaptativo, robo de
-  trabajo, telemetria fisica y rendimiento grafico. Comparar el futuro
-  WAIT contra la consulta actual con el mismo mensaje, presupuesto y
-  topologia. Contar llamadas, despertares, CPU y p99. Forzar publicacion
-  antes, durante y despues del registro, cancelacion simultanea, aviso
-  tardio, perdida del aviso y muerte del emisor. Exigir un solo resultado
-  por generacion y cero permisos residuales.
+  WAIT bloqueante requirio 12 llamadas totales por instancia sin IRQ
+  local, incluidas las operaciones de control. El ensayo anterior con
+  consultas registraba 686 y 630. Cambiaron tambien el trabajo de prueba
+  y el orden de lanzamiento. La diferencia mide entradas al kernel.
+- Amarillo para IPC sostenido, SMT adaptativo, robo de trabajo, telemetria
+  fisica y rendimiento grafico. Medir p99 desde publicacion hasta retorno
+  a CPL3 con mensajes repetidos. Contar despertares, CPU y plazos bajo
+  la misma carga. Antes de reutilizar un buzon, probar que una generacion
+  antigua no puede entregar ni cancelar la siguiente.
 - Rojo para trasladar el banco Q35 a metal, modificar limites electricos,
   conceder DMA sin aislamiento o prometer mas FPS sin mediciones.

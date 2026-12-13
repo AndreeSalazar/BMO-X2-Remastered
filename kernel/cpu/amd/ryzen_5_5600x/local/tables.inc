@@ -76,6 +76,9 @@ local_tables:
     gate 14, local_pf, 1
     gate 48, local_irq, 3
     gate 49, local_irq, 3
+%ifdef AMD_PAIR
+    gate 50, local_irq, 3
+%endif
     lgdt [r9+GDTR]
     mov ax, 24
     ltr ax

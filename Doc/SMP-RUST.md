@@ -27,7 +27,7 @@ se ensambla con NASM. Ningun objeto Rust se enlaza con la RX del nucleo.
    y dominio activo. RF se limpia en el marco de usuario. El perfil
    admite x87, MMX y SSE2, sin OSXSAVE ni migracion.
 5. Cada instancia tiene una sesion de 500 ms de HPET comprobada al
-   usar la puerta y al reanudar una tarea. El maximo es de 8210
+   usar la puerta, al revisar WAIT y al reanudar una tarea. El maximo es de 16
    solicitudes por instancia. El vencimiento puede observarse despues
    del plazo, en la comprobacion siguiente. No es tiempo real duro.
 
@@ -44,7 +44,7 @@ a este perfil. No hay alta dinamica, delegacion ni reutilizacion.
 | Peticion | Condicion y efecto |
 |---|---|
 | INVOKE 1 sobre el canal | Publicar una sola palabra antes de la fase 1. Un unico escritor por buzon. |
-| WAIT 0 sobre el canal | Consulta con plazo y dato cero. Devuelve -4 hasta que ambos tengan una preempcion y el par haya publicado. El exito entrega 1 y pasa a fase 2. |
+| WAIT 0 sobre el canal | Fase 1, RDX cero. RSI de 0 a 25000000 ticks HPET. Cero consulta. Un plazo positivo permite bloquear. Exito entrega 1 y pasa a fase 2. |
 | INVOKE 2 sobre el canal | En fase 2 y con dato cero devuelve la palabra ajena y retira el token. |
 | INVOKE 3 sobre el permiso de cierre | Acepta el resultado de Rust tras consumir o cancelar. Termina la instancia. |
 
@@ -61,6 +61,39 @@ pierde su canal y recibe -2. En el control `one_fault`, LAPIC 2 sufre
 #UD. Rust en LAPIC 4 confirma que el extremo ya no vale y entrega su
 marca local con el permiso de cierre. La sesion completa registra fallo.
 
+### Como se duerme sin perder una publicacion
+
+Los servicios ejecutan un WAIT por mensaje con plazo de 250 ms. Los
+otros WAIT de la plantilla prueban argumentos o permisos invalidos.
+El dato y el registro viven en RAM WB supervisora. Cada CPU reutiliza
+40 B de su pagina en los desplazamientos 64 a 83, 92 a 95, 204 a 211
+y 232 a 239. El auxiliar solo lee HPET para decidir el plazo. La
+[entrega de la IPI y el reposo](../kernel/cpu/amd/ryzen_5_5600x/pair/wake.inc)
+pertenecen a la pagina critica.
+
+1. El productor escribe la palabra y pone el bit 0 de EVENT del receptor
+   con LOCK BTS. Una baja por fallo pone el bit 1. El receptor registra
+   su espera poniendo el bit 2 con LOCK BTS. La operacion conserva
+   publicaciones y bajas anteriores. Solo se admite una generacion.
+2. El receptor comprueba la sesion y trata de cambiar atomicamente
+   5 a 8 con LOCK CMPXCHG. Esto concede una lectura. Si la baja llego
+   primero, el receptor retira el canal, marca 16 y devuelve -2. Si
+   llega despues de la concesion, 8 pasa a 10 y la palabra sigue
+   disponible hasta la lectura. El BSP conserva el buzon hasta la barrera.
+3. Solo 4 puede vencer. Si el plazo se alcanza sin evento, cambiar 4 a 0
+   atomicamente y devolver -4 sin retirar el canal. Si otro nucleo cambio
+   la palabra, resolver su aviso. El evento visible al revisar tiene
+   prioridad sobre el plazo relativo. El limite de sesion prevalece.
+4. Con espera pendiente y plazo vigente, STI, HLT y CLI con R9 de
+   usuario guardado en pila local. El emisor solo intenta una IPI fija
+   50 al otro LAPIC si ve el registro y el ICR esta libre. Una IPI
+   pendiente antes de HLT puede despertar al receptor. El marco IST3
+   valida puesto, pila y continuacion. El retorno a la espera limpia IF.
+5. La IPI recibe EOI sin consumir turno. Cada despertar vuelve a leer
+   EVENT. Los relojes locales y HPET permiten hacerlo incluso sin IPI.
+   Se rearma el reloj local solo si se consumio. Ningun despertar
+   renueva el plazo ni requiere una nueva llamada de Rust.
+
 ## Memoria y retirada
 
 Cada pagina tiene 4096 B. El presupuesto autorizado de **92 KiB** es
@@ -74,7 +107,7 @@ anaden a las cuatro del [perfil anterior](SMP-LOCAL.md).
 | 13 a 16 | PML4 A y tres tablas compartidas de la rama alta supervisora |
 | 17 a 19 | Rama baja A |
 | 20 a 23 | PML4 B y rama baja B |
-| 24 | Plantilla Rust de 648 B, segmento R, mapeado RX en ambas ramas de usuario |
+| 24 | Plantilla Rust de 521 B, segmento R, mapeado RX en ambas ramas de usuario |
 | 25 y 26 | Pilas privadas de Ring 3, RW NX. Alias supervisor para limpieza |
 | 27 | Ring 0 RX auxiliar para canal y barreras |
 
@@ -98,23 +131,38 @@ no se aplica a marcos de usuario.
 | Modulos | Bytes | Motivo |
 |---|---:|---|
 | Entrada y topologia | 218 + 373 | Directorio, firma y capacidades |
-| Mapa y tablas locales | 308 + 503 | Raiz supervisora, GDT e IST |
-| Excepciones y reloj | 162 + 868 | Fallos de proceso, calibracion y rescate |
-| Contexto y puerta | 503 + 349 | Preempcion, retorno y revocacion |
+| Mapa y tablas locales | 308 + 526 | Raiz supervisora, GDT e IST |
+| Excepciones y reloj | 162 + 916 | Fallos de proceso, IPI, calibracion y rescate |
+| Contexto y puerta | 503 + 393 | Preempcion, retorno y revocacion |
+| Aviso y bloqueo | 103 | ICR dirigido y HLT con reloj de respaldo |
 | Mapa de los servicios | 259 | Ramas bajas y recarga de CR3 |
-| Canal y barreras | 359 + 338 | Politica escalar y cierre conjunto |
+| Canal y barreras | 509 + 338 | Arbitraje de WAIT y cierre conjunto |
 
-Se cuentan 3543 B criticos y 697 B auxiliares. Quedan 553 B criticos.
-El ELF de 17728 B reserva 112 KiB alineados, con 100 KiB de Ring 0 y
+Antes se contaban 3543 B criticos y 697 B auxiliares. Ahora son 3761 B
+criticos y 847 B auxiliares. Quedan 335 B criticos. El coste adicional
+es de 368 B de codigo y cero paginas. Rust ocupa 127 B menos.
+El ELF de 17880 B reserva 112 KiB alineados, con 100 KiB de Ring 0 y
 12 KiB de Ring 3. La pila de llamada supervisora usa hasta 40 B al
 entrar o retornar a CPL3. El marco de IRQ con GPR ocupa 160 B en IST3.
 La espera anidada usa 24 B incluyendo el ajuste de alineacion.
 
-| Caso | Consultas y llamadas totales por instancia | Solape de las sesiones en ms | CPU del proceso QEMU en s |
-|---|---|---:|---:|
-| normal | 17 y 15 | 5.0887 | 4.6719 |
-| repeat | 123 y 42 | 3.3569 | 4.9219 |
-| lost_irq | 686 y 630 | 50.1515 | 5.0781 |
+| Caso | HLT dentro de WAIT en 2 y 4 | IPI recibidas en 2 y 4 | Solape en ms | CPU de QEMU en s |
+|---|---|---|---:|---:|
+| normal | 0 y 0 | 0 y 0 | 1.1453 | 4.7812 |
+| repeat | 0 y 0 | 0 y 0 | 1.1366 | 5.0156 |
+| wait_first | 0 y 2 | 0 y 1 | 0.4631 | 5.0781 |
+| reverse | 2 y 0 | 1 y 0 | 0.5667 | 4.7031 |
+| lost_irq | 0 y 5 | 0 y 1 | 0.4972 | 5.2969 |
+| lost_ipi | 0 y 2 | 0 y 0 | 0.4219 | 5.1094 |
+| lost_both | 0 y 6 | 0 y 0 | 0.3825 | 5.1875 |
+
+Cada fila registro 12 llamadas por servicio, incluidos ocho rechazos
+de control. La version anterior de lost_irq registraba 686 y 630. Se
+elimino el sondeo de Rust y se separo el testigo de preempcion. Estos
+recuentos miden trafico de la ABI. La carga y el orden de arranque
+cambiaron. Con ambos avisos suprimidos, la espera de LAPIC 4 duro
+29.039 ms segun HPET, incluida la demora inducida al inicio del emisor.
+En deadline, 5 ms pedidos se observaron a los 5.9891 ms.
 
 El solape se calcula con el menor final menos el mayor inicio, segun
 el HPET virtual. Incluye suspensiones. El tiempo de proceso incluye
@@ -127,7 +175,7 @@ python -B -m tools pair_bench --review
 
 El [banco](../tools/amd/pair_bench.py) enlaza dos veces, contrasta los
 [sitios](../kernel/cpu/amd/ryzen_5_5600x/contracts/pair-sites.json)
-y prueba 29 mutaciones de contrato. La primera orden ejecuta 23 casos.
+y prueba 38 mutaciones de contrato. La primera orden ejecuta 36 casos.
 La segunda coteja el [informe](../Reports/amd-pair.json) y el enlace.
 Solo `--record` sustituye la evidencia.
 
@@ -135,9 +183,21 @@ Solo `--record` sustituye la evidencia.
   acuse ausente, denegaciones, aislamiento, cancelacion y baja. El
   control `spin` captura las 5632 entradas de paginacion en uso y al
   final. Ambos procesos son desalojados sin hacer mas llamadas.
-- Amarillo para el coste de consultar WAIT. La plantilla realiza trabajo
-  acotado entre consultas. Antes de aumentar la carga conviene medir una
-  espera bloqueante y probar la carrera entre notificacion y cancelacion.
+- Verde en QEMU para WAIT inmediato, bloqueo en ambos sentidos, IPI
+  tardia, perdida de IPI con y sin reloj local, consulta, vencimiento,
+  exceso de plazo y fallo del par antes y despues de publicar. El
+  [control de orden](../tools/amd/pair_order.asm) usa 27 B en el relleno
+  de la pagina critica solo en variantes del banco. Demora el arranque
+  de un servicio con el reloj hasta que el otro alcanza un hito.
+  En poll, deadline y oversize se altera el plazo del cliente. La plantilla
+  de exito recibe un error y ejecuta UD2 deliberadamente. Se comprueban
+  los contadores de plazo y rechazo. En cancel_race se exige exactamente
+  una salida valida en Rust. En la corrida guardada gano la entrega
+  (EVENT 10). En after_send gano la baja (16). preempt y lost_fx verifican XMM15 bajo
+  desalojo sin exigir que un mensaje disponible espere un turno.
+- Amarillo para reuso del canal, carga sostenida, p99 y fallo conjunto
+  de todos los relojes. El coste de una espera medido dentro de la
+  puerta excluye la vuelta a Rust.
 - Rojo para transferir esta imagen a metal, mezclar USB o conceder DMA.
   El banco usa direcciones de Q35. La integracion exige inventario
   fisico, aislamiento PCI y AMD-Vi, drenaje y entrega real de IRQ.

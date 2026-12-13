@@ -173,8 +173,17 @@ local_irq:
     je .second
     %endif
     sub rax, 8
+%ifdef AMD_PAIR
+    cmp rdx, H+(wait_woke-_start)
+    jne .pulse
+    test byte [r9+EVENT], 4
+    jz .bad
+    jmp .resume
+.pulse:
+%endif
     cmp rdx, H+(sleep_once.woke-_start)
     jne .bad
+.resume:
     ; Al volver de HLT no admitir una segunda IRQ antes del CLI.
     and byte [rbp+17], 0xfd
     jmp .stack
@@ -211,6 +220,15 @@ local_irq:
     mov byte [r9+SAMPLED], 1
     jmp .done
 .timed:
+%ifdef AMD_PAIR
+    bt eax, 18
+    jnc .clock
+    cmp byte [r9+ACTIVE], 1
+    jne .bad
+    inc dword [r9+IPIS]
+    jmp .early
+.clock:
+%endif
     bt eax, 16
     jc .local
     bt eax, 17

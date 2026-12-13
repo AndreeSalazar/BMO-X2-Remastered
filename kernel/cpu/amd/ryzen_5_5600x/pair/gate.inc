@@ -22,7 +22,7 @@ gate_check:
     cmp rcx, [r9+UNTIL]
     jae expired
     inc dword [r9+COST]
-    cmp dword [r9+COST], 8210
+    cmp dword [r9+COST], 16
     ja expired
     jmp channel
 reply:
@@ -42,6 +42,16 @@ bad_frame:
     mov eax, 2
 retire_bad:
     mov [r9+TRAP], eax
+    ; Desde IST o puerta. Abandonar el marco antes de usar la pila local.
+    mov rsp, [r9+STACK_PTR]
+    lock btr dword [r9+EVENT], 2
+    lea r11, [slots+2*PAGE]
+    cmp dword [r9+TAG], 4
+    je .cancel
+    lea r11, [slots+4*PAGE]
+.cancel:
+    lock bts dword [r11+EVENT], 1
+    call notify_peer
     mov edx, FAILED
     jmp retire
 completed:
@@ -84,3 +94,5 @@ retire:
     mov [r9+ACK], edx
     mov byte [r9+RELOADED], 1
     jmp park
+
+%include "cpu/amd/ryzen_5_5600x/pair/wake.inc"

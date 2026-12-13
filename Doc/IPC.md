@@ -1,9 +1,10 @@
 # IPC entre dos servicios de Ring 3
 
-En [amd_pair](SMP-RUST.md) los dos servicios Rust consultan WAIT con
-plazo cero en procesadores distintos. La [siguiente prueba del MASTER](MASTER-RENDIMIENTO.md#evidencia-y-siguiente-prueba)
-comparara esta ruta con una espera bloqueante y notificacion entre CPU,
-incluidas las carreras con la cancelacion. Se mantienen dos selectores.
+En [amd_pair](SMP-RUST.md) dos servicios Rust en procesadores distintos
+usan WAIT bloqueante con plazo y una IPI. Cada extremo recibe una palabra
+o una cancelacion. Un plazo vencido sin evento deja el canal vigente.
+El [MASTER](MASTER-RENDIMIENTO.md#evidencia-y-siguiente-prueba) conserva
+dos selectores y el perfil todavia admite una sola generacion.
 
 En [unified](UNIFICADO.md) el buzon USB sigue usando WAIT e INVOKE.
 El lector combina el envio y la espera de respuesta en un INVOKE de

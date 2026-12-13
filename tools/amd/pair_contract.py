@@ -34,7 +34,7 @@ def assemble(folder):
     names = (folder/"asm.d").read_text().replace("\\\n"," ").replace("\\ "," ").split()[2:]
     sources = [DIR+n for n in ("bootstrap/boot.asm","identity/profile.inc","local/layout.inc",
                "topology/topology.inc","local/map.inc","local/tables.inc","pair/entry.inc",
-               "local/timer.inc","pair/context.inc","pair/gate.inc","pair/memory.inc")]
+               "local/timer.inc","pair/context.inc","pair/gate.inc","pair/wake.inc","pair/memory.inc")]
     require(names==sources+[(folder/"pair.bin").as_posix(),PAIR+"channel.inc",PAIR+"barrier.inc"],
             "dependencias NASM "+str(names))
     files.update(sources+[PAIR+"channel.inc",PAIR+"barrier.inc",PAIR+"boot.ld","kernel/boot/limine.conf"])
@@ -57,6 +57,7 @@ MODULES = [
     ("timer_open","local/timer.inc","Medir y rescatar cada reloj","no_reference"),
     ("task_start","pair/context.inc","Entrar y desalojar Rust en CPL3","spin"),
     ("gate_a","pair/gate.inc","Verificar retorno y retirar el dominio","bad_stack"),
+    ("notify_peer","pair/wake.inc","Avisar al par y dormir en WAIT","lost_ipi"),
     ("pair_map","pair/memory.inc","Compartir solo RX y separar las pilas","stack_nx"),
     ("channel","pair/channel.inc","Cruzar una palabra por extremo y revocar","wrong_rights"),
     ("rendezvous","pair/barrier.inc","Exigir altas y acuses antes de limpiar","missing")
@@ -64,8 +65,9 @@ MODULES = [
 CORE = set(("add and bt bts call cld cli cmp cpuid div fxrstor64 fxsave64 hlt imul inc iretq "
             "ja jae jb je jmp jne lea lgdt lidt lodsq loop ltr mov movabs movzx not or out pop "
             "push rdmsr ret retfq shl shr sti stosq sub test wrmsr xor").split())|{"rep movsq","rep stosq","lock cmpxchg"}
-AUX = set("add call cmp dec inc ja jb je jmp jne lea loop mov or out test xor".split())|{"rep stosq"}
-USER = set("bts call cmp dec inc je jmp jne mov movabs movq or pause pop push rol test ud2 xor syscall ret".split())
+CORE.update(("lock bts","lock btr"))
+AUX = set("add call cmp dec inc ja jae jb je jmp jne lea loop mov out sub test xor".split())|{"rep stosq","lock bts","lock cmpxchg"}
+USER = set("bts call cmp inc je jmp jne mov movabs not or pop push rol test ud2 xor syscall ret".split())
 A = 27*PAGE
 U = 0x400000
 
@@ -111,9 +113,9 @@ def analyze(image,l,h,client):
             x = i.operands[0]
             require(x.type==cs.CS_OP_IMM and x.imm in starts and (x.imm>=U)==(i.address>=U),label)
             if op=="call":
-                require(i.address+i.size in starts and x.imm in (U,l["reload_space"],l["arm_timer"],l["sleep_once"]),label)
+                require(i.address+i.size in starts and x.imm in (U,l["reload_space"],l["arm_timer"],l["sleep_once"],l["notify_peer"]),label)
             edges.append(f"{i.address}>{x.imm}")
-        if op in ("call","push","ltr","fxsave64","stosq","rep stosq","rep movsq","lock cmpxchg"):
+        if op in ("call","push","ltr","fxsave64","stosq","rep stosq","rep movsq") or op.startswith("lock "):
             writes.append(label)
         for x in i.operands:
             if x.type!=cs.CS_OP_MEM:
@@ -122,7 +124,7 @@ def analyze(image,l,h,client):
                 dst = i.address+i.size+x.mem.disp
                 require(dst in starts or PAGE<=dst<=27*PAGE-x.size,label)
                 refs.append(f"{i.address}>{dst}")
-            if x.access&cs.CS_AC_WRITE and op not in ("fxsave64","stosq","rep stosq","rep movsq","lock cmpxchg"):
+            if x.access&cs.CS_AC_WRITE and op not in ("fxsave64","stosq","rep stosq","rep movsq") and not op.startswith("lock "):
                 require(op in ("mov","and","inc","lock cmpxchg"),label)
                 if i.address>=U:
                     require(not x.mem.base and not x.mem.index and x.mem.disp==0x402000,label)
@@ -135,8 +137,10 @@ def analyze(image,l,h,client):
                  "cr3, rax","rdx, cr2","cr3, rax","rcx, cr3","cr3, rcx","rax, cr3","cr3, rax"]
             and [i.mnemonic for i in kernel if i.mnemonic in ("wrmsr","rdmsr")]==
                 ["rdmsr"]*3+["wrmsr"]*3+["rdmsr","wrmsr"],"control")
-    require([i.address for i in kernel if i.mnemonic=="sti"]==[l["sleep_once.woke"]-2]
-            and image[PAGE+l["sleep_once.woke"]-2:PAGE+l["sleep_once.woke"]+1]==bytes.fromhex("fbf4fa")
+    resume = [l["sleep_once.woke"],l["wait_woke"]]
+    require([i.address+2 for i in kernel if i.mnemonic=="sti"]==resume
+            and [i.address+1 for i in kernel if i.mnemonic=="hlt"]==[l["park"]+1,*resume]
+            and all(image[PAGE+a-2:PAGE+a+1]==bytes.fromhex("fbf4fa") for a in resume)
             and [i.op_str for i in kernel if i.mnemonic=="out"]==["0xe9, al","0xa1, al","0x21, al","0xe9, al"],
             "IF o E/S")
     # STAR, LSTAR, FMASK y EFER. Comprobar tambien los tres MSR previos.
@@ -158,11 +162,28 @@ def analyze(image,l,h,client):
              "41c782e003000003000000","41c7828003000000000000","41c7822003000030000000",
              "41898280030000","41c7828003000000000000","41c7822003000030000100",
              "41c782b000000000000000","41c7822003000030000100","41898280030000"],"LAPIC")
+    locked = [i for i in kernel if i.mnemonic.startswith("lock ")]
+    require(locked[0].bytes[:4].hex()=="f00fb015" and
+            locked[0].address+locked[0].size+locked[0].operands[0].mem.disp==l["status"] and
+            [i.bytes.hex() for i in locked[1:]]==
+            ["f0410fba714002","f0410fba6b4001","f0410fba694002","f0410fb15140","f0410fb15140",
+             "f0410fba6b4000"],"arbitraje de WAIT")
+    require([i.bytes.hex() for i in kernel if i.op_str.startswith("dword ptr [r11") and
+             i.mnemonic in ("bt","mov")]==["410fbaa3000300000c","41898b10030000","41c7830003000032000000"]
+            and image[offset(l["notify_peer"]):offset(l["notify_peer.done"])+1].hex()==
+                "41f64340047435418b89c000000083f106c1e11849c7c300c00180410fbaa3000300000c7216"
+                "41898b1003000041c783000300003200000041ff415cc3","ICR del par")
+    for vector in (48,49,50):
+        gate = bytes.fromhex("66418981")+struct.pack("<I",512+16*vector)
+        ist = bytes.fromhex("41c681")+struct.pack("<I",516+16*vector)+b"\x03"
+        at = image.index(gate+ist,PAGE,PAGE+critical)
+        require(image[at-7:at]==b"\x48\x8d\x05"+struct.pack("<i",l["local_irq"]-(at-PAGE)),
+                "destino IST3")
     vectors = {n:l[k] for n,k in ((2,"unexpected"),(6,"local_ud"),(8,"local_df"),(13,"local_gp"),
-                                  (14,"local_pf"),(48,"local_irq"),(49,"local_irq"),("default","unexpected"))}
+                                  (14,"local_pf"),(48,"local_irq"),(49,"local_irq"),(50,"local_irq"),("default","unexpected"))}
     require(set(vectors.values())|{l["gate_a"],l["gate_b"],l["local_tests"],U+5,U+16}<=starts,"destinos")
     sites = json.dumps(dict(edges=edges,writes=writes,special=special,references=refs,vectors=vectors,
-                       frames=dict(ist1=[40,48],ist2=[48],ist3=[160],ist4=[40],service=[40])),indent=2)+"\n"
+                       frames=dict(ist1=[40,48],ist2=[48],ist3=[160],ist4=[40],service=[40],wait=[8,24])),indent=2)+"\n"
     modules = {}
     for idx,(name,source,purpose,negative) in enumerate(MODULES):
         a = l[name]

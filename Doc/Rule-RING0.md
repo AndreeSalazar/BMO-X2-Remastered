@@ -288,6 +288,16 @@ y caso negativo.
   distintos. Exigir handle completo, propietario y metadatos exactos.
   Consumir una sola vez. La baja del emisor cancela la espera pendiente.
   La autoridad de cierre del receptor sigue siendo independiente.
+- Registrar WAIT en WB alineada con una operacion atomica que conserve
+  avisos previos. Releer antes de HLT y al despertar. Solo el receptor
+  arbitra entre entrega, baja y vencimiento. Un aviso tardio no entrega
+  datos. Verificar ambos sentidos, baja durante la entrega, token retirado,
+  plazo cero, exceso de plazo y perdida conjunta de IPI y reloj local.
+- Solo amd_pair agrega la IPI fija 50 en IST3. El destino es el otro
+  LAPIC del par. Comprobar ICR antes de escribir y usar los relojes
+  si esta ocupado. Validar RSP, RIP y registro de WAIT al volver de HLT.
+  No renovar turno por IPI ni ampliar la sesion por un despertar. El
+  reloj HPET del banco sigue siendo obligatorio.
 - Cortar concesiones y PTE antes del acuse. Exigir recarga de CR3
   por los doce ejecutores antes de borrar pilas o buzones. Si falta
   una confirmacion, retener las paginas y bloquear la sesion siguiente.

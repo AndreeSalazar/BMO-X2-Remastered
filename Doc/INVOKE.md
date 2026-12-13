@@ -36,6 +36,8 @@ Ser escritorio, HOST, padre o primer proceso nunca basta.
 ## Operaciones admitidas hoy
 
 En [amd_pair](SMP-RUST.md) WAIT con plazo cero consulta un extremo.
+Con un plazo de 1 a 25000000 ticks HPET puede bloquear hasta un aviso
+o la revision del plazo. Los despertares no consumen llamadas de Rust.
 INVOKE 1 publica una palabra e INVOKE 2 la recibe una vez. Consumir
 o cancelar retira el extremo. INVOKE 3 exige el handle independiente de
 finalizacion. Cada instancia comprueba que el numero de su par, cero,

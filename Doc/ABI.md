@@ -9,6 +9,10 @@ rechazar esa ABI hasta que exista una adaptacion explicita y comprobada.
 El ensayo [amd_pair](SMP-RUST.md) mantiene los dos selectores en
 dos CPU distintas. Ambos extremos usan una unica continuacion SYSCALL.
 Los tokens del ensayo son locales y caducan dentro de la misma sesion.
+En ese perfil RSI en WAIT admite de 0 a 25000000 ticks del HPET Q35
+de 100 MHz. Cero consulta y un valor positivo permite dormir. RDX debe
+ser cero. El vencimiento sin evento devuelve -4 y conserva el extremo.
+El exito habilita una lectura. La cancelacion retira el extremo con -2.
 
 El [perfil de servicios](SERVICIOS.md#puerta) agrega objetos locales
 a las mismas dos llamadas. Solo permite instanciar la plantilla medida.
