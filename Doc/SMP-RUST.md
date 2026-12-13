@@ -33,10 +33,12 @@ se ensambla con NASM. Ningun objeto Rust se enlaza con la RX del nucleo.
 
 ## Contrato del canal
 
-La sesion mantiene dos extremos durante 64 intercambios en cada sentido.
+Cada una de las dos sesiones mantiene dos extremos durante 64 intercambios
+en cada sentido.
 Cada uno tiene su propio token de generacion y un permiso independiente
-de cierre. Para g entre 0 y 63 el token es 10000h + LAPIC + 256*g. El
-permiso de cierre es 20000h + LAPIC. Los valores son publicos. La
+de cierre. Para g entre 0 y 63 el token es base + 10000h + LAPIC + 256*g.
+El cierre es base + 20000h + LAPIC. La base vale 0 en la primera pareja
+y 40000h en la segunda. Los valores son publicos. La
 [puerta](../kernel/cpu/amd/ryzen_5_5600x/pair/channel.inc) exige el
 token completo activo del contexto, su clase, generacion y estado.
 El tiempo y la cuota pertenecen a la sesion entera.
@@ -78,7 +80,7 @@ bits a uno en g=2. El resto usa el token XOR 5A5Ah. Acumula cada lectura
 con una rotacion de siete bits de la prueba anterior y XOR con el dato.
 La semilla es la marca de pila local. El banco reconstruye el resultado
 en Python, tambien para el prefijo recibido antes de una baja.
-El camino normal usa 192 llamadas utiles, 14 denegaciones deliberadas
+El camino normal usa 192 llamadas utiles, 16 denegaciones deliberadas
 y un cierre. La denegacion de permisos antiguos incluye enviar, esperar
 y leer. Tambien se prueban un token futuro, uno ajeno, bits altos,
 segunda publicacion, cierre prematuro y agotamiento.
@@ -132,7 +134,7 @@ anaden a las cuatro del [perfil anterior](SMP-LOCAL.md).
 | 13 a 16 | PML4 A y tres tablas compartidas de la rama alta supervisora |
 | 17 a 19 | Rama baja A |
 | 20 a 23 | PML4 B y rama baja B |
-| 24 | Plantilla Rust de 1072 B, segmento R, mapeado RX en ambas ramas de usuario |
+| 24 | Plantilla Rust de 1166 B, segmento R, mapeado RX en ambas ramas de usuario |
 | 25 y 26 | Pilas privadas de Ring 3, RW NX. Alias supervisor para limpieza |
 | 27 | Ring 0 RX auxiliar para canal y barreras |
 
@@ -151,47 +153,71 @@ pila y los cuatro pares de palabra y sello en memoria fisica. El cierre queda bl
 Una NMI en este perfil es terminal. La NMI de retirada de amd_local
 no se aplica a marcos de usuario.
 
+### Reapertura tras una baja normal
+
+1. La [barrera](../kernel/cpu/amd/ryzen_5_5600x/pair/barrier.inc) espera
+   los cierres de LAPIC 2 y 4. Solo los dos cierres normales permiten
+   la segunda pareja. Los doce puestos deben confirmar la recarga 1.
+   Mientras esperan, los AP duermen con el reloj. Una IPI tardia cuando
+   el servicio esta retirado y ya confirmo la primera recarga recibe EOI.
+2. Tras borrar pilas y celdas, el [BSP](../kernel/cpu/amd/ryzen_5_5600x/pair/reopen.inc)
+   exige fase 3, 64 lecturas, EVENT 512 y cero derechos en ambos puestos.
+   Reserva dos registros de 128 B en los desplazamientos 3248 y 3376
+   de su propia pagina. El BSP nunca ejecuta CPL3 y no usa ese espacio
+   para marcos suspendidos. Guarda resultados, plazos y contadores de
+   la primera pareja. Reinicia los campos del canal y las cuotas.
+3. Antes del [remapeo](../kernel/cpu/amd/ryzen_5_5600x/pair/memory.inc)
+   las cuatro PTE siguen a cero. El BSP reconstruye la RX compartida y
+   las dos pilas RW NX desde la base fisica registrada. Publica la nueva
+   base de permisos antes de liberar las dos CPU. Cada una limpia sus
+   marcos de reposo y vuelve a entrar por start_service con CR3 propio.
+   Rust verifica la marca de pila vacia, el rechazo del canal de la otra
+   sesion antes de publicar y el rechazo del cierre ajeno al terminar.
+4. Tras ambas salidas, la barrera exige el acuse 2 incluso si se cancelo
+   la primera sesion. No se acepta el valor 1 en lugar de 2. Si falta
+   un acuse, ni pilas ni celdas se reciclan. No existe tercera sesion.
+
 ## Coste y evidencia
 
 | Modulos | Bytes | Motivo |
 |---|---:|---|
 | Entrada y topologia | 218 + 373 | Directorio, firma y capacidades |
 | Mapa y tablas locales | 308 + 526 | Raiz supervisora, GDT e IST |
-| Excepciones y reloj | 162 + 916 | Fallos de proceso, IPI, calibracion y rescate |
-| Contexto y puerta | 503 + 396 | Preempcion, retorno y revocacion |
+| Excepciones y reloj | 162 + 928 | Fallos de proceso, IPI, calibracion y rescate |
+| Contexto y puerta | 541 + 401 | Preempcion, retorno y revocacion |
 | Aviso y bloqueo | 103 | ICR dirigido y HLT con reloj de respaldo |
-| Mapa de los servicios | 259 | Ramas bajas y recarga de CR3 |
-| Canal y barreras | 492 + 354 | Arbitraje de WAIT y cierre conjunto |
+| Mapa de los servicios | 342 | Ramas bajas y recarga de CR3 |
+| Canal y barreras | 504 + 500 | Arbitraje de WAIT y cierre conjunto |
+| Reapertura | 238 | Verificar cierre, guardar resultados y renovar la pareja |
 | Buzon | 168 | Doble celda, sello y cambio de token |
 
-La base anterior ocupaba 3761 B criticos y 847 B auxiliares. Ahora
-son 3764 B criticos y 1014 B auxiliares. Quedan 332 B criticos. El
-incremento total de 170 B incluye 3 B criticos por la cuota de 256.
-Rust crece 551 B en su pagina. Su pila usa 80 B contando el retorno
+La base anterior ocupaba 3764 B criticos y 1014 B auxiliares. Ahora
+son 3902 B criticos y 1410 B auxiliares. Quedan 194 B criticos. La
+reapertura cuesta 534 B de codigo NASM, incluidos 138 B criticos.
+Rust crece 94 B en su pagina. Su pila usa 80 B contando el retorno
 de CALL. El verificador recorre los caminos del cliente, exige la
 misma profundidad al unir ramas y comprueba cada llamada a la puerta.
-El ELF de 18048 B reserva 112 KiB alineados, con 100 KiB de Ring 0 y
+El ELF de 18440 B reserva 112 KiB alineados, con 100 KiB de Ring 0 y
 12 KiB de Ring 3. La pila de llamada supervisora usa hasta 40 B al
 entrar o retornar a CPL3. El marco de IRQ con GPR ocupa 160 B en IST3.
 La espera anidada usa 24 B incluyendo el ajuste de alineacion.
 
-| Caso | HLT dentro de WAIT en 2 y 4 | IPI recibidas en 2 y 4 | Solape en ms | CPU de QEMU en s |
-|---|---|---|---:|---:|
-| normal | 26 y 20 | 35 y 34 | 5.2544 | 4.7031 |
-| repeat | 23 y 21 | 32 y 34 | 5.1909 | 5.0781 |
-| wait_first | 20 y 20 | 34 y 32 | 1.5248 | 4.8438 |
-| reverse | 29 y 24 | 47 y 33 | 1.6998 | 5.1094 |
-| lost_irq | 20 y 21 | 27 y 24 | 1.6314 | 5.2500 |
-| lost_ipi | 61 y 62 | 0 y 0 | 137.2253 | 5.0312 |
-| lost_both | 33 y 37 | 0 y 0 | 165.0002 | 5.0000 |
+| Caso | HLT en 2 y 4 | IPI en 2 y 4 | Solape 1 en ms | Solape 2 en ms | CPU QEMU en s |
+|---|---|---|---:|---:|---:|
+| normal | 14 y 16 | 21 y 20 | 5.4706 | 0.5613 | 4.6719 |
+| repeat | 17 y 21 | 21 y 29 | 5.7522 | 0.7482 | 5.1875 |
+| wait_first | 25 y 27 | 34 y 41 | 1.7465 | 0.8374 | 5.4844 |
+| reverse | 25 y 21 | 43 y 33 | 1.6834 | 0.9737 | 5.4531 |
+| lost_irq | 21 y 22 | 32 y 28 | 1.6769 | 0.8810 | 5.1094 |
+| lost_ipi | 54 y 54 | 0 y 0 | 133.0912 | 117.0169 | 5.9688 |
+| lost_both | 47 y 52 | 0 y 0 | 203.9185 | 235.3481 | 5.3594 |
 
-Cada fila registro 207 llamadas por servicio. HLT cuenta entradas a
-reposo dentro de WAIT e IPI cuenta avisos atendidos, incluidos los
-tardios. La entrega se contabiliza al consumir y nunca por interrupcion.
-En normal, LAPIC 2 observo 23 veces la siguiente publicacion al consumir
-la actual y LAPIC 4 la observo 30 veces. En mid_fault el receptor confirmo
-las primeras 32 palabras y cerro por baja. En cancel_race confirmo una.
-En after_send la baja precedio a la concesion y confirmo cero.
+Cada fila registro 209 llamadas por servicio y sesion. HLT e IPI
+corresponden a la segunda pareja. En normal LAPIC 2 observo 22 veces
+la siguiente publicacion al consumir la actual y LAPIC 4 la observo
+20 veces en esa pareja. En mid_fault el receptor confirmo las primeras
+32 palabras y cerro por baja. En cancel_race confirmo una y en after_send
+la baja precedio a la concesion y confirmo cero.
 
 El solape se calcula con el menor final menos el mayor inicio, segun
 el HPET virtual. Incluye suspensiones. El tiempo de proceso incluye
@@ -204,7 +230,7 @@ python -B -m tools pair_bench --review
 
 El [banco](../tools/amd/pair_bench.py) enlaza dos veces, contrasta los
 [sitios](../kernel/cpu/amd/ryzen_5_5600x/contracts/pair-sites.json)
-y prueba 48 mutaciones de contrato. La primera orden ejecuta 41 casos.
+y prueba 55 mutaciones de contrato. La primera orden ejecuta 46 casos.
 La segunda coteja el [informe](../Reports/amd-pair.json) y el enlace.
 Solo `--record` sustituye la evidencia.
 
@@ -230,7 +256,13 @@ Solo `--record` sustituye la evidencia.
   En mid_fault se interrumpe LAPIC 2 tras 32 lecturas y se valida el
   prefijo del par. En retry el segundo WAIT consume tras una consulta
   pendiente. En quota la llamada 257 corta la instancia.
-- Amarillo para reapertura entre procesos, carga sostenida, p99 y fallo
+- Verde en QEMU para una reapertura. boundary comprueba los doce acuses,
+  hojas ausentes y pilas y celdas vacias antes de reconstruir los mapas.
+  second_live inmoviliza la nueva pareja antes de escribir las marcas
+  y comprueba las dos raices, derechos y pilas. second_fault interrumpe
+  solo la segunda pareja. stale_epoch rechaza una base anterior y
+  stale_flush conserva la segunda tanda ante acuses caducados.
+- Amarillo para nuevas reaperturas, carga sostenida, p99 y fallo
   conjunto de todos los relojes. Los contadores de tiempo de WAIT
   conservan la ultima muestra por servicio y excluyen el retorno a Rust.
 - Rojo para transferir esta imagen a metal, mezclar USB o conceder DMA.

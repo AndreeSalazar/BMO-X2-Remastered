@@ -224,7 +224,12 @@ local_irq:
     bt eax, 18
     jnc .clock
     cmp byte [r9+ACTIVE], 1
+    je .count_ipi
+    ; IPI ya en vuelo al retirar la primera pareja. EOI sin entrega.
+    cmp byte [r9+RELOADED], 1
     jne .bad
+    jmp .early
+.count_ipi:
     inc dword [r9+IPIS]
     jmp .early
 .clock:

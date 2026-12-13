@@ -139,14 +139,13 @@ publicacion del evento hasta que el consumidor vuelve a ejecutar.
 
 - Verde en QEMU para el reparto de [MASTER](MASTER-SMP.md), la
   preempcion local y el [intercambio entre dos servicios](SMP-RUST.md).
-  El perfil intercambia 64 palabras por sentido en una sesion. Cada
-  servicio usa 207 llamadas en la prueba normal, incluidas 14 denegaciones
+  El perfil intercambia 64 palabras por sentido en cada una de dos sesiones.
+  Cada servicio usa 209 llamadas en la prueba normal, incluidas 16 denegaciones
   y el cierre. Los recuentos miden entradas al kernel.
 - Amarillo para IPC sostenido, SMT adaptativo, robo de trabajo, telemetria
   fisica y rendimiento grafico. Medir p99 desde publicacion hasta retorno
   a CPL3 con mensajes repetidos. Contar despertares, CPU y plazos bajo
-  la misma carga. El reuso de las celdas se prueba dentro de una sesion.
-  Falta demostrar reactivacion con nuevos procesos y revocacion completa
-  de la sesion anterior.
+  la misma carga. Se prueba una reapertura entre dos parejas tras baja
+  normal. Falta probar servicios de larga duracion con dispositivos.
 - Rojo para trasladar el banco Q35 a metal, modificar limites electricos,
   conceder DMA sin aislamiento o prometer mas FPS sin mediciones.

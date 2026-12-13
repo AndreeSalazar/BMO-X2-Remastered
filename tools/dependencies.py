@@ -12,6 +12,7 @@ TARGET = ROOT/"Reports/toolchain.json"
 # Entradas del anfitrion que no son imports Python.
 EXTERNAL = {
     "tools.amd.amd_bench":["tools/amd/amd_threads.ps1"],
+    "tools.amd.pair_bench":["tools/amd/pair_order.asm"],
     "tools.amd.ryzen_inventory":["tools/amd/ryzen_topology.ps1"],
     "tools.platform.inspect_acpi":["tools/platform/madt_host.rs","ring3/probes/madt.rs"],
     "tools.platform.pci_review":["tools/platform/usb_topology.ps1"],

@@ -43,7 +43,9 @@ retira el token y habilita el siguiente hasta completar 64 lecturas.
 Una baja cancela el canal. INVOKE 3 exige el handle independiente de
 finalizacion. Cada instancia comprueba que el numero de su par, cero,
 un bit alto adicional, una segunda publicacion y el token retirado se
-deniegan. La seleccion del LAPIC solo fija el contexto supervisor.
+deniegan. El cliente tambien intenta enviar con el canal y terminar con
+el permiso de cierre de la otra sesion. Ambos se deniegan incluso en
+la fase correcta. La seleccion del LAPIC solo fija el contexto supervisor.
 
 En [unified](UNIFICADO.md#contrato-local) la fabrica se limita a la
 sesion del lector. El trabajador solo puede responder a la peticion

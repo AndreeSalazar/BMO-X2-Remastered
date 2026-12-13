@@ -17,20 +17,21 @@ from tools.platform.platform_contract import require, run, sha256
 NX = 1<<63
 WORKERS = (2,4)
 FAILED = 0xfffffffe
-SPIN = 411
+SPIN = 464
+SECOND = 0x40000
 ROUNDS = 64
 MASK = (1<<64)-1
 
 
-def message(cpu,g):
-    token = 0x10000+cpu+256*g
+def message(cpu,g,epoch=0):
+    token = epoch+0x10000+cpu+256*g
     return (0 if g==1 else MASK if g==2 else token^0x5a5a),token
 
 
-def digest(cpu,count):
-    proof = message(cpu,0)[0]
+def digest(cpu,count,epoch=0):
+    proof = message(cpu,0,epoch)[0]
     for g in range(count):
-        proof = ((proof<<7)&MASK | (proof>>57)) ^ message(cpu^6,g)[0]
+        proof = ((proof<<7)&MASK | (proof>>57)) ^ message(cpu^6,g,epoch)[0]
     return proof
 
 
@@ -68,10 +69,10 @@ def check_reuse():
     return len(visited)
 
 
-def mailbox(raw,l,cpu,count):
+def mailbox(raw,l,cpu,count,epoch=0):
     # Las cuatro palabras fisicas, incluido el token de cada productor.
     cells = struct.unpack_from("<4Q",raw,l["slots"]+cpu*PAGE+480)
-    require(cells==(*message(cpu,count-2),*message(cpu,count-1)),"reutilizacion "+str(cpu))
+    require(cells==(*message(cpu,count-2,epoch),*message(cpu,count-1,epoch)),"reutilizacion "+str(cpu))
     return list(cells)
 
 
@@ -108,29 +109,36 @@ def variants(image,l):
         patch(name,offset(l[key])+d,before,after,status)
     change("duplicate","_start.unique",-8,"8b4704","31c090","N")
     change("no_guest","check_local",5,"735b","725b","C")
-    change("missing_flush","rendezvous.flush",12,"01","00","PT")
+    change("missing_flush","rendezvous.flush",5,"b001","b000","PT")
+    change("stale_flush","final_ack",7,"02","01","PT")
+    change("stale_epoch","release_second",6,"00000400","00000000","PX")
+    # Parar tras la limpieza antes de recrear las PTE para inspeccion QMP.
+    site = l["reopen.ready"]
+    change("boundary","reopen.ready",1,struct.pack("<i",l["remap_pair"]-site-5).hex(),
+           struct.pack("<i",l["timeout"]-site-5).hex(),"PT")
     change("missing","release.send",8,"0c","0b","T")
     change("no_reference","timer_open.enable",3,"4c41","4841","X")
     change("lost_irq","arm_timer.source",9,"00","01","PR")
     pos = image.index(bytes.fromhex("41c781bc00000001000301"))+7
     patch("wrong_rights",pos,"01000301","01000701","PD")
     base = 3*PAGE
-    patch("spin",base+SPIN,"4c89","ebfe","PD")
-    patch("quota",base+86,"4885","ebef","PD")
+    patch("spin",base+SPIN,"4889","ebfe","PD")
+    patch("quota",base+87,"4885","ebef","PD")
     # Solo LAPIC 4 consulta antes de bloquear. El par sale tras su primer HLT.
-    duplicate = "4c89ef4c89e64889da4c89e1e854feffff4885d20f85140200004883f8fe0f850a020000"
-    patch("retry",base+SPIN,duplicate,"4080ff02741e31f631d231c9e854feffff4885d20f85140200004883f8fc0f850a020000","PR")
+    duplicate = "4889df4c89ee4889ea4c89e9e81ffeffff4885d20f85360200004883f8fe0f852c020000"
+    patch("retry",base+SPIN,duplicate,"4080ff02741e31f631d231c9e81ffeffff4885d20f85360200004883f8fc0f852c020000","PR")
     cases["retry"] = ordered(cases["retry"][0],l,2,68),"PR"
     # Interrumpir la plantilla en la frontera de la generacion 32.
-    branch = "4181fe004000000f84bd010000"
-    patch("reuse",base+322,branch,"4181fe002000000f84f3ffffff","PD")
-    patch("mid_fault",base+322,branch,"4181fd022001000f84"+struct.pack("<i",776-335).hex(),"PD")
-    # R15 conserva el primer token. Repetir su sello al cambiar de generacion.
-    change("wrong_stamp","send_word.publish",-13,"4989bc09","4d89bc09","PX")
+    branch = "4181ff004000000f84b9010000"
+    patch("reuse",base+373,branch,"4181ff002000000f84f3ffffff","PD")
+    # EBX contiene el token del canal.
+    patch("mid_fault",base+373,branch,"81fb02200100900f84"+struct.pack("<i",823-386).hex(),"PD")
+    # Usar el sello de la celda 0 al pedir la celda 1.
+    change("wrong_stamp","take_word",6,"01","00","PX")
     # Sustituir solo el segundo envio rechazado por el testigo XMM15.
     # Trabajo finito en CPL3 para que la preempcion no dependa de WAIT.
     patch("preempt",base+SPIN,duplicate,
-          "664d0f6efdb900800000f390e2fc664c0f7ef84c39e874020f0b"+"90"*10,"PR")
+          "664d0f6efcb900800000f390e2fc664c0f7ef84c39e074020f0b"+"90"*10,"PR")
     fx = image.index(bytes.fromhex("490fae8900060000"))
     lost = bytearray(cases["preempt"][0])
     lost[fx+5] = 8
@@ -141,8 +149,11 @@ def variants(image,l):
         original = "5541574156415541"[:len(code)]
         patch(name,base+16,original,code,"PD")
     # #UD solo en LAPIC 2. Antes del envio o justo despues de publicar.
-    patch("one_fault",base+35,"48833c2500204000000f85e2030000","4080ff0275090f0b"+"90"*7,"PD")
-    patch("after_send",base+SPIN,"4c89ef4c89e64889da4c89e1","4080ff0275020f0b4c89e190","PD")
+    patch("one_fault",base+35,"48833c2500204000000f853c040000","4080ff0275090f0b"+"90"*7,"PD")
+    patch("second_fault",base+35,"48833c2500204000000f853c040000","81ff0200050075070f0b"+"90"*5,"PD")
+    # Parar solo la segunda pareja antes de que escriba la primera marca.
+    patch("second_live",base+35,"48833c2500204000000f853c040000","f7c7000004007402ebfe"+"90"*5,"PD")
+    patch("after_send",base+SPIN,"4889df4c89ee4889ea4c89e9","4080ff0275020f0b4c89e990","PD")
     cases["early_fault"] = ordered(cases["one_fault"][0],l,4,0),"PD"
     cases["cancel_race"] = ordered(cases["after_send"][0],l,2,68),"PD"
     cases["after_send"] = ordered(cases["after_send"][0],l,4,0),"PD"
@@ -160,7 +171,7 @@ def variants(image,l):
     late[offset(l["notify_peer"])+3:offset(l["notify_peer"])+5] = b"\x78\x01"
     cases["late_ipi"] = bytes(late),"PD"
     for name,ticks in (("poll",0),("deadline",500000),("oversize",25000001)):
-        patch(name,base+485,"40787d01",struct.pack("<I",ticks).hex(),"PD")
+        patch(name,base+538,"40787d01",struct.pack("<I",ticks).hex(),"PD")
         cases[name] = ordered(cases[name][0],l,2,0),"PD"
     return cases
 
@@ -192,7 +203,20 @@ def pages(raw,base,live):
         require(actual&~(0x60 if expected[i] else 0)==expected[i],"PTE "+str(i))
 
 
-def snapshot(m,c,l,elf,live):
+def audit_first(raw,l):
+    result = []
+    for j,i in enumerate(WORKERS):
+        at = l["slots"]+3248+j*128
+        def field(off,fmt="I"):
+            return struct.unpack_from("<"+fmt,raw,at+off-64)[0]
+        require(not any(raw[at+32:at+48]) and field(156)==1 and field(140)==0,"derechos anteriores")
+        result.append(dict(cpu=i,consumed=field(112),phase=field(120),proof=field(128,"Q"),
+                           refused=field(136),calls=field(152),enter=field(160,"Q"),exit=field(168,"Q"),
+                           event=field(64),halts=field(68),ipi=field(80),timeouts=field(188)))
+    return result
+
+
+def snapshot(m,c,l,elf,live,epoch=0):
     base = m.memory(H+l["root_pa"])-13*PAGE
     require(base%PAGE==0 and 0x100000<=base<=128*1024*1024-28*PAGE,"direccion")
     filename = "live.bin" if live else "final.bin"
@@ -202,9 +226,13 @@ def snapshot(m,c,l,elf,live):
             and raw[24*PAGE:25*PAGE]==elf[3*PAGE:4*PAGE]
             and raw[A:l["policy_end"]]==elf[4*PAGE:offset(l["policy_end"])],"imagen en RAM")
     pages(raw,base,live)
+    require(struct.unpack_from("<I",raw,l["slots"]+228)[0]==epoch,"sesion")
     if live:
         for i,p in zip(WORKERS,(25,26)):
-            require(struct.unpack_from("<Q",raw,p*PAGE)==((0x10000+i)^0x5a5a,),"pila ajena")
+            marker = 0 if epoch else (0x10000+i)^0x5a5a
+            require(struct.unpack_from("<Q",raw,p*PAGE)==(marker,),"pila ajena")
+            if epoch:
+                require(not any(raw[p*PAGE:(p+1)*PAGE-80]),"residuos de pila")
     else:
         require(not any(raw[25*PAGE:27*PAGE]),"pilas sin borrar")
     result = []
@@ -223,12 +251,13 @@ def snapshot(m,c,l,elf,live):
         slot = raw[a:a+3776]
         def read(k,kind="I"):
             return struct.unpack_from("<"+kind,slot,k)[0]
-        require(read(4)==0xa20f12 and read(8)==i and read(192)==i and read(176)==(1 if i else 2)
+        require(read(4)==0xa20f12 and read(8)==i and read(192)==i and read(176)==(1 if i else 2+bool(epoch))
                 and read(24,"Q")==H+(33+i*2)*PAGE and 65000<=read(36)<=100000,"estado local")
         if not live:
             require("HLT=1" in regs and "CPL=0" in regs and reg("RIP")==H+l["park"]+1
-                    and reg("RSP")==read(24,"Q") and not reg("RFL")&0x600 and read(156)==1
-                    and not any(slot[96:112]+slot[184:192]+slot[480:512]+slot[1536:2048]+slot[3248:3408]),"baja "+str(i))
+                    and reg("RSP")==read(24,"Q") and not reg("RFL")&0x600 and read(156)==2
+                    and not any(slot[96:112]+slot[184:192]+slot[480:512]+slot[1536:2048])
+                    and ((i==0 and epoch) or not any(slot[3248:3504])),"baja "+str(i))
         if i not in WORKERS:
             require(not any(slot[64:84]+slot[92:156]+slot[204:212]+slot[232:240]),"alta ajena")
             continue
@@ -236,8 +265,10 @@ def snapshot(m,c,l,elf,live):
             require(not any(slot[2560:3776]),"pilas supervisoras del servicio")
         if live:
             g = 32 if c.name=="reuse" else 0
-            require(read(184)==1 and read(96,"Q")==0x10000+i+g*256 and read(104,"Q")==0x20000+i
+            require(read(184)==1 and read(96,"Q")==epoch+0x10000+i+g*256 and read(104,"Q")==epoch+0x20000+i
                     and read(112)==g and read(124)>0,"simultaneidad")
+            if epoch:
+                require(read(156)==1 and not any(slot[480:512]) and read(64)==0,"registro heredado")
         result.append(dict(cpu=i,ack=read(0),phase=read(120),slices=read(124),proof=read(128,"Q"),
                            consumed=read(112),ahead=read(116),
                            refused=read(136),trap=read(140),calls=read(152),enter=read(160,"Q"),
@@ -252,9 +283,14 @@ def capture(m,c,p,l,elf,status):
     def debug():
         return (c/"debug.log").read_text("ascii")
     row = {}
-    if c.name in ("spin","reuse"):
+    if c.name in ("spin","reuse","second_live"):
+        if c.name=="second_live":
+            until = time.monotonic()+5
+            while m.memory(H+l["slots"]+224)>>32!=SECOND and time.monotonic()<until:
+                time.sleep(.005)
+            time.sleep(.04)
         m.command("stop")
-        row["live"] = snapshot(m,c,l,elf,True)
+        row["live"] = snapshot(m,c,l,elf,True,SECOND if c.name=="second_live" else 0)
         if c.name=="reuse":
             ram = (c/"live.bin").read_bytes()
             row["cells"] = [mailbox(ram,l,i,32) for i in WORKERS]
@@ -265,32 +301,64 @@ def capture(m,c,p,l,elf,status):
     m.command("stop")
     value = debug()
     require(value==status,c.name+" "+repr(value))
-    if c.name=="missing_flush":
+    if c.name in ("missing_flush","stale_flush","boundary"):
         # Sin doce acuses se conservan ambos marcos privados, ya sin PTE.
         base = m.memory(H+l["root_pa"])-13*PAGE
         m.command("pmemsave",val=base,size=28*PAGE,filename="pending.bin")
         ram = (c/"pending.bin").read_bytes()
         pages(ram,base,False)
-        require(all(struct.unpack_from("<Q",ram,p*PAGE)==((0x10000+i)^0x5a5a,)
-                    for i,p in zip(WORKERS,(25,26))),"reciclaje antes de barrera")
-        row["retained"] = 2
-        row["cells"] = [mailbox(ram,l,i,64) for i in WORKERS]
+        epoch = SECOND if c.name=="stale_flush" else 0
+        require(struct.unpack_from("<I",ram,l["slots"]+228)[0]==epoch,"epoca de barrera")
+        acks = [ram[l["slots"]+i*PAGE+156] for i in range(12)]
+        row["acks"] = acks
+        if c.name=="boundary":
+            require(not any(ram[25*PAGE:27*PAGE]),"pilas anteriores")
+            for i in WORKERS:
+                s = l["slots"]+i*PAGE
+                require(not any(ram[s+64:s+84]+ram[s+92:s+156]+ram[s+480:s+512]+ram[s+1536:s+2048]),
+                        "restos de proceso")
+            row["first"] = audit_first(ram,l)
+        else:
+            require(all(struct.unpack_from("<Q",ram,p*PAGE)==(message(i,0,epoch)[0],)
+                        for i,p in zip(WORKERS,(25,26))),"reciclaje antes de barrera")
+            row["retained"] = 2
+            row["cells"] = [mailbox(ram,l,i,64,epoch) for i in WORKERS]
     if c.name=="wrong_stamp":
         base = m.memory(H+l["slots"]+2*PAGE+112)
         other = m.memory(H+l["slots"]+4*PAGE+112)
         row["consumed"] = [base&0xffffffff,other&0xffffffff]
     if value in ("PR","PD"):
-        row["workers"] = snapshot(m,c,l,elf,False)
+        epoch = SECOND if status=="PR" or c.name in ("second_fault","second_live") else 0
+        row["workers"] = snapshot(m,c,l,elf,False,epoch)
+        if epoch:
+            row["first"] = audit_first((c/"final.bin").read_bytes(),l)
     return dict(**row,debug=value,sha256=sha256(elf),cpu_seconds=process_seconds(p))
 
 
 def check(name,row,elf,status):
     require(row["sha256"]==sha256(elf) and row["debug"]==status,name)
-    if name=="missing_flush":
-        require(row["retained"]==2,name)
-    if name in ("reuse","missing_flush"):
+    skip = int(name in ("preempt","retry"))
+    if status=="PR" or name in ("boundary","second_fault","second_live"):
+        old = row["first"]
+        require([w["cpu"] for w in old]==list(WORKERS) and
+                max(w["enter"] for w in old)<min(w["exit"] for w in old),name+" primera sesion")
+        for w in old:
+            require(w["consumed"]==64 and w["phase"]==3 and w["event"]==512 and w["enter"]>0
+                    and w["proof"]==digest(w["cpu"],64) and w["refused"]==16-skip
+                    and w["timeouts"]==int(name=="retry" and w["cpu"]==4)
+                    and w["calls"]==209-skip+w["timeouts"],name+" prueba anterior")
+        if name=="boundary":
+            require(row["acks"]==[1]*12,name)
+        else:
+            require(max(w["exit"] for w in old)<min(w["enter"] for w in row["workers"]),name+" solape")
+    if name in ("missing_flush","stale_flush"):
+        ack = 1+int(name=="stale_flush")
+        expected = [ack if not i or (ack==1 and i in WORKERS) else ack-1 for i in range(12)]
+        require(row["retained"]==2 and row["acks"]==expected,name)
+    if name in ("reuse","missing_flush","stale_flush"):
         n = 32 if name=="reuse" else ROUNDS
-        require(row["cells"]==[[*message(i,n-2),*message(i,n-1)] for i in WORKERS],name+" celdas")
+        epoch = SECOND if name=="stale_flush" else 0
+        require(row["cells"]==[[*message(i,n-2,epoch),*message(i,n-1,epoch)] for i in WORKERS],name+" celdas")
     if name=="wrong_stamp":
         require(max(row["consumed"])==1 and min(row["consumed"])>=0,name)
     if status not in ("PD","PR"):
@@ -302,10 +370,14 @@ def check(name,row,elf,status):
                 all(w["phase"]==1 and w["slices"] and not w["exit"] and w["rip"]==0x400000+SPIN
                     for w in row["live"]),name)
     a,b = workers
+    if name=="second_live":
+        require([w["cpu"] for w in row["live"]]==list(WORKERS) and
+                all(w["phase"]==0 and w["slices"] and not w["calls"] and not w["exit"]
+                    and w["rip"]==0x400000+43 for w in row["live"]),name)
     if name=="reuse":
         require([w["cpu"] for w in row["live"]]==list(WORKERS) and
                 all(w["phase"]==0 and w["slices"] and w["consumed"]==32 and w["event"]==256
-                    and not w["exit"] and w["rip"]-0x400000 in (322,329) for w in row["live"]),name)
+                    and not w["exit"] and w["rip"]-0x400000 in (373,380) for w in row["live"]),name)
     if name in ("wait_first","reverse","lost_ipi","lost_irq","lost_both","one_fault","retry"):
         sender,receiver = (b,a) if name=="reverse" else (a,b)
         require(receiver["halts"]>0 and receiver["enter"]<=sender["enter"]<receiver["exit"]
@@ -326,9 +398,9 @@ def check(name,row,elf,status):
     if name in ("poll","deadline"):
         limit = 500000 if name=="deadline" else 0
         require(b["wait_end"]-b["wait_start"]==limit and b["wait_ticks"]>=limit
-                and bool(b["halts"])==bool(limit) and b["calls"]==10 and b["exit"]<=a["enter"],name)
+                and bool(b["halts"])==bool(limit) and b["calls"]==11 and b["exit"]<=a["enter"],name)
     if name=="oversize":
-        require(b["refused"]==9 and not b["wait_start"] and b["calls"]==10,name)
+        require(b["refused"]==10 and not b["wait_start"] and b["calls"]==11,name)
     for w in workers:
         i = w["cpu"]
         n = w["consumed"]
@@ -338,7 +410,7 @@ def check(name,row,elf,status):
         if w["wait_start"]:
             require(w["enter"]<=w["wait_start"]<=w["wait_start"]+w["wait_ticks"]<=w["exit"]
                     and 0<=w["wait_end"]-w["wait_start"]<=25000000,name+" reloj")
-        if name in ("spin","late_ipi","reuse"):
+        if name in ("spin","late_ipi","reuse","second_live"):
             require(w["exit"]-w["enter"]>=50000000 and w["slices"]>0,"plazo de desalojo")
         if name=="quota":
             require(w["calls"]==257 and w["refused"]==256 and not n,name)
@@ -348,24 +420,23 @@ def check(name,row,elf,status):
         if name in ("preempt","lost_fx"):
             require(w["slices"]>0,name+" sin preempcion")
         if status=="PR":
-            skip = int(name in ("preempt","retry"))
-            require(w["ack"]==1 and w["phase"]==3 and w["event"]==ROUNDS*8 and w["refused"]==14-skip
-                    and n==ROUNDS and not w["trap"] and w["proof"]==digest(i,n)
-                    and w["calls"]==207-skip+w["timeouts"]
+            require(w["ack"]==1 and w["phase"]==3 and w["event"]==ROUNDS*8 and w["refused"]==16-skip
+                    and n==ROUNDS and not w["trap"] and w["proof"]==digest(i,n,SECOND)
+                    and w["calls"]==209-skip+w["timeouts"]
                     and w["wait_end"]-w["wait_start"]==25000000,name+" respuesta")
             if name in ("lost_irq","lost_both"):
                 require(not w["irq"] and w["rescue"]>=1,name)
         else:
-            if (name in ("one_fault","early_fault","after_send","cancel_race","mid_fault") and i==4 or
+            if (name in ("one_fault","early_fault","after_send","cancel_race","mid_fault","second_fault") and i==4 or
                 name in ("poll","deadline","oversize") and i==2):
                 require(w["ack"]==1 and w["phase"]==4 and not w["trap"] and w["event"]&2
-                        and w["refused"]==(14 if n>=2 else 10 if w["wait_start"] else 8)
-                        and w["proof"]==digest(i,n),"cancelacion no observada por Rust")
+                        and w["refused"]==(15 if n>=2 else 11 if w["wait_start"] else 9)
+                        and w["proof"]==digest(i,n,SECOND if name=="second_fault" else 0),"cancelacion no observada por Rust")
                 continue
             trap = dict(io=13,foreign_page=14,guard=14,stack_nx=14,write_rx=14,bad_stack=2,
                         bad_rip=2,illegal=6,wrong_rights=6,spin=1,one_fault=6,early_fault=6,
                         after_send=6,cancel_race=6,late_ipi=1,poll=6,deadline=6,oversize=6,lost_fx=6,
-                        reuse=1,mid_fault=6,quota=1)[name]
+                        reuse=1,mid_fault=6,quota=1,second_fault=6,second_live=1)[name]
             require(w["ack"]==FAILED and w["trap"]==trap and not w["proof"],name+" fallo "+str(w))
             if trap==14:
                 require(w["cr2"]==dict(guard=0x401000,write_rx=0x400000,foreign_page=H+PAGE,
@@ -401,7 +472,8 @@ def main():
                (*pin["modules"],"start_service","switch_out","retire","user_frame","gate_b","gate_check",
                 "arm_timer.source","reload_space","finish_gate","flush_all","notify_peer.send",
                 "wait_block","wait_woke","wait_check","delivered","pending","cancelled","take_word",
-                "take_word.stamp","take_word.next","take_word.last","send_word.publish","wait_check.claim")]
+                "take_word.stamp","take_word.next","take_word.last","send_word.publish","wait_check.claim",
+                "joined.save","joined.again","final_ack","reopen.worker","remap_pair","release_second")]
     for pos in changes:
         image = bytearray(elf)
         image[pos] ^= 1

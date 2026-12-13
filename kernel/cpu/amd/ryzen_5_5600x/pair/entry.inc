@@ -14,6 +14,14 @@
 %define WAIT_TICKS 204
 %define TIMEOUTS 208
 %define WAIT_START 232
+; Solo BSP. Bases disjuntas para dos tandas de 64 generaciones.
+%define EPOCH 228
+%define SECOND 0x40000
+%define HISTORY_A CTX_A
+%define HISTORY_B (HISTORY_A+128)
+%if HISTORY_B+128 > TOP-96
+    %error "historial sobre pila supervisora"
+%endif
 ; Entrada en pila supervisora por LAPIC. Inicializar FX sin datos heredados.
 local_tests:
     mov r10, APIC

@@ -3,6 +3,11 @@
 task_start:
     jmp rendezvous
 start_service:
+    cmp byte [r9+RELOADED], 1
+    jne .initial
+    cmp dword [slots+EPOCH], SECOND
+    jne unexpected
+.initial:
     mov rax, [root_pa]
     lea rbx, [gate_a]
     cmp r8d, 2
@@ -32,6 +37,8 @@ start_service:
     wrmsr
     lea edi, [r8+0x10000]
     lea esi, [r8+0x20000]
+    add edi, [slots+EPOCH]
+    add esi, [slots+EPOCH]
     mov [r9+TOKEN], rdi
     mov [r9+FINISH], rsi
     mov rax, [abs REF]

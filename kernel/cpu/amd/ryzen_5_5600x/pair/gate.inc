@@ -92,7 +92,8 @@ retire:
     mov rax, [abs REF]
     mov [r9+EXITED], rax
     mov [r9+ACK], edx
-    mov byte [r9+RELOADED], 1
-    jmp park
+    cmp dword [slots+EPOCH], 0
+    je joined
+    jmp final_ack
 
 %include "cpu/amd/ryzen_5_5600x/pair/wake.inc"

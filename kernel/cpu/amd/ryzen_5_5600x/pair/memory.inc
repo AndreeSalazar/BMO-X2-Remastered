@@ -55,3 +55,24 @@ reload_space:
     mov rax, cr3
     mov cr3, rax
     ret
+
+; BSP, IF=0. Las cuatro hojas deben seguir ausentes tras doce recargas.
+; RX compartida de solo lectura y dos pilas privadas ya borradas.
+remap_pair:
+    lea rdi, [low_a+2*PAGE]
+    lea rsi, [low_b+2*PAGE]
+    mov rax, [rdi]
+    or rax, [rdi+16]
+    or rax, [rsi]
+    or rax, [rsi+16]
+    jnz unexpected
+    mov rax, [root_pa]
+    add rax, 11*PAGE+5
+    mov [rdi], rax
+    mov [rsi], rax
+    add rax, PAGE+2
+    bts rax, 63
+    mov [rdi+16], rax
+    add rax, PAGE
+    mov [rsi+16], rax
+    jmp release_second

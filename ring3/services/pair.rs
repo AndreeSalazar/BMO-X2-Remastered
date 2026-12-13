@@ -4,7 +4,7 @@
 mod call;
 use call::{expect, request};
 
-// Dos instancias del mismo binario. Un token por intercambio.
+// Dos parejas sucesivas. Ningun permiso cruza la barrera de sesion.
 #[unsafe(no_mangle)]
 #[unsafe(link_section = ".entry")]
 pub extern "C" fn start(channel: u64, finish: u64) -> ! {
@@ -24,6 +24,7 @@ pub extern "C" fn start(channel: u64, finish: u64) -> ! {
     expect(request(channel, 0, 1, 0), -3);
     let mut proof = value;
     let mut token = channel;
+    expect(request(channel ^ 0x40000, 1, value, 1), -2);
     for generation in 0..64 {
         let word = message(token, generation);
         let sent = request(token, 1, word, 1);
@@ -51,6 +52,7 @@ pub extern "C" fn start(channel: u64, finish: u64) -> ! {
     }
     expect(request(token - 256, 0, 0, 0), -2);
     expect(request(token, 1, 0, 1), -2);
+    expect(request(finish ^ 0x40000, 3, 0, 1), -2);
     if unsafe { marker.read_volatile() } != value { fail() }
     request(finish, 3, proof, 1);
     fail()

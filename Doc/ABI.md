@@ -16,7 +16,9 @@ El exito habilita una lectura. La cancelacion retira el extremo con -2.
 En amd_pair el token de la generacion g es el inicial mas 256 por g.
 Solo se admite el token activo del contexto. Tras 64 lecturas caduca
 el canal y queda el permiso independiente de cierre. La formula solo
-pertenece al banco. Conocerla no concede permisos.
+pertenece al banco. Conocerla no concede permisos. En la segunda pareja
+el BSP suma 40000h a las bases de canal y cierre. Solo la primera pareja
+puede dar paso a una segunda y debe terminar sin fallos.
 
 El [perfil de servicios](SERVICIOS.md#puerta) agrega objetos locales
 a las mismas dos llamadas. Solo permite instanciar la plantilla medida.

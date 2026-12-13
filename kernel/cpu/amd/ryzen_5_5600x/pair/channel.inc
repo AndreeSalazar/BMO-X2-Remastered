@@ -15,6 +15,7 @@ channel:
     shl ecx, 8
     add ecx, [r9+TAG]
     add ecx, 0x10000
+    add ecx, [slots+EPOCH]
     cmp rdi, rcx
     jne denied
     cmp cl, 2
@@ -90,6 +91,7 @@ ok:
 finish_gate:
     mov ecx, [r9+TAG]
     add ecx, 0x20000
+    add ecx, [slots+EPOCH]
     cmp rdi, rcx
     jne denied
     cmp rdi, [r9+FINISH]

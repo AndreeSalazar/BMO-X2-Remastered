@@ -59,6 +59,10 @@ displays a hexadecimal report and halts. **Photograph the entire panel**,
 including the last line. A partial result is useful too. There is no
 keyboard input, automatic upload or on-disk log in this probe.
 
+Run `python -B -m tools survey_bench --review --media A:/` to compare
+the three files under `EFI/BMO-X2` with the verified BSP build. This
+check only reads the volume. The SMP service experiment stays in QEMU.
+
 | Panel row | Expected on the reference board | What it measures |
 |---|---|---|
 | `FASE HOJA` | `00000009 8000001E` | Complete check using the AMD topology leaf |
@@ -132,10 +136,10 @@ the external monitor. The local test exercises trusted Ring 0 tasks.
 ### Two Rust services in Ring 3
 
 The [SMP service experiment](Doc/SMP-RUST.md) boots twelve virtual CPUs
-and runs two instances of [one Rust program](ring3/services/pair.rs)
+and runs two successive pairs of [one Rust program](ring3/services/pair.rs)
 on LAPICs 2 and 4. Each has a separate page table root, a private stack,
 a channel handle and an independent right to finish. They exchange
-**64 words in each direction** during one session using `INVOKE` and
+**64 words in each direction per session** using `INVOKE` and
 `WAIT`. Each read retires its handle. Two alternating cells per sender
 let a fast service publish its next word while its peer finishes the
 previous read. The kernel checks the mailbox before sleeping,
@@ -150,11 +154,16 @@ invalidation acknowledgement is missing, the kernel retains the stacks
 and mailbox contents. A live snapshot halfway through the exchange checks
 the contents and generation tags of all four cells.
 
-Run `python -B -m tools pair_bench` for 41 boots or add `--review` to check
-the saved evidence. Each normal instance makes 207 calls. That covers
-64 sends, 64 blocking waits, 64 reads, 14 deliberate rejections and
-one completion. The session ends after the last generation or on
-cancellation. Reopening a channel between new processes is still pending.
+After a successful first session all twelve CPUs must acknowledge
+invalidation before the BSP clears the stacks and mailboxes. The second
+pair starts at the Rust entry point with fresh handles. The test checks
+that the previous channel and completion handles are denied. A fault
+in the first pair stops the restart. The test covers one restart only.
+
+Run `python -B -m tools pair_bench` for 46 boots or add `--review` to check
+the saved evidence. Each normal instance makes 209 calls. That covers
+64 sends, 64 blocking waits, 64 reads, 16 deliberate rejections and
+one completion. A normal boot delivers 256 words across both sessions.
 USB, DMA and physical boot remain outside this profile.
 
 ### Sustained performance without overclocking
@@ -230,7 +239,7 @@ virtual hardware.
 | [AMD multiprocessing experiment](Reports/amd-mp.json) | 725 B | 56 KiB | Twelve virtual processors computed separate sums. |
 | [MASTER and SMP](Reports/amd-master.json) | 1,076 B | 56 KiB | Eight rounds, 440 blocks, 16 QEMU cases and 16 binary mutations. |
 | [Local SMP](Reports/amd-local.json) | 4,015 B | 64 KiB | 24 context switches and 96 page tags per successful boot, 30 QEMU cases and 28 binary mutations. |
-| [Rust services on SMP](Reports/amd-pair.json) | 4,778 B | 92 KiB | 128 messages, 41 QEMU cases and 48 binary mutations. |
+| [Rust services on SMP](Reports/amd-pair.json) | 5,312 B | 92 KiB | Two sessions, 256 messages, 46 QEMU cases and 55 binary mutations. |
 | [Unified services](Reports/unified.json) | 8,164 B | 68 KiB | 73 Q35 cases and two worker memory captures. |
 | [Unified services with twelve LAPICs](Reports/parked.json) | 8,189 B | 68 KiB | 32 Q35 cases. One active boot processor and eleven halted peers sampled through QMP. |
 
@@ -250,15 +259,14 @@ TCG exposes a synthetic six-core topology through CPUID leaf 0Bh.
 Physical Ryzen SMT and timer behavior still need separate validation.
 
 The Rust SMP profile reserves **112 KiB** including both code pages,
-92 KiB of kernel data, one shared 1,072-byte Rust program in its own page
-and two private user stacks. It uses 3,764 of the 4,096 critical bytes.
-The two normal runs took 4.7031 and 5.0781 seconds of QEMU process CPU
-time including firmware. The service lifetimes overlapped for 5.2544
-and 5.1909 ms on the virtual HPET. In the first run the receivers
-observed the next publication during 23 and 30 reads respectively.
-Both still verified all 64 words in order. With both IPI and local
-timer delivery suppressed, HPET kept the exchange moving and the
-sessions overlapped for 165.0002 ms. These are emulator measurements.
+92 KiB of kernel data, one shared 1,166-byte Rust program in its own page
+and two private user stacks. It uses 3,902 of the 4,096 critical bytes.
+The two normal boots took 4.6719 and 5.1875 seconds of QEMU process
+CPU time including firmware. In the first boot, the two services
+overlapped for 5.4706 ms in the first session and 0.5613 ms in the
+second. With IPI and local timer delivery suppressed, HPET kept both
+sessions moving. They recorded 203.9185 and 235.3481 ms of overlap.
+These intervals include suspended time and describe the emulator.
 
 The unified profile with twelve LAPICs has **3 bytes of code space left** and uses its full
 4,096-byte critical budget. Its total ELF reservation is 120 KiB, including

@@ -300,7 +300,20 @@ y caso negativo.
   la lectura ya concedida. Una IPI antigua solo obliga a revisar EVENT.
   Probar prefijos, cancelacion en plena tanda, agotamiento, reutilizacion,
   sellos antiguos, handles pasados y futuros, y cero bytes de las
-  cuatro celdas tras la barrera. Prohibir reciclar entre procesos.
+  cuatro celdas tras la barrera. El reciclaje entre procesos solo se
+  admite en la transicion acotada de amd_pair que sigue.
+- Permitir una segunda pareja del mismo binario solo tras dos cierres
+  normales con fase 3, 64 lecturas por servicio, ningun registro de WAIT
+  ni baja pendientes, permisos retirados y doce recargas de CR3. Una
+  cancelacion impide la reapertura. Exigir que las cuatro hojas sigan
+  ausentes antes del remapeo y limpiar pilas, FX, marcos y buzones.
+  Solo el BSP cambia la base de los dos tipos de handle. Rechazar
+  permisos anteriores y futuros. Nunca reutilizar la primera base.
+- Distinguir los acuses 1 y 2. Un acuse antiguo bloquea el borrado en
+  la segunda barrera. Comprobar la memoria entre sesiones y con la
+  segunda pareja en CPL3. Conservar el resumen de la primera en el BSP
+  fuera de las paginas de usuario. Prohibir una tercera pareja, mezclas
+  de binarios, inicio en placa o permisos de dispositivo en este ensayo.
 - Registrar WAIT en WB alineada con una operacion atomica que conserve
   avisos previos. Releer antes de HLT y al despertar. Solo el receptor
   arbitra entre entrega, baja y vencimiento. Un aviso tardio no entrega

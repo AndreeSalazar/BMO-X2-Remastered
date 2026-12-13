@@ -5,7 +5,11 @@ usan WAIT bloqueante con plazo y una IPI. Cada extremo recibe una palabra
 por generacion durante 64 intercambios. Un plazo vencido sin evento
 conserva el token. Consumir lo retira. Dos celdas por emisor permiten
 reutilizacion dentro de la sesion bajo el [contrato del canal](SMP-RUST.md#contrato-del-canal).
-La cancelacion es terminal. El [MASTER](MASTER-RENDIMIENTO.md#evidencia-y-siguiente-prueba)
+La cancelacion es terminal. Tras una primera sesion correcta, el BSP
+puede crear una segunda pareja con cuatro hojas reinstaladas tras la
+[barrera de retirada](SMP-RUST.md#memoria-y-retirada). Los tokens de
+ambas parejas pertenecen a rangos disjuntos.
+El [MASTER](MASTER-RENDIMIENTO.md#evidencia-y-siguiente-prueba)
 conserva dos selectores.
 
 En [unified](UNIFICADO.md) el buzon USB sigue usando WAIT e INVOKE.

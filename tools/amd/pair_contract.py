@@ -35,9 +35,9 @@ def assemble(folder):
     sources = [DIR+n for n in ("bootstrap/boot.asm","identity/profile.inc","local/layout.inc",
                "topology/topology.inc","local/map.inc","local/tables.inc","pair/entry.inc",
                "local/timer.inc","pair/context.inc","pair/gate.inc","pair/wake.inc","pair/memory.inc")]
-    require(names==sources+[(folder/"pair.bin").as_posix(),PAIR+"channel.inc",PAIR+"mailbox.inc",PAIR+"barrier.inc"],
+    require(names==sources+[(folder/"pair.bin").as_posix(),PAIR+"channel.inc",PAIR+"mailbox.inc",PAIR+"barrier.inc",PAIR+"reopen.inc"],
             "dependencias NASM "+str(names))
-    files.update(sources+[PAIR+"channel.inc",PAIR+"mailbox.inc",PAIR+"barrier.inc",PAIR+"boot.ld","kernel/boot/limine.conf"])
+    files.update(sources+[PAIR+"channel.inc",PAIR+"mailbox.inc",PAIR+"barrier.inc",PAIR+"reopen.inc",PAIR+"boot.ld","kernel/boot/limine.conf"])
     args = [LLVM/"ld.lld.exe","-T",PAIR+"boot.ld","-z","max-page-size=4096","--build-id=none",obj]
     run(*args,"-o",folder/"symbols.elf")
     run(*args,"--strip-all","-o",folder/"entry.elf")
@@ -61,13 +61,14 @@ MODULES = [
     ("pair_map","pair/memory.inc","Compartir solo RX y separar las pilas","stack_nx"),
     ("channel","pair/channel.inc","Arbitrar el turno de entrega y la baja","mid_fault"),
     ("send_word","pair/mailbox.inc","Alternar celdas y verificar generacion","wrong_stamp"),
-    ("rendezvous","pair/barrier.inc","Exigir altas y acuses antes de limpiar","missing")
+    ("rendezvous","pair/barrier.inc","Exigir altas y acuses antes de limpiar","missing"),
+    ("reopen","pair/reopen.inc","Separar dos sesiones tras doce recargas","stale_epoch")
 ]
 CORE = set(("add and bt bts call cld cli cmp cpuid div fxrstor64 fxsave64 hlt imul inc iretq "
             "ja jae jb je jmp jne lea lgdt lidt lodsq loop ltr mov movabs movzx not or out pop "
             "push rdmsr ret retfq shl shr sti stosq sub test wrmsr xor").split())|{"rep movsq","rep stosq","lock cmpxchg"}
 CORE.update(("lock bts","lock btr"))
-AUX = set("add and shl shr call cmp dec inc ja jae jb je jmp jne lea loop mov out sub test xor".split())|{"rep stosq","lock bts","lock btr","lock cmpxchg","lock add"}
+AUX = set("add or stosq and shl shr call cmp dec inc ja jae jb je jmp jne lea loop mov out sub test xor".split())|{"rep stosq","rep stosd","rep movsq","lock bts","lock btr","lock cmpxchg","lock add"}
 USER = set("sub lea add bts call cmp inc je jmp jne mov movabs not or pop push rol test ud2 xor syscall ret".split())
 A = 27*PAGE
 U = 0x400000
@@ -140,6 +141,15 @@ def analyze(image,l,h,client):
     kernel = decode(0,image[PAGE:PAGE+critical],CORE)+decode(A,image[4*PAGE:4*PAGE+aux],AUX)
     user = decode(U,client[:6],USER)+decode(U+16,client[16:],USER)
     check_stack(user)
+    # Hojas de retorno derivadas de root_pa, misma RX, dos RW NX separadas.
+    pt = offset(l["remap_pair"])
+    require(image[pt+41:pt+78].hex()==
+            "480505b00000488907488906480502100000480fbae83f4889471048050010000048894610"
+            and l["code_end"]==l["remap_pair"]+83,"remapeo CPL3")
+    pos = offset(l["release_second"])
+    require(image[pos+6:pos+10]==struct.pack("<I",0x40000) and image[pos+16]==3
+            and image[offset(l["final_ack"]):offset(l["final_ack"])+8].hex()=="41c6819c00000002",
+            "segunda sesion")
     starts = {i.address for i in kernel+user}
     edges,writes,special,refs = [],[],[],[]
     for i in kernel+user:
@@ -151,7 +161,7 @@ def analyze(image,l,h,client):
             if op=="call":
                 require(i.address+i.size in starts and x.imm in (U,l["reload_space"],l["arm_timer"],l["sleep_once"],l["notify_peer"]),label)
             edges.append(f"{i.address}>{x.imm}")
-        if op in ("call","push","ltr","fxsave64","stosq","rep stosq","rep movsq") or op.startswith("lock "):
+        if op in ("call","push","ltr","fxsave64","stosq","rep stosq","rep stosd","rep movsq") or op.startswith("lock "):
             writes.append(label)
         for x in i.operands:
             if x.type!=cs.CS_OP_MEM:
@@ -160,7 +170,7 @@ def analyze(image,l,h,client):
                 dst = i.address+i.size+x.mem.disp
                 require(dst in starts or PAGE<=dst<=27*PAGE-x.size,label)
                 refs.append(f"{i.address}>{dst}")
-            if x.access&cs.CS_AC_WRITE and op not in ("fxsave64","stosq","rep stosq","rep movsq") and not op.startswith("lock "):
+            if x.access&cs.CS_AC_WRITE and op not in ("fxsave64","stosq","rep stosq","rep stosd","rep movsq") and not op.startswith("lock "):
                 require(op in ("mov","and","inc","lock cmpxchg"),label)
                 if i.address>=U:
                     require(not x.mem.index and x.size==8 and (
@@ -190,11 +200,11 @@ def analyze(image,l,h,client):
                  if i.mnemonic=="rdmsr"]==["b9800000c0","b977020000","b91b000000","b9800000c0"],
             "MSR no autorizado")
     require([i.bytes.hex() for i in kernel if i.mnemonic in
-             ("lgdt","ltr","lidt","retfq","fxrstor64","fxsave64","iretq","rep movsq","rep stosq")
+             ("lgdt","ltr","lidt","retfq","fxrstor64","fxsave64","iretq","rep movsq","rep stosq","rep stosd")
              or i.op_str.startswith("ss,")]==
             ["410f0191c8010000","0f00d8","410f0199d2010000","8ed0","48cb","490fae8900080000",
              "48cf","490fae8100060000","490fae8900080000","f348a5","8ed0","490fae8900060000",
-             "48cf","48cf","490fae8900080000","f348ab","f348ab","8ed0","f348ab","f348ab","f348ab"],"estado y limpieza")
+             "48cf","48cf","490fae8900080000","f348ab","f348ab","8ed0","f348ab","f348ab","f348ab","f348ab","f348ab","f348a5","f3ab"],"estado y limpieza")
     require([i.bytes.hex() for i in kernel if i.mnemonic=="mov" and i.op_str.startswith("dword ptr [r10")]==
             ["41c7825003000000000100","41c7826003000000000100","41c782f00000003f010000",
              "41c782e003000003000000","41c7828003000000000000","41c7822003000030000000",

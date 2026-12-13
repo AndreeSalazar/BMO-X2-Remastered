@@ -307,6 +307,9 @@
     "tools.amd.amd_bench": [
       "tools/amd/amd_threads.ps1"
     ],
+    "tools.amd.pair_bench": [
+      "tools/amd/pair_order.asm"
+    ],
     "tools.amd.ryzen_inventory": [
       "tools/amd/ryzen_topology.ps1"
     ],
@@ -788,14 +791,17 @@
         "kernel/cpu/amd/ryzen_5_5600x/pair/context.inc",
         "kernel/cpu/amd/ryzen_5_5600x/pair/entry.inc",
         "kernel/cpu/amd/ryzen_5_5600x/pair/gate.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/pair/mailbox.inc",
         "kernel/cpu/amd/ryzen_5_5600x/pair/memory.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/pair/reopen.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/pair/wake.inc",
         "kernel/cpu/amd/ryzen_5_5600x/topology/topology.inc",
         "ring3/input/call.rs",
         "ring3/input/client.ld",
         "ring3/services/pair.rs"
       ],
       "sites": "kernel/cpu/amd/ryzen_5_5600x/contracts/pair-sites.json",
-      "elf_sha256": "63a21601bd3180fadb537aa89d1e6cef4face13a6ca662b96893beb41460fec5",
+      "elf_sha256": "c7c3a05987b9cc462b519104bcf1f4fa25135476592a64810c6d0ceeddf473ba",
       "reports": [
         "Reports/amd-pair.json"
       ]

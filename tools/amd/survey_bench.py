@@ -20,6 +20,15 @@ from tools.platform.platform_contract import H, LLVM, PAGE, ROOT, require, run, 
 SCREEN = ROOT/"Reports/ryzen-survey.png"
 
 
+def verify_media(root,files):
+    """Solo lectura. La raiz indica el volumen FAT, nunca el disco completo."""
+    directory = root/"EFI"/"BMO-X2"
+    for name,expected in files.items():
+        path = directory/name
+        require(path.is_file() and sha256(path.read_bytes())==expected,"BSP 01 no coincide: "+str(path))
+    print("BSP 01 verificado en",directory,"(3 archivos, solo lectura)")
+
+
 def machine(args,name,bridge):
     args = configure(args,name,bridge)
     if name=="inactive":
@@ -101,6 +110,7 @@ def main():
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--record",action="store_true")
     modes.add_argument("--review",action="store_true")
+    parser.add_argument("--media",type=Path,help="Cotejar EFI/BMO-X2 en la raiz indicada sin modificarla")
     args = parser.parse_args()
     source_lines(ROOT)
     manifest = json.loads((ROOT/"kernel/manifest.json").read_bytes())
@@ -127,6 +137,8 @@ def main():
     cases = probes(image,l)
     require(files["BOOTX64.EFI"]==manifest["bootloader"]["efi_sha256"]
             and all(m["negative"] in cases for m in pin["modules"].values()),"EFI o controles")
+    if args.media:
+        verify_media(args.media,files)
     header = dict(state="qemu",files=files,profile="ryzen_survey",permissions=[],frozen=False,
                   code_bytes=pin["bytes"],data_bytes=pin["data_bytes"],elf_bytes=len(image),
                   panel_pixels=512*336,mutations=len(changes),cpu_w=None,cpu_c=None)
@@ -152,6 +164,8 @@ def main():
         validate(name,report["cases"][name],blob,status)
     require(report["cases"]["normal"]["screen_sha256"]==report["cases"]["repeat"]["screen_sha256"],
             "panel inestable")
+    if args.media and not args.review:
+        verify_media(args.media,files)
     if not args.review:
         if args.record:
             shutil.copyfile(folder/"normal/screen.png",SCREEN)

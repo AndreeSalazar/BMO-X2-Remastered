@@ -67,3 +67,16 @@ Desde la raiz usar `python -B -m tools survey_bench` para repetir los
 arranques virtuales o `python -B -m tools survey_bench --review` para
 cotejar el contrato y el informe sin arrancar QEMU. El banco solo crea
 una ESP local en build/host. No modifica el volumen de prueba.
+
+Para comparar el volumen preparado con los tres archivos de BSP 01,
+ejecutar `python -B -m tools survey_bench --review --media A:/`. Si se
+omite `--review`, el banco compara los archivos antes y despues de los
+13 arranques de QEMU. La prueba virtual usa copias en build/host.
+No montar el volumen fisico como disco de QEMU. Si falla una huella,
+detener la prueba y revisar el archivo que indica el banco.
+
+Usar la entrada exacta `BMO-X2_R` que apunta a
+`\EFI\BMO-X2\BOOTX64.EFI`. Las entradas antiguas de BMO-X2 y RTX
+pertenecen a otros perfiles. No copiar amd_pair ni sus controles a la
+particion de arranque. La fase 09 con hoja 8000001E confirma la lectura
+del BSP y deja pendiente el alta de los otros once procesadores.
