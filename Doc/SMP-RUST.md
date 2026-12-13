@@ -18,7 +18,7 @@ se ensambla con NASM. Ningun objeto Rust se enlaza con la RX del nucleo.
    [ensayo de reloj](SMP-LOCAL.md). No se activa un dispositivo USB.
 3. Cada ejecutor autorizado tiene LSTAR propia. Antes de escribir en
    SYSCALL cambia a la pila de su puesto. La continuacion unica es
-   400005h con RSP 402FC8h. Los selectores de usuario son CS 33h y
+   400005h con RSP 402FA8h. Los selectores de usuario son CS 33h y
    SS 2Bh. Una interrupcion deduce el puesto desde IST3. Los GPR de
    usuario nunca eligen la tabla de derechos.
 4. Un turno vencido guarda 15 GPR, los cinco campos del marco y 512 B
@@ -27,39 +27,61 @@ se ensambla con NASM. Ningun objeto Rust se enlaza con la RX del nucleo.
    y dominio activo. RF se limpia en el marco de usuario. El perfil
    admite x87, MMX y SSE2, sin OSXSAVE ni migracion.
 5. Cada instancia tiene una sesion de 500 ms de HPET comprobada al
-   usar la puerta, al revisar WAIT y al reanudar una tarea. El maximo es de 16
+   usar la puerta, al revisar WAIT y al reanudar una tarea. El maximo es de 256
    solicitudes por instancia. El vencimiento puede observarse despues
    del plazo, en la comprobacion siguiente. No es tiempo real duro.
 
 ## Contrato del canal
 
-El banco fija dos extremos de una palabra de 64 bits y un permiso de
-finalizacion por instancia. El identificador de canal es 10000h mas el
-LAPIC y el de finalizacion es 20000h mas el LAPIC. Son valores publicos.
-La [puerta](../kernel/cpu/amd/ryzen_5_5600x/pair/channel.inc) valida el
-token completo contra la concesion del contexto local, el tipo, la
-generacion fija y el estado. Los valores y operaciones solo pertenecen
-a este perfil. No hay alta dinamica, delegacion ni reutilizacion.
+La sesion mantiene dos extremos durante 64 intercambios en cada sentido.
+Cada uno tiene su propio token de generacion y un permiso independiente
+de cierre. Para g entre 0 y 63 el token es 10000h + LAPIC + 256*g. El
+permiso de cierre es 20000h + LAPIC. Los valores son publicos. La
+[puerta](../kernel/cpu/amd/ryzen_5_5600x/pair/channel.inc) exige el
+token completo activo del contexto, su clase, generacion y estado.
+El tiempo y la cuota pertenecen a la sesion entera.
 
 | Peticion | Condicion y efecto |
 |---|---|
-| INVOKE 1 sobre el canal | Publicar una sola palabra antes de la fase 1. Un unico escritor por buzon. |
+| INVOKE 1 sobre el canal | En fase 0, publicar una palabra de 64 bits y pasar a fase 1. |
 | WAIT 0 sobre el canal | Fase 1, RDX cero. RSI de 0 a 25000000 ticks HPET. Cero consulta. Un plazo positivo permite bloquear. Exito entrega 1 y pasa a fase 2. |
-| INVOKE 2 sobre el canal | En fase 2 y con dato cero devuelve la palabra ajena y retira el token. |
-| INVOKE 3 sobre el permiso de cierre | Acepta el resultado de Rust tras consumir o cancelar. Termina la instancia. |
+| INVOKE 2 sobre el canal | Fase 2 con dato cero. Comprobar sello, leer una vez, retirar el token y avanzar a fase 0 de la siguiente generacion. Tras la lectura 64 queda en fase 3 sin token. |
+| INVOKE 3 sobre el permiso de cierre | Aceptar el resultado de Rust solo en fase 3 o al cancelar en fase 4. |
 
-El valor de prueba es el canal XOR 5A5Ah. Rust comprueba la palabra del
-otro extremo y su propia marca de pila. Devuelve la palabra recibida
-rotada siete bits a la izquierda y combinada con la marca mediante XOR.
-El verificador reconstruye ambos resultados. Por instancia hay ocho
-rechazos esperados, incluidos un token ajeno, uno retirado, un bit alto
-de mas, una segunda publicacion y un selector que solo coincide en sus
-32 bits bajos.
+### Por que bastan dos celdas
 
-Si el par falla antes de completar WAIT, el receptor observa la baja,
-pierde su canal y recibe -2. En el control `one_fault`, LAPIC 2 sufre
-#UD. Rust en LAPIC 4 confirma que el extremo ya no vale y entrega su
-marca local con el permiso de cierre. La sesion completa registra fallo.
+El [buzon](../kernel/cpu/amd/ryzen_5_5600x/pair/mailbox.inc) ocupa
+32 B en los desplazamientos 480 a 511 de cada pagina emisora entre
+IDTR e IDT. Cada celda guarda dato y token del productor. La paridad
+de g selecciona la celda local. Un emisor solo avanza despues de leer
+la palabra del par. Para escribir g+2 tuvo que leer g+1 y para publicar
+g+1 el par tuvo que leer g. Asi, al sobrescribir g ya no quedan lectores.
+Esta prueba requiere dos productores fijos, uno por sentido, y una lectura
+por envio. No permite escritores adicionales ni envio libre en rafagas.
+
+El modelo del banco recorre 1529 estados alcanzables en el camino normal.
+Distingue escritura, publicacion, concesion y lectura por CPU. Comprueba
+que g-2 ya fue leida antes de escribir g, que no se desplaza la palabra
+concedida y que hay progreso. Tambien encuentra una intercalacion donde
+una unica celda sobrescribiria g-1. El modelo supone operaciones ordenadas
+y omite fallos y relojes. QEMU prueba esas rutas en el binario.
+
+Los antiguos 8 B de dato local guardan ahora dos contadores de 32 bits,
+lecturas completadas y lecturas en las que ya se observo la publicacion
+siguiente. El receptor exige en la celda el token del mismo intercambio
+con el identificador del otro LAPIC. Un sello incoherente detiene la
+imagen antes de leer el dato. Un token caducado de usuario se deniega
+sin modificar el buzon ni la generacion actual.
+
+Rust valida cada palabra, incluida la palabra cero de g=1 y todos los
+bits a uno en g=2. El resto usa el token XOR 5A5Ah. Acumula cada lectura
+con una rotacion de siete bits de la prueba anterior y XOR con el dato.
+La semilla es la marca de pila local. El banco reconstruye el resultado
+en Python, tambien para el prefijo recibido antes de una baja.
+El camino normal usa 192 llamadas utiles, 14 denegaciones deliberadas
+y un cierre. La denegacion de permisos antiguos incluye enviar, esperar
+y leer. Tambien se prueban un token futuro, uno ajeno, bits altos,
+segunda publicacion, cierre prematuro y agotamiento.
 
 ### Como se duerme sin perder una publicacion
 
@@ -71,19 +93,22 @@ y 232 a 239. El auxiliar solo lee HPET para decidir el plazo. La
 [entrega de la IPI y el reposo](../kernel/cpu/amd/ryzen_5_5600x/pair/wake.inc)
 pertenecen a la pagina critica.
 
-1. El productor escribe la palabra y pone el bit 0 de EVENT del receptor
-   con LOCK BTS. Una baja por fallo pone el bit 1. El receptor registra
-   su espera poniendo el bit 2 con LOCK BTS. La operacion conserva
-   publicaciones y bajas anteriores. Solo se admite una generacion.
-2. El receptor comprueba la sesion y trata de cambiar atomicamente
-   5 a 8 con LOCK CMPXCHG. Esto concede una lectura. Si la baja llego
-   primero, el receptor retira el canal, marca 16 y devuelve -2. Si
-   llega despues de la concesion, 8 pasa a 10 y la palabra sigue
-   disponible hasta la lectura. El BSP conserva el buzon hasta la barrera.
-3. Solo 4 puede vencer. Si el plazo se alcanza sin evento, cambiar 4 a 0
-   atomicamente y devolver -4 sin retirar el canal. Si otro nucleo cambio
-   la palabra, resolver su aviso. El evento visible al revisar tiene
-   prioridad sobre el plazo relativo. El limite de sesion prevalece.
+1. El productor escribe dato y sello en memoria WB y publica con LOCK ADD
+   de 8 sobre EVENT del receptor. Los bits 3 en adelante cuentan envios.
+   El bit 0 se reserva, el bit 1 registra la baja terminal y el 2 una
+   espera. LOCK BTS registra WAIT conservando avisos anteriores.
+2. El receptor revisa la sesion y la baja. Resta sus lecturas a los
+   envios observados. Cero indica espera pendiente, 1 o 2 permiten una
+   lectura. Una distancia imposible detiene el perfil. LOCK CMPXCHG
+   quita el registro solo si toda la palabra sigue igual. Si cambia,
+   volver a decidir sin perder la publicacion ni la baja.
+3. Si gana la baja, retirar el canal con -2. Si gana la entrega,
+   respetar esa lectura. Al observar la baja en un envio posterior se
+   retira el canal. El cierre independiente conserva el prefijo de Rust.
+   Sin evento al vencer, retirar solo el registro con LOCK CMPXCHG y
+   devolver -4. El usuario puede reintentar WAIT sin repetir el envio.
+   El evento visible al revisar precede al plazo relativo. El limite
+   de sesion prevalece.
 4. Con espera pendiente y plazo vigente, STI, HLT y CLI con R9 de
    usuario guardado en pila local. El emisor solo intenta una IPI fija
    50 al otro LAPIC si ve el registro y el ICR esta libre. Una IPI
@@ -107,7 +132,7 @@ anaden a las cuatro del [perfil anterior](SMP-LOCAL.md).
 | 13 a 16 | PML4 A y tres tablas compartidas de la rama alta supervisora |
 | 17 a 19 | Rama baja A |
 | 20 a 23 | PML4 B y rama baja B |
-| 24 | Plantilla Rust de 521 B, segmento R, mapeado RX en ambas ramas de usuario |
+| 24 | Plantilla Rust de 1072 B, segmento R, mapeado RX en ambas ramas de usuario |
 | 25 y 26 | Pilas privadas de Ring 3, RW NX. Alias supervisor para limpieza |
 | 27 | Ring 0 RX auxiliar para canal y barreras |
 
@@ -121,8 +146,8 @@ La baja corta los permisos, retira ambas hojas del dominio, recarga CR3
 y borra FX, marcos y pilas de entrada del servicio. El BSP espera la
 recarga de los doce puestos antes de borrar los dos buzones y las dos
 pilas de usuario. En `missing_flush` se suprime el acuse de los puestos
-de reserva. Las PTE estan ausentes y las dos marcas se conservan en
-memoria fisica. El cierre queda bloqueado. No hay reciclaje por timeout.
+de reserva. Las PTE estan ausentes. Se conservan las dos marcas de
+pila y los cuatro pares de palabra y sello en memoria fisica. El cierre queda bloqueado. No hay reciclaje por timeout.
 Una NMI en este perfil es terminal. La NMI de retirada de amd_local
 no se aplica a marcos de usuario.
 
@@ -133,36 +158,40 @@ no se aplica a marcos de usuario.
 | Entrada y topologia | 218 + 373 | Directorio, firma y capacidades |
 | Mapa y tablas locales | 308 + 526 | Raiz supervisora, GDT e IST |
 | Excepciones y reloj | 162 + 916 | Fallos de proceso, IPI, calibracion y rescate |
-| Contexto y puerta | 503 + 393 | Preempcion, retorno y revocacion |
+| Contexto y puerta | 503 + 396 | Preempcion, retorno y revocacion |
 | Aviso y bloqueo | 103 | ICR dirigido y HLT con reloj de respaldo |
 | Mapa de los servicios | 259 | Ramas bajas y recarga de CR3 |
-| Canal y barreras | 509 + 338 | Arbitraje de WAIT y cierre conjunto |
+| Canal y barreras | 492 + 354 | Arbitraje de WAIT y cierre conjunto |
+| Buzon | 168 | Doble celda, sello y cambio de token |
 
-Antes se contaban 3543 B criticos y 697 B auxiliares. Ahora son 3761 B
-criticos y 847 B auxiliares. Quedan 335 B criticos. El coste adicional
-es de 368 B de codigo y cero paginas. Rust ocupa 127 B menos.
-El ELF de 17880 B reserva 112 KiB alineados, con 100 KiB de Ring 0 y
+La base anterior ocupaba 3761 B criticos y 847 B auxiliares. Ahora
+son 3764 B criticos y 1014 B auxiliares. Quedan 332 B criticos. El
+incremento total de 170 B incluye 3 B criticos por la cuota de 256.
+Rust crece 551 B en su pagina. Su pila usa 80 B contando el retorno
+de CALL. El verificador recorre los caminos del cliente, exige la
+misma profundidad al unir ramas y comprueba cada llamada a la puerta.
+El ELF de 18048 B reserva 112 KiB alineados, con 100 KiB de Ring 0 y
 12 KiB de Ring 3. La pila de llamada supervisora usa hasta 40 B al
 entrar o retornar a CPL3. El marco de IRQ con GPR ocupa 160 B en IST3.
 La espera anidada usa 24 B incluyendo el ajuste de alineacion.
 
 | Caso | HLT dentro de WAIT en 2 y 4 | IPI recibidas en 2 y 4 | Solape en ms | CPU de QEMU en s |
 |---|---|---|---:|---:|
-| normal | 0 y 0 | 0 y 0 | 1.1453 | 4.7812 |
-| repeat | 0 y 0 | 0 y 0 | 1.1366 | 5.0156 |
-| wait_first | 0 y 2 | 0 y 1 | 0.4631 | 5.0781 |
-| reverse | 2 y 0 | 1 y 0 | 0.5667 | 4.7031 |
-| lost_irq | 0 y 5 | 0 y 1 | 0.4972 | 5.2969 |
-| lost_ipi | 0 y 2 | 0 y 0 | 0.4219 | 5.1094 |
-| lost_both | 0 y 6 | 0 y 0 | 0.3825 | 5.1875 |
+| normal | 26 y 20 | 35 y 34 | 5.2544 | 4.7031 |
+| repeat | 23 y 21 | 32 y 34 | 5.1909 | 5.0781 |
+| wait_first | 20 y 20 | 34 y 32 | 1.5248 | 4.8438 |
+| reverse | 29 y 24 | 47 y 33 | 1.6998 | 5.1094 |
+| lost_irq | 20 y 21 | 27 y 24 | 1.6314 | 5.2500 |
+| lost_ipi | 61 y 62 | 0 y 0 | 137.2253 | 5.0312 |
+| lost_both | 33 y 37 | 0 y 0 | 165.0002 | 5.0000 |
 
-Cada fila registro 12 llamadas por servicio, incluidos ocho rechazos
-de control. La version anterior de lost_irq registraba 686 y 630. Se
-elimino el sondeo de Rust y se separo el testigo de preempcion. Estos
-recuentos miden trafico de la ABI. La carga y el orden de arranque
-cambiaron. Con ambos avisos suprimidos, la espera de LAPIC 4 duro
-29.039 ms segun HPET, incluida la demora inducida al inicio del emisor.
-En deadline, 5 ms pedidos se observaron a los 5.9891 ms.
+Cada fila registro 207 llamadas por servicio. HLT cuenta entradas a
+reposo dentro de WAIT e IPI cuenta avisos atendidos, incluidos los
+tardios. La entrega se contabiliza al consumir y nunca por interrupcion.
+En normal, LAPIC 2 observo 23 veces la siguiente publicacion al consumir
+la actual y LAPIC 4 la observo 30 veces. En mid_fault el receptor confirmo
+las primeras 32 palabras y cerro por baja. En cancel_race confirmo una.
+En after_send la baja precedio a la concesion y confirmo cero.
 
 El solape se calcula con el menor final menos el mayor inicio, segun
 el HPET virtual. Incluye suspensiones. El tiempo de proceso incluye
@@ -175,7 +204,7 @@ python -B -m tools pair_bench --review
 
 El [banco](../tools/amd/pair_bench.py) enlaza dos veces, contrasta los
 [sitios](../kernel/cpu/amd/ryzen_5_5600x/contracts/pair-sites.json)
-y prueba 38 mutaciones de contrato. La primera orden ejecuta 36 casos.
+y prueba 48 mutaciones de contrato. La primera orden ejecuta 41 casos.
 La segunda coteja el [informe](../Reports/amd-pair.json) y el enlace.
 Solo `--record` sustituye la evidencia.
 
@@ -192,12 +221,18 @@ Solo `--record` sustituye la evidencia.
   En poll, deadline y oversize se altera el plazo del cliente. La plantilla
   de exito recibe un error y ejecuta UD2 deliberadamente. Se comprueban
   los contadores de plazo y rechazo. En cancel_race se exige exactamente
-  una salida valida en Rust. En la corrida guardada gano la entrega
-  (EVENT 10). En after_send gano la baja (16). preempt y lost_fx verifican XMM15 bajo
-  desalojo sin exigir que un mensaje disponible espere un turno.
-- Amarillo para reuso del canal, carga sostenida, p99 y fallo conjunto
-  de todos los relojes. El coste de una espera medido dentro de la
-  puerta excluye la vuelta a Rust.
+  una salida valida en Rust por palabra. preempt y lost_fx verifican
+  XMM15 bajo desalojo en una variante con trabajo acotado.
+- Verde en QEMU para reutilizacion dentro de la pareja. En reuse se
+  detienen ambos clientes tras 32 lecturas y se verifican en RAM las
+  generaciones 30 y 31 en ambas direcciones. En missing_flush se guardan
+  62 y 63. En wrong_stamp repetir el sello 0 impide la segunda lectura.
+  En mid_fault se interrumpe LAPIC 2 tras 32 lecturas y se valida el
+  prefijo del par. En retry el segundo WAIT consume tras una consulta
+  pendiente. En quota la llamada 257 corta la instancia.
+- Amarillo para reapertura entre procesos, carga sostenida, p99 y fallo
+  conjunto de todos los relojes. Los contadores de tiempo de WAIT
+  conservan la ultima muestra por servicio y excluyen el retorno a Rust.
 - Rojo para transferir esta imagen a metal, mezclar USB o conceder DMA.
   El banco usa direcciones de Q35. La integracion exige inventario
   fisico, aislamiento PCI y AMD-Vi, drenaje y entrega real de IRQ.

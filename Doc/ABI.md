@@ -13,6 +13,10 @@ En ese perfil RSI en WAIT admite de 0 a 25000000 ticks del HPET Q35
 de 100 MHz. Cero consulta y un valor positivo permite dormir. RDX debe
 ser cero. El vencimiento sin evento devuelve -4 y conserva el extremo.
 El exito habilita una lectura. La cancelacion retira el extremo con -2.
+En amd_pair el token de la generacion g es el inicial mas 256 por g.
+Solo se admite el token activo del contexto. Tras 64 lecturas caduca
+el canal y queda el permiso independiente de cierre. La formula solo
+pertenece al banco. Conocerla no concede permisos.
 
 El [perfil de servicios](SERVICIOS.md#puerta) agrega objetos locales
 a las mismas dos llamadas. Solo permite instanciar la plantilla medida.

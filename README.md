@@ -134,9 +134,11 @@ the external monitor. The local test exercises trusted Ring 0 tasks.
 The [SMP service experiment](Doc/SMP-RUST.md) boots twelve virtual CPUs
 and runs two instances of [one Rust program](ring3/services/pair.rs)
 on LAPICs 2 and 4. Each has a separate page table root, a private stack,
-a channel handle and an independent right to finish. They exchange one
-word each through `INVOKE` and `WAIT`. Each service makes one blocking
-wait for its message. The kernel checks the mailbox before sleeping,
+a channel handle and an independent right to finish. They exchange
+**64 words in each direction** during one session using `INVOKE` and
+`WAIT`. Each read retires its handle. Two alternating cells per sender
+let a fast service publish its next word while its peer finishes the
+previous read. The kernel checks the mailbox before sleeping,
 wakes on an interprocessor interrupt and rechecks on timer interrupts
 in case the notification was lost.
 
@@ -144,14 +146,15 @@ When one worker faults, the other observes cancellation, checks that its
 channel has been revoked and uses its own completion handle. In a separate
 test both workers stop making calls. QEMU captures both live address spaces
 before the kernel removes their mappings at the session deadline. If an
-invalidation acknowledgement is missing, the kernel retains both pages.
+invalidation acknowledgement is missing, the kernel retains the stacks
+and mailbox contents. A live snapshot halfway through the exchange checks
+the contents and generation tags of all four cells.
 
-Run `python -B -m tools pair_bench` for 36 boots or add `--review` to check
-the saved evidence. With local timer interrupts masked, the previous
-polling test recorded 686 and 630 calls. Each service now uses 12 calls
-including eight deliberate rejections. The test controls launch order
-to exercise sleep in both directions. Call counts measure ABI traffic.
-They do not predict latency or energy on a physical Ryzen.
+Run `python -B -m tools pair_bench` for 41 boots or add `--review` to check
+the saved evidence. Each normal instance makes 207 calls. That covers
+64 sends, 64 blocking waits, 64 reads, 14 deliberate rejections and
+one completion. The session ends after the last generation or on
+cancellation. Reopening a channel between new processes is still pending.
 USB, DMA and physical boot remain outside this profile.
 
 ### Sustained performance without overclocking
@@ -169,7 +172,7 @@ limit how much of a frame can run in parallel.
 
 At 240 FPS a frame takes about 4.17 ms. Waiting a full 1.25 ms timer
 interval would spend 30% of that budget. The next IPC measurement needs
-repeated messages and a distribution of wakeup delays under load.
+a distribution of wakeup delays under sustained load.
 
 BMO-X2_R leaves clock, voltage, cooling and electrical limits to the
 processor and firmware. CPU occupancy alone cannot establish power draw
@@ -227,7 +230,7 @@ virtual hardware.
 | [AMD multiprocessing experiment](Reports/amd-mp.json) | 725 B | 56 KiB | Twelve virtual processors computed separate sums. |
 | [MASTER and SMP](Reports/amd-master.json) | 1,076 B | 56 KiB | Eight rounds, 440 blocks, 16 QEMU cases and 16 binary mutations. |
 | [Local SMP](Reports/amd-local.json) | 4,015 B | 64 KiB | 24 context switches and 96 page tags per successful boot, 30 QEMU cases and 28 binary mutations. |
-| [Rust services on SMP](Reports/amd-pair.json) | 4,608 B | 92 KiB | Blocking WAIT across two CPUs, 36 QEMU cases and 38 binary mutations. |
+| [Rust services on SMP](Reports/amd-pair.json) | 4,778 B | 92 KiB | 128 messages, 41 QEMU cases and 48 binary mutations. |
 | [Unified services](Reports/unified.json) | 8,164 B | 68 KiB | 73 Q35 cases and two worker memory captures. |
 | [Unified services with twelve LAPICs](Reports/parked.json) | 8,189 B | 68 KiB | 32 Q35 cases. One active boot processor and eleven halted peers sampled through QMP. |
 
@@ -247,15 +250,15 @@ TCG exposes a synthetic six-core topology through CPUID leaf 0Bh.
 Physical Ryzen SMT and timer behavior still need separate validation.
 
 The Rust SMP profile reserves **112 KiB** including both code pages,
-92 KiB of kernel data, one shared 521-byte Rust program in its own page
-and two private user stacks. It uses 3,761 of the 4,096 critical bytes.
-The two normal runs took 4.7812 and 5.0156 seconds of QEMU process CPU
-time including firmware. The two service lifetimes overlapped for
-1.1453 and 1.1366 ms on the virtual HPET, including suspended time.
-Both messages were already ready at the first check in those runs.
-The ordered tests recorded two halts and one IPI on each receiving
-CPU in turn. HPET recovered the exchange even with both the IPI and
-local timer interrupt suppressed.
+92 KiB of kernel data, one shared 1,072-byte Rust program in its own page
+and two private user stacks. It uses 3,764 of the 4,096 critical bytes.
+The two normal runs took 4.7031 and 5.0781 seconds of QEMU process CPU
+time including firmware. The service lifetimes overlapped for 5.2544
+and 5.1909 ms on the virtual HPET. In the first run the receivers
+observed the next publication during 23 and 30 reads respectively.
+Both still verified all 64 words in order. With both IPI and local
+timer delivery suppressed, HPET kept the exchange moving and the
+sessions overlapped for 165.0002 ms. These are emulator measurements.
 
 The unified profile with twelve LAPICs has **3 bytes of code space left** and uses its full
 4,096-byte critical budget. Its total ELF reservation is 120 KiB, including

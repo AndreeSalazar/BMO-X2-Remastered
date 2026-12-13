@@ -16,19 +16,19 @@ gate_check:
     jne unexpected
     cmp rcx, 0x400005
     jne bad_frame
-    cmp r11, 0x402fc8
+    cmp r11, 0x402fa8
     jne bad_frame
     mov rcx, [abs REF]
     cmp rcx, [r9+UNTIL]
     jae expired
     inc dword [r9+COST]
-    cmp dword [r9+COST], 16
+    cmp dword [r9+COST], 256
     ja expired
     jmp channel
 reply:
     pop r9
     push 0x2b
-    push 0x402fc8
+    push 0x402fa8
     push 0x202
     push 0x33
     push 0x400005

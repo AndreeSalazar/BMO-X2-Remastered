@@ -2,9 +2,11 @@
 
 En [amd_pair](SMP-RUST.md) dos servicios Rust en procesadores distintos
 usan WAIT bloqueante con plazo y una IPI. Cada extremo recibe una palabra
-o una cancelacion. Un plazo vencido sin evento deja el canal vigente.
-El [MASTER](MASTER-RENDIMIENTO.md#evidencia-y-siguiente-prueba) conserva
-dos selectores y el perfil todavia admite una sola generacion.
+por generacion durante 64 intercambios. Un plazo vencido sin evento
+conserva el token. Consumir lo retira. Dos celdas por emisor permiten
+reutilizacion dentro de la sesion bajo el [contrato del canal](SMP-RUST.md#contrato-del-canal).
+La cancelacion es terminal. El [MASTER](MASTER-RENDIMIENTO.md#evidencia-y-siguiente-prueba)
+conserva dos selectores.
 
 En [unified](UNIFICADO.md) el buzon USB sigue usando WAIT e INVOKE.
 El lector combina el envio y la espera de respuesta en un INVOKE de

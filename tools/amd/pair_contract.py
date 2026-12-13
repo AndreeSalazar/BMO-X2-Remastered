@@ -35,9 +35,9 @@ def assemble(folder):
     sources = [DIR+n for n in ("bootstrap/boot.asm","identity/profile.inc","local/layout.inc",
                "topology/topology.inc","local/map.inc","local/tables.inc","pair/entry.inc",
                "local/timer.inc","pair/context.inc","pair/gate.inc","pair/wake.inc","pair/memory.inc")]
-    require(names==sources+[(folder/"pair.bin").as_posix(),PAIR+"channel.inc",PAIR+"barrier.inc"],
+    require(names==sources+[(folder/"pair.bin").as_posix(),PAIR+"channel.inc",PAIR+"mailbox.inc",PAIR+"barrier.inc"],
             "dependencias NASM "+str(names))
-    files.update(sources+[PAIR+"channel.inc",PAIR+"barrier.inc",PAIR+"boot.ld","kernel/boot/limine.conf"])
+    files.update(sources+[PAIR+"channel.inc",PAIR+"mailbox.inc",PAIR+"barrier.inc",PAIR+"boot.ld","kernel/boot/limine.conf"])
     args = [LLVM/"ld.lld.exe","-T",PAIR+"boot.ld","-z","max-page-size=4096","--build-id=none",obj]
     run(*args,"-o",folder/"symbols.elf")
     run(*args,"--strip-all","-o",folder/"entry.elf")
@@ -59,21 +59,56 @@ MODULES = [
     ("gate_a","pair/gate.inc","Verificar retorno y retirar el dominio","bad_stack"),
     ("notify_peer","pair/wake.inc","Avisar al par y dormir en WAIT","lost_ipi"),
     ("pair_map","pair/memory.inc","Compartir solo RX y separar las pilas","stack_nx"),
-    ("channel","pair/channel.inc","Cruzar una palabra por extremo y revocar","wrong_rights"),
+    ("channel","pair/channel.inc","Arbitrar el turno de entrega y la baja","mid_fault"),
+    ("send_word","pair/mailbox.inc","Alternar celdas y verificar generacion","wrong_stamp"),
     ("rendezvous","pair/barrier.inc","Exigir altas y acuses antes de limpiar","missing")
 ]
 CORE = set(("add and bt bts call cld cli cmp cpuid div fxrstor64 fxsave64 hlt imul inc iretq "
             "ja jae jb je jmp jne lea lgdt lidt lodsq loop ltr mov movabs movzx not or out pop "
             "push rdmsr ret retfq shl shr sti stosq sub test wrmsr xor").split())|{"rep movsq","rep stosq","lock cmpxchg"}
 CORE.update(("lock bts","lock btr"))
-AUX = set("add call cmp dec inc ja jae jb je jmp jne lea loop mov out sub test xor".split())|{"rep stosq","lock bts","lock cmpxchg"}
-USER = set("bts call cmp inc je jmp jne mov movabs not or pop push rol test ud2 xor syscall ret".split())
+AUX = set("add and shl shr call cmp dec inc ja jae jb je jmp jne lea loop mov out sub test xor".split())|{"rep stosq","lock bts","lock btr","lock cmpxchg","lock add"}
+USER = set("sub lea add bts call cmp inc je jmp jne mov movabs not or pop push rol test ud2 xor syscall ret".split())
 A = 27*PAGE
 U = 0x400000
 
 
 def offset(va):
     return PAGE+va if va<PAGE else va-A+4*PAGE
+
+
+def check_stack(user):
+    # Recorrer el flujo real de Rust. La puerta fija vuelve al mismo nivel.
+    by_ip = {i.address:i for i in user}
+    todo = [(U+16,0)]
+    depths = {}
+    while todo:
+        ip,depth = todo.pop()
+        if ip in depths:
+            require(depths[ip]==depth,"pila distinta al unir caminos")
+            continue
+        require(ip>=U+16 and ip in by_ip and 0<=depth<=80,"pila fuera de marco")
+        depths[ip] = depth
+        i = by_ip[ip]
+        op = i.mnemonic
+        for x in i.operands:
+            if x.type==cs.CS_OP_MEM and x.mem.base==cs.x86.X86_REG_RSP:
+                require(depth==72 and not x.mem.index and x.mem.disp in (0,8,16)
+                        and x.size==8,"local fuera de pila")
+        if op=="call":
+            require(depth==72 and i.operands[0].imm==U,"RSP de SYSCALL")
+        elif op=="push":
+            depth += 8
+        elif op=="pop":
+            require(i.op_str not in ("rsp","sp"),"destino POP")
+            depth -= 8
+        elif cs.x86.X86_REG_RSP in i.regs_access()[1]:
+            require(ip==U+26 and i.bytes.hex()=="4883ec18","reserva Rust")
+            depth += 24
+        if i.group(cs.CS_GRP_JUMP):
+            todo.append((i.operands[0].imm,depth))
+        if op not in ("jmp","ud2"):
+            todo.append((ip+i.size,depth))
 
 
 def analyze(image,l,h,client):
@@ -104,6 +139,7 @@ def analyze(image,l,h,client):
 
     kernel = decode(0,image[PAGE:PAGE+critical],CORE)+decode(A,image[4*PAGE:4*PAGE+aux],AUX)
     user = decode(U,client[:6],USER)+decode(U+16,client[16:],USER)
+    check_stack(user)
     starts = {i.address for i in kernel+user}
     edges,writes,special,refs = [],[],[],[]
     for i in kernel+user:
@@ -127,7 +163,9 @@ def analyze(image,l,h,client):
             if x.access&cs.CS_AC_WRITE and op not in ("fxsave64","stosq","rep stosq","rep movsq") and not op.startswith("lock "):
                 require(op in ("mov","and","inc","lock cmpxchg"),label)
                 if i.address>=U:
-                    require(not x.mem.base and not x.mem.index and x.mem.disp==0x402000,label)
+                    require(not x.mem.index and x.size==8 and (
+                            (not x.mem.base and x.mem.disp==0x402000) or
+                            (x.mem.base==cs.x86.X86_REG_RSP and x.mem.disp in (0,8,16))),label)
                 writes.append(label)
         if op in ("cli","cld","cpuid","out","hlt","sti","iretq","lgdt","lidt","ltr","ud2","syscall",
                   "fxsave64","fxrstor64","retfq","ret","call","rdmsr","wrmsr","div") or "cr" in i.op_str or i.op_str.startswith("ss,"):
@@ -156,18 +194,26 @@ def analyze(image,l,h,client):
              or i.op_str.startswith("ss,")]==
             ["410f0191c8010000","0f00d8","410f0199d2010000","8ed0","48cb","490fae8900080000",
              "48cf","490fae8100060000","490fae8900080000","f348a5","8ed0","490fae8900060000",
-             "48cf","48cf","490fae8900080000","f348ab","f348ab","8ed0","f348ab"],"estado y limpieza")
+             "48cf","48cf","490fae8900080000","f348ab","f348ab","8ed0","f348ab","f348ab","f348ab"],"estado y limpieza")
     require([i.bytes.hex() for i in kernel if i.mnemonic=="mov" and i.op_str.startswith("dword ptr [r10")]==
             ["41c7825003000000000100","41c7826003000000000100","41c782f00000003f010000",
              "41c782e003000003000000","41c7828003000000000000","41c7822003000030000000",
              "41898280030000","41c7828003000000000000","41c7822003000030000100",
              "41c782b000000000000000","41c7822003000030000100","41898280030000"],"LAPIC")
     locked = [i for i in kernel if i.mnemonic.startswith("lock ")]
+    # El indice solo selecciona 0 o 16. Cada celda termina antes de IDT.
+    index = "418b497083e101c1e104"
+    require(image[offset(l["send_word"])+14:offset(l["send_word.publish"])].hex()==
+            index+"49899409e00100004989bc09e801000041c6417801" and
+            image[offset(l["take_word"]):offset(l["take_word.stamp"])+8].hex()==
+            index+"4889f883f0064939840be8010000" and
+            image[offset(l["take_word.stamp"])+14:offset(l["take_word.stamp"])+22].hex()==
+            "498b940be0010000","celdas y sello")
     require(locked[0].bytes[:4].hex()=="f00fb015" and
             locked[0].address+locked[0].size+locked[0].operands[0].mem.disp==l["status"] and
             [i.bytes.hex() for i in locked[1:]]==
             ["f0410fba714002","f0410fba6b4001","f0410fba694002","f0410fb15140","f0410fb15140",
-             "f0410fba6b4000"],"arbitraje de WAIT")
+             "f0410fba714002","f04183434008"],"arbitraje de WAIT")
     require([i.bytes.hex() for i in kernel if i.op_str.startswith("dword ptr [r11") and
              i.mnemonic in ("bt","mov")]==["410fbaa3000300000c","41898b10030000","41c7830003000032000000"]
             and image[offset(l["notify_peer"]):offset(l["notify_peer.done"])+1].hex()==
@@ -183,7 +229,8 @@ def analyze(image,l,h,client):
                                   (14,"local_pf"),(48,"local_irq"),(49,"local_irq"),(50,"local_irq"),("default","unexpected"))}
     require(set(vectors.values())|{l["gate_a"],l["gate_b"],l["local_tests"],U+5,U+16}<=starts,"destinos")
     sites = json.dumps(dict(edges=edges,writes=writes,special=special,references=refs,vectors=vectors,
-                       frames=dict(ist1=[40,48],ist2=[48],ist3=[160],ist4=[40],service=[40],wait=[8,24])),indent=2)+"\n"
+                       frames=dict(ist1=[40,48],ist2=[48],ist3=[160],ist4=[40],service=[40],wait=[8,24],
+                                   rust=[80])),indent=2)+"\n"
     modules = {}
     for idx,(name,source,purpose,negative) in enumerate(MODULES):
         a = l[name]

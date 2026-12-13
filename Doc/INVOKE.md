@@ -39,7 +39,8 @@ En [amd_pair](SMP-RUST.md) WAIT con plazo cero consulta un extremo.
 Con un plazo de 1 a 25000000 ticks HPET puede bloquear hasta un aviso
 o la revision del plazo. Los despertares no consumen llamadas de Rust.
 INVOKE 1 publica una palabra e INVOKE 2 la recibe una vez. Consumir
-o cancelar retira el extremo. INVOKE 3 exige el handle independiente de
+retira el token y habilita el siguiente hasta completar 64 lecturas.
+Una baja cancela el canal. INVOKE 3 exige el handle independiente de
 finalizacion. Cada instancia comprueba que el numero de su par, cero,
 un bit alto adicional, una segunda publicacion y el token retirado se
 deniegan. La seleccion del LAPIC solo fija el contexto supervisor.

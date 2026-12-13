@@ -17,7 +17,62 @@ from tools.platform.platform_contract import require, run, sha256
 NX = 1<<63
 WORKERS = (2,4)
 FAILED = 0xfffffffe
-SPIN = 287
+SPIN = 411
+ROUNDS = 64
+MASK = (1<<64)-1
+
+
+def message(cpu,g):
+    token = 0x10000+cpu+256*g
+    return (0 if g==1 else MASK if g==2 else token^0x5a5a),token
+
+
+def digest(cpu,count):
+    proof = message(cpu,0)[0]
+    for g in range(count):
+        proof = ((proof<<7)&MASK | (proof>>57)) ^ message(cpu^6,g)[0]
+    return proof
+
+
+def check_reuse():
+    """Modelo de las dos secuencias normales. Un paso por escritura,
+    publicacion, concesion y lectura. Los plazos sin avance no cambian celdas.
+    """
+    end = 4*ROUNDS
+    visited = set()
+    pending = [(0,0)]
+    needs_second = False
+    while pending:
+        state = pending.pop()
+        if state in visited:
+            continue
+        visited.add(state)
+        progress = False
+        for i in (0,1):
+            own,peer = state[i],state[i^1]
+            g,phase = divmod(own,4)
+            written,published,read = (peer+3)//4,(peer+2)//4,peer//4
+            require(0<=published-g<=2,"distancia fuera de contrato")
+            if own==end or (phase==2 and published==g):
+                continue
+            if phase==0:
+                # g-2 ya debe estar leida, aunque el otro siga leyendo g-1.
+                require(g-2<read,"sobrescritura antes de lectura")
+                needs_second |= g>0 and read==g-1
+            if phase==3:
+                require(g<published and written<=g+2,"sello desplazado durante la entrega")
+            pending.append((own+1,peer) if i==0 else (peer,own+1))
+            progress = True
+        require(progress or state==(end,end),"bloqueo del modelo")
+    require(needs_second and (end,end) in visited,"falta el caso de lector atrasado")
+    return len(visited)
+
+
+def mailbox(raw,l,cpu,count):
+    # Las cuatro palabras fisicas, incluido el token de cada productor.
+    cells = struct.unpack_from("<4Q",raw,l["slots"]+cpu*PAGE+480)
+    require(cells==(*message(cpu,count-2),*message(cpu,count-1)),"reutilizacion "+str(cpu))
+    return list(cells)
 
 
 def ordered(image,l,cpu,field):
@@ -60,11 +115,22 @@ def variants(image,l):
     pos = image.index(bytes.fromhex("41c781bc00000001000301"))+7
     patch("wrong_rights",pos,"01000301","01000701","PD")
     base = 3*PAGE
-    patch("spin",base+SPIN,"6a01","ebfe","PD")
+    patch("spin",base+SPIN,"4c89","ebfe","PD")
+    patch("quota",base+86,"4885","ebef","PD")
+    # Solo LAPIC 4 consulta antes de bloquear. El par sale tras su primer HLT.
+    duplicate = "4c89ef4c89e64889da4c89e1e854feffff4885d20f85140200004883f8fe0f850a020000"
+    patch("retry",base+SPIN,duplicate,"4080ff02741e31f631d231c9e854feffff4885d20f85140200004883f8fc0f850a020000","PR")
+    cases["retry"] = ordered(cases["retry"][0],l,2,68),"PR"
+    # Interrumpir la plantilla en la frontera de la generacion 32.
+    branch = "4181fe004000000f84bd010000"
+    patch("reuse",base+322,branch,"4181fe002000000f84f3ffffff","PD")
+    patch("mid_fault",base+322,branch,"4181fd022001000f84"+struct.pack("<i",776-335).hex(),"PD")
+    # R15 conserva el primer token. Repetir su sello al cambiar de generacion.
+    change("wrong_stamp","send_word.publish",-13,"4989bc09","4d89bc09","PX")
     # Sustituir solo el segundo envio rechazado por el testigo XMM15.
     # Trabajo finito en CPL3 para que la preempcion no dependa de WAIT.
-    patch("preempt",base+SPIN,"6a01594c89ff4889ce4c89f2e8d0feffff4883f0fe4809d07548",
-          "664d0f6efeb900800000f390e2fc664c0f7ef84c39f074020f0b","PR")
+    patch("preempt",base+SPIN,duplicate,
+          "664d0f6efdb900800000f390e2fc664c0f7ef84c39e874020f0b"+"90"*10,"PR")
     fx = image.index(bytes.fromhex("490fae8900060000"))
     lost = bytearray(cases["preempt"][0])
     lost[fx+5] = 8
@@ -72,11 +138,11 @@ def variants(image,l):
     for name,code in dict(io="e680",foreign_page="488b042500100080",stack_nx="b800204000ffe0",
                           write_rx="c604250000400001",guard="488b042500104000",bad_rip="0f05",
                           bad_stack="31e4e9e9ffffff",illegal="0f0b").items():
-        original = "4157415641545350"[:len(code)]
+        original = "5541574156415541"[:len(code)]
         patch(name,base+16,original,code,"PD")
     # #UD solo en LAPIC 2. Antes del envio o justo despues de publicar.
-    patch("one_fault",base+24,"48833c2500204000007404","4080ff0275090f0b909090","PD")
-    patch("after_send",base+SPIN,"6a01594c89ff4889ce4c89f2","4080ff0274f86a01594889ce","PD")
+    patch("one_fault",base+35,"48833c2500204000000f85e2030000","4080ff0275090f0b"+"90"*7,"PD")
+    patch("after_send",base+SPIN,"4c89ef4c89e64889da4c89e1","4080ff0275020f0b4c89e190","PD")
     cases["early_fault"] = ordered(cases["one_fault"][0],l,4,0),"PD"
     cases["cancel_race"] = ordered(cases["after_send"][0],l,2,68),"PD"
     cases["after_send"] = ordered(cases["after_send"][0],l,4,0),"PD"
@@ -94,7 +160,7 @@ def variants(image,l):
     late[offset(l["notify_peer"])+3:offset(l["notify_peer"])+5] = b"\x78\x01"
     cases["late_ipi"] = bytes(late),"PD"
     for name,ticks in (("poll",0),("deadline",500000),("oversize",25000001)):
-        patch(name,base+314,"40787d01",struct.pack("<I",ticks).hex(),"PD")
+        patch(name,base+485,"40787d01",struct.pack("<I",ticks).hex(),"PD")
         cases[name] = ordered(cases[name][0],l,2,0),"PD"
     return cases
 
@@ -162,16 +228,18 @@ def snapshot(m,c,l,elf,live):
         if not live:
             require("HLT=1" in regs and "CPL=0" in regs and reg("RIP")==H+l["park"]+1
                     and reg("RSP")==read(24,"Q") and not reg("RFL")&0x600 and read(156)==1
-                    and not any(slot[96:120]+slot[184:192]+slot[1536:2048]+slot[3248:3408]),"baja "+str(i))
+                    and not any(slot[96:112]+slot[184:192]+slot[480:512]+slot[1536:2048]+slot[3248:3408]),"baja "+str(i))
         if i not in WORKERS:
             require(not any(slot[64:84]+slot[92:156]+slot[204:212]+slot[232:240]),"alta ajena")
             continue
         if not live:
             require(not any(slot[2560:3776]),"pilas supervisoras del servicio")
         if live:
-            require(read(184)==1 and read(96,"Q")==0x10000+i and read(104,"Q")==0x20000+i
-                    and read(120)==1 and read(124)>0 and read(240,"Q")==0x400000+SPIN,"simultaneidad")
+            g = 32 if c.name=="reuse" else 0
+            require(read(184)==1 and read(96,"Q")==0x10000+i+g*256 and read(104,"Q")==0x20000+i
+                    and read(112)==g and read(124)>0,"simultaneidad")
         result.append(dict(cpu=i,ack=read(0),phase=read(120),slices=read(124),proof=read(128,"Q"),
+                           consumed=read(112),ahead=read(116),
                            refused=read(136),trap=read(140),calls=read(152),enter=read(160,"Q"),
                            exit=read(168,"Q"),irq=read(200),rescue=read(60),cr2=read(216,"Q"),
                            rip=read(240,"Q"),rsp=read(248,"Q"),event=read(64),halts=read(68),
@@ -184,9 +252,12 @@ def capture(m,c,p,l,elf,status):
     def debug():
         return (c/"debug.log").read_text("ascii")
     row = {}
-    if c.name=="spin":
+    if c.name in ("spin","reuse"):
         m.command("stop")
         row["live"] = snapshot(m,c,l,elf,True)
+        if c.name=="reuse":
+            ram = (c/"live.bin").read_bytes()
+            row["cells"] = [mailbox(ram,l,i,32) for i in WORKERS]
         m.command("cont")
     until = time.monotonic()+12
     while debug()=="P" and time.monotonic()<until:
@@ -203,6 +274,11 @@ def capture(m,c,p,l,elf,status):
         require(all(struct.unpack_from("<Q",ram,p*PAGE)==((0x10000+i)^0x5a5a,)
                     for i,p in zip(WORKERS,(25,26))),"reciclaje antes de barrera")
         row["retained"] = 2
+        row["cells"] = [mailbox(ram,l,i,64) for i in WORKERS]
+    if c.name=="wrong_stamp":
+        base = m.memory(H+l["slots"]+2*PAGE+112)
+        other = m.memory(H+l["slots"]+4*PAGE+112)
+        row["consumed"] = [base&0xffffffff,other&0xffffffff]
     if value in ("PR","PD"):
         row["workers"] = snapshot(m,c,l,elf,False)
     return dict(**row,debug=value,sha256=sha256(elf),cpu_seconds=process_seconds(p))
@@ -212,6 +288,11 @@ def check(name,row,elf,status):
     require(row["sha256"]==sha256(elf) and row["debug"]==status,name)
     if name=="missing_flush":
         require(row["retained"]==2,name)
+    if name in ("reuse","missing_flush"):
+        n = 32 if name=="reuse" else ROUNDS
+        require(row["cells"]==[[*message(i,n-2),*message(i,n-1)] for i in WORKERS],name+" celdas")
+    if name=="wrong_stamp":
+        require(max(row["consumed"])==1 and min(row["consumed"])>=0,name)
     if status not in ("PD","PR"):
         return
     workers = row["workers"]
@@ -221,57 +302,70 @@ def check(name,row,elf,status):
                 all(w["phase"]==1 and w["slices"] and not w["exit"] and w["rip"]==0x400000+SPIN
                     for w in row["live"]),name)
     a,b = workers
-    if name in ("wait_first","reverse","lost_ipi","lost_irq","lost_both","one_fault"):
+    if name=="reuse":
+        require([w["cpu"] for w in row["live"]]==list(WORKERS) and
+                all(w["phase"]==0 and w["slices"] and w["consumed"]==32 and w["event"]==256
+                    and not w["exit"] and w["rip"]-0x400000 in (322,329) for w in row["live"]),name)
+    if name in ("wait_first","reverse","lost_ipi","lost_irq","lost_both","one_fault","retry"):
         sender,receiver = (b,a) if name=="reverse" else (a,b)
-        require(receiver["halts"]>0 and receiver["wait_start"]<=sender["enter"]<receiver["exit"]
-                and sender["attempts"]==1 and receiver["ipi"]==int(name not in ("lost_ipi","lost_both")),
+        require(receiver["halts"]>0 and receiver["enter"]<=sender["enter"]<receiver["exit"]
+                and sender["attempts"]>0 and bool(receiver["ipi"])==(name not in ("lost_ipi","lost_both")),
                 name+" aviso")
+    if name in ("lost_ipi","lost_both"):
+        require(not a["ipi"] and not b["ipi"],name)
     if name=="late_ipi":
         require(b["ipi"] and all(not w["wait_start"] and not w["halts"] for w in workers),name)
     if name in ("early_fault","after_send"):
         require(a["phase"]==int(name=="after_send") and a["exit"]<=b["enter"] and not b["halts"],name)
     if name=="cancel_race":
-        require(a["phase"]==1 and b["halts"] and b["wait_start"]<=a["enter"]<b["exit"]
-                and b["event"] in (10,16) and not b["timeouts"],name)
+        require(a["phase"]==1 and b["halts"] and b["enter"]<=a["enter"]<b["exit"]
+                and b["consumed"] in (0,1) and b["event"]==10,name)
+    if name=="mid_fault":
+        require(a["consumed"]==32 and a["phase"]==0 and b["consumed"] in (31,32)
+                and b["event"]==258,name)
     if name in ("poll","deadline"):
         limit = 500000 if name=="deadline" else 0
         require(b["wait_end"]-b["wait_start"]==limit and b["wait_ticks"]>=limit
-                and bool(b["halts"])==bool(limit) and b["calls"]==9 and b["exit"]<=a["enter"],name)
+                and bool(b["halts"])==bool(limit) and b["calls"]==10 and b["exit"]<=a["enter"],name)
     if name=="oversize":
-        require(all(w["refused"]==8 and not w["wait_start"] for w in workers),name)
+        require(b["refused"]==9 and not b["wait_start"] and b["calls"]==10,name)
     for w in workers:
         i = w["cpu"]
-        require(0<w["enter"]<w["exit"] and not w["event"]&4 and w["calls"]<=16
-                and w["timeouts"]==int(name in ("poll","deadline") and i==4),name)
+        n = w["consumed"]
+        require(0<w["enter"]<w["exit"] and not w["event"]&5 and w["calls"]<=256+int(name=="quota")
+                and 0<=w["ahead"]<=n<=w["event"]>>3<=min(n+2,ROUNDS)
+                and w["timeouts"]==int(name in ("poll","deadline","retry") and i==4),name)
         if w["wait_start"]:
             require(w["enter"]<=w["wait_start"]<=w["wait_start"]+w["wait_ticks"]<=w["exit"]
                     and 0<=w["wait_end"]-w["wait_start"]<=25000000,name+" reloj")
-        if name in ("spin","late_ipi"):
+        if name in ("spin","late_ipi","reuse"):
             require(w["exit"]-w["enter"]>=50000000 and w["slices"]>0,"plazo de desalojo")
+        if name=="quota":
+            require(w["calls"]==257 and w["refused"]==256 and not n,name)
         if w["slices"]:
             size = struct.unpack_from("<Q",elf,64+2*56+32)[0]
-            require(0x400000<=w["rip"]<0x400000+size and 0x402fc8<=w["rsp"]<=0x402ff8,name+" marco")
+            require(0x400000<=w["rip"]<0x400000+size and 0x402fa8<=w["rsp"]<=0x402ff8,name+" marco")
         if name in ("preempt","lost_fx"):
             require(w["slices"]>0,name+" sin preempcion")
-        claimed = name=="cancel_race" and i==4 and w["event"]==10
-        if status=="PR" or claimed:
-            value = (0x10000+i)^0x5a5a
-            skip = int(name=="preempt")
-            require(w["ack"]==1 and w["phase"]==3 and w["event"]==(10 if claimed else 8) and w["refused"]==8-skip
-                    and not w["trap"] and w["proof"]==((value^6)<<7)^value and w["calls"]==12-skip
+        if status=="PR":
+            skip = int(name in ("preempt","retry"))
+            require(w["ack"]==1 and w["phase"]==3 and w["event"]==ROUNDS*8 and w["refused"]==14-skip
+                    and n==ROUNDS and not w["trap"] and w["proof"]==digest(i,n)
+                    and w["calls"]==207-skip+w["timeouts"]
                     and w["wait_end"]-w["wait_start"]==25000000,name+" respuesta")
             if name in ("lost_irq","lost_both"):
                 require(not w["irq"] and w["rescue"]>=1,name)
         else:
-            if (name in ("one_fault","early_fault","after_send","cancel_race") and i==4 or
-                name in ("poll","deadline") and i==2):
-                require(w["ack"]==1 and w["phase"]==4 and not w["trap"] and w["refused"]==9
-                        and w["event"]==16 and w["calls"]==11
-                        and w["proof"]==((0x10000+i)^0x5a5a),"cancelacion no observada por Rust")
+            if (name in ("one_fault","early_fault","after_send","cancel_race","mid_fault") and i==4 or
+                name in ("poll","deadline","oversize") and i==2):
+                require(w["ack"]==1 and w["phase"]==4 and not w["trap"] and w["event"]&2
+                        and w["refused"]==(14 if n>=2 else 10 if w["wait_start"] else 8)
+                        and w["proof"]==digest(i,n),"cancelacion no observada por Rust")
                 continue
             trap = dict(io=13,foreign_page=14,guard=14,stack_nx=14,write_rx=14,bad_stack=2,
                         bad_rip=2,illegal=6,wrong_rights=6,spin=1,one_fault=6,early_fault=6,
-                        after_send=6,cancel_race=6,late_ipi=1,poll=6,deadline=6,oversize=6,lost_fx=6)[name]
+                        after_send=6,cancel_race=6,late_ipi=1,poll=6,deadline=6,oversize=6,lost_fx=6,
+                        reuse=1,mid_fault=6,quota=1)[name]
             require(w["ack"]==FAILED and w["trap"]==trap and not w["proof"],name+" fallo "+str(w))
             if trap==14:
                 require(w["cr2"]==dict(guard=0x401000,write_rx=0x400000,foreign_page=H+PAGE,
@@ -287,6 +381,7 @@ def main():
     mode.add_argument("--review",action="store_true")
     args = parser.parse_args()
     source_lines(ROOT)
+    print("Estados del modelo de dos celdas",check_reuse())
     host = ROOT/"build/host"
     host.mkdir(parents=True,exist_ok=True)
     folder = Path(tempfile.mkdtemp(prefix="pair-",dir=host)).relative_to(ROOT)
@@ -301,10 +396,12 @@ def main():
             manifest["bootloader"]["efi_sha256"],"EFI")
     cases = variants(elf,l)
     require(all(m["negative"] in cases for m in pin["modules"].values()),"controles ausentes")
-    changes = [68,124,180,236,292,2*PAGE+72,3*PAGE+3,3*PAGE+16]+[offset(l[k]) for k in
+    changes = [68,124,180,236,292,2*PAGE+72,3*PAGE+3,3*PAGE+16,3*PAGE+29,3*PAGE+34,
+               offset(l["send_word.publish"])-26,offset(l["take_word"])+6]+[offset(l[k]) for k in
                (*pin["modules"],"start_service","switch_out","retire","user_frame","gate_b","gate_check",
                 "arm_timer.source","reload_space","finish_gate","flush_all","notify_peer.send",
-                "wait_block","wait_woke","wait_check","delivered","pending","cancelled","send_word")]
+                "wait_block","wait_woke","wait_check","delivered","pending","cancelled","take_word",
+                "take_word.stamp","take_word.next","take_word.last","send_word.publish","wait_check.claim")]
     for pos in changes:
         image = bytearray(elf)
         image[pos] ^= 1

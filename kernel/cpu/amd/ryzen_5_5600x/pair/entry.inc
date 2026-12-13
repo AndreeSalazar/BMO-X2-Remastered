@@ -4,6 +4,13 @@
 %define WAIT_END 72
 %define IPIS 80
 %define SENT 92
+%define GENERATION 112
+%define AHEAD 116
+%define MESSAGES 64
+%define MAIL 480
+%if MAIL < IDTR+10 || MAIL+32 > IDT || MESSAGES > 256
+    %error "buzones o generaciones fuera de limites"
+%endif
 %define WAIT_TICKS 204
 %define TIMEOUTS 208
 %define WAIT_START 232

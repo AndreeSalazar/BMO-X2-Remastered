@@ -284,10 +284,23 @@ y caso negativo.
   escritura en SYSCALL. En una IRQ tomar propietario desde IST3,
   nunca desde un GPR de usuario. Validar marco y plazo antes de volver.
   Separar FX, registros, pila y acuses. Cerrar ante un retorno invalido.
-- Una palabra por sentido, una sola generacion, dos derechos locales
-  distintos. Exigir handle completo, propietario y metadatos exactos.
-  Consumir una sola vez. La baja del emisor cancela la espera pendiente.
-  La autoridad de cierre del receptor sigue siendo independiente.
+- Una palabra por sentido y generacion. Permitir 64 generaciones por
+  sesion y 256 entradas por servicio en 500 ms. No renovar el plazo
+  ni la cuota al cambiar de generacion. La entrada 257 causa retirada.
+  Exigir handle completo, propietario, generacion y derechos exactos.
+  Retirar cada token al leer. Prohibir cierre normal antes de la ultima
+  lectura y prohibir el retorno al primer token. Cierre independiente.
+- Dos celdas por emisor. Escribir palabra y sello antes de publicar.
+  Para reutilizar la celda de g exigir la lectura de g+1 en el emisor,
+  que demuestra que el par ya leyo g. Verificar la distancia entre
+  publicaciones y lecturas, y el sello completo antes de entregar.
+  Un sello incoherente detiene el perfil. Cero es un dato valido.
+- La baja por fallo es terminal para esta pareja. Cancela las esperas
+  pendientes y bloquea nuevas publicaciones una vez observada. Conservar
+  la lectura ya concedida. Una IPI antigua solo obliga a revisar EVENT.
+  Probar prefijos, cancelacion en plena tanda, agotamiento, reutilizacion,
+  sellos antiguos, handles pasados y futuros, y cero bytes de las
+  cuatro celdas tras la barrera. Prohibir reciclar entre procesos.
 - Registrar WAIT en WB alineada con una operacion atomica que conserve
   avisos previos. Releer antes de HLT y al despertar. Solo el receptor
   arbitra entre entrega, baja y vencimiento. Un aviso tardio no entrega

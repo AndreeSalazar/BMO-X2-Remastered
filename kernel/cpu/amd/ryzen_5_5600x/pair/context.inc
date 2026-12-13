@@ -82,10 +82,10 @@ user_frame:
     mov rax, [rbp+24]
     test al, 7
     jnz bad_frame
-    sub rax, 0x402fc8
-    cmp rax, 48
+    sub rax, 0x402fa8
+    cmp rax, 80
     ja bad_frame
-    add rax, 0x402fc8
+    add rax, 0x402fa8
     jmp local_irq.stack
 
 ; Desalojar al servicio, ceder un pulso al supervisor y restaurar.

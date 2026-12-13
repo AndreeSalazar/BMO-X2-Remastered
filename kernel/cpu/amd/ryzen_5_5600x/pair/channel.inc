@@ -1,5 +1,5 @@
 ; Solo politica escalar. R9 supervisor queda fijo. RAX,RDX,RCX,R11 volatiles.
-; Un emisor por buzon. No hay segunda generacion en esta imagen.
+; El token activo incluye generacion, clase y LAPIC del dueno.
 channel:
     cmp rax, 1
     ja unknown
@@ -9,11 +9,15 @@ channel:
     jz denied
     cmp rdi, [r9+TOKEN]
     jne finish_gate
-    mov ecx, [r9+TAG]
+    mov ecx, [r9+GENERATION]
+    cmp ecx, MESSAGES
+    jae denied
+    shl ecx, 8
+    add ecx, [r9+TAG]
     add ecx, 0x10000
     cmp rdi, rcx
     jne denied
-    cmp ecx, 0x10002
+    cmp cl, 2
     je .right
     lea r11, [slots+2*PAGE]
     jmp .peer
@@ -30,10 +34,7 @@ channel:
     jnz invalid
     cmp byte [r9+PHASE], 2
     jne denied
-    mov rdx, [r11+PAYLOAD]
-    mov qword [r9+TOKEN], 0
-    mov byte [r9+PHASE], 3
-    jmp ok
+    jmp take_word
 wait_event:
     test rdx, rdx
     jnz invalid
@@ -45,8 +46,7 @@ wait_event:
     mov [r9+WAIT_START], rcx
     add rcx, rsi
     mov [r9+WAIT_END], rcx
-    ; El registro atomico conserva publicacion y baja previas. El par solo
-    ; pone bits 0 y 1. Solo el dueno consume el bit de registro (2).
+    ; El registro atomico conserva el contador publicado y la baja.
     lock bts dword [r9+EVENT], 2
 wait_check:
     mov rcx, [abs REF]
@@ -55,33 +55,35 @@ wait_check:
     mov [r9+WAIT_TICKS], eax
     cmp rcx, [r9+UNTIL]
     jae expired
-    mov eax, 5
-    mov edx, 8
-    lock cmpxchg [r9+EVENT], edx
-    je delivered
+    mov eax, [r9+EVENT]
     test al, 2
     jnz cancelled
-    cmp eax, 4
+    mov edx, eax
+    and edx, 7
+    cmp edx, 4
     jne unexpected
+    mov edx, eax
+    shr edx, 3
+    sub edx, [r9+GENERATION]
+    cmp edx, 2
+    ja unexpected
+    test edx, edx
+    jnz .claim
     cmp rcx, [r9+WAIT_END]
     jb wait_block
-    ; Solo 4 puede vencer. Si se cruzo un aviso, resolverlo sin dormir.
-    xor edx, edx
+    ; Vencer solo si la misma generacion sigue pendiente.
+    lea edx, [rax-4]
     lock cmpxchg [r9+EVENT], edx
     jne wait_check
     jmp pending
+.claim:
+    lea edx, [rax-4]
+    lock cmpxchg [r9+EVENT], edx
+    jne wait_check
 delivered:
     mov byte [r9+PHASE], 2
     mov edx, 1
     jmp ok
-send_word:
-    cmp byte [r9+PHASE], 0
-    jne denied
-    mov [r9+PAYLOAD], rdx
-    mov byte [r9+PHASE], 1
-    lock bts dword [r11+EVENT], 0
-    call notify_peer
-    xor edx, edx
 ok:
     xor eax, eax
     jmp reply
@@ -105,7 +107,7 @@ finish_gate:
     jmp completed
 cancelled:
     ; Un extremo retirado cancela WAIT. El superviviente conserva FINISH.
-    mov dword [r9+EVENT], 16
+    lock btr dword [r9+EVENT], 2
     mov qword [r9+TOKEN], 0
     mov byte [r9+PHASE], 4
     jmp denied
@@ -126,3 +128,5 @@ refused:
 error:
     xor edx, edx
     jmp reply
+
+%include "cpu/amd/ryzen_5_5600x/pair/mailbox.inc"

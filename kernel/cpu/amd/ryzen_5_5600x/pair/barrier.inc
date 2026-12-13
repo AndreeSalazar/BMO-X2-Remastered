@@ -81,8 +81,12 @@ flush_all:
     lea rdi, [stack_a]
     mov ecx, 2*PAGE/8
     rep stosq
-    mov [slots+2*PAGE+PAYLOAD], rax
-    mov [slots+4*PAGE+PAYLOAD], rax
+    lea rdi, [slots+2*PAGE+MAIL]
+    mov ecx, 4
+    rep stosq
+    lea rdi, [slots+4*PAGE+MAIL]
+    mov ecx, 4
+    rep stosq
     mov al, 'D'
     cmp dword [slots+2*PAGE+ACK], 1
     jne .finish
