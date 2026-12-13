@@ -24,6 +24,10 @@ tarjeta y sus capacidades. La firma Ryzen no identifica una GPU.
 
 ## Politica propuesta para juegos
 
+El [plan de rendimiento del MASTER](MASTER-RENDIMIENTO.md) recoge la
+experiencia de BMO-X y define como comparar reparto local, afinidad,
+robo de trabajo y SMT sin overclock. La politica pertenece a Ring 3.
+
 | Nucleo | T0 | T1 si las mediciones favorecen SMT |
 |---|---|---|
 | C0 | MASTER | Servicios ligeros |
@@ -39,7 +43,9 @@ Los servicios de audio y entrada necesitan plazos y mediciones bajo carga.
 En servidor se compararan peticiones por segundo y latencia p99. En el
 escritorio se mediran respuesta al usuario, tiempo en reposo y energia.
 SMP habilitado permite dejar procesadores disponibles y dormirlos cuando
-no haya trabajo. El ensayo actual solo usa espera acotada y HLT terminal.
+no haya trabajo. MASTER usa espera acotada y HLT terminal. En [amd_pair](SMP-RUST.md)
+el supervisor duerme entre comprobaciones y el cliente Rust consulta
+WAIT con plazo cero. La notificacion entre nucleos queda por medir.
 
 ## Flujo previsto de un cuadro
 

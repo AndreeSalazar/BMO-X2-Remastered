@@ -150,6 +150,28 @@ With local timer interrupts masked, the two instances needed 686 and 630
 calls in total per instance. A blocking wait is the next IPC experiment.
 USB, DMA and physical boot remain outside this profile.
 
+### Sustained performance without overclocking
+
+The [MASTER performance plan](Doc/MASTER-RENDIMIENTO.md) lets a game use
+all six cores and twelve threads when that helps it meet a deadline.
+A busy thread can also be waiting for another thread. Measure completed
+work, late frames and input latency alongside CPU utilization.
+
+Ring 0 enforces time budgets, isolation and revocation. The proposed Rust
+scheduler in Ring 3 would distribute independent jobs through local queues,
+let idle workers take ready batches within their own domain and enable
+SMT siblings where measurements justify it. Serial dependencies still
+limit how much of a frame can run in parallel.
+
+At 240 FPS a frame takes about 4.17 ms. Waiting a full 1.25 ms timer
+interval would spend 30% of that budget. The next IPC experiment will
+compare event-driven wakeups with polling and check for lost or duplicate
+notifications during cancellation.
+
+BMO-X2_R leaves clock, voltage, cooling and electrical limits to the
+processor and firmware. CPU occupancy alone cannot establish power draw
+or thermal headroom. The physical tests must record those separately.
+
 ### CPU and GPU cooperation
 
 The proposed [CPU and GPU design](Doc/CPU-GPU.md) keeps CPU scheduling

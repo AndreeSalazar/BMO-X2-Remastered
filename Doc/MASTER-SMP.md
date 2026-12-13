@@ -117,6 +117,8 @@ y del turno. No es un porcentaje de uso ni una lectura en vivo del Ryzen.
 - Rojo para reemplazar [la sonda fisica](SONDA-BSP.md), iniciar servicios
   SMP o conceder dispositivos. El perfil integrado dispone de cero bytes
   criticos libres. El [siguiente ensayo](SMP-LOCAL.md) mide excepciones,
-  TSS, temporizadores y retirada coordinada en un ELF separado. Aun falta
-  integrar el cambio de contexto y la revocacion de servicios.
+  TSS, temporizadores y retirada coordinada en un ELF separado.
+  [amd_pair](SMP-RUST.md) prueba dos instancias en CPL3 sin USB ni DMA.
+  El [plan de rendimiento](MASTER-RENDIMIENTO.md) separa el trabajo
+  util de la ocupacion y fija las comparaciones de SMT y latencia.
   Ver [CPU y GPU](CPU-GPU.md).
