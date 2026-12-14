@@ -41,6 +41,10 @@
     "tools.amd.amd_contract": [
       "tools.platform.platform_contract"
     ],
+    "tools.amd.ap_controls": [
+      "tools.core.qmp",
+      "tools.platform.platform_contract"
+    ],
     "tools.amd.local_bench": [
       "tools.amd.amd_contract",
       "tools.amd.local_contract",
@@ -106,6 +110,7 @@
     ],
     "tools.amd.survey_bench": [
       "tools.amd.amd_bench",
+      "tools.amd.ap_controls",
       "tools.amd.parked_bench",
       "tools.amd.survey_contract",
       "tools.core.qmp",
@@ -350,6 +355,7 @@
     "tools.amd.ryzen_inventory",
     "tools.boot.wake",
     "tools.amd.amd_contract",
+    "tools.amd.ap_controls",
     "tools.input.bridge_contract",
     "tools.input.input_dma",
     "tools.input.input_inventory",
@@ -737,6 +743,26 @@
         "Reports/ryzen-survey.json"
       ]
     },
+    "ryzen_ap": {
+      "sources": [
+        "kernel/boot/ryzen_ap.conf",
+        "kernel/cpu/amd/ryzen_5_5600x/diagnostics/master_ap.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/diagnostics/survey.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/diagnostics/survey.ld",
+        "kernel/cpu/amd/ryzen_5_5600x/topology/parked.inc",
+        "kernel/entry/limine.inc",
+        "kernel/entry/requests.inc",
+        "kernel/metal/acpi.inc",
+        "kernel/metal/boot.asm",
+        "kernel/metal/display.inc",
+        "kernel/metal/font.inc"
+      ],
+      "sites": "kernel/cpu/amd/ryzen_5_5600x/contracts/ap-sites.json",
+      "elf_sha256": "6cb78a5aa3a1a69bbdc8a6312de60a15e51925a884937c788d8991f036ce3317",
+      "reports": [
+        "Reports/ryzen-ap.json"
+      ]
+    },
     "amd_master": {
       "sources": [
         "kernel/boot/limine.conf",
@@ -874,6 +900,11 @@
     ],
     [
       "survey_bench",
+      "--review"
+    ],
+    [
+      "survey_bench",
+      "--ap",
       "--review"
     ],
     [

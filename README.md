@@ -54,13 +54,13 @@ for an independent project. There is no Intel support path in this profile.
 The CPU signature alone cannot identify a unique retail model.
 
 Select **BMO-X2_R** in the firmware boot menu. The CPU diagnostic shows
-`BMO-X2_R - Ryzen 5 5600X - BSP 01` in Limine for two seconds. It then
+`BMO-X2_R - Ryzen 5 5600X - MASTER + AP 02` in Limine for two seconds. It then
 displays a hexadecimal report and halts. **Photograph the entire panel**,
 including the last line. A partial result is useful too. There is no
 keyboard input, automatic upload or on-disk log in this probe.
 
-Run `python -B -m tools survey_bench --review --media A:/` to compare
-the three files under `EFI/BMO-X2` with the verified BSP build. This
+Run `python -B -m tools survey_bench --ap --review --media A:/` to compare
+the three files under `EFI/BMO-X2` with the verified MASTER + AP build. This
 check only reads the volume. The SMP service experiment stays in QEMU.
 
 | Panel row | Expected on the reference board | What it measures |
@@ -71,18 +71,24 @@ check only reads the volume. The SMP service experiment stays in QEMU.
 | `MASK IO` | `00000FFF 00000002` | Enabled local APIC IDs 0 through 11 and two I/O APICs |
 | `ID CORE` | `00000000 00000100` | Extended APIC ID and raw AMD core field on the boot processor |
 | `NODE SMT` | `00000000 00000002` | Node field and threads per core on the boot processor |
+| `MP REPOSO` | `00000FFF 00000FFA` | All twelve IDs in the MP directory. Ten workers reached the halt path. |
+| `META ID` | `00000002 00000002` | Requested APIC ID and the worker's own CPUID reading |
+| `CORE ACK` | `00000001 00000001` | Physical core index and accepted reply |
 
-These predictions come from [host CPUID measurements](Reports/amd-mp.json)
-and [ACPI data](Reports/acpi-host.json). The virtual control below uses
+The [first physical probe](Reports/metal-5d0b3ae.json) confirmed the BSP
+and firmware rows on this board. The new rows are targets based on
+[per-thread measurements](Reports/amd-mp.json). The virtual control below uses
 leaf `0000000B`. Its interrupt controller count and firmware table differ.
 
-![Virtual BSP control with the virtual topology leaf](Reports/ryzen-survey.png)
+![MASTER and AP 02 in QEMU](Reports/ryzen-ap.png)
 
-The probe uses a private stack and the bootloader's memory map. It does
-not start secondary processors, enable interrupts, program devices or
-grant DMA. It cannot certify the state of every secondary processor on
-hardware. A successful screen proves only the checks in this image.
-[Probe and phase guide](Doc/SONDA-BSP.md) &middot; [Assembly](kernel/cpu/amd/ryzen_5_5600x/diagnostics/survey.inc) &middot; [Test report](Reports/ryzen-survey.json)
+Limine starts the secondary processors. MASTER gives APIC 02 a private
+stack for the identity check. The other ten set one bit each just before
+halting. Only MASTER draws the panel. Look for `FIN / MASTER + AP 02 OK`.
+If the directory fails validation, some CPUs may still be waiting inside
+the loader. Take a photo and reset the machine promptly. The probe keeps
+interrupts disabled and grants no DMA permissions.
+[Phase guide](Doc/SONDA-AP.md) &middot; [Assembly](kernel/cpu/amd/ryzen_5_5600x/diagnostics/master_ap.inc) &middot; [Test report](Reports/ryzen-ap.json)
 
 ## One MASTER, eleven workers
 
@@ -234,7 +240,8 @@ virtual hardware.
 
 | Profile | NASM code | Ring 0 data | Strongest evidence |
 |---|---:|---:|---|
-| [Ryzen BSP diagnostic](Reports/ryzen-survey.json) | 1,741 B | 8 KiB | QEMU boot and panel checks. Physical result pending. |
+| [Ryzen BSP diagnostic](Reports/metal-5d0b3ae.json) | 1,741 B | 8 KiB | Physical BSP and ACPI inventory. |
+| [MASTER + AP 02](Reports/ryzen-ap.json) | 2,547 B | 12 KiB | 20 QEMU cases. Physical AP reply pending. |
 | [USB B inventory](Reports/metal-e007276.json) | 4,516 B | 176 KiB | Physical inventory. Tables prepared privately, zero DMA grants. |
 | [AMD multiprocessing experiment](Reports/amd-mp.json) | 725 B | 56 KiB | Twelve virtual processors computed separate sums. |
 | [MASTER and SMP](Reports/amd-master.json) | 1,076 B | 56 KiB | Eight rounds, 440 blocks, 16 QEMU cases and 16 binary mutations. |
@@ -292,7 +299,7 @@ Run these commands from the repository root.
 ```powershell
 python -B -m tools dependencies
 python -B -m tools review_ring0
-python -B -m tools survey_bench
+python -B -m tools survey_bench --ap
 python -B -m tools closure --require-frozen
 ```
 
@@ -311,7 +318,7 @@ Run `python -B -m tools` for the complete command list.
 
 ## From the board to the desktop
 
-1. **Confirm the physical BSP report.** Compare the panel with the reference
+1. **Confirm the physical APIC 02 reply.** Compare the panel with the reference
    machine. The scheduling goal is to measure one worker per physical core
    before adding SMT siblings, then compare throughput and tail latency.
 2. **Resolve the shared USB group.** The physical controller shares its
@@ -330,4 +337,4 @@ Run `python -B -m tools` for the complete command list.
 | [VERRANO](Doc/VERRANO.md) | Develop the native graphics API, BMO Shader Format (`.BSF`) and GPU service. Keep games and Steam in user space. |
 
 The desktop and these compatibility paths are design goals. The next
-hardware milestone is a photographed BSP result from the reference Ryzen.
+hardware milestone is a photographed MASTER + AP 02 result from the reference Ryzen.

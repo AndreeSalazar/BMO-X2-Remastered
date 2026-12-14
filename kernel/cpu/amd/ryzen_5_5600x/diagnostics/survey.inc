@@ -169,8 +169,12 @@ topology:
     test edx, edx
     jnz .reject
 .done:
+%ifdef CPU_AP
+%include "cpu/amd/ryzen_5_5600x/diagnostics/master_ap.inc"
+%else
     mov byte [stage], 9
     jmp finish
+%endif
 %include "metal/display.inc"
 code_end:
 
@@ -199,10 +203,29 @@ topo_id: dd 0
 topo_core: dd 0
 topo_node: dd 0
 smt: dd 0
+%ifdef CPU_AP
+mp_mask: dd 0
+rest: dd 0
+target_id: dd 0
+observed: dd 0
+core: dd 0
+ack: dd 0
+%endif
 results_end:
+%ifdef CPU_AP
+selected: dq 0
+receipt_id: dd 0
+receipt_core: dd 0
+receipt: dd 0
+idle_bits: dd 0
+%endif
 panel:
     db ' BMO-X2_R / RYZEN 5 5600X       '
+%ifdef CPU_AP
+    db ' SONDA 02 / MASTER + AP / HEX   '
+%else
     db ' BSP / SONDA 01 / HEX           '
+%endif
     db ' FASE HOJA   -------- --------  '
     db ' FIRMA BSP   -------- --------  '
     db ' EDX EXT     -------- --------  '
@@ -213,11 +236,26 @@ panel:
     db ' MAX ECX     -------- --------  '
     db ' ID CORE     -------- --------  '
     db ' NODE SMT    -------- --------  '
+%ifdef CPU_AP
+    db ' MP REPOSO   -------- --------  '
+    db ' META ID     -------- --------  '
+    db ' CORE ACK    -------- --------  '
+    db ' SOLO AP 02 / SIN DMA           '
+%else
     db ' SIN DMA / SIN INICIAR AP       '
+%endif
     db ' PARADA / REVISAR FASE          '
 %include "metal/font.inc"
+%ifdef CPU_AP
+complete: db ' FIN / MASTER + AP 02 OK        '
+%else
 complete: db ' FIN / BSP VERIFICADO           '
+%endif
 state_end:
 section .bss align=4096
 stack: resb PAGE
 stack_top:
+%ifdef CPU_AP
+ap_stack: resb PAGE
+ap_top:
+%endif

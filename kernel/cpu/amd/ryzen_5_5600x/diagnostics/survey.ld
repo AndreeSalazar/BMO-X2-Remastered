@@ -12,6 +12,6 @@ SECTIONS {
     .data : { *(.data) } :data
     ASSERT(. <= _start + 8192, "estado")
     .bss ALIGN(4096) (NOLOAD) : { *(.bss) } :data
-    ASSERT(. == _start + 3*4096, "reserva del diagnostico")
+    ASSERT(. == _start + (DEFINED(ap_entry) ? 4 : 3)*4096, "reserva del diagnostico")
     /DISCARD/ : { *(.comment) *(.note*) }
 }

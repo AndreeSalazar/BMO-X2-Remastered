@@ -19,6 +19,23 @@ def report(name):
     return read_json(ROOT / "Reports" / (name + ".json"))
 
 
+def physical_bsp():
+    record = report("metal-5d0b3ae")
+    require(record["state"]=="metal" and record["profile"]=="ryzen_survey"
+            and record["photo"]=="metal-5d0b3ae.png" and not record["frozen"]
+            and record["files_checked_after_boot"]==report("ryzen-survey")["files"]
+            and sha256((ROOT/"Reports"/record["photo"]).read_bytes())==record["photo_sha256"]
+            and record["final"]=="FIN / BSP VERIFICADO","foto o medio del BSP 01")
+    values = {k:tuple(int(v,16) for v in pair) for k,pair in record["observed"].items()}
+    require(values["stage_leaf"]==(9,0x8000001e) and values["signature_bsp"]==(0xa20f12,0)
+            and values["apic"]==(0xfee00900,0) and values["madt_flags"]==(350,1)
+            and values["on_off"]==(12,20) and values["mask_io"]==(4095,2)
+            and values["id_core"]==(0,256) and values["node_smt"]==(0,2)
+            and values["max_ecx"][0]>=0x8000001e and values["max_ecx"][1]&(1<<22)
+            and values["edx_ext"][0]&0x07810261==0x07810261
+            and values["edx_ext"][1]&0x20100800==0x20100800,"transcripcion BSP 01")
+
+
 def general(manifest):
     boot = report("ring0-entry")
     resources = report("resources")
@@ -110,10 +127,12 @@ def main():
     run("pair_bench", "--review")
     run("parked_bench", "--review")
     run("survey_bench", "--review")
+    physical_bsp()
+    run("survey_bench", "--ap", "--review")
     run("closure")
     require(manifest["unified"]["clients"]["driver"] == manifest["input_bridge"]["clients"]["driver"],
             "driver de servicios distinto del autorizado")
-    print("Informes cotejados. Ocho marcas e inventario PCI acreditan solo su propio arranque.")
+    print("Informes cotejados. La foto del BSP 01 acredita solo ese arranque.")
     print("Servicios y entrada en un solo ELF de QEMU. Pendiente validar el perfil en metal.")
 
 

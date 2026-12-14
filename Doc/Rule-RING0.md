@@ -79,6 +79,24 @@ y caso negativo.
 - La sonda no acredita el estado individual de los AP en metal. No
   trasladar los resultados a SMP ni a la entrega de USB B.
 
+### Sonda MASTER y APIC 02
+
+- El perfil independiente [ryzen_ap](SONDA-AP.md) solicita MP xAPIC.
+  La sonda BSP 01 conserva su contrato sin MP. Cargar dos segmentos,
+  RX critico hasta 4096 B y RW/NX de tres paginas. Una para estado y una
+  por pila de BSP y AP 02. No reutilizar el estado tras un vencimiento.
+- Antes de publicar, verificar mapa, MADT, BSP, topologia, rangos de
+  tipo 5, alineacion, ausencia de solapamientos, doce ID unicos y destinos
+  AP vacios. Dos sitios CMPXCHG admiten solo las entradas enlazadas de
+  reposo y de AP 02. Nunca sobrescribir un destino ocupado.
+- Diez AP solo marcan su bit atomico y llegan a HLT sin pila propia.
+  El 02 comprueba por CPUID su ID y nucleo en pila privada. Publicar
+  el recibo despues de los datos. Solo el BSP escribe el panel. Exigir
+  mascara FFA, ID 2, nucleo 1 y acuse 1. Rechazar espera agotada.
+- Sin IPI propios, CPL3, MMIO de dispositivos, concesiones DMA ni IRQ
+  habilitadas por la sonda. Verificar los doce HLT en QEMU. La foto
+  acredita llegada a la instruccion previa al reposo, sin medir energia.
+
 ### Inventario PCI para prueba fisica
 
 - El [diagnostico metal_probe](PRUEBA-PCI.md) consume 32 KiB de datos

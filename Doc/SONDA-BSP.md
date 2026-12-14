@@ -2,6 +2,11 @@
 
 ## Prueba en placa
 
+La [foto de la placa](../Reports/metal-5d0b3ae.png) y el
+[registro](../Reports/metal-5d0b3ae.json) cierran la lectura del BSP 01
+en metal. Esta guia identifica la copia anterior. Para la sonda 02 usar
+[MASTER y APIC 02](SONDA-AP.md).
+
 Elegir BMO-X2_R en el firmware. La [configuracion](../kernel/boot/ryzen_survey.conf)
 muestra el perfil BSP 01 durante dos segundos. La foto debe incluir el
 titulo, las diez filas y el final. El panel queda fijo por diseno. Tras
@@ -47,7 +52,7 @@ hoja extendida y ECX de 80000001h. Las diferencias son datos de la prueba.
   QEMU cuenta doce habilitadas y veinte deshabilitadas, pero su hoja virtual
   anuncia otra geometria y se detiene en 07. El control replay sustituye la
   lectura en una copia por datos del anfitrion. Esa copia nunca se instala.
-- Amarillo en metal hasta recibir la foto. La [sonda](../kernel/cpu/amd/ryzen_5_5600x/diagnostics/survey.inc)
+- Verde en metal solo para la lectura fotografiada. La [sonda](../kernel/cpu/amd/ryzen_5_5600x/diagnostics/survey.inc)
   observa solo el BSP y la tabla de firmware. No solicita MP ni despierta AP.
   No demuestra el estado de los once AP en placa ni el rendimiento de SMT.
 - Rojo para instalar el perfil Q35 de servicios o entregar USB B. La sonda

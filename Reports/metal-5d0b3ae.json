@@ -1,0 +1,57 @@
+{
+  "state": "metal",
+  "profile": "ryzen_survey",
+  "commit": "5d0b3ae7feedfe0ecadbc316d6cc4a237371e686",
+  "scope": "Transcripcion de la foto del propietario. Un arranque BSP 01. Sin atestacion de AP, DMA o IRQ.",
+  "photo": "metal-5d0b3ae.png",
+  "photo_sha256": "dfd815854bf07eda49c4e0e00419a4cb3a219c452c27bfb5236f2d9b53225038",
+  "files_checked_after_boot": {
+    "entry.elf": "7bd6aaf9193bb9d3b2b747338f25039f2a033fa443d407fa077c1bca73c89fb0",
+    "BOOTX64.EFI": "fd626947031dda41f0c2f972c17d0efa8d703a4ca8098dbf10b9af55da564c68",
+    "limine.conf": "91ee7e3b0563a13282baf7f298d8620bb785aa8a0f6496927ce0612ceb75cf7f"
+  },
+  "observed": {
+    "stage_leaf": [
+      "00000009",
+      "8000001E"
+    ],
+    "signature_bsp": [
+      "00A20F12",
+      "00000000"
+    ],
+    "edx_ext": [
+      "178BFBFF",
+      "2FD3FBFF"
+    ],
+    "apic": [
+      "FEE00900",
+      "00000000"
+    ],
+    "madt_flags": [
+      "0000015E",
+      "00000001"
+    ],
+    "on_off": [
+      "0000000C",
+      "00000014"
+    ],
+    "mask_io": [
+      "00000FFF",
+      "00000002"
+    ],
+    "max_ecx": [
+      "80000023",
+      "75C237FF"
+    ],
+    "id_core": [
+      "00000000",
+      "00000100"
+    ],
+    "node_smt": [
+      "00000000",
+      "00000002"
+    ]
+  },
+  "final": "FIN / BSP VERIFICADO",
+  "frozen": false
+}

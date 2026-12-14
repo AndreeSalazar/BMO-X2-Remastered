@@ -1013,7 +1013,7 @@
     "kernel/cpu/early_tables.inc": "96a9db7b7c1dbf9323cbc5b0ce2eaf0f35d09f94d2570ba17c418c8b50ef4a39",
     "kernel/entry/limine.inc": "f051bf2adbf2e6c56f63de48bd13cd4326b60ce21b88d691f7e1372ebe8eff3b",
     "kernel/entry/q35.inc": "d4e46a40a8d56d1f1165cd954f465d7aeace54e3b2bbaaa61cb16cdfb1d9375b",
-    "kernel/entry/requests.inc": "f71a638e3eae32deeafbce279d6e4e922d2ea65e38f73337d271d0104090e1cd",
+    "kernel/entry/requests.inc": "c466c69f2aebdb14d3cb65e13babd5504a87230f7374700f8ffc39767363a6db",
     "kernel/input/acpi.inc": "8c525e5954383ac81c4cd00da690bf7dd7cc3d84fc45a17d22eff0d0f4b8d1ce",
     "kernel/input/boot.asm": "af2738ac76ef16dd765fc77f1991060a891620b5236cfc35a1ceea03dcc320c6",
     "kernel/input/boot.ld": "01f30056eb6b1bcb855b007cdb6885640963ec96f9da73004cc8500c8a61c03a",

@@ -11,7 +11,7 @@ Cada fila describe una dependencia del perfil y el motivo de conservarla.
 | [pair](pair) | entry, context, gate, wake, memory, channel, mailbox, barrier, reopen y boot.ld | Dos parejas CPL3, 64 intercambios por sesion y retirada entre CPU |
 | [local](local) | layout, map, tables, traps, timer, switch y coherence | Relojes, preempcion FX y retirada por NMI en QEMU |
 | [smp](smp) | master.inc y worker.inc | Reparto y acuse por generacion |
-| [diagnostics](diagnostics) | work.inc, survey.inc y survey.ld | Control de suma unica y sonda visual independiente |
+| [diagnostics](diagnostics) | work.inc, survey.inc, master_ap.inc y survey.ld | Suma unica, lectura BSP y prueba selectiva de AP 02 |
 | [contracts](contracts) | Registros JSON de sitios | Escrituras, referencias, instrucciones especiales y destinos del enlace |
 
 | Perfil | Camino a la imagen | Evidencia |
@@ -21,6 +21,7 @@ Cada fila describe una dependencia del perfil y el motivo de conservarla.
 | amd_master | bootstrap, identity, topology y smp | [Ocho rondas](../../../../Reports/amd-master.json) |
 | amd_mp | bootstrap, topology y diagnostics/work.inc | [Suma inicial](../../../../Reports/amd-mp.json) |
 | ryzen_survey | metal/boot.asm, diagnostics/survey.inc y topology/parked.inc | [Panel del BSP](../../../../Reports/ryzen-survey.json) |
+| ryzen_ap | ryzen_survey con peticion MP y diagnostics/master_ap.inc | [MASTER y APIC 02](../../../../Doc/SONDA-AP.md) |
 | parked | input, unified y topology/parked.inc | [Servicios de un BSP](../../../../Reports/parked.json) |
 
 El [manifiesto](../../../manifest.json) enlaza cada perfil con su contrato.

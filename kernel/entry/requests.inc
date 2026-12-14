@@ -14,4 +14,8 @@ request executable_address_response, 0x71ba76863cc55f63, 0xb2644a48c516a487
 request direct_response, 0x48dcf1cb8ad2b852, 0x63984e959a98244b
 request memory_response, 0x67cf3d9d378a806f, 0xe304acdfc50c3c62
 request rsdp_response, 0xc5e77b6b397e7b43, 0x27637845accdcf3c
+%ifdef CPU_AP
+request mp_response, 0x95a67b819a1b857e, 0xa0b61b723b6a73e0
+    dq 0 ; xAPIC
+%endif
     dq 0xadc0e0531bb10d03, 0x9572709f31764c62

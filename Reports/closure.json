@@ -25,7 +25,7 @@
   "contracts": {
     "ABI.md": "7174b17f443bf248cf1fa5eba56fdb69357a91c4417a593443f7c47ddce799b9",
     "INVOKE.md": "d926ce7d9ad43b033eb25c2ed429485304f8663ba2aa3f3ac5f48d336a06a031",
-    "Rule-RING0.md": "a147c70cdabe2f41080e4e12ff58a4fcb88c72489f9f6586d51922d88ae83403"
+    "Rule-RING0.md": "ef8ad8e3b06ed212dac894e840f96659f8e7e0b6bc59a33ea445382884a9fd10"
   },
   "qemu_cases": 73,
   "captures": 2,
