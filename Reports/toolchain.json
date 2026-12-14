@@ -45,6 +45,15 @@
       "tools.core.qmp",
       "tools.platform.platform_contract"
     ],
+    "tools.amd.ipi_contract": [
+      "tools.amd.survey_contract",
+      "tools.metal.metal_contract",
+      "tools.platform.platform_contract"
+    ],
+    "tools.amd.ipi_controls": [
+      "tools.core.qmp",
+      "tools.platform.platform_contract"
+    ],
     "tools.amd.local_bench": [
       "tools.amd.amd_contract",
       "tools.amd.local_contract",
@@ -111,6 +120,8 @@
     "tools.amd.survey_bench": [
       "tools.amd.amd_bench",
       "tools.amd.ap_controls",
+      "tools.amd.ipi_contract",
+      "tools.amd.ipi_controls",
       "tools.amd.parked_bench",
       "tools.amd.survey_contract",
       "tools.core.qmp",
@@ -356,6 +367,7 @@
     "tools.boot.wake",
     "tools.amd.amd_contract",
     "tools.amd.ap_controls",
+    "tools.amd.ipi_controls",
     "tools.input.bridge_contract",
     "tools.input.input_dma",
     "tools.input.input_inventory",
@@ -375,6 +387,7 @@
     "tools.metal.metal_host",
     "tools.input.input_contract",
     "tools.review_ring0",
+    "tools.amd.ipi_contract",
     "tools.input.input_bench",
     "tools.input.input_review",
     "tools.amd.amd_bench",
@@ -763,6 +776,29 @@
         "Reports/ryzen-ap.json"
       ]
     },
+    "ryzen_ipi": {
+      "sources": [
+        "kernel/boot/ryzen_ipi.conf",
+        "kernel/cpu/amd/ryzen_5_5600x/diagnostics/master_ap.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/diagnostics/survey.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/diagnostics/survey.ld",
+        "kernel/cpu/amd/ryzen_5_5600x/ipi/local.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/ipi/memory.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/ipi/rounds.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/topology/parked.inc",
+        "kernel/entry/limine.inc",
+        "kernel/entry/requests.inc",
+        "kernel/metal/acpi.inc",
+        "kernel/metal/boot.asm",
+        "kernel/metal/display.inc",
+        "kernel/metal/font.inc"
+      ],
+      "sites": "kernel/cpu/amd/ryzen_5_5600x/contracts/ipi-sites.json",
+      "elf_sha256": "5c9dfe233c27364c84eef9715c9a2280ae3d11eaaf892c739f6faf00c12a25ff",
+      "reports": [
+        "Reports/ryzen-ipi.json"
+      ]
+    },
     "amd_master": {
       "sources": [
         "kernel/boot/limine.conf",
@@ -905,6 +941,11 @@
     [
       "survey_bench",
       "--ap",
+      "--review"
+    ],
+    [
+      "survey_bench",
+      "--ipi",
       "--review"
     ],
     [

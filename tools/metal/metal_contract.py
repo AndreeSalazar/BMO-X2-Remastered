@@ -40,13 +40,17 @@ F_MODULES = [
 SURVEY = "kernel/cpu/amd/ryzen_5_5600x/"
 SURVEY_CONFIG = "kernel/boot/ryzen_survey.conf"
 AP_CONFIG = "kernel/boot/ryzen_ap.conf"
+IPI_CONFIG = "kernel/boot/ryzen_ipi.conf"
 
 
-def assemble(folder, usb_b=False, fence=False, survey=False, ap=False):
+def assemble(folder, usb_b=False, fence=False, survey=False, ap=False, ipi=False):
     folder.mkdir(parents=True)
     obj = folder/"kernel.o"
     ld = "kernel/usb_b/boot.ld" if usb_b else LD
     options = ["-DUSB_B=1"] if usb_b else []
+    if ipi:
+        require(ap,"IPI requiere MP")
+        options.append("-DCPU_IPI=1")
     if ap:
         require(survey,"AP requiere sonda BSP")
         options.append("-DCPU_AP=1")
@@ -71,10 +75,12 @@ def assemble(folder, usb_b=False, fence=False, survey=False, ap=False):
         expected.extend(B_FILES)
     if ap:
         expected.insert(-2,SURVEY+"diagnostics/master_ap.inc")
+    if ipi:
+        expected[-2:-2] = [SURVEY+"ipi/"+part+".inc" for part in ("memory","local","rounds")]
     if fence:
         expected[-1:] = ["kernel/quarantine/"+m[1] for m in F_MODULES[1:]]
     require(deps==expected,"dependencias NASM")
-    config = AP_CONFIG if ap else SURVEY_CONFIG if survey else CONFIG
+    config = IPI_CONFIG if ipi else AP_CONFIG if ap else SURVEY_CONFIG if survey else CONFIG
     hashes = {f:sha256((ROOT/f).read_bytes()) for f in deps+[ld,config]}
     args = [LLVM/"ld.lld.exe","-T",ld,"-z","max-page-size=4096","--build-id=none",obj]
     run(*args,"-o",folder/"symbols.elf")

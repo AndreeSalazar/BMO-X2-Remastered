@@ -34,6 +34,14 @@ def physical_bsp():
             and values["max_ecx"][0]>=0x8000001e and values["max_ecx"][1]&(1<<22)
             and values["edx_ext"][0]&0x07810261==0x07810261
             and values["edx_ext"][1]&0x20100800==0x20100800,"transcripcion BSP 01")
+    ap = report("metal-dd39524")
+    require(ap["state"]=="metal" and ap["profile"]=="ryzen_ap" and not ap["frozen"]
+            and ap["photo"]=="metal-dd39524.png"
+            and sha256((ROOT/"Reports"/ap["photo"]).read_bytes())==ap["photo_sha256"]
+            and ap["files_checked_after_boot"]==report("ryzen-ap")["files"]
+            and ap["observed"]==dict(record["observed"],mp_idle=["00000FFF","00000FFA"],
+                                     target_id=["00000002","00000002"],core_ack=["00000001","00000001"])
+            and ap["final"]=="FIN / MASTER + AP 02 OK","foto, medio o transcripcion AP 02")
 
 
 def general(manifest):
@@ -129,10 +137,11 @@ def main():
     run("survey_bench", "--review")
     physical_bsp()
     run("survey_bench", "--ap", "--review")
+    run("survey_bench", "--ipi", "--review")
     run("closure")
     require(manifest["unified"]["clients"]["driver"] == manifest["input_bridge"]["clients"]["driver"],
             "driver de servicios distinto del autorizado")
-    print("Informes cotejados. La foto del BSP 01 acredita solo ese arranque.")
+    print("Informes cotejados. Las fotos de BSP 01 y AP 02 no acreditan IPI.")
     print("Servicios y entrada en un solo ELF de QEMU. Pendiente validar el perfil en metal.")
 
 

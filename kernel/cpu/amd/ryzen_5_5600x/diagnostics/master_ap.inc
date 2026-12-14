@@ -62,13 +62,19 @@ master_ap:
 .unique:
     bts r13d, eax
     jc .reject
+%ifdef CPU_IPI
+    lea rdx, [directory]
+    mov [rdx+rax*8], rsi
+%endif
     test eax, eax
     jz .advance
     cmp qword [rsi+GOTO], 0
     jne .reject
+%ifndef CPU_IPI
     cmp eax, TARGET
     jne .advance
     mov [selected], rsi
+%endif
 .advance:
     inc ebp
     cmp ebp, THREADS
@@ -76,6 +82,11 @@ master_ap:
     cmp r13d, [mask]
     jne .reject
     mov [mp_mask], r13d
+%ifdef CPU_IPI
+    jmp prepare_map
+.reject:
+    jmp finish
+%else
     jmp .park
 .reject:
     jmp finish
@@ -133,6 +144,7 @@ master_ap:
     jne finish
     mov byte [stage], 9
     jmp finish
+%endif
 
 ; RSI virtual, ECX longitud fija. Solo memoria del cargador de tipo 5.
 ; Mapa ya ordenado y sin desborde por inventory. Destruye RAX,RDX,RDI,R8.
@@ -164,6 +176,7 @@ mp_span:
     jne finish
     ret
 
+%ifndef CPU_IPI
 ; Sin pila ni retorno. El bit solo acredita llegada a la puerta de reposo.
 idle_entry:
     cli
@@ -249,3 +262,4 @@ identify:
     mov [receipt_core], eax
     mov eax, 1
     ret
+%endif

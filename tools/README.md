@@ -14,7 +14,7 @@ por su ruta completa. El directorio del script no decide que modulo cargar.
 | [platform](platform) | ACPI, PCI, reloj y dimensionamiento DTE | `platform_bench --help` |
 | [input](input) | USB, IPC, IRQ, inventario y recibos DMA | `input_review --bridge` |
 | [services](services) | Procesos y servicios integrados | `unified_bench --review` |
-| [amd](amd) | Inventario Ryzen, MP, MASTER, relojes SMP, FX, NMI y sondas BSP y AP | `survey_bench --ap --review`, `master_bench --review --show`, `local_bench --review`, `pair_bench --review` |
+| [amd](amd) | Inventario Ryzen, MP, MASTER, relojes SMP, FX, NMI y sondas BSP, AP e IPI | `survey_bench --ipi --review`, `master_bench --review --show`, `local_bench --review`, `pair_bench --review` |
 | [metal](metal) | Evidencia fisica y simulaciones de cuarentena | `usb_b_bench --review` |
 
 ## Desde las fuentes hasta la decision

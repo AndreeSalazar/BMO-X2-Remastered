@@ -97,6 +97,28 @@ y caso negativo.
   habilitadas por la sonda. Verificar los doce HLT en QEMU. La foto
   acredita llegada a la instruccion previa al reposo, sin medir energia.
 
+### Sonda 03 de doce hilos
+
+- Solo [ryzen_ipi](SONDA-IPI.md) tiene autorizados 65536 B de datos en
+  QEMU y en la placa Ryzen de referencia. Usar doce paginas privadas
+  incluyendo resultados, pilas y tablas locales y cuatro de paginacion.
+  Cargar RX y RW/NX. Cobrar todo RX como critico dentro de 4096 B.
+- Mantener las comprobaciones MP de la sonda 02. Publicar solo ipi_entry
+  una vez por AP por CMPXCHG. Verificar identidad local, habilitacion
+  xAPIC y memoria antes de escribir LAPIC. Sin PCID, PGE ni LA57. Exigir
+  WP, NX y PAT para WB y UC. El mapa de trabajo no admite HPET, PCI ni
+  framebuffer. Restaurar CR3 de entrega solo en el BSP al cerrar.
+- Un alias con guarda por pila. GDT, TSS, IDT e IST independientes.
+  El BSP conserva IF=0. Solo abrir IF en STI HLT CLI del AP con respaldo
+  de una sola cuenta. IPI fija 50, fisica y unicast. Un emisor, un envio
+  pendiente. Exigir los doce listos antes del primer envio y ocho rondas
+  exactas de once acuses. Validar marco, ISR y generacion antes de EOI
+  y cerrar IF en el marco. El reloj 49 solo permite parada por error.
+- Una espera agotada impide la ronda siguiente. No reutilizar puestos.
+  Probar guarda, perdida, ICR ocupado y marco incompatible. Separar en
+  la evidencia el reposo previo, la llegada de IPI y la parada terminal.
+  Quedan fuera CPL3, DMA, entrega de dispositivos y ahorro electrico.
+
 ### Inventario PCI para prueba fisica
 
 - El [diagnostico metal_probe](PRUEBA-PCI.md) consume 32 KiB de datos
@@ -216,7 +238,8 @@ y caso negativo.
 ### Perfil AMD MP experimental
 
 - Solo [amd_mp](AMD-MP.md), [amd_master](MASTER-SMP.md),
-  [amd_local](SMP-LOCAL.md) y [amd_pair](SMP-RUST.md) usan MP.
+  [amd_local](SMP-LOCAL.md), [amd_pair](SMP-RUST.md) y las sondas
+  [02](SONDA-AP.md) y [03](SONDA-IPI.md) usan MP.
   Prohibirlo en el perfil v1. Mantener los limites de USB y los
   presupuestos de cada perfil. Solo amd_pair admite dos instancias
   Rust simultaneas en CPL3 dentro del banco SMP.
@@ -337,7 +360,7 @@ y caso negativo.
   arbitra entre entrega, baja y vencimiento. Un aviso tardio no entrega
   datos. Verificar ambos sentidos, baja durante la entrega, token retirado,
   plazo cero, exceso de plazo y perdida conjunta de IPI y reloj local.
-- Solo amd_pair agrega la IPI fija 50 en IST3. El destino es el otro
+- En amd_pair la IPI fija 50 usa IST3. El destino es el otro
   LAPIC del par. Comprobar ICR antes de escribir y usar los relojes
   si esta ocupado. Validar RSP, RIP y registro de WAIT al volver de HLT.
   No renovar turno por IPI ni ampliar la sesion por un despertar. El
@@ -419,6 +442,7 @@ Capstone por si solos no prueban esos invariantes.
 | Datos mapeados de Ring 0, incluidas pilas, tablas y BSS | 57,344 B |
 | Datos solo en amd_pair con dos dominios Rust en QEMU | 94,208 B |
 | Datos solo en amd_local para temporizador, excepciones y TLB en QEMU | 65,536 B |
+| Datos solo en ryzen_ipi para SONDA 03 en QEMU y Ryzen de referencia | 65,536 B |
 | Datos solo en input_bridge Q35 y variantes unified y parked con un puerto, incluidas cuatro paginas DTE | 69,632 B |
 | Datos solo en usb_b para preparar DTE privadas sin publicarlas | 180,224 B |
 | Referencia historica ryzen_probe, sin autorizacion para nuevos perfiles | 151,552 B |

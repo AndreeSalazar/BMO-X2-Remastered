@@ -38,7 +38,7 @@ def boot(case,image,observe,bridge=False,local=False,configure_machine=configure
     config="ryzen_5_5600x.conf" if parked else "diagnostic.conf" if local else "limine.conf"
     if survey:
         require(local and not bridge and not parked,"sonda BSP local sin dispositivos")
-        config="ryzen_ap.conf" if survey=="ap" else "ryzen_survey.conf"
+        config={True:"ryzen_survey.conf","ap":"ryzen_ap.conf","ipi":"ryzen_ipi.conf"}[survey]
     shutil.copyfile(ROOT/"kernel/boot"/config,target/"limine.conf")
     (target/"entry.elf").write_bytes(image)
     if local:

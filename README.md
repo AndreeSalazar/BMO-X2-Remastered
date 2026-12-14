@@ -54,13 +54,13 @@ for an independent project. There is no Intel support path in this profile.
 The CPU signature alone cannot identify a unique retail model.
 
 Select **BMO-X2_R** in the firmware boot menu. The CPU diagnostic shows
-`BMO-X2_R - Ryzen 5 5600X - MASTER + AP 02` in Limine for two seconds. It then
+`BMO-X2_R - Ryzen 5 5600X - MASTER + IPI 03` in Limine for two seconds. It then
 displays a hexadecimal report and halts. **Photograph the entire panel**,
 including the last line. A partial result is useful too. There is no
 keyboard input, automatic upload or on-disk log in this probe.
 
-Run `python -B -m tools survey_bench --ap --review --media A:/` to compare
-the three files under `EFI/BMO-X2` with the verified MASTER + AP build. This
+Run `python -B -m tools survey_bench --ipi --review --media A:/` to compare
+the three files under `EFI/BMO-X2` with the verified MASTER + IPI build. This
 check only reads the volume. The SMP service experiment stays in QEMU.
 
 | Panel row | Expected on the reference board | What it measures |
@@ -71,24 +71,27 @@ check only reads the volume. The SMP service experiment stays in QEMU.
 | `MASK IO` | `00000FFF 00000002` | Enabled local APIC IDs 0 through 11 and two I/O APICs |
 | `ID CORE` | `00000000 00000100` | Extended APIC ID and raw AMD core field on the boot processor |
 | `NODE SMT` | `00000000 00000002` | Node field and threads per core on the boot processor |
-| `MP REPOSO` | `00000FFF 00000FFA` | All twelve IDs in the MP directory. Ten workers reached the halt path. |
-| `META ID` | `00000002 00000002` | Requested APIC ID and the worker's own CPUID reading |
-| `CORE ACK` | `00000001 00000001` | Physical core index and accepted reply |
+| `MP LISTOS` | `00000FFF 00000FFF` | Twelve IDs in the directory and twelve processors ready |
+| `RONDAS IPI` | `00000008 00000058` | Eight rounds of eleven acknowledged interrupts, 88 in decimal |
+| `FIN ERROR` | `00000FFE 00000000` | All eleven workers finished and no error was recorded |
 
 The [first physical probe](Reports/metal-5d0b3ae.json) confirmed the BSP
-and firmware rows on this board. The new rows are targets based on
-[per-thread measurements](Reports/amd-mp.json). The virtual control below uses
+and firmware rows on this board. [Probe 02](Reports/metal-dd39524.json)
+confirmed the reply from APIC 02. The last three rows above are the
+targets for probe 03. The virtual control below uses
 leaf `0000000B`. Its interrupt controller count and firmware table differ.
 
-![MASTER and AP 02 in QEMU](Reports/ryzen-ap.png)
+![MASTER and eleven workers after eight rounds in QEMU](Reports/ryzen-ipi.png)
 
-Limine starts the secondary processors. MASTER gives APIC 02 a private
-stack for the identity check. The other ten set one bit each just before
-halting. Only MASTER draws the panel. Look for `FIN / MASTER + AP 02 OK`.
-If the directory fails validation, some CPUs may still be waiting inside
-the loader. Take a photo and reset the machine promptly. The probe keeps
-interrupts disabled and grants no DMA permissions.
-[Phase guide](Doc/SONDA-AP.md) &middot; [Assembly](kernel/cpu/amd/ryzen_5_5600x/diagnostics/master_ap.inc) &middot; [Test report](Reports/ryzen-ap.json)
+Limine starts the secondary processors. Each worker verifies its identity
+on a private stack and waits in `HLT`. MASTER sends a targeted interrupt
+to one worker at a time. The worker checks the interrupt and the round
+before acknowledging. A local timer ends a failed wait. MASTER polls with
+a fixed limit during the experiment and halts after drawing the result.
+Look for `FIN / 12 HILOS + 88 IPI OK`. If validation fails early, some
+processors may still be waiting in the loader. Photograph the panel and
+reset the machine promptly. The probe grants no DMA permissions.
+[Phase guide](Doc/SONDA-IPI.md) &middot; [Assembly](kernel/cpu/amd/ryzen_5_5600x/ipi) &middot; [Test report](Reports/ryzen-ipi.json)
 
 ## One MASTER, eleven workers
 
@@ -241,7 +244,8 @@ virtual hardware.
 | Profile | NASM code | Ring 0 data | Strongest evidence |
 |---|---:|---:|---|
 | [Ryzen BSP diagnostic](Reports/metal-5d0b3ae.json) | 1,741 B | 8 KiB | Physical BSP and ACPI inventory. |
-| [MASTER + AP 02](Reports/ryzen-ap.json) | 2,547 B | 12 KiB | 20 QEMU cases. Physical AP reply pending. |
+| [MASTER + AP 02](Reports/metal-dd39524.json) | 2,547 B | 12 KiB | APIC 02 replied on the Ryzen. |
+| [MASTER + IPI 03](Reports/ryzen-ipi.json) | 3,791 B | 64 KiB | 26 QEMU cases. Physical wake and return pending. |
 | [USB B inventory](Reports/metal-e007276.json) | 4,516 B | 176 KiB | Physical inventory. Tables prepared privately, zero DMA grants. |
 | [AMD multiprocessing experiment](Reports/amd-mp.json) | 725 B | 56 KiB | Twelve virtual processors computed separate sums. |
 | [MASTER and SMP](Reports/amd-master.json) | 1,076 B | 56 KiB | Eight rounds, 440 blocks, 16 QEMU cases and 16 binary mutations. |
@@ -299,7 +303,7 @@ Run these commands from the repository root.
 ```powershell
 python -B -m tools dependencies
 python -B -m tools review_ring0
-python -B -m tools survey_bench --ap
+python -B -m tools survey_bench --ipi
 python -B -m tools closure --require-frozen
 ```
 
@@ -318,7 +322,7 @@ Run `python -B -m tools` for the complete command list.
 
 ## From the board to the desktop
 
-1. **Confirm the physical APIC 02 reply.** Compare the panel with the reference
+1. **Confirm all 88 physical IPI replies.** Compare the panel with the reference
    machine. The scheduling goal is to measure one worker per physical core
    before adding SMT siblings, then compare throughput and tail latency.
 2. **Resolve the shared USB group.** The physical controller shares its
@@ -337,4 +341,4 @@ Run `python -B -m tools` for the complete command list.
 | [VERRANO](Doc/VERRANO.md) | Develop the native graphics API, BMO Shader Format (`.BSF`) and GPU service. Keep games and Steam in user space. |
 
 The desktop and these compatibility paths are design goals. The next
-hardware milestone is a photographed MASTER + AP 02 result from the reference Ryzen.
+hardware milestone is a photographed MASTER + IPI 03 result from the reference Ryzen.

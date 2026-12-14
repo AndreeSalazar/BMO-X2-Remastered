@@ -1,5 +1,9 @@
 # SONDA 02 / MASTER + AP 02
 
+El [registro de la placa](../Reports/metal-dd39524.json) conserva la
+[foto](../Reports/metal-dd39524.png) del arranque con acuse del AP 02.
+La prueba siguiente es [SONDA 03](SONDA-IPI.md).
+
 El [arranque BSP 01](../Reports/metal-5d0b3ae.json) confirmo la firma, el BSP y el
 inventario ACPI. La [medicion por hilo](../Reports/amd-mp.json) ubica el
 ID 2 en el nucleo 1. Aqui se comprueba su respuesta dentro de BMO-X2_R.
@@ -56,7 +60,7 @@ y nunca asciende un vencimiento a exito por una escritura tardia.
 | Carril | Estado y evidencia |
 |---|---|
 | Critico | Verde en [QEMU](../Reports/ryzen-ap.json). Dos enlaces iguales, 15 mutaciones y 20 arranques. QMP verifica los doce HLT en el caso normal, pilas, destinos, imagen y pixeles. |
-| Integracion | Amarillo en el Ryzen hasta fotografiar el resultado y cotejar el medio. Los bits previos a HLT no miden el reposo electrico. |
+| Integracion | Verde solo para el acuse de AP 02 fotografiado y el medio cotejado. Los bits previos a HLT no miden el reposo electrico. |
 | Recursos | RX critico 2547 de 4096 B. Quedan 1549 B. Estado 1416 B en una pagina y dos pilas de 4096 B. Total reservado 16 KiB con RX. Cada pila usa 8 B de retorno. |
 | Dispositivos | Rojo para servicios SMP, USB B, DMA e IRQ fisicas con esta imagen. No autoriza congelar. |
 

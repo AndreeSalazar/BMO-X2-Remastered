@@ -11,6 +11,7 @@ Cada fila describe una dependencia del perfil y el motivo de conservarla.
 | [pair](pair) | entry, context, gate, wake, memory, channel, mailbox, barrier, reopen y boot.ld | Dos parejas CPL3, 64 intercambios por sesion y retirada entre CPU |
 | [local](local) | layout, map, tables, traps, timer, switch y coherence | Relojes, preempcion FX y retirada por NMI en QEMU |
 | [smp](smp) | master.inc y worker.inc | Reparto y acuse por generacion |
+| [ipi](ipi) | memory.inc, local.inc y rounds.inc | Mapa privado, identidad, espera y despertares selectivos de la SONDA 03 |
 | [diagnostics](diagnostics) | work.inc, survey.inc, master_ap.inc y survey.ld | Suma unica, lectura BSP y prueba selectiva de AP 02 |
 | [contracts](contracts) | Registros JSON de sitios | Escrituras, referencias, instrucciones especiales y destinos del enlace |
 
@@ -22,6 +23,7 @@ Cada fila describe una dependencia del perfil y el motivo de conservarla.
 | amd_mp | bootstrap, topology y diagnostics/work.inc | [Suma inicial](../../../../Reports/amd-mp.json) |
 | ryzen_survey | metal/boot.asm, diagnostics/survey.inc y topology/parked.inc | [Panel del BSP](../../../../Reports/ryzen-survey.json) |
 | ryzen_ap | ryzen_survey con peticion MP y diagnostics/master_ap.inc | [MASTER y APIC 02](../../../../Doc/SONDA-AP.md) |
+| ryzen_ipi | Directorio MP de ryzen_ap, mapa, tablas locales y ocho rondas | [MASTER e IPI](../../../../Doc/SONDA-IPI.md) |
 | parked | input, unified y topology/parked.inc | [Servicios de un BSP](../../../../Reports/parked.json) |
 
 El [manifiesto](../../../manifest.json) enlaza cada perfil con su contrato.

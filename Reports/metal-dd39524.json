@@ -1,0 +1,69 @@
+{
+  "state": "metal",
+  "profile": "ryzen_ap",
+  "commit": "dd3952414ccf6e807c98c42305ed40fccdc8424c",
+  "scope": "Transcripcion de la foto del propietario. Un arranque MASTER + AP 02. La mascara previa a HLT no acredita consumo ni IPI.",
+  "photo": "metal-dd39524.png",
+  "photo_sha256": "d53b75ea3975a331462f999de2ecb3e8aced06cbc0c56e3dff198012372eff1f",
+  "files_checked_after_boot": {
+    "entry.elf": "6cb78a5aa3a1a69bbdc8a6312de60a15e51925a884937c788d8991f036ce3317",
+    "BOOTX64.EFI": "fd626947031dda41f0c2f972c17d0efa8d703a4ca8098dbf10b9af55da564c68",
+    "limine.conf": "f6d87c309a10038f7a7056495054ac134db989039037e84188fbe172d870ee80"
+  },
+  "observed": {
+    "stage_leaf": [
+      "00000009",
+      "8000001E"
+    ],
+    "signature_bsp": [
+      "00A20F12",
+      "00000000"
+    ],
+    "edx_ext": [
+      "178BFBFF",
+      "2FD3FBFF"
+    ],
+    "apic": [
+      "FEE00900",
+      "00000000"
+    ],
+    "madt_flags": [
+      "0000015E",
+      "00000001"
+    ],
+    "on_off": [
+      "0000000C",
+      "00000014"
+    ],
+    "mask_io": [
+      "00000FFF",
+      "00000002"
+    ],
+    "max_ecx": [
+      "80000023",
+      "75C237FF"
+    ],
+    "id_core": [
+      "00000000",
+      "00000100"
+    ],
+    "node_smt": [
+      "00000000",
+      "00000002"
+    ],
+    "mp_idle": [
+      "00000FFF",
+      "00000FFA"
+    ],
+    "target_id": [
+      "00000002",
+      "00000002"
+    ],
+    "core_ack": [
+      "00000001",
+      "00000001"
+    ]
+  },
+  "final": "FIN / MASTER + AP 02 OK",
+  "frozen": false
+}

@@ -171,6 +171,11 @@ topology:
 .done:
 %ifdef CPU_AP
 %include "cpu/amd/ryzen_5_5600x/diagnostics/master_ap.inc"
+%ifdef CPU_IPI
+%include "cpu/amd/ryzen_5_5600x/ipi/memory.inc"
+%include "cpu/amd/ryzen_5_5600x/ipi/local.inc"
+%include "cpu/amd/ryzen_5_5600x/ipi/rounds.inc"
+%endif
 %else
     mov byte [stage], 9
     jmp finish
@@ -205,14 +210,25 @@ topo_node: dd 0
 smt: dd 0
 %ifdef CPU_AP
 mp_mask: dd 0
+%ifdef CPU_IPI
+ready: dd 0
+rounds: dd 0
+received: dd 0
+done: dd 0
+failure: dd 0
+%else
 rest: dd 0
 target_id: dd 0
 observed: dd 0
 core: dd 0
 ack: dd 0
 %endif
+%endif
 results_end:
-%ifdef CPU_AP
+%ifdef CPU_IPI
+directory: times THREADS dq 0
+root_pa: dq 0
+%elifdef CPU_AP
 selected: dq 0
 receipt_id: dd 0
 receipt_core: dd 0
@@ -221,7 +237,9 @@ idle_bits: dd 0
 %endif
 panel:
     db ' BMO-X2_R / RYZEN 5 5600X       '
-%ifdef CPU_AP
+%ifdef CPU_IPI
+    db ' SONDA 03 / MASTER + IPI / HEX  '
+%elifdef CPU_AP
     db ' SONDA 02 / MASTER + AP / HEX   '
 %else
     db ' BSP / SONDA 01 / HEX           '
@@ -236,7 +254,12 @@ panel:
     db ' MAX ECX     -------- --------  '
     db ' ID CORE     -------- --------  '
     db ' NODE SMT    -------- --------  '
-%ifdef CPU_AP
+%ifdef CPU_IPI
+    db ' MP LISTOS   -------- --------  '
+    db ' RONDAS IPI  -------- --------  '
+    db ' FIN ERROR   -------- --------  '
+    db ' 12 HILOS / SIN DMA            ',32
+%elifdef CPU_AP
     db ' MP REPOSO   -------- --------  '
     db ' META ID     -------- --------  '
     db ' CORE ACK    -------- --------  '
@@ -246,16 +269,27 @@ panel:
 %endif
     db ' PARADA / REVISAR FASE          '
 %include "metal/font.inc"
-%ifdef CPU_AP
+%ifdef CPU_IPI
+complete: db ' FIN / 12 HILOS + 88 IPI OK     '
+%elifdef CPU_AP
 complete: db ' FIN / MASTER + AP 02 OK        '
 %else
 complete: db ' FIN / BSP VERIFICADO           '
 %endif
 state_end:
 section .bss align=4096
+%ifdef CPU_IPI
+stack_top:
+    resb (THREADS-1)*PAGE
+root: resb PAGE
+pdpt: resb PAGE
+pd: resb PAGE
+pt: resb PAGE
+%else
 stack: resb PAGE
 stack_top:
 %ifdef CPU_AP
 ap_stack: resb PAGE
 ap_top:
+%endif
 %endif

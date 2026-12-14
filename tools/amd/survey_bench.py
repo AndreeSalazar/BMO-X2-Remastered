@@ -12,10 +12,11 @@ from tools.amd.parked_bench import parked
 from tools.core.qmp import registers
 from tools.amd.survey_contract import REPORT, AP_REPORT, analyze
 from tools.amd.ap_controls import ap_cases, check_aps, check_result
+from tools.amd import ipi_controls, ipi_contract
 from tools.core.resources import process_seconds, source_lines
 from tools.input.input_bench import boot
 from tools.metal.metal_bench import validate_screen
-from tools.metal.metal_contract import EFI, SURVEY_CONFIG, AP_CONFIG, assemble
+from tools.metal.metal_contract import EFI, SURVEY_CONFIG, AP_CONFIG, IPI_CONFIG, assemble
 from tools.platform.platform_contract import H, LLVM, PAGE, ROOT, require, run, sha256
 
 
@@ -35,7 +36,7 @@ def machine(args,name,bridge):
     return args
 
 
-def probes(image,l,ap=False):
+def probes(image,l,ap=False,ipi=False):
     def patch(key,n,old,new):
         a = PAGE+l[key]+n
         require(image[a:a+len(old)]==old and len(new)==len(old),"control "+key)
@@ -59,12 +60,14 @@ def probes(image,l,ap=False):
                 duplicate=(patch("survey.enabled",8,bytes.fromhex("0fb64603"),zero[:4]),"5"),
                 no_fb=(patch("_start",23,bytes.fromhex("488b0542100000"),zero),"F"),
                 no_rsdp=(patch("inventory.root",0,bytes.fromhex("488b05690f0000"),zero),"2"))
-    if ap:
+    if ipi:
+        ipi_controls.add_cases(cases,patch,l)
+    elif ap:
         ap_cases(cases,patch,l,host)
     return cases
 
 
-def sample(m,c,p,blob,l,status,ap=False):
+def sample(m,c,p,blob,l,status,ap=False,ipi=False):
     m.command("stop")
     regs = registers(m,0)
     def reg(key):
@@ -73,6 +76,13 @@ def sample(m,c,p,blob,l,status,ap=False):
     require(debug==status and "CPL=0" in regs and "HLT=1" in regs and not reg("RFL")&0x600
             and reg("RIP")==H+l["halt.idle"]+1 and reg("RSP")==H+l["stack_top"],c.name+" "+debug)
     row = dict(debug=debug,cpu_seconds=process_seconds(p))
+    if ipi:
+        row.update(ipi_controls.inspect(m,c,blob,l,status))
+        if status!="F":
+            for ext in ("ppm","png"):
+                m.command("screendump",filename="screen."+ext,format=ext)
+            row["screen_sha256"] = validate_screen(c,blob,l,row["values"])
+        return row
     if ap:
         row.update(check_aps(m,c.name,l,status))
     if status=="F":
@@ -97,9 +107,11 @@ def sample(m,c,p,blob,l,status,ap=False):
     return dict(**row,values=values,screen_sha256=validate_screen(c,blob,l,values))
 
 
-def validate(name,row,blob,status,ap=False):
+def validate(name,row,blob,status,ap=False,ipi=False):
     require(row["debug"]==status and row["sha256"]==sha256(blob) and row["amdvi_events"]==0,name)
-    if ap:
+    if ipi:
+        ipi_controls.validate(name,row,status)
+    elif ap:
         check_result(name,row,status)
     if status=="F":
         return
@@ -123,11 +135,14 @@ def main():
     modes.add_argument("--record",action="store_true")
     modes.add_argument("--review",action="store_true")
     parser.add_argument("--media",type=Path,help="Cotejar EFI/BMO-X2 en la raiz indicada sin modificarla")
-    parser.add_argument("--ap",action="store_true",help="Sonda 02 MASTER y APIC 02")
+    profiles = parser.add_mutually_exclusive_group()
+    profiles.add_argument("--ap",action="store_true",help="Sonda 02 MASTER y APIC 02")
+    profiles.add_argument("--ipi",action="store_true",help="Sonda 03 MASTER y once AP por IPI")
     args = parser.parse_args()
-    ap = args.ap
-    profile = "ryzen_ap" if ap else "ryzen_survey"
-    evidence = ROOT/(AP_REPORT if ap else REPORT)
+    ipi = args.ipi
+    ap = args.ap or ipi
+    profile = "ryzen_ipi" if ipi else "ryzen_ap" if ap else "ryzen_survey"
+    evidence = ROOT/(ipi_contract.REPORT if ipi else AP_REPORT if ap else REPORT)
     screen = evidence.with_suffix(".png")
     source_lines(ROOT)
     manifest = json.loads((ROOT/"kernel/manifest.json").read_bytes())
@@ -135,26 +150,32 @@ def main():
     host.mkdir(parents=True,exist_ok=True)
     folder = Path(tempfile.mkdtemp(prefix="survey-",dir=host))
     print(folder,flush=True)
-    image,l,deps = assemble(folder/"first",survey=True,ap=ap)
-    require((image,l,deps)==assemble(folder/"repeat-build",survey=True,ap=ap),"enlace distinto")
-    pin,sites = analyze(image,l,deps,ap)
+    image,l,deps = assemble(folder/"first",survey=True,ap=ap,ipi=ipi)
+    require((image,l,deps)==assemble(folder/"repeat-build",survey=True,ap=ap,ipi=ipi),"enlace distinto")
+    def contract(blob):
+        return ipi_contract.analyze(blob,l,deps) if ipi else analyze(blob,l,deps,ap)
+    pin,sites = contract(image)
     require(pin==manifest[profile] and sites==(ROOT/pin["sites"]).read_bytes(),"contrato")
     changes = [68,124,2*PAGE+48,PAGE+l["survey.enabled"],PAGE+l["halt"],PAGE+l["draw.store"],
                PAGE+image[PAGE:PAGE+l["code_end"]].index(b"\x0f\x32")]
-    if ap:
+    if ipi:
+        changes.extend(PAGE+l[k] for k in ("prepare_map.send","prepare_map.page","ipi_entry",
+            "slot.amd","slot.control","install","open_local","interrupt","awake","sleep",
+            "expired","terminal","dispatch.busy","dispatch.send","close_map","mp_span.found"))
+    elif ap:
         changes.extend(PAGE+l[k] for k in ("master_ap.send","master_ap.idle_send","ap_entry",
                        "ap_park","idle_entry","identify.amd","mp_span.found","master_ap.wait"))
     for offset in changes:
         copy = bytearray(image)
         copy[offset] ^= 1
         try:
-            other,_ = analyze(bytes(copy),l,deps,ap)
+            other,_ = contract(bytes(copy))
         except ValueError:
             continue
         require(other!=pin,"mutacion aceptada")
     files = {"entry.elf":pin["sha256"],"BOOTX64.EFI":sha256((ROOT/EFI).read_bytes()),
-             "limine.conf":deps[AP_CONFIG if ap else SURVEY_CONFIG]}
-    cases = probes(image,l,ap)
+             "limine.conf":deps[IPI_CONFIG if ipi else AP_CONFIG if ap else SURVEY_CONFIG]}
+    cases = probes(image,l,ap,ipi)
     require(files["BOOTX64.EFI"]==manifest["bootloader"]["efi_sha256"]
             and all(m["negative"] in cases for m in pin["modules"].values()),"EFI o controles")
     if args.media:
@@ -174,14 +195,15 @@ def main():
         if not args.review:
             case = folder/name
             def capture(m,c,p):
-                return sample(m,c,p,blob,l,status,ap)
-            row = boot(case,blob,capture,local=True,configure_machine=machine,survey="ap" if ap else True)
+                return sample(m,c,p,blob,l,status,ap,ipi)
+            row = boot(case,blob,capture,local=True,configure_machine=machine,
+                       survey="ipi" if ipi else "ap" if ap else True)
             actual = {p.name:sha256(p.read_bytes()) for p in (case/"esp/EFI/BMO-X2").iterdir()}
             require(actual==dict(files,**{"entry.elf":sha256(blob)}),"ESP "+name)
             report["cases"][name] = dict(**row,sha256=sha256(blob),
                                           amdvi_events=(case/"trace").read_text().count("amdvi_"))
             print(name,row.get("values",status),flush=True)
-        validate(name,report["cases"][name],blob,status,ap)
+        validate(name,report["cases"][name],blob,status,ap,ipi)
     require(report["cases"]["normal"]["screen_sha256"]==report["cases"]["repeat"]["screen_sha256"],
             "panel inestable")
     if args.media and not args.review:
