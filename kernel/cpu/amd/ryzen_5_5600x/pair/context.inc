@@ -41,6 +41,10 @@ start_service:
     add esi, [slots+EPOCH]
     mov [r9+TOKEN], rdi
     mov [r9+FINISH], rsi
+%ifdef AMD_SURFACE
+    lea eax, [rsi+0x10000]
+    mov [r9+SURFACE_KEY], eax
+%endif
 %ifdef AMD_BOARD
     mov eax, [abs REF]
     mov [r9+ENTERED], rax
@@ -100,10 +104,10 @@ user_frame:
     mov rax, [rbp+24]
     test al, 7
     jnz bad_frame
-    sub rax, 0x402fa8
-    cmp rax, 80
+    sub rax, CALL_SP
+    cmp rax, USER_DEPTH
     ja bad_frame
-    add rax, 0x402fa8
+    add rax, CALL_SP
     jmp local_irq.stack
 
 ; Desalojar al servicio, ceder un pulso al supervisor y restaurar.

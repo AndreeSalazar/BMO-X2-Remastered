@@ -97,6 +97,9 @@ master:
 %ifdef AMD_BOARD
     mov byte [stage], 7
 %else
+%ifdef AMD_SURFACE
+    call surface_wipe
+%endif
     mov al, 'P'
     out 0xe9, al
 %endif
@@ -150,6 +153,9 @@ flush_all:
     wipe_owned stack_a, 1024
     wipe_owned mail_a, 4
     wipe_owned mail_b, 4
+%ifdef AMD_SURFACE
+    call surface_wipe
+%endif
 %else
     lea rdi, [stack_a]
     mov ecx, 2*PAGE/8

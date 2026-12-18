@@ -358,6 +358,7 @@ python -B -m tools resident_bench
 python -B -m tools rust_probe --recovery
 python -B -m tools desktop_preview
 python -B -m tools tile_bench
+python -B -m tools surface_bench
 python -B -m tools closure --require-frozen
 ```
 
@@ -366,6 +367,7 @@ recorded evidence. The next two boot probes 03 and 04B in virtual FAT volumes.
 The resident test exercises cancellation, a user page fault and one clean restart in QEMU.
 The recovery test boots probe 05. The host preview tests five discarded drafts and five
 published frames. The tile test runs six QEMU boots with two isolated Rust services.
+The surface test runs 16 QEMU boots covering page permissions, cancellation and reuse.
 The last command returns **2** while physical requirements remain open.
 Use `python -B -m tools checkpoint` for the general boot and USB regressions.
 Run `python -B -m tools` for the complete command list.
@@ -390,15 +392,26 @@ The next session rejects both stale handles per service and completes all
 256 pixels. This checks IPC and recovery. The compositor still runs on the
 host and the guest has no display access.
 
+The [page loan test](Doc/Ring3/SUPERFICIE.md) transfers a 32 by 32 icon in
+two IPC exchanges. The writer gives up its mapping before the reader gets
+read-only access. QEMU caught late writes and refused to recycle the page
+when a CPU failed to acknowledge invalidation. The [host compositor](ring3/desktop/region.rs)
+also reproduced five complete 800 by 600 frames one block at a time.
+All 2.4 million visible pixels matched the original frames.
+
 | Scope | Memory and work measured |
 |---|---|
-| QEMU resident kernel | 5,613 B of NASM, including 3,939 critical bytes. 92 KiB of data. No additional pages. |
-| Two Rust endpoints | 788 B shared code in one page and two private stack pages. 12 KiB mapped in total. Each endpoint made 771 calls in the second session. |
+| QEMU scalar test kernel | 5,613 B of NASM, including 3,939 critical bytes. 92 KiB of data. No additional pages. |
+| Scalar test endpoints | 788 B shared code in one page and two private stack pages. 12 KiB mapped in total. Each endpoint made 771 calls in the second session. |
 | Host compositor | 1,920,000 B per 800 by 600 frame. A private draft doubles the pixel storage to 3,840,000 B before padding. |
-| QEMU process | 38.3594 CPU seconds over six boots including firmware. Guest power, temperature and frame rate are unmeasured. |
+| QEMU scalar test | 38.3594 CPU seconds over six boots including firmware. Guest power, temperature and frame rate are unmeasured. |
 
-The pixel protocol is a test fixture. A full display needs bounded page
-loans and one notification per batch. See the [service map](ring3/README.md)
+The [page loan experiment](Reports/desktop-surface.json) used 5,965 B of
+NASM including 3,970 critical bytes and the same 92 KiB of kernel data.
+Ring 3 used 16 KiB, including a 4 KiB drawing page. The second session took
+13 calls from the writer and 11 from the reader. The QEMU process used
+107.7811 CPU seconds over all 16 boots including firmware. These timings
+do not measure rendering speed. See the [service map](ring3/README.md)
 and [test output cleanup](tools/README.md#limpieza-de-ejecuciones).
 
 ![Home workspace drawn by the Rust compositor on the host](Reports/desktop-0.png)
@@ -407,8 +420,8 @@ Three milestones remain for the first desktop frame on the reference Ryzen.
 
 1. **Confirm probe 05 on the board.** Check the cancellation, the two
    rejected handles per instance and the second session.
-2. **Lend a display surface.** Check its bounds, permissions and revocation
-   in QEMU before testing the same contract on hardware.
+2. **Reuse the drawing page across a frame.** Test all 475 blocks, cancel
+   partial frames and verify display output in QEMU before hardware.
 3. **Start the Rust compositor in Ring 3.** Link the renderer with a measured
    stack and memory budget and present the first frame on the Ryzen.
 

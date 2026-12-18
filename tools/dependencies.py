@@ -11,8 +11,10 @@ ROOT = Path(__file__).resolve().parents[1]
 TARGET = ROOT/"Reports/toolchain.json"
 # Entradas del anfitrion que no son imports Python.
 EXTERNAL = {
+    "tools.desktop.surface_bench":["Reports/desktop-0.png","ring3/desktop/surface.rs","ring3/desktop/tile.rs"],
     "tools.desktop.tile_bench":["Reports/desktop-0.png","ring3/desktop/tile.rs","ring3/desktop/transfer.rs"],
-    "tools.desktop.desktop_preview":["tools/desktop/preview.rs","ring3/desktop/frame.rs","ring3/desktop/tile.rs","ring3/desktop/lib.rs",
+    "tools.desktop.desktop_preview":["tools/desktop/regions.rs","ring3/desktop/region.rs",
+                                      "tools/desktop/preview.rs","ring3/desktop/frame.rs","ring3/desktop/tile.rs","ring3/desktop/lib.rs",
                                       "ring3/desktop/skyline.rs","ring3/desktop/typeface.rs"],
     "tools.amd.amd_bench":["tools/amd/amd_threads.ps1"],
     "tools.amd.pair_bench":["tools/amd/pair_order.asm"],

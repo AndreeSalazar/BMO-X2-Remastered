@@ -1,6 +1,7 @@
 //! Banco del anfitrion. La biblioteca carece de E/S y de asignador.
 #[path = "../../ring3/desktop/tile.rs"]
 mod tile;
+mod regions;
 use desktop::{Desktop, Error, HEIGHT, WIDTH};
 use std::io::{self, Write};
 
@@ -50,6 +51,7 @@ fn main() -> io::Result<()> {
         assert!(pending.iter().all(|&x| x == 0));
         desk.prepare(target, pending, pitch).unwrap().publish();
         assert!(pending.iter().all(|&x| x == 0));
+        regions::check(&desk, target, pitch);
         for epoch in 2..=3 {
             let mut digest = 0;
             for i in 0..256 {

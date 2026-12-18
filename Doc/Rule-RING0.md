@@ -470,6 +470,24 @@ y caso negativo.
   faltan la retirada de permisos, los acuses de TLB y la prueba de que
   un escritor antiguo pierde acceso antes de reasignar paginas.
 
+### Prestamo de RAM en Q35
+
+- [desktop_surface](Ring3/SUPERFICIE.md) reutiliza las 23 paginas del
+  supervisor residente sin ampliar su presupuesto. Medir por separado
+  las cuatro paginas unicas de usuario. Solo QEMU. Prohibir AMD_BOARD,
+  GOP, MMIO de dispositivos para el cliente y cualquier concesion DMA.
+- Solo este perfil admite las operaciones de superficie 5, 6 y 7 con
+  INVOKE, handle dedicado vigente y dato cero. Dos generaciones por
+  apertura. Limitar las escrituras a 1024 dwords de la pagina de dibujo
+  y locales de pila verificados. Prohibir punteros suministrados por IPC.
+- Un escritor o un lector a la vez. Ambos NX. Invalidar la traduccion
+  del escritor antes de publicar el sello. Cortar PTE y clave al retirar.
+  Exigir doce recargas y dos hojas ausentes antes de borrar y reasignar.
+  Ante un acuse ausente o atrasado detener sin reciclaje.
+- Rechazar el perfil si el enlace cambia los destinos de limpieza, el
+  orden de retirada, el paso del bucle Rust o el marco de 96 B. Repetir
+  el fallo de escritura tras el cierre y la comparacion con el PNG.
+
 ## 2. Escrituras y prestamos
 
 Estas reglas usan ideas de ownership, prestamos y lifetimes de Rust.

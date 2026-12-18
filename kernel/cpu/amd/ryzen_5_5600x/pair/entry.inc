@@ -20,7 +20,15 @@
 %define GENERATION 112
 %define AHEAD 116
 %ifdef AMD_RESIDENT
+%ifdef AMD_SURFACE
+%define MESSAGES 2
+%define SURFACE_KEY 84
+%define SURFACE_SEAL 84
+%define SURFACE_ALIAS (H+30*PAGE)
+%define SURFACE_PTE (2*PAGE+32)
+%else
 %define MESSAGES 256
+%endif
 %else
 %define MESSAGES 64
 %endif
@@ -39,6 +47,12 @@
 %if HISTORY_B+128 > TOP-96
     %error "historial sobre pila supervisora"
 %endif
+%ifdef AMD_SURFACE
+%define USER_DEPTH 96
+%else
+%define USER_DEPTH 80
+%endif
+%define CALL_SP (0x402ff8-USER_DEPTH)
 ; Entrada en pila supervisora por LAPIC. Inicializar FX sin datos heredados.
 %ifdef AMD_RESIDENT
 %include "guards/resident.inc"

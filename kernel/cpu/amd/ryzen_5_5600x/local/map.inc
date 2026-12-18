@@ -65,7 +65,11 @@ check_local:
     mov eax, 0xfed00000-28*PAGE
     cmp rbx, rax
 %else
+%ifdef AMD_SURFACE
+    cmp rbx, 128*1024*1024-29*PAGE
+%else
     cmp rbx, 128*1024*1024-28*PAGE
+%endif
 %endif
 %else
     cmp rbx, 128*1024*1024-17*PAGE

@@ -16,7 +16,7 @@ gate_check:
     jne unexpected
     cmp rcx, 0x400005
     jne bad_frame
-    cmp r11, 0x402fa8
+    cmp r11, CALL_SP
     jne bad_frame
     check_session rcx, ecx
     inc dword [r9+COST]
@@ -30,7 +30,7 @@ gate_check:
 reply:
     pop r9
     push 0x2b
-    push 0x402fa8
+    push CALL_SP
     push 0x202
     push 0x33
     push 0x400005
@@ -78,6 +78,10 @@ retire:
 .clear:
     mov [rdi], rax
     mov [rdi+16], rax
+%ifdef AMD_SURFACE
+    mov [r9+SURFACE_KEY], eax
+    mov [rdi+32], rax
+%endif
     mov rcx, cr3
     mov cr3, rcx
     fxrstor64 [r9+FX_B]

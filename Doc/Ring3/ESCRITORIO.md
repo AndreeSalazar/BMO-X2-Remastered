@@ -40,6 +40,16 @@ publica otros cinco. Confirma los 256 pixeles del icono en ambas sesiones
 para cada posicion, 2560 palabras en total. Compara los cinco cuadros con
 las huellas y tres PNG previos. Se mantienen los testigos y el relleno.
 
+## Dibujo por regiones en el anfitrion
+
+[render_block](../../ring3/desktop/region.rs) recibe el indice de bloque
+y una sola pagina de 4096 B. Antes de tocarla exige exactamente 1024
+pixeles y un indice de 0 a 474. El [control](../../tools/desktop/regions.rs)
+contrasta cada fila visible con el cuadro completo, verifica los ceros
+de los bordes y los testigos exteriores. Los cinco cuadros suman
+2400000 pixeles comparados. El banco conserva el cuadro de referencia.
+Dibujar una region no garantiza por si solo publicacion atomica.
+
 ## Canal de muestra en QEMU
 
 El [cliente Rust](../../ring3/desktop/transfer.rs) usa dos instancias
@@ -75,7 +85,7 @@ de un mensaje por pixel no sirve para publicar cuadros completos.
 
 | Concepto | Medida y alcance |
 |---|---|
-| Compositor host | Objeto x86_64-unknown-none sin enlazar, 8832 B de texto y 1248 B de datos segun llvm-size |
+| Compositor host | Objeto x86_64-unknown-none sin enlazar, 9667 B de texto y 1416 B de datos segun llvm-size |
 | Dos cuadros | 3840000 B de pixeles. El banco reserva 1936808 B al frente y 1920008 B para el borrador con testigos. Ademas usa una copia de 1936800 B para comparar y buffers de E/S |
 | Ring 0 Q35 | 5613 B de codigo, 3939 criticos. Datos 94208 B sin ampliacion. Mismo perfil de 12 CPU virtuales |
 | Ring 3 Q35 | 788 B de codigo en una pagina RX compartida y dos pilas privadas RW NX, 12288 B en total. Marco de llamada de 80 B |
@@ -84,8 +94,7 @@ de un mensaje por pixel no sirve para publicar cuadros completos.
 **Verde** para descarte local y recuperacion del canal en sus respectivos
 bancos. **Amarillo** para tiempos de cuadro, vatios, temperatura y SMT
 fisico. QEMU advierte sobre la topologia del modelo AMD. **Rojo** para
-entrega de video hasta verificar revocacion y aislamiento. El siguiente
-paso es el [prestamo por paginas](../../ring3/README.md#orden-de-integracion).
+entrega de video hasta verificar revocacion y aislamiento. El [prestamo de una pagina de RAM](SUPERFICIE.md) se prueba por separado en Q35.
 La [05](../Metal/SONDA-05.md) queda pendiente de prueba fisica.
 
 Reproducir con `python -B -m tools desktop_preview` y

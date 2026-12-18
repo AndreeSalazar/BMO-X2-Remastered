@@ -177,6 +177,7 @@ def main():
     run("rust_probe", "--review")
     run("resident_bench", "--review")
     run("tile_bench", "--review")
+    run("surface_bench", "--review")
     run("rust_probe", "--recovery", "--review")
     run("closure")
     require(manifest["unified"]["clients"]["driver"] == manifest["input_bridge"]["clients"]["driver"],

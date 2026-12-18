@@ -12,7 +12,17 @@
 %endif
 %define CALL_LIMIT 800
 %define CANCEL_CODE 64
-%if MESSAGES != 256 || 3*MESSAGES+3 > CALL_LIMIT || CALL_LIMIT > 800
+%ifdef AMD_SURFACE
+    %ifdef AMD_BOARD
+        %error "superficie solo Q35"
+    %endif
+    %if MESSAGES != 2 || SURFACE_KEY != 84 || SURFACE_SEAL != 84 || SURFACE_ALIAS != H+30*PAGE || SURFACE_PTE != 8224
+        %error "superficie fuera de contrato"
+    %endif
+%elif MESSAGES != 256
+    %error "cuota de generaciones"
+%endif
+%if 3*MESSAGES+3 > CALL_LIMIT || CALL_LIMIT > 800
     %error "cuota de servicio incoherente"
 %endif
 %if SECOND != 0x40000 || (0x10000+(MESSAGES-1)*256+4) >= 0x20000

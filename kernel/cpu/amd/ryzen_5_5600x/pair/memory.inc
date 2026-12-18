@@ -6,6 +6,10 @@ pair_map:
     mov [pt+25*8], rax
     add rax, PAGE
     mov [pt+26*8], rax
+%ifdef AMD_SURFACE
+    add rax, 2*PAGE
+    mov [pt+30*8], rax
+%endif
     lea rax, [rbx+27*PAGE+1]
     mov [pt+27*8], rax
     mov rax, 0x80000000fee0001b

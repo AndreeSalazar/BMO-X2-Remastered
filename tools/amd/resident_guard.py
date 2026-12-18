@@ -42,7 +42,7 @@ def inspect_kernel(ops,l):
     # Canal y buzones. Solo una palabra atomica de aviso en la pagina del par.
     stores = []
     for i in ops:
-        if l["check_retired"]<=i.address<l.get("inventory",l["policy_end"]):
+        if l["check_retired"]<=i.address<l.get("surface_gate",l.get("inventory",l["policy_end"])):
             require(i.mnemonic in {"xor","lea","mov","or","jne","cmp","test","shr","jb","sub",
                                    "ja","je","jmp","add"} and not any(
                 o.type==cs.CS_OP_MEM and o.access&cs.CS_AC_WRITE for o in i.operands),
@@ -68,7 +68,7 @@ def inspect_kernel(ops,l):
         ("mov","byte ptr [r9 + 0x78], 3")],"escritura ajena en IPC "+str(stores))
 
 
-def compile_fail(folder,source,board=False):
+def compile_fail(folder,source,board=False,surface=False):
     # Ensamblar con definiciones reales, forzando un solo cambio en cada caso.
     guards = ROOT/"kernel/guards/resident.inc"
     text = guards.read_text("ascii")
@@ -81,12 +81,18 @@ def compile_fail(folder,source,board=False):
     if board:
         changes += [("","%undef AMD_RECOVERY\n","perfil fisico"),
                     ("","%undef RETRIES\n%define RETRIES 92\n","contador IPI")]
+    if surface:
+        require(not board,"superficie solo Q35")
+        for key,value in (("MESSAGES",3),("SURFACE_KEY",80),("SURFACE_SEAL",88),
+                          ("SURFACE_ALIAS","H+29*PAGE"),("SURFACE_PTE",8208)):
+            changes.append(("",f"%undef {key}\n%define {key} {value}\n","superficie fuera"))
     out = folder/"guards"
     out.mkdir()
     prefix = (source/"asm.d").read_text().split(" : ",1)[1]
     require("kernel/guards/resident.inc" in prefix,"guardian omitido")
     args = ["nasm","-Wall","-Werror","-w-reloc-rel-dword","-DAMD_MASTER=1","-DAMD_LOCAL=1",
             "-DAMD_PAIR=1","-DAMD_DISPATCH=1","-DAMD_RESIDENT=1",
+            *(["-DAMD_SURFACE=1"] if surface else []),
             *(["-DAMD_BOARD=1","-DAMD_RECOVERY=1"] if board else []),"-I",out.as_posix()+"/",
             "-I","kernel/","-I",source.as_posix()+"/","-f","elf64",
             "kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.asm","-o",str(out/"control.o")]

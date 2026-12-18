@@ -7,6 +7,11 @@ channel:
     jne denied
     test rdi, rdi
     jz denied
+%ifdef AMD_SURFACE
+    mov ecx, [r9+SURFACE_KEY]
+    cmp rdi, rcx
+    je surface_gate
+%endif
     cmp rdi, [r9+TOKEN]
     jne finish_gate
     mov ecx, [r9+GENERATION]

@@ -188,5 +188,12 @@ prepare_map:
     mov rdi, [directory]
     jmp sample
 %endif
+%ifdef AMD_SURFACE
+%include "cpu/amd/ryzen_5_5600x/pair/surface.inc"
+%endif
 policy_end:
+%ifdef AMD_SURFACE
+section .surface nobits alloc noexec write align=4096
+surface_page: resb PAGE
+%endif
 %endif

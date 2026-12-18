@@ -2,6 +2,8 @@
 #![no_std]
 #![forbid(unsafe_code)]
 mod frame;
+mod region;
+pub use region::{BLOCK, BLOCKS};
 mod skyline;
 pub use frame::Draft;
 mod typeface;
@@ -23,6 +25,7 @@ pub struct Desktop {
 pub enum Error {
     Stride,
     Length,
+    Region,
 }
 
 impl Desktop {
@@ -43,10 +46,18 @@ impl Desktop {
             return Err(Error::Stride);
         }
         let size = stride.checked_mul(HEIGHT).ok_or(Error::Length)?;
-        let mut canvas = Canvas {
+        self.paint(Canvas {
             data: pixels.get_mut(..size).ok_or(Error::Length)?,
             stride,
-        };
+            left: 0,
+            top: 0,
+            right: WIDTH as i32,
+            bottom: HEIGHT as i32,
+        });
+        Ok(())
+    }
+
+    fn paint(&self, mut canvas: Canvas<'_>) {
         skyline::draw(&mut canvas, self.scroll);
         for n in 1..3 {
             let x = WIDTH as i32 * n - self.scroll;
@@ -55,22 +66,30 @@ impl Desktop {
             }
         }
         canvas.bars(self.page());
-        Ok(())
     }
 }
 
 struct Canvas<'a> {
     data: &'a mut [u32],
     stride: usize,
+    left: i32,
+    top: i32,
+    right: i32,
+    bottom: i32,
 }
 
 impl Canvas<'_> {
     // Coordenadas internas acotadas por el compositor. Recorte antes del indice.
     fn rect(&mut self, x: i32, y: i32, w: i32, h: i32, color: u32) {
-        let left = x.clamp(0, WIDTH as i32) as usize;
-        let right = (x + w).clamp(0, WIDTH as i32) as usize;
-        for j in y.max(0)..(y + h).min(HEIGHT as i32) {
-            let row = j as usize * self.stride;
+        let start = x.max(self.left);
+        let end = (x + w).min(self.right);
+        if start >= end {
+            return;
+        }
+        let left = (start - self.left) as usize;
+        let right = (end - self.left) as usize;
+        for j in y.max(self.top)..(y + h).min(self.bottom) {
+            let row = (j - self.top) as usize * self.stride;
             self.data[row + left..row + right].fill(color);
         }
     }

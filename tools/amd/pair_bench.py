@@ -190,7 +190,7 @@ def variants(image,l,dispatch=False):
     return cases
 
 
-def pages(raw,base,live):
+def pages(raw,base,live,surface=False):
     # Rehacer las once tablas desde las propiedades del enlace.
     expected = [0]*(11*512)
     def leaf(page,index,value):
@@ -211,6 +211,8 @@ def pages(raw,base,live):
         leaf(16,p,NX+base+p*PAGE+3)
     for i in range(12):
         leaf(16,32+i*2,NX+base+(i+1)*PAGE+3)
+    if surface:
+        leaf(16,30,NX+base+28*PAGE+3)
     leaf(16,28,NX+0xfee0001b)
     leaf(16,29,NX+0xfed0001b)
     for i,actual in enumerate(struct.unpack_from("<5632Q",raw,13*PAGE)):
@@ -232,14 +234,19 @@ def audit_first(raw,l):
 
 def snapshot(m,c,l,elf,live,epoch=0):
     base = m.memory(H+l["root_pa"])-13*PAGE
-    require(base%PAGE==0 and 0x100000<=base<=128*1024*1024-28*PAGE,"direccion")
+    surface = "surface_page" in l
+    size = (28+surface)*PAGE
+    require(base%PAGE==0 and 0x100000<=base<=128*1024*1024-size,"direccion")
     filename = "live.bin" if live else "final.bin"
-    m.command("pmemsave",val=base,size=28*PAGE,filename=filename)
+    m.command("pmemsave",val=base,size=size,filename=filename)
     raw = (c/filename).read_bytes()
-    require(len(raw)==28*PAGE and raw[:l["code_end"]]==elf[PAGE:PAGE+l["code_end"]]
+    require(len(raw)==size and raw[:l["code_end"]]==elf[PAGE:PAGE+l["code_end"]]
             and raw[24*PAGE:25*PAGE]==elf[3*PAGE:4*PAGE]
             and raw[A:l["policy_end"]]==elf[4*PAGE:offset(l["policy_end"])],"imagen en RAM")
-    pages(raw,base,live)
+    pages(raw,base,live,surface)
+    if surface and not live:
+        require(not any(raw[28*PAGE:]) and all(not any(raw[l["slots"]+i*PAGE+84:l["slots"]+i*PAGE+88])
+                for i in (0,2,4)),"pagina o handles sin borrar")
     require(struct.unpack_from("<I",raw,l["slots"]+228)[0]==epoch,"sesion")
     if live:
         for i,p in zip(WORKERS,(25,26)):

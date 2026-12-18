@@ -18,6 +18,9 @@
   y la [puerta comun](input/call.rs) para cotejar una muestra entre dos
   procesos. El cliente reemplaza al de calculo en el mismo banco residente.
   El compositor completo y el controlador USB no se enlazan en esta imagen.
+- En la variante [surface](desktop/surface.rs) los servicios intercambian
+  una pagina de RAM. El [dibujo regional](desktop/region.rs) se valida
+  por separado en host. Ver [reglas y medidas](../Doc/Ring3/SUPERFICIE.md).
 - En el Ryzen, la [04B](../Reports/metal-4e53616.json) confirma dos
   sesiones de calculo. La [05](../Doc/Metal/SONDA-05.md) espera su arranque.
 
@@ -25,9 +28,9 @@
 
 1. Mantener el canal para operaciones de control. Un mensaje por pixel
    solo sirve para poner a prueba el protocolo y sus limites.
-2. Ensayar un prestamo por paginas en QEMU. Al retirar, cerrar el handle,
-   retirar los mapas, esperar los acuses y limpiar antes de reutilizar.
-   Probar cancelacion durante la escritura y acceso tardio desde otra CPU.
+2. Reutilizar una pagina entre bloques del mismo cuadro en QEMU.
+   Exigir una generacion nueva, invalidacion y limpieza antes de cada
+   reasignacion. Descartar todo el cuadro si falta un bloque.
 3. Enlazar el compositor, medir codigo, pila, memoria de cuadros y coste
    de copia. Publicar por lotes y dormir en WAIT cuando no haya cambios.
 4. Antes de trasladar al Ryzen verificar la 05. Conectar entrada fisica

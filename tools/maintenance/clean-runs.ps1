@@ -12,7 +12,7 @@ foreach ($dir in @("$root\build",$base)) {
 if ($Apply -and (Get-Process -Name 'qemu-system-x86_64' -ErrorAction SilentlyContinue)) {
     throw 'Hay una instancia QEMU activa.'
 }
-$families = 'uefi|pair|survey|local|services|unified|ryzen|metal-pci|usb-b|quarantine|master|amd-mp|parked|platform|diagnostic|resident|desktop|tile|rust04|rust05'
+$families = 'uefi|pair|survey|local|services|unified|ryzen|metal-pci|usb-b|quarantine|master|amd-mp|parked|platform|diagnostic|resident|desktop|tile|surface|rust04|rust05'
 $groups = Get-ChildItem -LiteralPath $base -Directory -Force |
     Where-Object { $_.Name -cmatch "^((?:$families)-|tmp)[a-z0-9_]{8}$" } |
     Group-Object { $_.Name.Substring(0,$_.Name.Length - 8) }

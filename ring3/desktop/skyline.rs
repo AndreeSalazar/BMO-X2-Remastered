@@ -14,16 +14,17 @@ fn noise(x: i32) -> i32 {
 
 pub(super) fn draw(c: &mut Canvas<'_>, scroll: i32) {
     let sun = 426 - scroll / 16;
-    for y in 44..544 {
+    for y in 44.max(c.top)..544.min(c.bottom) {
         let sky = if y < 238 {
             mix(0x101134, 0x422679, (y - 44) * 256 / 194)
         } else {
             mix(0x422679, 0xf45d95, (y - 238) * 256 / 162)
         };
         let dy = y - 255;
-        let row = &mut c.data[y as usize * c.stride..][..800];
+        let start = (y - c.top) as usize * c.stride;
+        let row = &mut c.data[start..][..(c.right - c.left) as usize];
         for (x, pixel) in row.iter_mut().enumerate() {
-            let dx = x as i32 - sun;
+            let dx = x as i32 + c.left - sun;
             let d = dx * dx + dy * dy;
             let corona = 220 * 220 - d;
             let mut color = mix(sky, 0xe45693, corona / 460);
@@ -61,7 +62,7 @@ pub(super) fn draw(c: &mut Canvas<'_>, scroll: i32) {
         let step = 17 + layer * 13;
         for i in 0..75 {
             let x = i * step - travel - 55;
-            if x + step < 0 || x > 800 {
+            if x + step < c.left || x >= c.right {
                 continue;
             }
             let seed = noise(i + layer * 313);
@@ -95,7 +96,7 @@ pub(super) fn draw(c: &mut Canvas<'_>, scroll: i32) {
         }
     }
     // Luz reflejada en el agua. Cada linea conserva su propia fase.
-    for y in 405..544 {
+    for y in 405.max(c.top)..544.min(c.bottom) {
         let depth = y - 405;
         let water = mix(0x302959, 0x0b102d, depth * 2);
         c.rect(0, y, 800, 1, water);

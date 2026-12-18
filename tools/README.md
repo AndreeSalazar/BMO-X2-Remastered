@@ -15,7 +15,7 @@ por su ruta completa. El directorio del script no decide que modulo cargar.
 | [input](input) | USB, IPC, IRQ, inventario y recibos DMA | `input_review --bridge` |
 | [services](services) | Procesos y servicios integrados | `unified_bench --review` |
 | [amd](amd) | Inventario Ryzen, MP, MASTER, relojes SMP, FX, NMI y sondas BSP, AP, IPI y Rust | `survey_bench --ipi --review`, `master_bench --review --show`, `local_bench --review`, `pair_bench --review`, `rust_probe --review` |
-| [desktop](desktop) | Cuadros locales y transporte de muestra en Q35 | `desktop_preview`, `tile_bench --review` |
+| [desktop](desktop) | Cuadros locales y transporte de muestra en Q35 | `desktop_preview`, `tile_bench --review`, `surface_bench --review` |
 | [maintenance](maintenance) | Inventario de salidas temporales | PowerShell, ver limpieza |
 | [metal](metal) | Evidencia fisica y simulaciones de cuarentena | `usb_b_bench --review` |
 

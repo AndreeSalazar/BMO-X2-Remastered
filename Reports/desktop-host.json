@@ -10,11 +10,14 @@
   "pending_bytes": 1920000,
   "discarded": 5,
   "published": 5,
+  "block_bytes": 4096,
+  "blocks_per_frame": 475,
+  "block_pixels_checked": 2400000,
   "tile_words_checked": 2560,
   "fixture_stride_pixels": 807,
   "object_text_data_bss": [
-    8832,
-    1248,
+    9667,
+    1416,
     0
   ],
   "rgb_sha256": [

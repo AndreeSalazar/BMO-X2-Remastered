@@ -65,6 +65,7 @@ primer BMO-X2 son antecedentes externos al proyecto.
 ## Servicios, HOST y escritorio
 
 - [Mapa de carpetas y dependencias de Ring 3](../ring3/README.md)
+- [Prestamo revocable y transferencia de 32 por 32 en Q35](Ring3/SUPERFICIE.md)
 - [Escritorio Rust y limites de la superficie](Ring3/ESCRITORIO.md)
 
 - [HOST Rust y admision de aplicaciones](Ring3/HOST.md)

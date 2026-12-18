@@ -4,6 +4,7 @@ import struct
 import capstone as cs
 from tools.amd.amd_contract import DIR
 from tools.amd.resident_guard import inspect_kernel
+from tools.desktop.surface_guard import inspect_surface
 from tools.platform.platform_contract import ROOT, H, PAGE, LLVM, require, run, sha256
 
 PAIR = DIR+"pair/"
@@ -12,15 +13,17 @@ CLIENT = "ring3/input/client.ld"
 REPORT = "Reports/amd-pair.json"
 DISPATCH_REPORT = "Reports/amd-dispatch.json"
 MASTER = "ring3/services/master.rs"
+SURFACE = "ring3/desktop/surface.rs"
+SURFACE_LOCALS = {(8,8),(16,8),(28,4),(32,8)}
 TILE = "ring3/desktop/transfer.rs"
 PIXELS = "ring3/desktop/tile.rs"
 TILE_LOCALS = {(7,1),(8,8),(16,8)}
 
 
-def rust(folder,dispatch=False,resident=False,tile=False):
-    src = TILE if tile else MASTER if dispatch else SRC
+def rust(folder,dispatch=False,resident=False,tile=False,surface=False):
+    src = SURFACE if surface else TILE if tile else MASTER if dispatch else SRC
     obj,raw,dep = [folder/("pair."+ext) for ext in ("o","bin","d")]
-    extra = ["-Cjump-tables=no"] if tile else []
+    extra = ["-Cjump-tables=no"] if tile or surface else []
     run("rustc",*extra,*(["--cfg","resident"] if resident else []),
         "--out-dir",folder,"--crate-type=lib","--edition=2024",
         "--target","x86_64-unknown-none","-Dwarnings","-Copt-level=z","-Cpanic=abort",
@@ -29,18 +32,20 @@ def rust(folder,dispatch=False,resident=False,tile=False):
         "--oformat=binary","--gc-sections",obj,"-o",raw)
     paths = dep.read_text().splitlines()[0].rsplit(": ",1)[1].split()
     names = {(ROOT/x).resolve().relative_to(ROOT).as_posix() for x in paths}
-    require(names==({src,"ring3/input/call.rs"} | ({PIXELS} if tile else set())),"Rust")
+    require(names==({src,"ring3/input/call.rs"} | ({PIXELS} if tile or surface else set())),"Rust")
     return raw.read_bytes(),names|{CLIENT}
 
 
-def assemble(folder,dispatch=False,board=False,resident=False,tile=False):
+def assemble(folder,dispatch=False,board=False,resident=False,tile=False,surface=False):
+    require(not surface or (resident and not board and not tile),"superficie solo Q35")
     require(not tile or (resident and not board),"imagen de escritorio solo en QEMU")
     require(not resident or dispatch,"residente requiere MASTER")
     require(not board or dispatch,"sonda sin servicio")
     folder.mkdir(parents=True)
-    client,files = rust(folder,dispatch,resident,tile)
+    client,files = rust(folder,dispatch,resident,tile,surface)
     obj = folder/"pair-asm.o"
     run("nasm","-Wall","-Werror","-w-reloc-rel-dword","-DAMD_MASTER=1","-DAMD_LOCAL=1","-DAMD_PAIR=1",
+        *(["-DAMD_SURFACE=1"] if surface else []),
         *(["-DAMD_DISPATCH=1"] if dispatch else []),
         *(["-DAMD_RESIDENT=1"] if resident else []),
         *(["-DAMD_RECOVERY=1"] if resident and board else []),
@@ -55,6 +60,8 @@ def assemble(folder,dispatch=False,board=False,resident=False,tile=False):
     if resident:
         sources.insert(sources.index(PAIR+"entry.inc")+1,"kernel/guards/resident.inc")
         tail.append(PAIR+"recover.inc")
+    if surface:
+        tail.append(PAIR+"surface.inc")
     config = "kernel/boot/limine.conf"
     if board:
         sources[1:1] = [DIR+"services/entry.inc","kernel/entry/limine.inc","kernel/entry/requests.inc"]
@@ -67,8 +74,9 @@ def assemble(folder,dispatch=False,board=False,resident=False,tile=False):
             tail.insert(tail.index("kernel/metal/display.inc"),DIR+"services/recovery.inc")
             config = "kernel/boot/ryzen_recovery.conf"
     require(names==sources+[(folder/"pair.bin").as_posix()]+tail,"dependencias NASM "+str(names))
-    files.update(sources+tail+[PAIR+"boot.ld",config])
-    args = [LLVM/"ld.lld.exe","-T",PAIR+"boot.ld","-z","max-page-size=4096","--build-id=none",obj]
+    script = PAIR+("surface.ld" if surface else "boot.ld")
+    files.update(sources+tail+[script,config])
+    args = [LLVM/"ld.lld.exe","-T",script,"-z","max-page-size=4096","--build-id=none",obj]
     run(*args,"-o",folder/"symbols.elf")
     run(*args,"--strip-all","-o",folder/"entry.elf")
     labels = {}
@@ -108,8 +116,9 @@ def offset(va):
     return PAGE+va if va<PAGE else va-A+4*PAGE
 
 
-def check_stack(user,tile=False):
+def check_stack(user,tile=False,surface=False):
     # Recorrer el flujo real de Rust. La puerta fija vuelve al mismo nivel.
+    frame = 96 if surface else 80
     by_ip = {i.address:i for i in user}
     todo = [(U+16,0)]
     depths = {}
@@ -118,25 +127,26 @@ def check_stack(user,tile=False):
         if ip in depths:
             require(depths[ip]==depth,"pila distinta al unir caminos")
             continue
-        require(ip>=U+16 and ip in by_ip and 0<=depth<=80,"pila fuera de marco")
+        require(ip>=U+16 and ip in by_ip and 0<=depth<=frame,"pila fuera de marco")
         depths[ip] = depth
         i = by_ip[ip]
         op = i.mnemonic
         for x in i.operands:
             if x.type==cs.CS_OP_MEM and x.mem.base==cs.x86.X86_REG_RSP:
-                require(depth==72 and not x.mem.index and (
-                        (x.mem.disp in (0,8,16) and x.size==8 and not tile) or
+                require(depth==frame-8 and not x.mem.index and (
+                        (x.mem.disp in (0,8,16) and x.size==8 and not tile and not surface) or
+                        (surface and (x.mem.disp,x.size) in SURFACE_LOCALS) or
                         (tile and (x.mem.disp,x.size) in TILE_LOCALS)),"local fuera de pila")
         if op=="call":
-            require(depth==72 and i.operands[0].imm==U,"RSP de SYSCALL")
+            require(depth==frame-8 and i.operands[0].imm==U,"RSP de SYSCALL")
         elif op=="push":
             depth += 8
         elif op=="pop":
             require(i.op_str not in ("rsp","sp"),"destino POP")
             depth -= 8
         elif cs.x86.X86_REG_RSP in i.regs_access()[1]:
-            require(ip==U+26 and i.bytes.hex()=="4883ec18","reserva Rust")
-            depth += 24
+            require(ip==U+26 and i.bytes.hex()==("4883ec28" if surface else "4883ec18"),"reserva Rust")
+            depth += frame-56
         if i.group(cs.CS_GRP_JUMP):
             require(i.operands[0].type==cs.CS_OP_IMM,"salto indirecto")
             todo.append((i.operands[0].imm,depth))
@@ -144,7 +154,8 @@ def check_stack(user,tile=False):
             todo.append((ip+i.size,depth))
 
 
-def analyze(image,l,h,client,dispatch=False,board=False,resident=False,tile=False):
+def analyze(image,l,h,client,dispatch=False,board=False,resident=False,tile=False,surface=False):
+    require(not surface or (resident and not board and not tile),"prestamo fuera de Q35")
     require(not tile or (resident and not board),"tile fuera de QEMU")
     require(not resident or dispatch,"residente requiere MASTER")
     require(not board or dispatch,"perfil")
@@ -153,10 +164,13 @@ def analyze(image,l,h,client,dispatch=False,board=False,resident=False,tile=Fals
     require(0<critical<=PAGE and 0<aux<=PAGE and l["_start"]==0 and l["channel"]==A
             and image[:7]==bytes.fromhex("7f454c46020101")
             and struct.unpack_from("<HHIQQ",image,16)==(2,62,1,H,64)
-            and struct.unpack_from("<6H",image,52)==(64,56,5,64,9,8)
-            and struct.unpack_from("<Q",image,40)[0]+576==len(image),"ELF")
+            and struct.unpack_from("<6H",image,52)==(64,56,5+surface,64,9+surface,8+surface)
+            and struct.unpack_from("<Q",image,40)[0]+576+64*surface==len(image),"ELF")
     segments = [(5,1,0,critical,critical),(6,2,1,320,23*PAGE),(4,3,24,len(client),len(client)),
                 (6,4,25,0,2*PAGE),(5,4,27,aux,aux)]
+    if surface:
+        require(l["surface_page"]==28*PAGE,"pagina ajena")
+        segments.append((6,5,28,0,PAGE))
     if board:
         segments[1] = (6,2,1,12608,23*PAGE)
         segments[2:] = [(flags,file+3,p,n,m) for flags,file,p,n,m in segments[2:]]
@@ -193,16 +207,21 @@ def analyze(image,l,h,client,dispatch=False,board=False,resident=False,tile=Fals
         core = CORE|{"js","pause"}
         aux_ops = AUX|set("lodsd rol bt movabs movzx btr div ret jbe cmovb imul stosd bts".split())|{"rep movsb"}
         calls.update(l[n] for n in ("draw","span","checksum","mp_span"))
+    if surface:
+        aux_ops = aux_ops|{"bts","ret"}
+        calls.add(l["surface_wipe"])
     kernel = decode(0,image[PAGE:PAGE+critical],core)+decode(A,image[4*PAGE:4*PAGE+aux],aux_ops)
     if resident:
         inspect_kernel(kernel,l)
     allowed = USER|{"shl","cmove"} if dispatch else USER
     if resident:
         allowed = allowed|{"cmova","imul","movzx","mul","neg","shld"}
-    if tile:
+    if tile or surface:
         allowed = allowed|set("bt ja shr and setb jb cmovne jae dec sete".split())
     user = decode(U,client[:6],USER)+decode(U+16,client[16:],allowed)
-    check_stack(user,tile)
+    check_stack(user,tile,surface)
+    if surface:
+        inspect_surface(kernel,user,l)
     if dispatch:
         # RCX es el LAPIC, RDX solo el byte LAUNCH del BSP. Sin punteros.
         pos = image.index(bytes.fromhex("681000400031c031db"),PAGE,PAGE+critical)+9
@@ -244,7 +263,11 @@ def analyze(image,l,h,client,dispatch=False,board=False,resident=False,tile=Fals
                 refs.append(f"{i.address}>{dst}")
             if x.access&cs.CS_AC_WRITE and not (board and op in ("rep movsb","stosd")) and op not in ("fxsave64","stosq","rep stosq","rep stosd","rep movsq") and not op.startswith("lock "):
                 require(op in ("mov","and","inc","lock cmpxchg") or (board and op=="bts"),label)
-                if tile and i.address>=U:
+                if surface and i.address>=U:
+                    require(op=="mov" and not x.mem.index and not x.mem.segment and (
+                            (x.mem.base==cs.x86.X86_REG_RSP and (x.mem.disp,x.size) in SURFACE_LOCALS) or
+                            (i.address==U+648 and i.bytes.hex()=="8930")),label)
+                elif tile and i.address>=U:
                     require((op,x.mem.disp) in {("mov",7),("mov",8),("mov",16)},label)
                 elif i.address>=U:
                     require(not x.mem.index and x.size==8 and (
@@ -284,7 +307,7 @@ def analyze(image,l,h,client,dispatch=False,board=False,resident=False,tile=Fals
              or i.op_str.startswith("ss,")]==
             ["410f0191c8010000","0f00d8","410f0199d2010000","8ed0","48cb","490fae8900080000",
              "48cf","490fae8100060000","490fae8900080000","f348a5","8ed0","490fae8900060000",
-             "48cf","48cf","490fae8900080000","f348ab","f348ab","8ed0","f348ab","f348ab","f348ab","f348ab","f348ab","f348a5","f3ab"],"estado y limpieza")
+             "48cf","48cf","490fae8900080000","f348ab","f348ab","8ed0","f348ab","f348ab","f348ab","f348ab","f348ab","f348a5","f3ab"]+(["f348ab"] if surface else []),"estado y limpieza")
     lapic = (
             ["41c7825003000000000100","41c7826003000000000100","41c782f00000003f010000",
              "41c782e003000003000000","41c7828003000000000000","41c7822003000030000000",
@@ -338,7 +361,7 @@ def analyze(image,l,h,client,dispatch=False,board=False,resident=False,tile=Fals
     require(set(vectors.values())|{l["gate_a"],l["gate_b"],l["local_tests"],U+5,U+16}<=starts,"destinos")
     sites = json.dumps(dict(edges=edges,writes=writes,special=special,references=refs,vectors=vectors,
                        frames=dict(ist1=[40,48],ist2=[48],ist3=[160],ist4=[40],service=[40],wait=[8,24],
-                                   rust=[80])),indent=2)+"\n"
+                                   rust=[96 if surface else 80])),indent=2)+"\n"
     modules = {}
     parts = MODULES
     if board:
@@ -348,6 +371,8 @@ def analyze(image,l,h,client,dispatch=False,board=False,resident=False,tile=Fals
                  ("report","services/board.inc","Cotejar sumas y acuses","bad_proof"),
                  ("finish","kernel/metal/display.inc","Dibujar el resultado","single"),
                  ("master_ap","diagnostics/master_ap.inc","Validar los doce descriptores","duplicate")]
+    if surface:
+        parts = [*parts,("surface_gate","pair/surface.inc","Prestar y retirar una pagina sin alias de usuario","late_write")]
     for idx,(name,source,purpose,negative) in enumerate(parts):
         a = l[name]
         b = l[parts[idx+1][0]] if idx+1<len(parts) else A+aux
@@ -380,6 +405,20 @@ def analyze(image,l,h,client,dispatch=False,board=False,resident=False,tile=Fals
                     purpose="Cancelar y confirmar un recorte sin direcciones",
                     evidence="Reports/desktop-tile.json",negative="wrong_pixel")}
         file = "tile-sites.json"
+    if surface:
+        clients = {"surface":dict(clients["master"],source=SURFACE,binary="pair.bin",
+                    purpose="Componer y cotejar una pagina en dos intercambios",
+                    evidence="Reports/desktop-surface.json",negative="read_only")}
+        file = "surface-sites.json"
+        for label,m in modules.items():
+            m["evidence"] = "Reports/desktop-surface.json"
+            m["negative"] = {
+                "_start":"duplicate", "ap_entry":"stepping", "check_local":"no_guest",
+                "local_tables":"nx", "local_tests":"guard", "timer_open":"no_reference",
+                "task_start":"bad_launch", "gate_a":"bad_stack", "notify_peer":"missing_flush",
+                "pair_map":"read_only", "channel":"late_write", "send_word":"wrong_stamp",
+                "rendezvous":"missing_flush", "reopen":"stale_flush", "surface_gate":"late_write"
+            }[label]
     return dict(bytes=critical+aux,critical_bytes=critical,data_bytes=23*PAGE,sha256=digest,
                 clients=clients,dependencies=h,modules=modules,sites=DIR+"contracts/"+file,
                 sites_sha256=sha256(sites.encode())),sites

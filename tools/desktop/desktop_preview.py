@@ -39,6 +39,7 @@ def main():
     require(len(raw)==5*SIZE and frames[0]==frames[4] and len(set(frames))==4,"desplazamiento")
     info = dict(state="host",rust=run("rustc","-V"),dimensions=[800,600],format="XRGB8888",
                 visible_bytes=800*600*4,pending_bytes=800*600*4,discarded=5,published=5,
+                block_bytes=4096,blocks_per_frame=475,block_pixels_checked=5*800*600,
                 tile_words_checked=256*2*5,fixture_stride_pixels=807,object_text_data_bss=list(map(int,sizes[:3])),
                 rgb_sha256=[sha256(frame) for frame in frames],permissions=[],cpu_w=None,cpu_c=None)
     for page,i in enumerate((0,2,3)):

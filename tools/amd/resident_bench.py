@@ -75,15 +75,17 @@ def observe(m,c,p,elf,l,status):
     require(debug==status or (c.name=="lost_ipi" and debug=="PD"),c.name+" "+repr(debug))
     row = dict(debug=debug,sha256=sha256(elf),cpu_seconds=process_seconds(p))
     if debug in ("PR","PD"):
-        epoch = SECOND if debug=="PR" or c.name in ("cancel_late","lost_ipi") else 0
+        epoch = SECOND if debug=="PR" or c.name in ("cancel_late","lost_ipi") or (
+            "surface_page" in l and c.name in ("late_write","read_only","guard","nx")) else 0
         row["workers"] = snapshot(m,c,l,elf,False,epoch)
         if epoch:
             row["first"] = history((c/"final.bin").read_bytes(),l)
     elif status=="PT":
         base = m.memory(H+l["root_pa"])-13*PAGE
-        m.command("pmemsave",val=base,size=28*PAGE,filename="pending.bin")
+        surface = "surface_page" in l
+        m.command("pmemsave",val=base,size=(28+surface)*PAGE,filename="pending.bin")
         raw = (c/"pending.bin").read_bytes()
-        pages(raw,base,False)
+        pages(raw,base,False,surface)
         row["acks"] = [raw[l["slots"]+i*PAGE+156] for i in range(12)]
         row["epoch"] = struct.unpack_from("<I",raw,l["slots"]+228)[0]
         row["empty"] = not any(raw[25*PAGE:27*PAGE])
