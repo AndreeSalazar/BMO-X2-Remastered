@@ -77,6 +77,13 @@ arrive. The [two-buffer implementation](ring3/desktop/swap.rs) passed
 host tests for cancellation, failed drawing and stale acknowledgements.
 Its 3,840,000 bytes of pixel storage are outside the guest.
 
+The proposed [Desktop roadmap](Doc/Ring3/PRESENTACION.md) places this
+QEMU build at v0.2. The next milestone is a device-confirmed page flip
+with two buffers. A third buffer is an optional game experiment if the
+renderer stalls while waiting for a free surface. Compare missed refreshes
+and input latency before enabling it. These milestones track the desktop
+separately from Ring 0.
+
 The image reserves 168 KiB including 56 KiB of Ring 0 data.
 The extra 76 KiB over live covers the user pages. Ring 0 uses 8,176
 bytes of NASM, including all 4,096 critical bytes. The original live

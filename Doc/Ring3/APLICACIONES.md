@@ -115,6 +115,9 @@ Las dos superficies suman 3840000 bytes de pixeles en el anfitrion.
 Integrarlas con un dispositivo exige saber cuando termina de leer el
 frente anterior y cuando acepta el siguiente.
 
+Ver el [plan de presentacion](PRESENTACION.md) para los hitos Desktop,
+el cambio de frente y los criterios para ensayar una tercera superficie.
+
 ## Coste y semaforos
 
 | Reserva | Coste y motivo |

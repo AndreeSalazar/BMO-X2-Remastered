@@ -67,6 +67,7 @@ primer BMO-X2 son antecedentes externos al proyecto.
 ## Servicios, HOST y escritorio
 
 - [Aplicaciones Rust, superficies y handles revocables](Ring3/APLICACIONES.md)
+- [Hitos Desktop, presentacion y doble o triple buffer](Ring3/PRESENTACION.md)
 - [Teclado USB y nueve espacios persistentes en un ELF](Ring3/ESCRITORIO-USB.md)
 
 - [Mapa de carpetas y dependencias de Ring 3](../ring3/README.md)
