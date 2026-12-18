@@ -23,8 +23,10 @@ The project puts that responsibility in a small NASM kernel. Rust services
 handle input and recovery in user space. The current QEMU build runs the USB
 driver, its reader and two isolated workers in one image. A separate
 [SMP experiment](Doc/SMP-RUST.md) runs two Rust service instances on
-different virtual cores with private stacks. The physical machine
-is still in the diagnostic phase. **Ring 0 remains open for development.**
+different virtual cores with private stacks. On the reference Ryzen,
+[probe 03](Reports/metal-ff64e32.json) brought all twelve threads online
+and confirmed 88 targeted interrupts in one boot.
+**Ring 0 remains open for development.**
 
 ## The BMO family
 
@@ -63,7 +65,7 @@ Run `python -B -m tools survey_bench --ipi --review --media A:/` to compare
 the three files under `EFI/BMO-X2` with the verified MASTER + IPI build. This
 check only reads the volume. The SMP service experiment stays in QEMU.
 
-| Panel row | Expected on the reference board | What it measures |
+| Panel row | Observed on the reference board | What it measures |
 |---|---|---|
 | `FASE HOJA` | `00000009 8000001E` | Complete check using the AMD topology leaf |
 | `FIRMA BSP` | `00A20F12 00000000` | CPU signature and boot processor APIC ID |
@@ -77,11 +79,12 @@ check only reads the volume. The SMP service experiment stays in QEMU.
 
 The [first physical probe](Reports/metal-5d0b3ae.json) confirmed the BSP
 and firmware rows on this board. [Probe 02](Reports/metal-dd39524.json)
-confirmed the reply from APIC 02. The last three rows above are the
-targets for probe 03. The virtual control below uses
+confirmed the reply from APIC 02. [Probe 03](Reports/metal-ff64e32.json)
+records the full panel, the original photo hash and the three boot files
+checked after the run. The [QEMU control](Reports/ryzen-ipi.png) uses
 leaf `0000000B`. Its interrupt controller count and firmware table differ.
 
-![MASTER and eleven workers after eight rounds in QEMU](Reports/ryzen-ipi.png)
+![Ryzen 5 5600X after eight rounds of eleven interrupts](Reports/metal-ff64e32.png)
 
 Limine starts the secondary processors. Each worker verifies its identity
 on a private stack and waits in `HLT`. MASTER sends a targeted interrupt
@@ -110,8 +113,8 @@ back to MASTER for every item.
 The test alternates these assignments for eight rounds. Each round covers
 the same 14,080 integers in 55 blocks. MASTER checks every partial result
 before accepting the round. A missing response, bad assignment or incorrect
-sum stops the test. This establishes correctness in QEMU. Running SMT on
-physical silicon and measuring frame times are separate milestones.
+sum stops the test. This establishes correctness in QEMU. Comparing the
+two scheduling policies under load on the Ryzen remains a separate test.
 
 Run `python -B -m tools master_bench --review --show` to see the recorded
 core, thread, block counts and reason for each assignment. Drop `--review`
@@ -169,11 +172,22 @@ pair starts at the Rust entry point with fresh handles. The test checks
 that the previous channel and completion handles are denied. A fault
 in the first pair stops the restart. The test covers one restart only.
 
-Run `python -B -m tools pair_bench` for 46 boots or add `--review` to check
+Run `python -B -m tools pair_bench` for 47 boots or add `--review` to check
 the saved evidence. Each normal instance makes 209 calls. That covers
 64 sends, 64 blocking waits, 64 reads, 16 deliberate rejections and
 one completion. A normal boot delivers 256 words across both sessions.
 USB, DMA and physical boot remain outside this profile.
+
+### MASTER dispatches work to Rust
+
+The [dispatch test](Doc/MASTER-RUST.md) uses the same two isolated address
+spaces. After all twelve CPUs report ready, the NASM supervisor supplies
+the launch number and local APIC ID alongside two restricted handles.
+The [Rust coordinator](ring3/services/master.rs) sends 63 ranges to a worker
+and checks every returned sum. Once all twelve processors acknowledge
+revocation, fresh instances exchange roles and process another 63 ranges.
+The two sessions cover 32,256 integers. Only Ring 3 interprets the jobs.
+Run `python -B -m tools pair_bench --dispatch` to reproduce the experiment.
 
 ### Sustained performance without overclocking
 
@@ -245,12 +259,13 @@ virtual hardware.
 |---|---:|---:|---|
 | [Ryzen BSP diagnostic](Reports/metal-5d0b3ae.json) | 1,741 B | 8 KiB | Physical BSP and ACPI inventory. |
 | [MASTER + AP 02](Reports/metal-dd39524.json) | 2,547 B | 12 KiB | APIC 02 replied on the Ryzen. |
-| [MASTER + IPI 03](Reports/ryzen-ipi.json) | 3,791 B | 64 KiB | 26 QEMU cases. Physical wake and return pending. |
+| [MASTER + IPI 03](Reports/metal-ff64e32.json) | 3,791 B | 64 KiB | 26 QEMU cases and one physical boot with 88 replies and zero errors. |
 | [USB B inventory](Reports/metal-e007276.json) | 4,516 B | 176 KiB | Physical inventory. Tables prepared privately, zero DMA grants. |
 | [AMD multiprocessing experiment](Reports/amd-mp.json) | 725 B | 56 KiB | Twelve virtual processors computed separate sums. |
 | [MASTER and SMP](Reports/amd-master.json) | 1,076 B | 56 KiB | Eight rounds, 440 blocks, 16 QEMU cases and 16 binary mutations. |
 | [Local SMP](Reports/amd-local.json) | 4,015 B | 64 KiB | 24 context switches and 96 page tags per successful boot, 30 QEMU cases and 28 binary mutations. |
-| [Rust services on SMP](Reports/amd-pair.json) | 5,312 B | 92 KiB | Two sessions, 256 messages, 46 QEMU cases and 55 binary mutations. |
+| [Rust services on SMP](Reports/amd-pair.json) | 5,343 B | 92 KiB | Two sessions, 256 messages, 47 QEMU cases and 58 binary mutations. |
+| [MASTER with Rust jobs](Reports/amd-dispatch.json) | 5,349 B | 92 KiB | 126 jobs on two virtual cores, 157 critical bytes free. |
 | [Unified services](Reports/unified.json) | 8,164 B | 68 KiB | 73 Q35 cases and two worker memory captures. |
 | [Unified services with twelve LAPICs](Reports/parked.json) | 8,189 B | 68 KiB | 32 Q35 cases. One active boot processor and eleven halted peers sampled through QMP. |
 
@@ -267,16 +282,16 @@ boots recorded 16 to 20 local interrupts per processor and consumed
 5.0156 and 4.9531 seconds of QEMU process CPU time, including firmware.
 The nominal 1.25 ms slice used 77,154 to 80,928 local timer counts.
 TCG exposes a synthetic six-core topology through CPUID leaf 0Bh.
-Physical Ryzen SMT and timer behavior still need separate validation.
+Physical timing under application load still needs separate validation.
 
 The Rust SMP profile reserves **112 KiB** including both code pages,
 92 KiB of kernel data, one shared 1,166-byte Rust program in its own page
-and two private user stacks. It uses 3,902 of the 4,096 critical bytes.
-The two normal boots took 4.6719 and 5.1875 seconds of QEMU process
+and two private user stacks. It uses 3,933 of the 4,096 critical bytes.
+The two normal boots took 5.9844 and 6.4375 seconds of QEMU process
 CPU time including firmware. In the first boot, the two services
-overlapped for 5.4706 ms in the first session and 0.5613 ms in the
+overlapped for 5.9787 ms in the first session and 0.6779 ms in the
 second. With IPI and local timer delivery suppressed, HPET kept both
-sessions moving. They recorded 203.9185 and 235.3481 ms of overlap.
+sessions moving. They recorded 224.6812 and 214.9445 ms of overlap.
 These intervals include suspended time and describe the emulator.
 
 The unified profile with twelve LAPICs has **3 bytes of code space left** and uses its full
@@ -322,9 +337,9 @@ Run `python -B -m tools` for the complete command list.
 
 ## From the board to the desktop
 
-1. **Confirm all 88 physical IPI replies.** Compare the panel with the reference
-   machine. The scheduling goal is to measure one worker per physical core
-   before adding SMT siblings, then compare throughput and tail latency.
+1. **Validate the Rust pair on the Ryzen.** Discover and validate the board's
+   clock and interrupt resources before enabling user mode. Check both
+   address spaces, wakeups, cancellation and all twelve invalidation replies.
 2. **Resolve the shared USB group.** The physical controller shares its
    branch with four other functions. Establish isolation, cover all device
    IDs and prove protected DMA activation, revocation and drain.
@@ -341,4 +356,4 @@ Run `python -B -m tools` for the complete command list.
 | [VERRANO](Doc/VERRANO.md) | Develop the native graphics API, BMO Shader Format (`.BSF`) and GPU service. Keep games and Steam in user space. |
 
 The desktop and these compatibility paths are design goals. The next
-hardware milestone is a photographed MASTER + IPI 03 result from the reference Ryzen.
+hardware milestone is a board-specific service test with DMA still disabled.

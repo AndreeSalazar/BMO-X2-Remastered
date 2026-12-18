@@ -247,7 +247,11 @@ local_irq:
     jmp .stop
 .local:
     cmp rcx, 100000
+%ifdef AMD_PAIR
+    jb .late
+%else
     jb .bad
+%endif
     inc dword [r9+TICKS]
 .stop:
     mov dword [r10+0x380], 0
@@ -270,3 +274,16 @@ local_irq:
     ja restore_gpr
 %endif
     jmp switch_out
+%ifdef AMD_PAIR
+.late:
+    ; Un vector 48 pendiente al retirar la primera pareja puede llegar
+    ; en el HLT de la barrera. Solo EOI si el nuevo contador sigue vivo.
+    cmp byte [r9+RELOADED], 1
+    jne .reject
+    cmp byte [r9+ACTIVE], 0
+    jne .reject
+    cmp dword [r10+0x390], 0
+    jne .early
+.reject:
+    jmp .bad
+%endif

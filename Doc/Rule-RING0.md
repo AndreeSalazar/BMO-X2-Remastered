@@ -311,7 +311,7 @@ y caso negativo.
   observado permiten confirmar. Limitar la segunda espera a 512 pulsos.
   Ante otro bloqueo o NMI perdida, cerrar sin reutilizar recursos.
 
-### Dos servicios en amd_pair
+### Dos servicios en amd_pair y su variante amd_dispatch
 
 - Autorizados 92 KiB solo en Q35 TCG para doce paginas de CPU y
   once tablas. Medir aparte una RX de Rust y dos pilas de usuario.
@@ -369,6 +369,16 @@ y caso negativo.
   por los doce ejecutores antes de borrar pilas o buzones. Si falta
   una confirmacion, retener las paginas y bloquear la sesion siguiente.
   Este perfil no da permiso para arrancar en metal ni para activar USB.
+- Si llega un vector 48 antes de 100000 cuentas de HPET, admitir solo
+  EOI con acuse de recarga 1, servicio inactivo y contador local vivo.
+  Conservar ARMED, inicio y plazo. Rechazar cualquier otro pulso local
+  prematuro. Probar la entrega pendiente durante la baja con IF cerrado.
+- En [amd_dispatch](MASTER-RUST.md) usar las mismas paginas y cuotas
+  de amd_pair. En la entrada a Rust, RDX indica apertura 2 o 3 y RCX
+  indica LAPIC 2 o 4. Ninguno autoriza operaciones. Conservar los dos
+  handles en RDI y RSI y validar en cada uso. Prohibir interpretar
+  un lote en NASM. Rust valida rol, orden, resultado y fin. Un fallo
+  impide aceptar la pareja incluso si su vecino ya termino.
 
 ## 2. Escrituras y prestamos
 
@@ -440,7 +450,7 @@ Capstone por si solos no prueban esos invariantes.
 |---|---:|
 | Codigo total Ring 0 | 8,192 B |
 | Datos mapeados de Ring 0, incluidas pilas, tablas y BSS | 57,344 B |
-| Datos solo en amd_pair con dos dominios Rust en QEMU | 94,208 B |
+| Datos solo en amd_pair o su variante amd_dispatch con dos dominios Rust en QEMU | 94,208 B |
 | Datos solo en amd_local para temporizador, excepciones y TLB en QEMU | 65,536 B |
 | Datos solo en ryzen_ipi para SONDA 03 en QEMU y Ryzen de referencia | 65,536 B |
 | Datos solo en input_bridge Q35 y variantes unified y parked con un puerto, incluidas cuatro paginas DTE | 69,632 B |

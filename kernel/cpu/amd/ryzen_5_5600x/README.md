@@ -18,6 +18,7 @@ Cada fila describe una dependencia del perfil y el motivo de conservarla.
 | Perfil | Camino a la imagen | Evidencia |
 |---|---|---|
 | amd_pair | bootstrap, identity, topology, local, pair y plantilla Rust | [Servicios simultaneos](../../../../Reports/amd-pair.json) |
+| amd_dispatch | amd_pair con apertura y LAPIC para master.rs | [Reparto en Rust](../../../../Doc/MASTER-RUST.md) |
 | amd_local | bootstrap, identity, topology, local y smp | [HPET, FX y NMI](../../../../Reports/amd-local.json) |
 | amd_master | bootstrap, identity, topology y smp | [Ocho rondas](../../../../Reports/amd-master.json) |
 | amd_mp | bootstrap, topology y diagnostics/work.inc | [Suma inicial](../../../../Reports/amd-mp.json) |

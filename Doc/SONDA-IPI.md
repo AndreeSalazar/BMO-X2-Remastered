@@ -14,7 +14,13 @@ y reiniciar pronto. Un rechazo anterior a la publicacion puede dejar
 AP en espera activa dentro del cargador. No hay entrada por teclado,
 registro en disco ni reinicio automatico.
 
-| Fila en hexadecimal | Objetivo en el Ryzen | Significado |
+La [foto original](../Reports/metal-ff64e32.png) y el
+[registro de metal](../Reports/metal-ff64e32.json) documentan un
+arranque del perfil de `ff64e32`. Tras el arranque se cotejaron los
+tres archivos de la ESP con el informe de la sonda. La foto identifica
+la ejecucion observada. El cotejo posterior no es arranque medido.
+
+| Fila en hexadecimal | Observado en el Ryzen | Significado |
 |---|---|---|
 | FASE HOJA | 00000009 8000001E | Cierre correcto por la ruta AMD |
 | MP LISTOS | 00000FFF 00000FFF | El directorio y las confirmaciones cubren los doce ID |
@@ -94,7 +100,8 @@ el BSP observa las escrituras. No se inicia otra ronda tras el fallo.
 | Carril | Alcance |
 |---|---|
 | Verde en QEMU | Dos enlaces identicos, 23 mutaciones y 26 arranques. Se cotejan las pilas, cuatro tablas, 768 puertas, acuses, capturas y doce HLT al terminar. |
-| Amarillo en metal | Pendiente foto y huellas del medio. Sin medidas de vatios, temperatura, latencia ni residencia en reposo. |
+| Verde en metal | Un arranque con doce listos, ocho rondas, 88 acuses y cero errores. Se cotejan foto, transcripcion y huellas en review_ring0. |
+| Amarillo | Pendientes repeticion sostenida, vatios, temperatura, latencia y residencia en reposo. |
 | Rojo para integracion | Sin servicios CPL3, USB, DMA, HPET ni entrega de IRQ de dispositivos. La prueba es terminal y no restaura la configuracion del LAPIC para seguir ejecutando otros perfiles. |
 
 El [manifiesto](../kernel/manifest.json) cuenta 3791 B RX criticos.

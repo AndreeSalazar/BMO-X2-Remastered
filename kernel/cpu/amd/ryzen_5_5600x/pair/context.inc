@@ -55,8 +55,14 @@ start_service:
     push 0x400010
     xor eax, eax
     xor ebx, ebx
+%ifdef AMD_DISPATCH
+    ; Dos escalares informativos. Solo RDI y RSI transportan autoridad.
+    mov ecx, r8d
+    movzx edx, byte [slots+LAUNCH]
+%else
     xor ecx, ecx
     xor edx, edx
+%endif
     xor ebp, ebp
     xor r8d, r8d
     xor r9d, r9d

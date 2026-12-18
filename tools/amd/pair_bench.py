@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 
 from tools.amd.master_bench import machine
-from tools.amd.pair_contract import A, H, PAGE, REPORT, ROOT, LLVM, analyze, assemble, offset
+from tools.amd.pair_contract import A, H, PAGE, REPORT, DISPATCH_REPORT, ROOT, LLVM, analyze, assemble, offset
 from tools.core.qmp import registers
 from tools.core.resources import process_seconds, source_lines
 from tools.input.input_bench import boot
@@ -98,7 +98,7 @@ def ordered(image,l,cpu,field):
     return bytes(blob)
 
 
-def variants(image,l):
+def variants(image,l,dispatch=False):
     cases = dict(normal=(image,"PR"),repeat=(image,"PR"),single=(image,"N"),stepping=(image,"C"),
                  no_smt=(image,"C"),vendor=(image,"C"))
     def patch(name,start,before,after,status):
@@ -122,6 +122,35 @@ def variants(image,l):
     pos = image.index(bytes.fromhex("41c781bc00000001000301"))+7
     patch("wrong_rights",pos,"01000301","01000701","PD")
     base = 3*PAGE
+    change("wrong_stamp","take_word",6,"01","00","PX")
+    for name,code in dict(io="e680",foreign_page="488b042500100080",stack_nx="b800204000ffe0",
+                          write_rx="c604250000400001",guard="488b042500104000",bad_rip="0f05",
+                          bad_stack="31e4e9e9ffffff",illegal="0f0b").items():
+        original = "5541574156415541"[:len(code)]
+        patch(name,base+16,original,code,"PD")
+    cases["wait_first"] = ordered(image,l,2,68),"PR"
+    cases["reverse"] = ordered(image,l,4,68),"PR"
+    change("lost_ipi","notify_peer.send",0,"41c7830003000032000000","90"*11,"PR")
+    for name in ("lost_ipi","lost_irq"):
+        cases[name] = ordered(cases[name][0],l,2,68),"PR"
+    both = bytearray(cases["lost_ipi"][0])
+    both[offset(l["arm_timer.source"])+9] = 1
+    cases["lost_both"] = bytes(both),"PR"
+    # Simular un vector 48 ya pendiente con IF=0 al retirar la pareja.
+    # Solo en la imagen de control. Conservar la parada del contador.
+    at = image.index(bytes.fromhex("41c782200300003000010041898280030000"),offset(l["retire"]))
+    patch("retired_timer",at,"41c7822003000030000100","41c7820003000030000400","PR")
+    if dispatch:
+        # La pareja original comprueba las celdas retenidas con otro formato.
+        del cases["missing_flush"],cases["stale_flush"]
+        pos = image.index(bytes.fromhex("4489c10fb615"),PAGE,2*PAGE)
+        patch("bad_launch",pos+3,image[pos+3:pos+10].hex(),"ba010000009090","PD")
+        patch("bad_cpu",pos,"4489c1","31c990","PD")
+        patch("second_fault",base+67,"4883fa03","4883fa04","PD")
+        patch("bad_job",base+347,"4801ea","48ffc2","PD")
+        patch("bad_sum",base+277,"48c1e207","48c1e206","PD")
+        patch("bad_end",base+366,"6aff","6afe","PD")
+        return cases
     patch("spin",base+SPIN,"4889","ebfe","PD")
     patch("quota",base+87,"4885","ebef","PD")
     # Solo LAPIC 4 consulta antes de bloquear. El par sale tras su primer HLT.
@@ -133,8 +162,6 @@ def variants(image,l):
     patch("reuse",base+373,branch,"4181ff002000000f84f3ffffff","PD")
     # EBX contiene el token del canal.
     patch("mid_fault",base+373,branch,"81fb02200100900f84"+struct.pack("<i",823-386).hex(),"PD")
-    # Usar el sello de la celda 0 al pedir la celda 1.
-    change("wrong_stamp","take_word",6,"01","00","PX")
     # Sustituir solo el segundo envio rechazado por el testigo XMM15.
     # Trabajo finito en CPL3 para que la preempcion no dependa de WAIT.
     patch("preempt",base+SPIN,duplicate,
@@ -143,11 +170,6 @@ def variants(image,l):
     lost = bytearray(cases["preempt"][0])
     lost[fx+5] = 8
     cases["lost_fx"] = bytes(lost),"PD"
-    for name,code in dict(io="e680",foreign_page="488b042500100080",stack_nx="b800204000ffe0",
-                          write_rx="c604250000400001",guard="488b042500104000",bad_rip="0f05",
-                          bad_stack="31e4e9e9ffffff",illegal="0f0b").items():
-        original = "5541574156415541"[:len(code)]
-        patch(name,base+16,original,code,"PD")
     # #UD solo en LAPIC 2. Antes del envio o justo despues de publicar.
     patch("one_fault",base+35,"48833c2500204000000f853c040000","4080ff0275090f0b"+"90"*7,"PD")
     patch("second_fault",base+35,"48833c2500204000000f853c040000","81ff0200050075070f0b"+"90"*5,"PD")
@@ -158,14 +180,6 @@ def variants(image,l):
     cases["cancel_race"] = ordered(cases["after_send"][0],l,2,68),"PD"
     cases["after_send"] = ordered(cases["after_send"][0],l,4,0),"PD"
     cases["one_fault"] = ordered(cases["one_fault"][0],l,2,68),"PD"
-    cases["wait_first"] = ordered(image,l,2,68),"PR"
-    cases["reverse"] = ordered(image,l,4,68),"PR"
-    change("lost_ipi","notify_peer.send",0,"41c7830003000032000000","90"*11,"PR")
-    for name in ("lost_ipi","lost_irq"):
-        cases[name] = ordered(cases[name][0],l,2,68),"PR"
-    both = bytearray(cases["lost_ipi"][0])
-    both[offset(l["arm_timer.source"])+9] = 1
-    cases["lost_both"] = bytes(both),"PR"
     # Aviso tardio con ambos en CPL3, sin registro de WAIT.
     late = bytearray(ordered(cases["spin"][0],l,2,120))
     late[offset(l["notify_peer"])+3:offset(l["notify_peer"])+5] = b"\x78\x01"
@@ -335,18 +349,26 @@ def capture(m,c,p,l,elf,status):
     return dict(**row,debug=value,sha256=sha256(elf),cpu_seconds=process_seconds(p))
 
 
-def check(name,row,elf,status):
+def total(cpu,launch):
+    # Oraculo ajeno a Rust. Recorrer todos los elementos de los 63 lotes.
+    base = launch*65536
+    return sum(range(base,base+63*256)) + ((cpu==(2 if launch==2 else 4))<<32)
+
+
+def check(name,row,elf,status,dispatch=False):
     require(row["sha256"]==sha256(elf) and row["debug"]==status,name)
     skip = int(name in ("preempt","retry"))
+    refused = 0 if dispatch else 16-skip
     if status=="PR" or name in ("boundary","second_fault","second_live"):
         old = row["first"]
         require([w["cpu"] for w in old]==list(WORKERS) and
                 max(w["enter"] for w in old)<min(w["exit"] for w in old),name+" primera sesion")
         for w in old:
             require(w["consumed"]==64 and w["phase"]==3 and w["event"]==512 and w["enter"]>0
-                    and w["proof"]==digest(w["cpu"],64) and w["refused"]==16-skip
+                    and w["proof"]==(total(w["cpu"],2) if dispatch else digest(w["cpu"],64))
+                    and w["refused"]==refused
                     and w["timeouts"]==int(name=="retry" and w["cpu"]==4)
-                    and w["calls"]==209-skip+w["timeouts"],name+" prueba anterior")
+                    and w["calls"]==193+refused+w["timeouts"],name+" prueba anterior")
         if name=="boundary":
             require(row["acks"]==[1]*12,name)
         else:
@@ -420,13 +442,28 @@ def check(name,row,elf,status):
         if name in ("preempt","lost_fx"):
             require(w["slices"]>0,name+" sin preempcion")
         if status=="PR":
-            require(w["ack"]==1 and w["phase"]==3 and w["event"]==ROUNDS*8 and w["refused"]==16-skip
-                    and n==ROUNDS and not w["trap"] and w["proof"]==digest(i,n,SECOND)
-                    and w["calls"]==209-skip+w["timeouts"]
+            require(w["ack"]==1 and w["phase"]==3 and w["event"]==ROUNDS*8 and w["refused"]==refused
+                    and n==ROUNDS and not w["trap"] and w["proof"]==(total(i,3) if dispatch else digest(i,n,SECOND))
+                    and w["calls"]==193+refused+w["timeouts"]
                     and w["wait_end"]-w["wait_start"]==25000000,name+" respuesta")
             if name in ("lost_irq","lost_both"):
                 require(not w["irq"] and w["rescue"]>=1,name)
         else:
+            if dispatch and name in ("bad_job","bad_sum","bad_end"):
+                owner,count = {"bad_job":(4,1),"bad_sum":(2,2),"bad_end":(4,64)}[name]
+                if i==owner:
+                    require(w["ack"]==FAILED and w["trap"]==6 and n==count and not w["proof"],name)
+                else:
+                    require(w["ack"]==1 and not w["trap"],name+" par")
+                    if name=="bad_end":
+                        require(n==64 and w["phase"]==3 and w["proof"]==total(i,2),name)
+                    else:
+                        require(w["phase"]==4 and w["event"]&2 and count-1<=n<=count+1,name+" baja")
+                continue
+            if dispatch and name in ("bad_launch","bad_cpu","second_fault"):
+                require(w["ack"]==FAILED and w["trap"]==6 and not n and not w["calls"]
+                        and not w["proof"],name+" alta")
+                continue
             if (name in ("one_fault","early_fault","after_send","cancel_race","mid_fault","second_fault") and i==4 or
                 name in ("poll","deadline","oversize") and i==2):
                 require(w["ack"]==1 and w["phase"]==4 and not w["trap"] and w["event"]&2
@@ -447,27 +484,32 @@ def check(name,row,elf,status):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dispatch",action="store_true",help="Coordinador y trabajador Rust")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--record",action="store_true")
     mode.add_argument("--review",action="store_true")
     args = parser.parse_args()
+    dispatch = args.dispatch
+    profile = "amd_dispatch" if dispatch else "amd_pair"
+    path = ROOT/(DISPATCH_REPORT if dispatch else REPORT)
     source_lines(ROOT)
     print("Estados del modelo de dos celdas",check_reuse())
     host = ROOT/"build/host"
     host.mkdir(parents=True,exist_ok=True)
     folder = Path(tempfile.mkdtemp(prefix="pair-",dir=host)).relative_to(ROOT)
     print(folder,flush=True)
-    built = assemble(folder/"first")
-    require(built==assemble(folder/"second"),"doble enlace")
+    built = assemble(folder/"first",dispatch)
+    require(built==assemble(folder/"second",dispatch),"doble enlace")
     elf,l,h,client = built
     manifest = json.loads((ROOT/"kernel/manifest.json").read_bytes())
-    pin,sites = analyze(*built)
-    require(manifest["amd_pair"]==pin and sites.encode()==(ROOT/pin["sites"]).read_bytes(),"contrato")
+    pin,sites = analyze(*built,dispatch)
+    require(manifest[profile]==pin and sites.encode()==(ROOT/pin["sites"]).read_bytes(),"contrato")
     require(sha256((ROOT/"build/limine/limine-binary/BOOTX64.EFI").read_bytes())==
             manifest["bootloader"]["efi_sha256"],"EFI")
-    cases = variants(elf,l)
+    cases = variants(elf,l,dispatch)
     require(all(m["negative"] in cases for m in pin["modules"].values()),"controles ausentes")
     changes = [68,124,180,236,292,2*PAGE+72,3*PAGE+3,3*PAGE+16,3*PAGE+29,3*PAGE+34,
+               offset(l["local_irq.late"]),offset(l["local_irq.late"])+10,offset(l["local_irq.late"])+20,
                offset(l["send_word.publish"])-26,offset(l["take_word"])+6]+[offset(l[k]) for k in
                (*pin["modules"],"start_service","switch_out","retire","user_frame","gate_b","gate_check",
                 "arm_timer.source","reload_space","finish_gate","flush_all","notify_peer.send",
@@ -478,16 +520,16 @@ def main():
         image = bytearray(elf)
         image[pos] ^= 1
         try:
-            other,_ = analyze(bytes(image),l,h,client)
+            other,_ = analyze(bytes(image),l,h,client,dispatch)
         except ValueError:
             continue
         require(other!=pin,"mutacion aceptada")
-    header = dict(profile="amd_pair",state="qemu",machine="Q35 TCG 6x2",sha256=sha256(elf),
+    header = dict(profile=profile,state="qemu",machine="Q35 TCG 6x2",sha256=sha256(elf),
                   elf_bytes=len(elf),bytes=pin["bytes"],critical_bytes=pin["critical_bytes"],
                   data_bytes=pin["data_bytes"],rust_bytes=len(client),user_pages=3,workers=list(WORKERS),
                   mutations=len(changes),permissions=[],frozen=False,cpu_w=None,cpu_c=None)
     if args.review:
-        report = json.loads((ROOT/REPORT).read_bytes())
+        report = json.loads(path.read_bytes())
         require(all(report[k]==v for k,v in header.items()) and set(report["cases"])==set(cases),"informe")
     else:
         report = dict(**header,nasm=run("nasm","-v"),rust=run("rustc","-V"),
@@ -499,9 +541,9 @@ def main():
                 return capture(m,c,p,l,blob,status)
             report["cases"][name] = boot((folder/name).resolve(),blob,observe,configure_machine=machine)
             print(name,report["cases"][name]["debug"],flush=True)
-        check(name,report["cases"][name],blob,status)
+        check(name,report["cases"][name],blob,status,dispatch)
     if not args.review:
-        target = ROOT/REPORT if args.record else folder/"report.json"
+        target = path if args.record else folder/"report.json"
         target.write_text(json.dumps(report,indent=2)+"\n","ascii",newline="\n")
     print("GREEN QEMU SMP Rust",len(cases),"casos, dos raices, sin DMA. Metal pendiente.")
 

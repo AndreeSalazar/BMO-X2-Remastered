@@ -838,6 +838,36 @@
         "Reports/amd-local.json"
       ]
     },
+    "amd_dispatch": {
+      "sources": [
+        "kernel/boot/limine.conf",
+        "kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.asm",
+        "kernel/cpu/amd/ryzen_5_5600x/identity/profile.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/local/layout.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/local/map.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/local/tables.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/local/timer.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/pair/barrier.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/pair/boot.ld",
+        "kernel/cpu/amd/ryzen_5_5600x/pair/channel.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/pair/context.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/pair/entry.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/pair/gate.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/pair/mailbox.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/pair/memory.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/pair/reopen.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/pair/wake.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/topology/topology.inc",
+        "ring3/input/call.rs",
+        "ring3/input/client.ld",
+        "ring3/services/master.rs"
+      ],
+      "sites": "kernel/cpu/amd/ryzen_5_5600x/contracts/dispatch-sites.json",
+      "elf_sha256": "b6e7c643924c0441642f5306be25cde973a209e5f1c56da598b3a1af5301f8ce",
+      "reports": [
+        "Reports/amd-dispatch.json"
+      ]
+    },
     "amd_pair": {
       "sources": [
         "kernel/boot/limine.conf",
@@ -863,7 +893,7 @@
         "ring3/services/pair.rs"
       ],
       "sites": "kernel/cpu/amd/ryzen_5_5600x/contracts/pair-sites.json",
-      "elf_sha256": "c7c3a05987b9cc462b519104bcf1f4fa25135476592a64810c6d0ceeddf473ba",
+      "elf_sha256": "1312627851290a1de253e393e3a0ddf8ddffc14eec0b32acfef01ff00b6f4f4e",
       "reports": [
         "Reports/amd-pair.json"
       ]
@@ -928,6 +958,11 @@
     ],
     [
       "pair_bench",
+      "--review"
+    ],
+    [
+      "pair_bench",
+      "--dispatch",
       "--review"
     ],
     [

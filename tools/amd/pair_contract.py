@@ -9,26 +9,30 @@ PAIR = DIR+"pair/"
 SRC = "ring3/services/pair.rs"
 CLIENT = "ring3/input/client.ld"
 REPORT = "Reports/amd-pair.json"
+DISPATCH_REPORT = "Reports/amd-dispatch.json"
+MASTER = "ring3/services/master.rs"
 
 
-def rust(folder):
+def rust(folder,dispatch=False):
+    src = MASTER if dispatch else SRC
     obj,raw,dep = [folder/("pair."+ext) for ext in ("o","bin","d")]
     run("rustc","--out-dir",folder,"--crate-type=lib","--edition=2024",
         "--target","x86_64-unknown-none","-Dwarnings","-Copt-level=z","-Cpanic=abort",
-        "-Crelocation-model=static",f"--emit=dep-info={dep},obj={obj}",SRC)
+        "-Crelocation-model=static",f"--emit=dep-info={dep},obj={obj}",src)
     run(LLVM/"ld.lld.exe","-m","elf_x86_64","--defsym=base=0x400000","-T",CLIENT,
         "--oformat=binary","--gc-sections",obj,"-o",raw)
     paths = dep.read_text().splitlines()[0].rsplit(": ",1)[1].split()
     names = {(ROOT/x).resolve().relative_to(ROOT).as_posix() for x in paths}
-    require(names=={SRC,"ring3/input/call.rs"},"Rust")
+    require(names=={src,"ring3/input/call.rs"},"Rust")
     return raw.read_bytes(),names|{CLIENT}
 
 
-def assemble(folder):
+def assemble(folder,dispatch=False):
     folder.mkdir(parents=True)
-    client,files = rust(folder)
+    client,files = rust(folder,dispatch)
     obj = folder/"pair-asm.o"
     run("nasm","-Wall","-Werror","-w-reloc-rel-dword","-DAMD_MASTER=1","-DAMD_LOCAL=1","-DAMD_PAIR=1",
+        *(["-DAMD_DISPATCH=1"] if dispatch else []),
         "-I","kernel/","-I",folder.as_posix()+"/","-f","elf64","-MD",folder/"asm.d",
         "-MT","amd.o",DIR+"bootstrap/boot.asm","-o",obj)
     names = (folder/"asm.d").read_text().replace("\\\n"," ").replace("\\ "," ").split()[2:]
@@ -112,7 +116,7 @@ def check_stack(user):
             todo.append((ip+i.size,depth))
 
 
-def analyze(image,l,h,client):
+def analyze(image,l,h,client,dispatch=False):
     critical,aux = l["code_end"],l["policy_end"]-A
     require(0<critical<=PAGE and 0<aux<=PAGE and l["_start"]==0 and l["channel"]==A
             and image[:7]==bytes.fromhex("7f454c46020101")
@@ -139,8 +143,14 @@ def analyze(image,l,h,client):
         return ops
 
     kernel = decode(0,image[PAGE:PAGE+critical],CORE)+decode(A,image[4*PAGE:4*PAGE+aux],AUX)
-    user = decode(U,client[:6],USER)+decode(U+16,client[16:],USER)
+    allowed = USER|{"shl","cmove"} if dispatch else USER
+    user = decode(U,client[:6],USER)+decode(U+16,client[16:],allowed)
     check_stack(user)
+    if dispatch:
+        # RCX es el LAPIC, RDX solo el byte LAUNCH del BSP. Sin punteros.
+        pos = image.index(bytes.fromhex("681000400031c031db"),PAGE,PAGE+critical)+9
+        require(image[pos:pos+10]==bytes.fromhex("4489c10fb615")+
+                struct.pack("<i",l["slots"]+176-(pos-PAGE+10)),"escalares MASTER")
     # Hojas de retorno derivadas de root_pa, misma RX, dos RW NX separadas.
     pt = offset(l["remap_pair"])
     require(image[pt+41:pt+78].hex()==
@@ -248,13 +258,18 @@ def analyze(image,l,h,client):
         if b==A:
             b = critical
         require(a in starts and 0<b-a<=(512 if not a else 2048),name)
+        if dispatch:
+            negative = {"spin":"bad_launch","mid_fault":"bad_sum"}.get(negative,negative)
         modules[name] = dict(source=DIR+source,binary="entry.elf",offset=a,bytes=b-a,
                             sha256=sha256(image[offset(a):offset(a)+b-a]),purpose=purpose,
-                            negative=negative,evidence=REPORT,
+                            negative=negative,evidence=DISPATCH_REPORT if dispatch else REPORT,
                             allowed=sorted({i.mnemonic for i in kernel if a<=i.address<b}))
     require(sum(m["bytes"] for m in modules.values())==critical+aux,"cobertura")
     clients = dict(pair=dict(source=SRC,bytes=len(client),sha256=sha256(client),instances=2,
                              allowed=sorted({i.mnemonic for i in user})))
+    if dispatch:
+        clients = {"master":dict(clients["pair"],source=MASTER)}
+    file = "dispatch-sites.json" if dispatch else "pair-sites.json"
     return dict(bytes=critical+aux,critical_bytes=critical,data_bytes=23*PAGE,sha256=sha256(image),
-                clients=clients,dependencies=h,modules=modules,sites=DIR+"contracts/pair-sites.json",
+                clients=clients,dependencies=h,modules=modules,sites=DIR+"contracts/"+file,
                 sites_sha256=sha256(sites.encode())),sites

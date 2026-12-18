@@ -42,6 +42,15 @@ def physical_bsp():
             and ap["observed"]==dict(record["observed"],mp_idle=["00000FFF","00000FFA"],
                                      target_id=["00000002","00000002"],core_ack=["00000001","00000001"])
             and ap["final"]=="FIN / MASTER + AP 02 OK","foto, medio o transcripcion AP 02")
+    ipi = report("metal-ff64e32")
+    require(ipi["state"]=="metal" and ipi["profile"]=="ryzen_ipi" and not ipi["frozen"]
+            and ipi["commit"]=="ff64e3256f47d1a32d3184a408bcbdb0a0fb6286"
+            and ipi["photo"]=="metal-ff64e32.png"
+            and sha256((ROOT/"Reports"/ipi["photo"]).read_bytes())==ipi["photo_sha256"]
+            and ipi["files_checked_after_boot"]==report("ryzen-ipi")["files"]
+            and ipi["observed"]==dict(record["observed"],mp_ready=["00000FFF","00000FFF"],
+                                       rounds_ipi=["00000008","00000058"],done_error=["00000FFE","00000000"])
+            and ipi["final"]=="FIN / 12 HILOS + 88 IPI OK","foto, medio o transcripcion IPI 03")
 
 
 def general(manifest):
@@ -133,6 +142,7 @@ def main():
     run("master_bench", "--review")
     run("local_bench", "--review")
     run("pair_bench", "--review")
+    run("pair_bench", "--dispatch", "--review")
     run("parked_bench", "--review")
     run("survey_bench", "--review")
     physical_bsp()
@@ -141,7 +151,7 @@ def main():
     run("closure")
     require(manifest["unified"]["clients"]["driver"] == manifest["input_bridge"]["clients"]["driver"],
             "driver de servicios distinto del autorizado")
-    print("Informes cotejados. Las fotos de BSP 01 y AP 02 no acreditan IPI.")
+    print("Fotos cotejadas. Sonda 03 en metal, 12 hilos y 88 IPI en un arranque sin servicios.")
     print("Servicios y entrada en un solo ELF de QEMU. Pendiente validar el perfil en metal.")
 
 

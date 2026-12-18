@@ -1,0 +1,69 @@
+{
+  "state": "metal",
+  "profile": "ryzen_ipi",
+  "commit": "ff64e3256f47d1a32d3184a408bcbdb0a0fb6286",
+  "scope": "Foto del propietario. Un arranque del Ryzen 5 5600X. Sin servicios CPL3 ni concesiones DMA. Sin medida de potencia.",
+  "photo": "metal-ff64e32.png",
+  "photo_sha256": "8d0f14662e10224d95642cb79450a3ad88e61f9cfb5d541c209f77a973d256f7",
+  "files_checked_after_boot": {
+    "entry.elf": "5c9dfe233c27364c84eef9715c9a2280ae3d11eaaf892c739f6faf00c12a25ff",
+    "BOOTX64.EFI": "fd626947031dda41f0c2f972c17d0efa8d703a4ca8098dbf10b9af55da564c68",
+    "limine.conf": "8fa34565dd5c17279190474eeec7b964450888496a85d5eb8122178c1c42617f"
+  },
+  "observed": {
+    "stage_leaf": [
+      "00000009",
+      "8000001E"
+    ],
+    "signature_bsp": [
+      "00A20F12",
+      "00000000"
+    ],
+    "edx_ext": [
+      "178BFBFF",
+      "2FD3FBFF"
+    ],
+    "apic": [
+      "FEE00900",
+      "00000000"
+    ],
+    "madt_flags": [
+      "0000015E",
+      "00000001"
+    ],
+    "on_off": [
+      "0000000C",
+      "00000014"
+    ],
+    "mask_io": [
+      "00000FFF",
+      "00000002"
+    ],
+    "max_ecx": [
+      "80000023",
+      "75C237FF"
+    ],
+    "id_core": [
+      "00000000",
+      "00000100"
+    ],
+    "node_smt": [
+      "00000000",
+      "00000002"
+    ],
+    "mp_ready": [
+      "00000FFF",
+      "00000FFF"
+    ],
+    "rounds_ipi": [
+      "00000008",
+      "00000058"
+    ],
+    "done_error": [
+      "00000FFE",
+      "00000000"
+    ]
+  },
+  "final": "FIN / 12 HILOS + 88 IPI OK",
+  "frozen": false
+}

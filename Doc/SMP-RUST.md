@@ -183,7 +183,7 @@ no se aplica a marcos de usuario.
 |---|---:|---|
 | Entrada y topologia | 218 + 373 | Directorio, firma y capacidades |
 | Mapa y tablas locales | 308 + 526 | Raiz supervisora, GDT e IST |
-| Excepciones y reloj | 162 + 928 | Fallos de proceso, IPI, calibracion y rescate |
+| Excepciones y reloj | 162 + 959 | Fallos de proceso, IPI, calibracion y rescate |
 | Contexto y puerta | 541 + 401 | Preempcion, retorno y revocacion |
 | Aviso y bloqueo | 103 | ICR dirigido y HLT con reloj de respaldo |
 | Mapa de los servicios | 342 | Ramas bajas y recarga de CR3 |
@@ -191,10 +191,11 @@ no se aplica a marcos de usuario.
 | Reapertura | 238 | Verificar cierre, guardar resultados y renovar la pareja |
 | Buzon | 168 | Doble celda, sello y cambio de token |
 
-La base anterior ocupaba 3764 B criticos y 1014 B auxiliares. Ahora
-son 3902 B criticos y 1410 B auxiliares. Quedan 194 B criticos. La
-reapertura cuesta 534 B de codigo NASM, incluidos 138 B criticos.
-Rust crece 94 B en su pagina. Su pila usa 80 B contando el retorno
+El control de vector local pendiente suma 31 B sobre los 3902 B
+criticos previos. Ahora son 3933 B criticos y 1410 B auxiliares.
+Quedan 163 B criticos. La [variante de reparto](MASTER-RUST.md)
+cambia el cliente y suma 6 B criticos mas sin reservar otra pagina.
+El cliente de prueba del canal usa 1166 B. Su pila usa 80 B contando el retorno
 de CALL. El verificador recorre los caminos del cliente, exige la
 misma profundidad al unir ramas y comprueba cada llamada a la puerta.
 El ELF de 18440 B reserva 112 KiB alineados, con 100 KiB de Ring 0 y
@@ -204,18 +205,19 @@ La espera anidada usa 24 B incluyendo el ajuste de alineacion.
 
 | Caso | HLT en 2 y 4 | IPI en 2 y 4 | Solape 1 en ms | Solape 2 en ms | CPU QEMU en s |
 |---|---|---|---:|---:|---:|
-| normal | 14 y 16 | 21 y 20 | 5.4706 | 0.5613 | 4.6719 |
-| repeat | 17 y 21 | 21 y 29 | 5.7522 | 0.7482 | 5.1875 |
-| wait_first | 25 y 27 | 34 y 41 | 1.7465 | 0.8374 | 5.4844 |
-| reverse | 25 y 21 | 43 y 33 | 1.6834 | 0.9737 | 5.4531 |
-| lost_irq | 21 y 22 | 32 y 28 | 1.6769 | 0.8810 | 5.1094 |
-| lost_ipi | 54 y 54 | 0 y 0 | 133.0912 | 117.0169 | 5.9688 |
-| lost_both | 47 y 52 | 0 y 0 | 203.9185 | 235.3481 | 5.3594 |
+| normal | 15 y 17 | 24 y 26 | 5.9787 | 0.6779 | 5.9844 |
+| repeat | 18 y 16 | 28 y 30 | 7.1355 | 0.9046 | 6.4375 |
+| wait_first | 25 y 27 | 42 y 46 | 5.1203 | 1.1472 | 6.0469 |
+| reverse | 25 y 25 | 31 y 37 | 4.2453 | 0.8893 | 6.2656 |
+| lost_irq | 22 y 30 | 33 y 34 | 1.6321 | 1.6025 | 5.5156 |
+| lost_ipi | 70 y 70 | 0 y 0 | 162.7611 | 153.4961 | 5.8438 |
+| lost_both | 43 y 47 | 0 y 0 | 224.6812 | 214.9445 | 5.9375 |
+| retired_timer | 26 y 29 | 40 y 45 | 6.3108 | 1.6790 | 6.2969 |
 
 Cada fila registro 209 llamadas por servicio y sesion. HLT e IPI
-corresponden a la segunda pareja. En normal LAPIC 2 observo 22 veces
+corresponden a la segunda pareja. En normal LAPIC 2 observo 19 veces
 la siguiente publicacion al consumir la actual y LAPIC 4 la observo
-20 veces en esa pareja. En mid_fault el receptor confirmo las primeras
+21 veces en esa pareja. En mid_fault el receptor confirmo las primeras
 32 palabras y cerro por baja. En cancel_race confirmo una y en after_send
 la baja precedio a la concesion y confirmo cero.
 
@@ -230,7 +232,7 @@ python -B -m tools pair_bench --review
 
 El [banco](../tools/amd/pair_bench.py) enlaza dos veces, contrasta los
 [sitios](../kernel/cpu/amd/ryzen_5_5600x/contracts/pair-sites.json)
-y prueba 55 mutaciones de contrato. La primera orden ejecuta 46 casos.
+y prueba 58 mutaciones de contrato. La primera orden ejecuta 47 casos.
 La segunda coteja el [informe](../Reports/amd-pair.json) y el enlace.
 Solo `--record` sustituye la evidencia.
 
