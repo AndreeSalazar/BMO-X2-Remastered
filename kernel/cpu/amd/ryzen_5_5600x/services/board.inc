@@ -68,6 +68,8 @@ survey:
     jz .bad
     cmp dword [rsi+4], 56
     jne .bad
+    mov eax, [rsi+36]
+    mov [acpi_id], eax
     cmp byte [rsi+40], 0
     jne .bad
     cmp word [rsi+42], 0

@@ -145,7 +145,7 @@ def analyze(image,l,h,client,dispatch=False,board=False):
         require(struct.unpack_from("<II6Q",image,64+i*56)==(1,flags,file*PAGE,va,va,n,m,PAGE),"permisos")
     if board:
         require(sha256(image[2*PAGE:6*PAGE])==
-                "54ab12e8abda1b7ed4b022001707ffdb798c1df5dbf7fb5b1dde597f6da45ed5"
+                "66b682f7ffeffc061b8e143bc21866152c6cae9a01fbdd7ed4b80c779f7a06c4"
                 and [l[k] for k in ("root_pa","slots","old_root","panel","glyphs","state_end")]==
                 [4568,4576,8192,12288,16384,16704],"estado GOP, MP y Limine")
         # Tras comprobar los cinco segmentos y los prefijos, usar el mismo
@@ -258,6 +258,11 @@ def analyze(image,l,h,client,dispatch=False,board=False):
              "41c782b000000000000000","41c7822003000030000100","41898280030000"])
     if board:
         lapic[:5] = ["418982"+struct.pack("<I",i).hex() for i in range(0x320,0x380,16)]+lapic[2:4]
+        # Dos muestras de progreso, dos de LAPIC, entrada, dos plazos,
+        # salida y dos muestras de WAIT. Prohibir lecturas de 64 bits.
+        require([i.bytes.hex() for i in kernel if "8001d0f0" in i.op_str]==
+                ["8b"+reg+"25f0d00180" for reg in
+                 ("14","04","04","0c","04","04","0c","04","0c","0c")],"HPET de 32 bits")
         pos = offset(l["timer_open.reference"])
         require(image[pos+7:pos+14].hex()=="48c7c700d00180" and
                 [i.bytes.hex() for i in kernel if pos<=offset(i.address)<offset(l["timer_open.pulse"])

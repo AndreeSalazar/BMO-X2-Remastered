@@ -35,37 +35,59 @@
 .reference:
     mov byte [stage], 6
     mov rdi, HPET
+    ; Un unico escritor (BSP). PASO y DATO conservan la ultima prueba.
+    mov byte [clock_step], 1
     mov eax, [rdi+4]
     mov [period_fs], eax
+    mov [clock_value], eax
     sub eax, 1000000
     cmp eax, 99000000
     ja unexpected
+    mov byte [clock_step], 2
+.capabilities:
     mov ecx, [rdi]
-    shr ecx, 8
-    ; El bit 13 indica contador de 64 bits.
-    test cl, 32
+    mov [mmio_id], ecx
+    mov [clock_value], ecx
+    test cl, cl
     jz unexpected
+    ; COUNT_SIZE_CAP puede ser 0 o 1. Leer siempre la mitad baja.
+    shr ecx, 8
     and ecx, 31
     inc ecx
     lea rsi, [rdi+0x100]
+    mov byte [clock_step], 3
 .compare:
-    test byte [rsi], 4
+    mov eax, [rsi]
+    mov [clock_value], eax
+    test al, 4
     jnz unexpected
     add rsi, 32
     loop .compare
-    cmp dword [rdi+16], 1
+    mov byte [clock_step], 4
+.config:
+    mov eax, [rdi+16]
+    mov [clock_value], eax
+    cmp eax, 1
     ja unexpected
     je .running
     mov dword [rdi+16], 1
 .running:
-    mov rdx, [abs REF]
+    mov byte [clock_step], 5
+    mov edx, [abs REF]
+    mov [clock_value], edx
     mov ecx, 65536
 .progress:
-    cmp [abs REF], rdx
-    ja .valid
+    mov eax, [abs REF]
+    sub eax, edx
+    jz .retry
+    js unexpected
+    jmp .valid
+.retry:
     loop .progress
     jmp unexpected
 .valid:
+    mov [clock_value], eax
+    mov byte [clock_step], 6
     mov byte [clock_ready], 1
 .pulse:
     mov dword [r9+QUANTUM], 0x40000

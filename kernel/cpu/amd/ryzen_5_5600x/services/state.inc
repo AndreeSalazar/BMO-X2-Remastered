@@ -25,11 +25,15 @@ ticks_a: dd 0
 ticks_b: dd 0
 ipi_a: dd 0
 ipi_b: dd 0
+acpi_id: dd 0
+mmio_id: dd 0
+clock_step: dd 0
+clock_value: dd 0
 results_end:
 times PAGE*2-SLOT_BASE-($-slots) db 0
 panel:
     db ' BMO-X2_R / RYZEN 5 5600X       '
-    db ' SONDA 04 / MASTER + RUST / HEX '
+    db ' SONDA 04B / MASTER + RUST / HEX'
     db ' FASE ESTADO -------- --------  '
     db ' MADT HPET   -------- --------  '
     db ' ALTA BAJA   -------- --------  '
@@ -38,9 +42,14 @@ panel:
     db ' CALLS A B   -------- --------  '
     db ' TICKS A B   -------- --------  '
     db ' IPI WAIT    -------- --------  '
+    db ' ACPI MMIO   -------- --------  '
+    db ' PASO DATO   -------- --------  '
     db ' CPL3 / 2 SERVICIOS / SIN DMA   '
     db ' PARADA / REVISAR FASE          '
 complete: db ' FIN / RUST 126 LOTES OK        '
+%if ($-panel) > SLOT_BASE || (results_end-results) != (ROWS-4)*8
+    %error "panel invade el estado privado o faltan datos"
+%endif
 times PAGE*3-SLOT_BASE-($-slots) db 0
 %include "metal/font.inc"
 state_end:

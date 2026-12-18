@@ -18,9 +18,7 @@ gate_check:
     jne bad_frame
     cmp r11, 0x402fa8
     jne bad_frame
-    mov rcx, [abs REF]
-    cmp rcx, [r9+UNTIL]
-    jae expired
+    check_session rcx, ecx
     inc dword [r9+COST]
     cmp dword [r9+COST], 256
     ja expired
@@ -89,7 +87,11 @@ retire:
     mov ax, 16
     mov ss, ax
     mov rsp, [r9+STACK_PTR]
+%ifdef AMD_BOARD
+    mov eax, [abs REF]
+%else
     mov rax, [abs REF]
+%endif
     mov [r9+EXITED], rax
     mov [r9+ACK], edx
     cmp dword [slots+EPOCH], 0

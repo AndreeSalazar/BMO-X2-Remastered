@@ -36,12 +36,34 @@ def controls(image,l):
     def change(name,label,d,before,after,status):
         patch(name,pos(l[label])+d,before,after,status)
     change("no_fb","_start",23,"488b0542100000","31c0"+"90"*5,"F")
-    change("no_rsdp","inventory.root",0,"488b057c5afeff","31c0"+"90"*5,"2")
+    change("no_rsdp","inventory.root",0,"488b05705afeff","31c0"+"90"*5,"2")
     change("bad_hpet","survey.advance",image.index(bytes.fromhex("b80000d0fe"),pos(l["survey.advance"]))-
            pos(l["survey.advance"]),"b80000d0fe","b80010d0fe","4")
     change("duplicate","master_ap.unique",0,"410fabc5","4531ed90","8")
     change("bad_wp","check_local",7,"7357","7257","8")
-    change("no_reference","timer_open.progress",8,"7707","9090","6")
+    change("no_reference","timer_open.progress",0,"8b0425f0d00180","89d0"+"90"*5,"6")
+    change("bad_revision","timer_open.capabilities",0,"8b0f","31c9","6")
+    change("active_comparator","timer_open.compare",0,"8b06","b004","6")
+    change("legacy_mode","timer_open.config",0,"8b4710","6a0258","6")
+    change("bad_period","timer_open.reference",21,"8b4704","31c090","6")
+    # Simular las dos lecturas de capacidades del Ryzen. QEMU conserva su frecuencia.
+    def injected(name,changes):
+        result = bytearray(image)
+        for label,d,before,after in changes:
+            start = pos(l[label])+d
+            end = start+len(before)//2
+            require(len(before)==len(after) and result[start:end].hex()==before,name)
+            result[start:end] = bytes.fromhex(after)
+        cases[name] = bytes(result),"9"
+    injected("ryzen32",[
+        ("timer_open.reference",14,"c60575190000018b4704","b87eb12904"+"90"*5),
+        ("timer_open.capabilities",-7,"c6054f190000028b0f","b901822210"+"90"*4)])
+    # Forzar el inicio a 16 ticks del desborde, sin cambiar los finales.
+    injected("wrap",[
+        ("timer_open.running",7,"8b1425f0d00180","baf0ffffff9090"),
+        ("arm_timer.source",11,"8b0425f0d00180","b8f0ffffff9090"),
+        ("wait_event",33,"8b0c25f0d00180","b9f0ffffff9090")])
+    change("expired_wrap","start_service.root",92,"8b0425f0d00180","b8000000fc9090","7")
     change("lost_ipi","notify_peer.send",0,"41c7830003000032000000","90"*11,("7","8"))
     change("no_receipt","local_irq.count_ipi",14,"41ff4154","90"*4,"8")
     change("wrong_stamp","take_word",6,"01","00","7")
@@ -68,7 +90,7 @@ def inspect(m,c,p,image,l):
     if debug=="F":
         return row
     raw = b"".join(struct.pack("<Q",m.memory(H+i)) for i in range(l["results"],l["results_end"],8))
-    row["values"] = list(struct.unpack("<16I",raw))
+    row["values"] = list(struct.unpack("<20I",raw))
     for ext in ("ppm","png"):
         m.command("screendump",filename="screen."+ext,format=ext)
     row["screen_sha256"] = validate_screen(c,image,l,row["values"])
@@ -102,7 +124,7 @@ def inspect(m,c,p,image,l):
             require(not any(ram[slot+2560:slot+3616]),"pila supervisora")
             row["workers"].append(dict(cpu=i,ack=word(0),calls=word(152),consumed=word(112),phase=word(120),
                 event=word(64),trap=word(140),proof=word(128,"Q"),ticks=word(200),halts=word(68),
-                wait_ipi=word(84),enter=word(160,"Q"),exit=word(168,"Q"),
+                wait_ipi=word(84),wait_start=word(232),wait_ticks=word(204),enter=word(160,"Q"),exit=word(168,"Q"),
                 first_wait_ipi=struct.unpack_from("<I",ram,l["slots"]+3248+128*(i==4)+20)[0]))
     return row
 
@@ -118,42 +140,75 @@ def check(name,row,blob,status):
     if status=="F":
         require("values" not in row and "screen_sha256" not in row,name)
         return
-    values = row["values"]
+    values = row["values"][:16]
+    acpi,mmio,step,detail = row["values"][16:]
     require(len(values)==16 and values[0]==int(status) and len(row["screen_sha256"])==64,name)
+    # La tabla Q35 y la lectura MMIO se comprueban por separado.
+    if status in ("6","7","9") or values[3]:
+        require(acpi==0x8086a201,name+" ACPI")
+        if status=="6":
+            at = dict(bad_period=1,bad_revision=2,active_comparator=3,legacy_mode=4,no_reference=5)[name]
+            require(values[1]==88 and values[2]==4095 and not any(values[4:]) and
+                    step==at and mmio==(acpi if at>=3 else 0) and
+                    values[3]==(0 if at==1 else 10000000),name+" parada del reloj")
+            if at==3:
+                require(detail&4,name+" interrupcion activa")
+            if at in (1,2,4):
+                require(detail==(2 if at==4 else 0),name+" lectura")
+            return
+        require(step==6 and 0<detail<0x80000000 and
+                mmio==(0x10228201 if name=="ryzen32" else acpi),name+" reloj")
+    else:
+        require(not (mmio or step or detail),name+" ingreso prematuro")
     if name=="lost_ipi" and values[1]==68:
         require(values[4:6]==[4095,4095] and values[14:]==[0,0] and
                 all(not w["first_wait_ipi"] and not w["wait_ipi"] for w in row["workers"])
-                and any(w["ack"]==0xfffffffe and w["trap"]==1 and w["exit"]-w["enter"]>=50000000
+                and any(w["ack"]==0xfffffffe and w["trap"]==1 and ((w["exit"]-w["enter"])&0xffffffff)>=50000000
                         for w in row["workers"]),name+" plazo")
-    elif name in ("normal","repeat","lost_ipi","no_receipt","bad_proof"):
-        require(values[1:12]==[82,4095,10000000,4095,4095,*([total(4,2)]*2),
+    elif name in ("normal","repeat","ryzen32","wrap","lost_ipi","no_receipt","bad_proof"):
+        period = 0x0429b17e if name=="ryzen32" else 10000000
+        require(values[1:12]==[82,4095,period,4095,4095,*([total(4,2)]*2),
                                *([total(2,3)]*2),193,193] and min(values[12:14])>0,name+" panel")
+        # Orden relativo al primer inicio. Un cruce por cero no altera
+        # el solapamiento de la pareja ni el orden de las dos tandas.
+        origin = row["first"][0]["enter"]
+        def relative(t):
+            require(0<=t<=0xffffffff,name+" ancho de muestra")
+            return ((t-origin+0x80000000)&0xffffffff)-0x80000000
         for launch,key in ((2,"first"),(3,"workers")):
             pair = row[key]
             require([w["cpu"] for w in pair]==[2,4] and
-                    max(w["enter"] for w in pair)<min(w["exit"] for w in pair),name+" simultaneidad")
+                    max(relative(w["enter"]) for w in pair)<min(relative(w["exit"]) for w in pair),name+" simultaneidad")
             for w in pair:
                 require(w["proof"]==total(w["cpu"],launch) and w["phase"]==3 and
                         w["consumed"]==64 and w["event"]==512 and w["calls"]==193 and
-                        0<w["enter"]<w["exit"],name+" recibo")
-        require(max(w["exit"] for w in row["first"])<min(w["enter"] for w in row["workers"]),name)
+                        0<relative(w["exit"])-relative(w["enter"])<50000000,name+" recibo")
+        require(max(relative(w["exit"]) for w in row["first"])<
+                min(relative(w["enter"]) for w in row["workers"]),name)
         a,b = row["workers"]
         require(values[12:]==[a["ticks"],b["ticks"],a["wait_ipi"],b["wait_ipi"]] and
                 all(w["ack"]==1 and not w["trap"] for w in (a,b)),name+" baja")
+        if name=="wrap":
+            require(all(w["wait_start"]==0xfffffff0 and 16<=w["wait_ticks"]<25000000
+                        for w in (a,b)),name+" vuelta de WAIT")
         if name in ("lost_ipi","no_receipt"):
             require(not any(w["wait_ipi"] or w["first_wait_ipi"] for w in (a,b)),name)
             if name=="no_receipt":
                 require(row["first"][1]["ipi"]>0,"IPI sin recibo")
         else:
             require(b["first_wait_ipi"] and b["wait_ipi"] and b["halts"] and row["first"][1]["halts"],name)
-    elif name in ("wrong_stamp","stale_epoch","no_reference"):
+    elif name in ("wrong_stamp","stale_epoch"):
         require(values[1]==ord("X") and values[5]!=4095,name+" rechazo")
     elif name in ("stepping","no_smt","bad_wp"):
         require(values[1]==ord("C") and not any(values[3:]),name)
     elif status=="7":
         require(values[1]==ord("D") and values[4:6]==[4095,4095],name+" revocacion")
         a,b = row["workers"]
-        if name in ("bad_job","bad_sum","bad_end"):
+        if name=="expired_wrap":
+            require(any(w["enter"]==0xfc000000 and w["trap"]==1 and w["ack"]==0xfffffffe
+                        and not w["consumed"] and not w["proof"] and w["exit"]<w["enter"]
+                        for w in (a,b)),name+" plazo")
+        elif name in ("bad_job","bad_sum","bad_end"):
             failed,peer,count = {"bad_job":(b,a,1),"bad_sum":(a,b,2),"bad_end":(b,a,64)}[name]
             require(failed["trap"]==6 and failed["ack"]==0xfffffffe and failed["consumed"]==count
                     and peer["ack"]==1 and peer["phase"]==(3 if count==64 else 4),name+" par")
@@ -188,7 +243,8 @@ def verify(folder):
             all(m["negative"] in cases for m in pin["modules"].values()),"EFI o controles")
     tests = [68,124,180,236,292,2*PAGE+48,3*PAGE,4*PAGE,5*PAGE,6*PAGE+3,6*PAGE+16]
     tests += [pos(l[k]) for k in (*pin["modules"],"release.send","mp_span","draw.store","local_irq",
-              "timer_open.progress","timer_open.pulse","arm_timer","local_irq.count_ipi","gate_b",
+              "timer_open.capabilities","timer_open.compare","timer_open.config","timer_open.running",
+              "wait_check","wait_event","timer_open.progress","timer_open.pulse","arm_timer","local_irq.count_ipi","gate_b",
               "start_service.root","switch_out","wait_woke","notify_peer.send","take_word.stamp",
               "retire","flush_all","final_ack","remap_pair","release_second","report.pair")]
     for start in tests:
@@ -247,7 +303,7 @@ def main():
         target.write_text(json.dumps(report,indent=2)+"\n","ascii",newline="\n")
     if args.media:
         verify_media(args.media,header["files"])
-    print("GREEN QEMU SONDA 04",len(cases),"casos. Metal pendiente.")
+    print("GREEN QEMU SONDA 04B",len(cases),"casos. Metal pendiente.")
 
 
 if __name__=="__main__":

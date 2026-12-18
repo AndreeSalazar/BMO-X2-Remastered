@@ -1,0 +1,38 @@
+{
+  "state": "metal",
+  "profile": "ryzen_rust",
+  "commit": "d23af9056129b2e00c7cb5d88045e8cbdc055b17",
+  "outcome": "rejected",
+  "scope": "Foto de la sonda 04 original. Sin altas ni recibos CPL3. La tabla ACPI se leyo por separado desde el anfitrion.",
+  "photo": "metal-d23af90.png",
+  "photo_sha256": "4b20ea7aab9324127905aa5193c12e2a71688a6048a077ac54a5f3efb51b2275",
+  "files_checked_after_boot": {
+    "entry.elf": "1a586900bbf302ef70b46437989f73dc9aa05a1670ba418e885d3e599015f531",
+    "BOOTX64.EFI": "fd626947031dda41f0c2f972c17d0efa8d703a4ca8098dbf10b9af55da564c68",
+    "limine.conf": "0d67002717ae7001c656db8c713b5bad191e3af5ec98145bfc25a84a78c05781"
+  },
+  "observed": [
+    "00000006",
+    "00000058",
+    "00000FFF",
+    "0429B17E",
+    "00000000",
+    "00000000",
+    "00000000",
+    "00000000",
+    "00000000",
+    "00000000",
+    "00000000",
+    "00000000",
+    "00000000",
+    "00000000",
+    "00000000",
+    "00000000"
+  ],
+  "final": "PARADA / REVISAR FASE",
+  "host_hpet": {
+    "sha256": "94f795d6f4c76156931499985cab0085b2e80c0d84c5cd2209408e9efc36bf71",
+    "event_timer_block_id": "10228201"
+  },
+  "frozen": false
+}

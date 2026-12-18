@@ -115,7 +115,11 @@ arm_timer:
     mov byte [r9+ARMED], 1
 .source:
     mov dword [r10+0x320], 48
+%ifdef AMD_BOARD
+    mov eax, [abs REF]
+%else
     mov rax, [abs REF]
+%endif
     mov [r9+START], rax
 .count:
     mov eax, [r9+QUANTUM]
@@ -211,10 +215,9 @@ local_irq:
     cmp [rbp+24], rax
     jne .bad
     mov eax, [r10+0x110]
-    mov rcx, [abs REF]
-    sub rcx, [r9+START]
 %ifdef AMD_BOARD
-    test rcx, rcx
+    mov ecx, [abs REF]
+    sub ecx, [r9+START]
     jz .bad
     js .bad
     cmp eax, 1<<18
@@ -239,6 +242,8 @@ local_irq:
     inc dword [r9+RETRIES]
     jmp .early
 %else
+    mov rcx, [abs REF]
+    sub rcx, [r9+START]
     cmp dword [r9+QUANTUM], BACKUP
     jne .timed
     bt eax, 16

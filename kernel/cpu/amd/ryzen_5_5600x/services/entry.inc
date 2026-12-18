@@ -1,7 +1,7 @@
 ; Sonda 04. BSP con IF=DF=0. Validar GOP antes de inventario.
 %define CPU_SURVEY 1
 %define CPU_AP 1
-%define ROWS 12
+%define ROWS 14
 %define exec_response executable_address_response
 %define COLS 32
 %define FB_WIDTH (COLS*16)

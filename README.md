@@ -56,8 +56,8 @@ for an independent project. There is no Intel support path in this profile.
 The CPU signature alone cannot identify a unique retail model.
 
 Select **BMO-X2_R** in the firmware boot menu. Limine shows
-`BMO-X2_R - Ryzen 5 5600X - MASTER + RUST 04` for two seconds.
-[Probe 04](Doc/SONDA-RUST.md) starts two isolated Rust services twice,
+`BMO-X2_R - Ryzen 5 5600X - MASTER + RUST 04B` for two seconds.
+[Probe 04B](Doc/SONDA-RUST.md) starts two isolated Rust services twice,
 with fresh handles and reversed roles. It checks both sums, wakeups
 inside WAIT and all twelve acknowledgements before reporting success.
 
@@ -66,7 +66,16 @@ the machine. The expected footer is `FIN / RUST 126 LOTES OK`.
 An incomplete panel helps locate a failed check. There is no keyboard
 input, automatic upload, disk log or DMA grant in this diagnostic.
 
-![Probe 04 in QEMU, physical confirmation pending](Reports/ryzen-rust.png)
+[The original probe 04 photo](Reports/metal-d23af90.png) shows a stop
+at phase `06`, status `58`, before either service registered a call.
+The [board inventory](Reports/metal-d23af90.json) advertises a 32-bit
+HPET. Probe 04 required a 64-bit counter. That mismatch is the leading
+explanation, pending a direct register reading. Probe 04B measures elapsed
+time with the low 32 bits on both types of counter. Include `ACPI MMIO`
+and `PASO DATO` in the photo to show the firmware ID, hardware ID,
+last clock check and sample.
+
+![Probe 04B in QEMU, physical confirmation pending](Reports/ryzen-rust.png)
 
 The screenshot is from QEMU. On the Ryzen the HPET period, local ticks
 and interrupt counts can differ. Run
@@ -270,7 +279,7 @@ virtual hardware.
 | [Ryzen BSP diagnostic](Reports/metal-5d0b3ae.json) | 1,741 B | 8 KiB | Physical BSP and ACPI inventory. |
 | [MASTER + AP 02](Reports/metal-dd39524.json) | 2,547 B | 12 KiB | APIC 02 replied on the Ryzen. |
 | [MASTER + IPI 03](Reports/metal-ff64e32.json) | 3,791 B | 64 KiB | 26 QEMU cases and one physical boot with 88 replies and zero errors. |
-| [MASTER + RUST 04](Reports/ryzen-rust.json) | 7,222 B | 92 KiB | 25 QEMU boots and 50 binary mutations. Physical confirmation pending. |
+| [MASTER + RUST 04B](Reports/ryzen-rust.json) | 7,326 B | 92 KiB | 32 QEMU boots and 56 binary mutations. Physical confirmation pending. |
 | [USB B inventory](Reports/metal-e007276.json) | 4,516 B | 176 KiB | Physical inventory. Tables prepared privately, zero DMA grants. |
 | [AMD multiprocessing experiment](Reports/amd-mp.json) | 725 B | 56 KiB | Twelve virtual processors computed separate sums. |
 | [MASTER and SMP](Reports/amd-master.json) | 1,076 B | 56 KiB | Eight rounds, 440 blocks, 16 QEMU cases and 16 binary mutations. |
@@ -305,9 +314,9 @@ second. With IPI and local timer delivery suppressed, HPET kept both
 sessions moving. They recorded 224.6812 and 214.9445 ms of overlap.
 These intervals include suspended time and describe the emulator.
 
-Probe 04 also reserves 112 KiB. Its 3,796 critical bytes leave 300 bytes
+Probe 04B also reserves 112 KiB. Its 3,879 critical bytes leave 217 bytes
 free. The shared Rust program occupies 606 bytes of its 4 KiB page.
-Two normal QEMU boots consumed 10.4844 and 10.3125 seconds of process CPU
+Two normal QEMU boots consumed 10.625 and 10.4844 seconds of process CPU
 time including firmware. Power draw and temperature remain unmeasured.
 
 The unified profile with twelve LAPICs has **3 bytes of code space left** and uses its full
@@ -340,7 +349,7 @@ python -B -m tools closure --require-frozen
 ```
 
 The first two commands check the dependency graph, linked images and
-recorded evidence. The next two boot probes 03 and 04 in virtual FAT volumes.
+recorded evidence. The next two boot probes 03 and 04B in virtual FAT volumes.
 The last command returns **2** while physical requirements remain open.
 Use `python -B -m tools checkpoint` for the general boot and USB regressions.
 Run `python -B -m tools` for the complete command list.
@@ -354,7 +363,7 @@ Run `python -B -m tools` for the complete command list.
 
 ## From the board to the desktop
 
-1. **Validate the Rust pair on the Ryzen.** Collect the probe 04 panel,
+1. **Validate the Rust pair on the Ryzen.** Collect the probe 04B panel,
    then test cancellation and repeatability on the board.
 2. **Resolve the shared USB group.** The physical controller shares its
    branch with four other functions. Establish isolation, cover all device

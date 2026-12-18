@@ -41,10 +41,15 @@ start_service:
     add esi, [slots+EPOCH]
     mov [r9+TOKEN], rdi
     mov [r9+FINISH], rsi
+%ifdef AMD_BOARD
+    mov eax, [abs REF]
+    mov [r9+ENTERED], rax
+%else
     mov rax, [abs REF]
     mov [r9+ENTERED], rax
     add rax, 50000000
     mov [r9+UNTIL], rax
+%endif
     mov dword [r9+ACCESS], 0x01030001
     mov byte [r9+ACTIVE], 1
     call arm_timer
@@ -119,9 +124,7 @@ switch_out:
     mov ss, ax
     inc dword [r9+SLICES]
     call sleep_once
-    mov rax, [abs REF]
-    cmp rax, [r9+UNTIL]
-    jae expired
+    check_session rax, eax
     call arm_timer
     fxrstor64 [r9+FX]
     lea rsp, [r9+CTX_A]

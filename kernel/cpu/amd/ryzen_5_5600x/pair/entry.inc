@@ -1,4 +1,17 @@
 ; Huecos del perfil sin rondas MASTER ni retirada NMI. WB, palabra alineada.
+; Solo en la sonda 04B se resta modulo 2^32. El limite es una
+; duracion, nunca se compara un instante absoluto despues de una vuelta.
+%macro check_session 2
+%ifdef AMD_BOARD
+    mov %2, [abs REF]
+    sub %2, [r9+ENTERED]
+    cmp %2, 50000000
+%else
+    mov %1, [abs REF]
+    cmp %1, [r9+UNTIL]
+%endif
+    jae expired
+%endmacro
 %define EVENT 64
 %define BLOCKS 68
 %define WAIT_END 72

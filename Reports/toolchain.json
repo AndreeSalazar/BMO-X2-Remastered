@@ -886,7 +886,7 @@
         "ring3/services/master.rs"
       ],
       "sites": "kernel/cpu/amd/ryzen_5_5600x/contracts/rust-sites.json",
-      "elf_sha256": "1a586900bbf302ef70b46437989f73dc9aa05a1670ba418e885d3e599015f531",
+      "elf_sha256": "1edb932f3c522243f3011fb22ea2630ecae5f5a7c34cdb5fc9323daab175bef8",
       "reports": [
         "Reports/ryzen-rust.json"
       ]

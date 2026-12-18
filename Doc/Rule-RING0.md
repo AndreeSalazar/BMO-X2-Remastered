@@ -393,8 +393,15 @@ y caso negativo.
   Solo el BSP puede restaurar el mapa prestado para el panel final.
 - Sin comparadores HPET activos ni modo legado. Permitir solo habilitar
   el contador general y medir su avance. Verificar periodo entre 1 y
-  100 ns y capacidad de 64 bits. En esta sonda los limites son 25000000
-  y 50000000 cuentas de referencia, sin suponer la frecuencia Q35.
+  100 ns y revision distinta de cero. La revision 04B admite HPET de
+  32 y 64 bits. Leer exclusivamente los 32 bajos del contador. Registrar
+  los ID de ACPI y MMIO por separado y el paso del BSP. Acotar la prueba
+  inicial a 65536 intentos. Exigir delta de 1 a 2^31-1 al abrir y en IRQ.
+  Comparar duraciones sin signo modulo 2^32 desde el inicio de WAIT
+  (25000000 cuentas como maximo) o del servicio (50000000). Prohibido
+  ordenar instantes absolutos alrededor del desborde. Este contrato
+  solo cubre intervalos menores que una vuelta. Probar cruce y caducidad
+  en QEMU antes de publicar. No suponer la frecuencia Q35.
   No habilitar MSI del HPET. Un pulso local antes del alta de cada CPU.
 - Demorar el LAPIC 2 hasta el bloqueo del 4 o baja de este. Solo sumar
   recibos si el vector 50 llega al HLT de WAIT con registro vigente.

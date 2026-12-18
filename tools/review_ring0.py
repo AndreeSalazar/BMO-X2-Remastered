@@ -52,6 +52,20 @@ def physical_bsp():
                                        rounds_ipi=["00000008","00000058"],done_error=["00000FFE","00000000"])
             and ipi["final"]=="FIN / 12 HILOS + 88 IPI OK","foto, medio o transcripcion IPI 03")
 
+    stopped = report("metal-d23af90")
+    before = stopped["files_checked_after_boot"]
+    require(stopped["state"]=="metal" and stopped["profile"]=="ryzen_rust" and not stopped["frozen"]
+            and stopped["outcome"]=="rejected" and stopped["final"]=="PARADA / REVISAR FASE"
+            and stopped["commit"]=="d23af9056129b2e00c7cb5d88045e8cbdc055b17"
+            and stopped["photo"]=="metal-d23af90.png"
+            and sha256((ROOT/"Reports"/stopped["photo"]).read_bytes())==stopped["photo_sha256"]
+            and stopped["observed"]==["00000006","00000058","00000FFF","0429B17E"]+["00000000"]*12
+            and before["entry.elf"]=="1a586900bbf302ef70b46437989f73dc9aa05a1670ba418e885d3e599015f531"
+            and before["limine.conf"]=="0d67002717ae7001c656db8c713b5bad191e3af5ec98145bfc25a84a78c05781"
+            and before["BOOTX64.EFI"]==ipi["files_checked_after_boot"]["BOOTX64.EFI"]
+            and stopped["host_hpet"]["sha256"]==report("ryzen-host")["firmware"]["tables"]["HPET"]
+            and stopped["host_hpet"]["event_timer_block_id"]=="10228201","rechazo de la sonda 04")
+
 
 def general(manifest):
     boot = report("ring0-entry")

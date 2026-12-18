@@ -43,18 +43,33 @@ wait_event:
     ja invalid
     cmp byte [r9+PHASE], 1
     jne denied
+%ifdef AMD_BOARD
+    mov ecx, [abs REF]
+    mov [r9+WAIT_START], rcx
+    mov [r9+WAIT_END], rsi       ; En 04B guarda la duracion.
+%else
     mov rcx, [abs REF]
     mov [r9+WAIT_START], rcx
     add rcx, rsi
     mov [r9+WAIT_END], rcx
+%endif
     ; El registro atomico conserva el contador publicado y la baja.
     lock bts dword [r9+EVENT], 2
 wait_check:
+%ifdef AMD_BOARD
+    mov ecx, [abs REF]
+%else
     mov rcx, [abs REF]
+%endif
     mov eax, ecx
     sub eax, [r9+WAIT_START]
     mov [r9+WAIT_TICKS], eax
+%ifdef AMD_BOARD
+    sub ecx, [r9+ENTERED]
+    cmp ecx, 50000000
+%else
     cmp rcx, [r9+UNTIL]
+%endif
     jae expired
     mov eax, [r9+EVENT]
     test al, 2
@@ -70,7 +85,12 @@ wait_check:
     ja unexpected
     test edx, edx
     jnz .claim
+%ifdef AMD_BOARD
+    mov ecx, [r9+WAIT_TICKS]
+    cmp ecx, [r9+WAIT_END]
+%else
     cmp rcx, [r9+WAIT_END]
+%endif
     jb wait_block
     ; Vencer solo si la misma generacion sigue pendiente.
     lea edx, [rax-4]
