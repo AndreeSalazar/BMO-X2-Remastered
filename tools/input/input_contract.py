@@ -45,13 +45,16 @@ def resume_map(role,blob,end):
     return struct.pack("<I",end)+bits
 
 
-def assemble(folder, bridge=False, unified=False, parked=False):
+def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False):
     ld=LLVM/"ld.lld.exe"
     clients={}
     limits=[]
     for role,base in (("driver",0x403000),("reader",0x400000)):
         raw=folder/(role+".bin")
         flags=["--cfg","unified"] if unified and role=="reader" else []
+        if workspaces and role=="reader":
+            require(unified and bridge and not parked,"perfil de escritorios")
+            flags += ["--cfg","workspaces"]
         run("rustc",*flags,"--out-dir",folder,"--crate-type=lib","--edition=2024","--target","x86_64-unknown-none","-Dwarnings",
             "-Copt-level=z","-Cpanic=abort","-Crelocation-model=static",
             f"--emit=dep-info={folder/(role+'.d')},obj={folder/(role+'.o')}",f"ring3/input/{role}.rs")

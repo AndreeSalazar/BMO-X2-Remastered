@@ -14,6 +14,7 @@ from tools.input.input_review import review
 from tools.platform.platform_contract import H, LLVM, PAGE, ROOT, require, run, sha256
 from tools.core.resources import source_lines
 from tools.services.unified_contract import FAULTS, observe
+from tools.services.abi_lock import enforce
 from tools.services.driver_contract import admission, witnesses
 
 REPORT = ROOT/"Reports/unified.json"
@@ -115,6 +116,7 @@ def build(folder, manifest, parked=False):
         require(contract==pin and sites==(ROOT/pin["sites"]).read_bytes(),"ELF fuera de contrato")
     if not parked:
         admission(pin, folder/"first"/"driver.bin")
+        enforce(folder,image,labels)
     checks=[68, 2*PAGE+504, 3*PAGE, 6*PAGE+16, 13*PAGE+16, 16*PAGE,
             PAGE+labels["service_slots"], PAGE+labels["idt"]+14*16,
             PAGE+labels["reader_limit"]+4, PAGE+labels["early_tss"]+36]

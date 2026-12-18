@@ -766,6 +766,14 @@ Estas condiciones se verifican por perfil antes de ampliar la ABI.
 
 ## 5. Criterio de congelado
 
+En unified 0.1 y su variante de navegacion, exigir el [control binario](../tools/services/abi_lock.py)
+ademas del manifiesto. Verificar ambas entradas SYSCALL, las siete formas
+del cliente y los 8164 bytes NASM. Solo normalizar el fin RX del lector
+y siete desplazamientos PCI tras comprobar cada valor contra el mapa
+reconstruido. No actualizar la referencia mediante registro de resultados.
+Otra semantica exige nueva version, presupuesto y casos adversos. El
+bloqueo de cambios accidentales conserva el estado qemu.
+
 Aplicar la [linea de llegada v0.1 a v1.0](Arquitectura/CIERRE-V1.md).
 La [declaracion de recursos](Dispositivos/DRIVERS-RING3.md) nunca se
 interpreta en NASM. Prohibir privilegios por nombre, operacion generica

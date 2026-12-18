@@ -24,17 +24,29 @@ fn open(rx: u64, slot: usize) -> u64 {
     handle
 }
 
+#[cfg(workspaces)]
+#[path = "../desktop/navigation.rs"]
+mod navigation;
+
 pub struct Manager {
+    #[cfg(workspaces)]
+    nav: navigation::Navigation,
     handles: [u64; 2],
     count: [u64; 2],
 }
 
 impl Manager {
     pub const fn new() -> Self {
-        Self { handles: [0; 2], count: [0; 2] }
+        Self {
+            handles: [0; 2], count: [0; 2],
+            #[cfg(workspaces)]
+            nav: navigation::Navigation::new(),
+        }
     }
 
     pub fn begin(&mut self, rx: u64) {
+        #[cfg(workspaces)]
+        self.nav.disconnect();
         for i in 0..2 {
             let old = self.handles[i];
             expect(request(old, 1, 0, 1), -2);
@@ -85,6 +97,12 @@ impl Manager {
         self.count[i] += 1;
         check(code == 0 && value >> 32 == self.count[i] && value as u32 as u64 == word);
         self.record(i);
+        #[cfg(workspaces)]
+        {
+            self.nav.event(value as u32 as u64);
+            // Pila privada del lector. Entre el estado del gestor y el diario.
+            unsafe { (0x4020a8 as *mut u64).write_volatile(self.nav.snapshot()) };
+        }
         value as u32 as u64
     }
 }

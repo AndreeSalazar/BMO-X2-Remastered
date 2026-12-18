@@ -1,0 +1,57 @@
+{
+  "base_sha256": "7640d61aed2012014085a03f1e657e649f2167796dbb687150af361962e9221f",
+  "image_sha256": "771b1b612eaca55114551a346fdd63391058676f2b45972ae6a0d3ca42dc45d6",
+  "reader": {
+    "bytes": 2376,
+    "sha256": "7c0c7a876790bd8d850a0b522b231c100cb7a16364da7e68466fb1dc3ea96c6c"
+  },
+  "module_hashes": {
+    "schedule": "9ee43692f00bf9ec1116db29d5e81a3550061f1e05784dc075819409a89abcde",
+    "find_usb": "5aa5e80bd19e2cd8dce5a5671290707a9e31042a0bd32b2d9ae861d6ebe603fd",
+    "check_ivrs": "d87035b8f405d0d7df9481da331b630bec8cf384db843f1ece53e2614e9e81cf",
+    "bridge_route": "798d6f68315f90bc4baa3de76dbd90456dfeeb0220bcf5187ce0afb6a1e2ad51"
+  },
+  "sites_sha256": "692b4b1b14c05ef6cc5a4204765c24ea2e9c7c5834aecbbf1ef6117c551a6648",
+  "dependencies": {
+    "kernel/cpu/early_tables.inc": "96a9db7b7c1dbf9323cbc5b0ce2eaf0f35d09f94d2570ba17c418c8b50ef4a39",
+    "kernel/entry/limine.inc": "f051bf2adbf2e6c56f63de48bd13cd4326b60ce21b88d691f7e1372ebe8eff3b",
+    "kernel/entry/q35.inc": "d4e46a40a8d56d1f1165cd954f465d7aeace54e3b2bbaaa61cb16cdfb1d9375b",
+    "kernel/entry/requests.inc": "c466c69f2aebdb14d3cb65e13babd5504a87230f7374700f8ffc39767363a6db",
+    "kernel/input/acpi.inc": "8c525e5954383ac81c4cd00da690bf7dd7cc3d84fc45a17d22eff0d0f4b8d1ce",
+    "kernel/input/boot.asm": "af2738ac76ef16dd765fc77f1991060a891620b5236cfc35a1ceea03dcc320c6",
+    "kernel/input/boot.ld": "01f30056eb6b1bcb855b007cdb6885640963ec96f9da73004cc8500c8a61c03a",
+    "kernel/input/bridge.inc": "4909b7f4fc5b8f57cb4bed0f1231a71d4c03377d22a3c33554286e183faef380",
+    "kernel/input/clock.inc": "dfbb50d3967b13d25e88979135ac20073804660b4e8a98b3cf1e09b3ca64a195",
+    "kernel/input/gate.inc": "8d48b70c82cf854f02743453571b5b1b0844780464504c807d6266dcbe14766d",
+    "kernel/input/irq.inc": "2a92ba9021e030be2ace17625632413068bf66e6fb6ecb00a932a6f2c5aa4402",
+    "kernel/input/lifetime.inc": "71cddab35cbaf40ddc6e2ef2563821223708cd5d4cf9d628afdaf2f0dfe5400d",
+    "kernel/input/pci.inc": "60ad9a6841944524d22e8cd8f4985637bde5fc2b2f3f51e2b64e4242c44c5021",
+    "kernel/input/queue.inc": "cc7e498e6112b0ecff486706275f298acf9e729e1b73f1136c9a40f2e011ff5a",
+    "kernel/input/rebuild.inc": "537a77355046525077297e6afadaf51dbf9b07a17d6bc60060d966c958cc5ab7",
+    "kernel/input/reset.inc": "3ec87056516a23c220c1bbab34fd1fe5216264025eb36bbc726998a30e176342",
+    "kernel/input/route.inc": "76f0e25b6cd91c6b63b55a4e9892eac2fa051fa8b7f9afeb121000a6597a0626",
+    "kernel/input/schedule.inc": "0933b3afc7554dd29dbd5dcae5363211aba3fcc756d5d70492884592566d2da4",
+    "kernel/input/state.inc": "d64e6f43d2dab8055250bbcd6d4a6459f264d11eda45b1d4e1b0b2c39bd31c49",
+    "kernel/input/transfer.inc": "544225c577cab5d3fa3263af83b84adeb671abab2b533bccd3960eb9e55d7184",
+    "kernel/memory/boot_stack.inc": "fe0e4af0dca35fe65a24b7811414debd4193c2f38fdc48ac3d958c2a642b8e78",
+    "kernel/memory/domain.inc": "42659738c9dc43144af504284cd49ae876450ad13fa4d7fe44bf8b3a59f9cfce",
+    "kernel/memory/paging_root.inc": "ce892d1a0b2fa6b2647b18f021b106f1bc8e1c0af091de11696ba7afbe42b7be",
+    "kernel/time/device_irq.inc": "f41fe966078aea8c9e165b52a19d0ffd8fd0550ba445aa97a0fd105191b02f3f",
+    "kernel/unified/gate.inc": "a1028f171d0780ef492987b39fa33eff8196a8f2ba6660d62e7fdebdc7a1255d",
+    "ring3/desktop/navigation.rs": "6580121e47b152e34657c330e927efd3f2d79191a9fadbf43c871471673523fd",
+    "ring3/drivers/contract.rs": "b0aae1b110062f82b62e755d009df37e1f58e83fc5c2473a813767da2f63a39d",
+    "ring3/drivers/usb-hid-boot/src/lib.rs": "23229bf40668dee678d593934472a22a2620e4d8d3794c1d1cb5ba9b253e5605",
+    "ring3/drivers/xhci/rings.rs": "c7479912781f2895de8d7752595ba92454d91150637d0698e0874938e688e160",
+    "ring3/drivers/xhci/service.rs": "2e21ad7e7a21175f5fd45f30d268554357f8a59deb917259e0e4224aba9288f3",
+    "ring3/input/call.rs": "0b8bde28dcfd04750fd27b9bb692233b2bc97073776a65f54f805d386930e91e",
+    "ring3/input/client.ld": "3dcbeee09e55d12de14caf735d1b25f30bfcae4927bce5f92df15b06d494eab2",
+    "ring3/input/driver.rs": "284b431d49dff63818e1872712178d54543ffa6efa4ea69cedab0a1dffdc0382",
+    "ring3/input/reader.rs": "1e34e90340f7861c4ea8ff316a84893703aedb01927d1443f38da5962835f581",
+    "ring3/input/services.rs": "3a1f9607465b6f69fa0fc2515f3964e40c8080356121fb31bd0229e1362cf50e"
+  },
+  "evidence": "Reports/workspaces.json",
+  "negative": [
+    "reader_dma",
+    "shared_group"
+  ]
+}

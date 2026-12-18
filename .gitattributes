@@ -4,6 +4,7 @@ kernel/display/sites.json text eol=lf
 kernel/input/sites.json text eol=lf
 kernel/services/sites.json text eol=lf
 kernel/unified/sites.json text eol=lf
+kernel/unified/workspaces.json text eol=lf
 kernel/ryzen/sites.json text eol=lf
 kernel/metal/sites.json text eol=lf
 kernel/cpu/amd/ryzen_5_5600x/contracts/master-sites.json text eol=lf

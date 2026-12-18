@@ -30,6 +30,21 @@ CPU del proceso QEMU, tiempo de pared y ciclos de prueba. No deducir
 vatios, temperatura, FPS ni autonomia. El HOST y los tests se ejecutan
 fuera del invitado.
 
+## Frontera protegida en 0.1
+
+La referencia independiente del manifiesto cubre el codigo de unified en
+Q35. El [control](../../tools/services/abi_lock.py) prueba 13 alteraciones,
+incluidas las dos entradas de cliente y los ocho operandos derivados.
+Los bytes del limite RX y los destinos PCI dependen del tamano del cliente.
+Se comprueban antes de compararlos con la referencia. Los hashes completos
+de cada ELF siguen siendo obligatorios. No sustituir la referencia para
+hacer pasar una regresion. Separar un nuevo perfil si cambia el mecanismo.
+
+La [prueba de escritorios](../Ring3/NAVEGACION.md) cambia el consumidor
+en Rust sin ampliar la puerta. La politica de teclas queda fuera de NASM.
+El perfil de doce hilos parked y la salida grafica conservan sus propios
+contratos. Esta comprobacion no acredita compatibilidad con cualquier driver.
+
 ## Criterios de salida hacia 1.0
 
 Los cortes siguientes son metas de trabajo. Cada fila establece una

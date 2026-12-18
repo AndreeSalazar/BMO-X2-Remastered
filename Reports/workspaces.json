@@ -1,0 +1,401 @@
+{
+  "state": "qemu",
+  "image_sha256": "771b1b612eaca55114551a346fdd63391058676f2b45972ae6a0d3ca42dc45d6",
+  "abi": {
+    "version": "0.1",
+    "scope": "unified-q35",
+    "rx_sha256": "bb6b56bb418a67ae3df9037df98c01f50d5aa84eb8fb8fde2e5d8e563223cb39",
+    "checked_bytes": 8164,
+    "checked_operands": 8,
+    "mutations": 13,
+    "driver_calls": 7,
+    "syscalls": [
+      "WAIT",
+      "INVOKE"
+    ]
+  },
+  "kernel_bytes": 8164,
+  "critical_bytes": 4090,
+  "data_bytes": 69632,
+  "elf_bytes": 87016,
+  "reserved_bytes": 122880,
+  "clients": {
+    "driver": {
+      "bytes": 6440,
+      "sha256": "f340bbab4e36f3262b203d630391a78f8d52c0b6b1a163e4297dbbed0ff49305"
+    },
+    "reader": {
+      "bytes": 2376,
+      "sha256": "7c0c7a876790bd8d850a0b522b231c100cb7a16364da7e68466fb1dc3ea96c6c"
+    }
+  },
+  "state_page_free": 344,
+  "cpu_w": null,
+  "cpu_c": null,
+  "cases": {
+    "workspaces": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "dbc3e96058287a562198b482f6d3674c4ac7f0de7a08b3efcf44ca11273532af",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 40,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": "0x81000000",
+        "irq": 10
+      },
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 8,
+        "space_ok": 8,
+        "space_late": 0,
+        "space_cancel": 0,
+        "overlap": 7,
+        "discarded": 0,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 0
+      },
+      "timing": {
+        "period": 390406,
+        "rescues": 0,
+        "slices": 92,
+        "preempt_driver": 0,
+        "preempt_reader": 0,
+        "ticket": 18,
+        "external": 1,
+        "late": 0,
+        "stale": 3,
+        "wait_words": 7,
+        "timeouts": 9,
+        "cancelled": 0,
+        "ticks": 92,
+        "samples": [
+          389451,
+          390406,
+          390558
+        ],
+        "reply": 0,
+        "receiver": 1
+      },
+      "debug": "K",
+      "frames": [
+        98586624
+      ],
+      "seed": null,
+      "retired_dma": null,
+      "before": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "after": {
+        "usuario": 7,
+        "dma": 1,
+        "handles": 4,
+        "pendientes": 0,
+        "esperas": 1,
+        "propietario": 1,
+        "buzon": 0
+      },
+      "reader_words": 8,
+      "reader_digest": "ac542aa0ef8222ce6acb6b64963dc454cf6d6f699bfa226cd852845907df07a2",
+      "controller_recoveries": 0,
+      "idle": {
+        "wall_seconds": 0.219,
+        "ticks": 36,
+        "qemu_cpu_seconds": 0.0
+      },
+      "load": null,
+      "sent": 8,
+      "received": 8,
+      "blocked": 2,
+      "denied": 25,
+      "cancelled": 0,
+      "timeouts": 9,
+      "irq_count": 4,
+      "turns": 18,
+      "expired": 0,
+      "spurious": 0,
+      "completion": {
+        "address": "0x5df11f8",
+        "observed": 32,
+        "stopped_at": 0
+      },
+      "navigation": {
+        "wall_seconds": 0.289382,
+        "qemu_cpu_seconds": 0.1406,
+        "qmp_ms": [
+          3.308,
+          3.905,
+          13.374,
+          3.762,
+          36.165,
+          10.402,
+          4.231,
+          15.703,
+          12.75,
+          16.344,
+          17.2,
+          4.366,
+          4.641,
+          32.787,
+          4.407,
+          14.784,
+          15.34,
+          3.86,
+          14.399,
+          13.835
+        ],
+        "irq_delta": 26,
+        "sent": 28,
+        "received": 28
+      },
+      "keys": [
+        [
+          "kp_3",
+          65883,
+          0,
+          0
+        ],
+        [
+          "kp_3",
+          65627,
+          0,
+          0
+        ],
+        [
+          "meta_l",
+          66019,
+          0,
+          0
+        ],
+        [
+          "2",
+          65823,
+          0,
+          0
+        ],
+        [
+          "2",
+          65567,
+          0,
+          0
+        ],
+        [
+          "kp_2",
+          65882,
+          1,
+          1
+        ],
+        [
+          "kp_2",
+          65626,
+          1,
+          1
+        ],
+        [
+          "kp_2",
+          65882,
+          1,
+          1
+        ],
+        [
+          "kp_2",
+          65626,
+          1,
+          1
+        ],
+        [
+          "meta_r",
+          66023,
+          1,
+          1
+        ],
+        [
+          "meta_l",
+          65763,
+          1,
+          1
+        ],
+        [
+          "kp_3",
+          65883,
+          2,
+          2
+        ],
+        [
+          "kp_3",
+          65627,
+          2,
+          2
+        ],
+        [
+          "unplug",
+          65767,
+          2,
+          2
+        ],
+        [
+          "kp_1",
+          65881,
+          2,
+          2
+        ],
+        [
+          "kp_1",
+          65625,
+          2,
+          2
+        ],
+        [
+          "meta_r",
+          66023,
+          2,
+          2
+        ],
+        [
+          "kp_1",
+          65881,
+          0,
+          3
+        ],
+        [
+          "kp_1",
+          65625,
+          0,
+          3
+        ],
+        [
+          "meta_r",
+          65767,
+          0,
+          3
+        ]
+      ],
+      "services": {
+        "active": 2,
+        "handles": [
+          131088,
+          131089
+        ],
+        "deliveries": [
+          22,
+          3
+        ],
+        "fault": 0
+      },
+      "invalidations": 0,
+      "rejected_dma": [],
+      "image_sha256": "771b1b612eaca55114551a346fdd63391058676f2b45972ae6a0d3ca42dc45d6"
+    },
+    "reader_dma": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "dbc3e96058287a562198b482f6d3674c4ac7f0de7a08b3efcf44ca11273532af",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 256,
+        "bdf": "01:00.0",
+        "group": {
+          "port": 40,
+          "members": [
+            256
+          ],
+          "first": 256,
+          "last": 511,
+          "dte_pages": 4,
+          "window": [
+            2164260864,
+            2166358015
+          ]
+        },
+        "bar": null,
+        "irq": 10
+      },
+      "debug": "KPZ",
+      "ipc": {
+        "space_due": 0,
+        "space_waits": 1,
+        "space_ok": 0,
+        "space_late": 0,
+        "space_cancel": 1,
+        "overlap": 0,
+        "discarded": 1,
+        "quota_denied": 0,
+        "resumed": 0,
+        "rx_abort": 0
+      },
+      "cr2": "0x405000",
+      "expired": 0,
+      "dma_leaves": 0,
+      "user_leaves": 0,
+      "handles": 0,
+      "completion": {
+        "address": "0x5df11f8",
+        "observed": 64,
+        "stopped_at": 0
+      },
+      "services": {
+        "active": 0,
+        "clean": 4
+      },
+      "invalidations": 1,
+      "rejected_dma": [],
+      "image_sha256": "e575056ed136c94860da451b3f06d0ba1acd064d31e04ff9ad129cf9fe81447e"
+    },
+    "shared_group": {
+      "debug": "KP!",
+      "authorized": false,
+      "ports": 1,
+      "group_functions": [
+        0,
+        1
+      ],
+      "invalidations": 0,
+      "rejected_dma": [],
+      "image_sha256": "771b1b612eaca55114551a346fdd63391058676f2b45972ae6a0d3ca42dc45d6"
+    }
+  },
+  "compositor": {
+    "state": "host",
+    "rgb_sha256": [
+      "30644802861744141be087457ace1a59cfd7ef49c1f8e68bb7e36c88e7a484fc",
+      "bf8025cbc2588ae3e149fc46ff4876dc407791c35849bc71dfa99bb26c45ddb5",
+      "7e01a75cda86c50d808ec7a47f12b7a9901706b4237137baf6d94ece3b9d51f6"
+    ]
+  }
+}

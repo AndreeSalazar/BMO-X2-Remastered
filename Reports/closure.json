@@ -1,6 +1,7 @@
 {
   "version": "0.1",
   "target": "1.0",
+  "unified_rx_lock": "bb6b56bb418a67ae3df9037df98c01f50d5aa84eb8fb8fde2e5d8e563223cb39",
   "driver_contract": {
     "version": "0.1",
     "state": "qemu",
@@ -57,9 +58,9 @@
   "contracts": {
     "ABI.md": "0999fed05b6613289679d954dc996a9c28229649df98f426f3e2974689161dc2",
     "INVOKE.md": "1f3c16a55946a5b96b794a9f9ff98a1fd94ef77f2beed5d3bf6840fbb3dc9f28",
-    "Rule-RING0.md": "550e1a3427a114bed952567090dbda87c165a47151019cd94f0d6fa98036cc9c",
+    "Rule-RING0.md": "b36954eea82c2e7b202e976e512b5265d81aca89dbdacaeba7a604a21ee0bf24",
     "Rule-RING3.md": "5e3daac6fcff163f493637f70e6d0d79c79fb7321653a1c91a75f26f898f18c2",
-    "Arquitectura/CIERRE-V1.md": "52284cd673a8ab5a09e2285fa36c704b7767a7f8f2ce233598bc24bd1656acdf",
+    "Arquitectura/CIERRE-V1.md": "cc9571e6be29622f6003aac9755bfb25e5aaa485f215ae6b8a0799b755a94c97",
     "Dispositivos/DRIVERS-RING3.md": "f9a13633ff9fd229896a5557c2797b423158da0c4f8d2e96150b1a6003389aaa"
   },
   "qemu_cases": 73,

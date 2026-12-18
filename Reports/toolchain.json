@@ -22,6 +22,7 @@
     "display_bench": "tools.desktop.display_bench",
     "surface_bench": "tools.desktop.surface_bench",
     "tile_bench": "tools.desktop.tile_bench",
+    "workspace_bench": "tools.desktop.workspace_bench",
     "input_bench": "tools.input.input_bench",
     "input_review": "tools.input.input_review",
     "metal_bench": "tools.metal.metal_bench",
@@ -217,6 +218,7 @@
       "tools.input.input_inventory",
       "tools.platform.dte_plan",
       "tools.platform.platform_contract",
+      "tools.services.abi_lock",
       "tools.services.driver_contract",
       "tools.services.unified_bench"
     ],
@@ -267,6 +269,15 @@
       "tools.amd.probe_versions",
       "tools.amd.resident_bench",
       "tools.input.input_bench"
+    ],
+    "tools.desktop.workspace_bench": [
+      "tools.core.resources",
+      "tools.input.input_bench",
+      "tools.input.input_contract",
+      "tools.platform.platform_contract",
+      "tools.services.abi_lock",
+      "tools.services.driver_contract",
+      "tools.services.unified_contract"
     ],
     "tools.input.bridge_contract": [
       "tools.platform.platform_contract"
@@ -373,6 +384,9 @@
       "tools.platform.platform_contract",
       "tools.verify"
     ],
+    "tools.services.abi_lock": [
+      "tools.platform.platform_contract"
+    ],
     "tools.services.driver_contract": [
       "tools.input.input_dma",
       "tools.platform.platform_contract"
@@ -391,6 +405,7 @@
       "tools.input.input_contract",
       "tools.input.input_review",
       "tools.platform.platform_contract",
+      "tools.services.abi_lock",
       "tools.services.driver_contract",
       "tools.services.unified_contract"
     ],
@@ -405,6 +420,17 @@
     ]
   },
   "external": {
+    "tools.services.abi_lock": [
+      "tools/services/abi_v01.rs",
+      "ring3/drivers/contract.rs"
+    ],
+    "tools.desktop.workspace_bench": [
+      "tools/desktop/workspaces.rs",
+      "ring3/desktop/lib.rs",
+      "ring3/desktop/navigation.rs",
+      "Reports/desktop-host.json",
+      "kernel/manifest.json"
+    ],
     "tools.services.driver_contract": [
       "ring3/drivers/contract.rs",
       "ring3/drivers/xhci/contract.json",
@@ -504,6 +530,7 @@
     "tools.input.input_inventory",
     "tools.metal.metal_cases",
     "tools.metal.metal_contract",
+    "tools.services.abi_lock",
     "tools.services.services_contract",
     "tools.services.unified_contract",
     "tools.amd.ryzen_contract",
@@ -524,6 +551,7 @@
     "tools.input.input_review",
     "tools.amd.amd_bench",
     "tools.amd.ryzen_bench",
+    "tools.desktop.workspace_bench",
     "tools.metal.metal_bench",
     "tools.services.services_bench",
     "tools.services.unified_bench",
@@ -1223,6 +1251,50 @@
         "Reports/desktop-surface.json"
       ]
     },
+    "workspaces": {
+      "sources": [
+        "kernel/cpu/early_tables.inc",
+        "kernel/entry/limine.inc",
+        "kernel/entry/q35.inc",
+        "kernel/entry/requests.inc",
+        "kernel/input/acpi.inc",
+        "kernel/input/boot.asm",
+        "kernel/input/boot.ld",
+        "kernel/input/bridge.inc",
+        "kernel/input/clock.inc",
+        "kernel/input/gate.inc",
+        "kernel/input/irq.inc",
+        "kernel/input/lifetime.inc",
+        "kernel/input/pci.inc",
+        "kernel/input/queue.inc",
+        "kernel/input/rebuild.inc",
+        "kernel/input/reset.inc",
+        "kernel/input/route.inc",
+        "kernel/input/schedule.inc",
+        "kernel/input/state.inc",
+        "kernel/input/transfer.inc",
+        "kernel/memory/boot_stack.inc",
+        "kernel/memory/domain.inc",
+        "kernel/memory/paging_root.inc",
+        "kernel/time/device_irq.inc",
+        "kernel/unified/gate.inc",
+        "ring3/desktop/navigation.rs",
+        "ring3/drivers/contract.rs",
+        "ring3/drivers/usb-hid-boot/src/lib.rs",
+        "ring3/drivers/xhci/rings.rs",
+        "ring3/drivers/xhci/service.rs",
+        "ring3/input/call.rs",
+        "ring3/input/client.ld",
+        "ring3/input/driver.rs",
+        "ring3/input/reader.rs",
+        "ring3/input/services.rs"
+      ],
+      "sites": "kernel/unified/workspaces.json",
+      "elf_sha256": "771b1b612eaca55114551a346fdd63391058676f2b45972ae6a0d3ca42dc45d6",
+      "reports": [
+        "Reports/workspaces.json"
+      ]
+    },
     "desktop_display": {
       "sources": [
         "kernel/boot/limine.conf",
@@ -1277,6 +1349,10 @@
     ],
     [
       "unified_bench",
+      "--review"
+    ],
+    [
+      "workspace_bench",
       "--review"
     ],
     [

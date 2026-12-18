@@ -10,6 +10,7 @@ if __package__ in (None, ""):
 
 from tools.platform.dte_plan import layout
 from tools.services.driver_contract import qualify
+from tools.services.abi_lock import RX
 from tools.services.unified_bench import build, verify_cases
 from tools.platform.platform_contract import ROOT, PAGE, require, sha256
 
@@ -104,7 +105,7 @@ def assess(control,manifest,run):
     # Estos informes solo observan diagnosticos. Nunca conceder un cierre
     # por presencia de una captura o por cambiar el nombre de un perfil.
     reasons.append("integrated_metal_cases")
-    return dict(version="0.1",target="1.0",driver_contract=qualify(pin,run),
+    return dict(version="0.1",target="1.0",unified_rx_lock=RX,driver_contract=qualify(pin,run),
                 twelve_cpu_control=control,twelve_cpu_variant=alternate,profile="unified",state="qemu",frozen=False,image_sha256=image,
                 contracts={n:sha256((ROOT/"Doc"/n).read_bytes().replace(b"\r\n",b"\n"))
                            for n in ("ABI.md","INVOKE.md","Rule-RING0.md","Rule-RING3.md",

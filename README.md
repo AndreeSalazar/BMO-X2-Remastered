@@ -32,6 +32,23 @@ then completed 126 batches across two sessions on the same board.
 **Ring 0 v0.1 is a QEMU milestone.** The [v1.0 release criteria](Doc/Arquitectura/CIERRE-V1.md)
 require six more checks on the same Ryzen image before a freeze.
 
+### What Ring 3 can change today
+
+The [v0.1 compatibility check](tools/services/abi_lock.py) protects both
+syscalls and the current Q35 kernel. It checks seven Rust call patterns,
+the linked NASM and the exact operands that depend on the reader size.
+The original unified and parked images retain their hashes.
+
+In the [workspace test](Reports/workspaces.json), **Super + keypad 1, 2 or 3**
+selects Home, Cabin or System in a Rust service inside QEMU. Unplugging a
+keyboard releases Super. The host replays the USB events through the Rust
+compositor and compares all three frames. The next step is to deliver those
+changes to a persistent display service in the same guest.
+
+The reader grows from 2,208 to 2,376 bytes. Its instruction map needs 24
+additional bytes within an existing page. Ring 0 stays at 8,164 code bytes
+and 68 KiB of data. The Q35 image still reserves 120 KiB.
+
 ### Driver contracts v0.1
 
 The [xHCI request](ring3/drivers/xhci/contract.json) declares a device,
@@ -381,6 +398,7 @@ python -B -m tools desktop_preview
 python -B -m tools tile_bench
 python -B -m tools surface_bench
 python -B -m tools display_bench
+python -B -m tools workspace_bench
 python -B -m tools closure --require-frozen
 ```
 
@@ -391,6 +409,7 @@ The recovery test boots probe 05. The host preview tests five discarded drafts a
 published frames. The tile test runs six QEMU boots with two isolated Rust services.
 The surface test runs 16 QEMU boots covering page permissions, cancellation and reuse.
 The display test compares five final views, samples the animation and checks fifteen failure cases.
+The workspace test boots three USB cases and checks the resulting views on the host.
 The last command returns **2** while physical requirements remain open.
 Use `python -B -m tools checkpoint` for the general boot and USB regressions.
 Run `python -B -m tools` for the complete command list.

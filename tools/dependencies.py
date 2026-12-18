@@ -11,6 +11,9 @@ ROOT = Path(__file__).resolve().parents[1]
 TARGET = ROOT/"Reports/toolchain.json"
 # Entradas del anfitrion que no son imports Python.
 EXTERNAL = {
+    "tools.services.abi_lock":["tools/services/abi_v01.rs","ring3/drivers/contract.rs"],
+    "tools.desktop.workspace_bench":["tools/desktop/workspaces.rs","ring3/desktop/lib.rs",
+        "ring3/desktop/navigation.rs","Reports/desktop-host.json","kernel/manifest.json"],
     "tools.services.driver_contract":["ring3/drivers/contract.rs","ring3/drivers/xhci/contract.json",
         "ring3/input/driver.rs","tools/host/Cargo.toml","tools/host/Cargo.lock",
         "tools/host/src/main.rs","tools/host/src/driver.rs","kernel/manifest.json"],
@@ -65,6 +68,16 @@ def profiles():
     manifest = json.loads(checked("kernel/manifest.json"))
     result = {}
     for name,pin in manifest.items():
+        if name=="workspaces":
+            extension = json.loads(checked(pin["contract"],pin["sha256"]))
+            if extension["base_sha256"]!=manifest["unified"]["image_sha256"]:
+                raise ValueError("base de navegacion distinta")
+            for path,digest in extension["dependencies"].items():
+                checked(path,digest)
+            checked(extension["evidence"])
+            result[name] = dict(sources=sorted(extension["dependencies"]),sites=pin["contract"],
+                                elf_sha256=extension["image_sha256"],reports=[extension["evidence"]])
+            continue
         if not isinstance(pin,dict) or ("sites" not in pin and name!="platform"):
             continue
         sites = {}
