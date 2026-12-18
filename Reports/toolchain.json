@@ -240,6 +240,7 @@
       "tools.desktop.apps_contract",
       "tools.desktop.apps_qemu",
       "tools.desktop.live_bench",
+      "tools.desktop.refresh",
       "tools.input.input_bench",
       "tools.platform.platform_contract"
     ],
@@ -297,6 +298,9 @@
     ],
     "tools.desktop.pointer_qemu": [
       "tools.core.resources",
+      "tools.platform.platform_contract"
+    ],
+    "tools.desktop.refresh": [
       "tools.platform.platform_contract"
     ],
     "tools.desktop.surface_bench": [
@@ -470,6 +474,12 @@
     ]
   },
   "external": {
+    "tools.desktop.refresh": [
+      "Reports/apps-baseline.json",
+      "tools/desktop/swap_test.rs",
+      "ring3/desktop/damage.rs",
+      "ring3/desktop/swap.rs"
+    ],
     "tools.desktop.apps_bench": [
       "kernel/manifest.json",
       "Reports/apps-pixel.png",
@@ -595,6 +605,7 @@
     "tools.desktop.display_contract",
     "tools.desktop.intro_preview",
     "tools.desktop.pointer_qemu",
+    "tools.desktop.refresh",
     "tools.desktop.surface_guard",
     "tools.input.bridge_contract",
     "tools.input.input_dma",
@@ -1399,6 +1410,7 @@
         "kernel/memory/paging_root.inc",
         "kernel/time/device_irq.inc",
         "ring3/desktop/compositor.rs",
+        "ring3/desktop/damage.rs",
         "ring3/desktop/horizon.rs",
         "ring3/desktop/instances.rs",
         "ring3/desktop/live.rs",
@@ -1413,7 +1425,7 @@
         "ring3/input/driver.rs"
       ],
       "sites": "kernel/apps/sites.json",
-      "elf_sha256": "bc968f1ef810a112ad36025ce80c846b0712eccdcecaf8502030788ab0cdcd34",
+      "elf_sha256": "7f5a7c9e9929da5a3f17e4abb4a5df5b9db3224e5f00e0bd43e9d169210fd5a9",
       "reports": [
         "Reports/apps.json"
       ]

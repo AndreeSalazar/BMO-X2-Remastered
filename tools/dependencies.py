@@ -11,6 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 TARGET = ROOT/"Reports/toolchain.json"
 # Entradas del anfitrion que no son imports Python.
 EXTERNAL = {
+    "tools.desktop.refresh":["Reports/apps-baseline.json","tools/desktop/swap_test.rs",
+        "ring3/desktop/damage.rs","ring3/desktop/swap.rs"],
     "tools.desktop.apps_bench":["kernel/manifest.json","Reports/apps-pixel.png","Reports/apps-bars.png"],
     "tools.desktop.apps_qemu":["kernel/boot/limine.conf"],
     "tools.desktop.live_bench":["tools/desktop/live_preview.rs","kernel/manifest.json",

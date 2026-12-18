@@ -1,6 +1,6 @@
 //! Prestamo sincrono. Solo el lector decide posicion, escala y foco.
 //! Cada instancia tiene una pila privada y una superficie de 32x32 XRGB.
-use super::{Spaces, Reply, request, expect, note};
+use super::{damage::Damage, Spaces, Reply, request, expect, note};
 
 const TILE: usize = 0x404000;
 const SIDE: i32 = 160;
@@ -19,19 +19,31 @@ pub fn surface(line: &mut [u32;800], y: i32) {
     }
 }
 
-pub fn event(view: &mut Spaces, word: u64, rx: u64) -> bool {
+pub fn event(view: &mut Spaces, word: u64, rx: u64) -> Damage {
+    let old = *view.seat();
     let page = view.page;
     let hit = word == 0x20100 && !view.left_held() && view.seat().panel==0;
     let changed = view.input(word);
-    if page==view.page && view.seat().panel!=0 { return changed; }
+    let mut damage = if page!=view.page {
+        Damage::switch(old.y,view.seat().y,old.panel!=view.seat().panel)
+    } else if !changed {
+        Damage::NONE
+    } else if word >> 16 == 3 {
+        Damage::cursor(old.y,view.seat().y)
+    } else {
+        Damage::PANEL
+    };
+    if page==view.page && view.seat().panel!=0 { return damage; }
     let x = view.seat().x as i32 - LEFT;
     let y = view.seat().y as i32 - TOP;
     let index = view.page as usize;
-    let Some(slot) = view.tokens.get_mut(index) else { return false };
+    let Some(slot) = view.tokens.get_mut(index) else { return Damage::NONE };
     let mut cmd = 0;
     if page == view.page {
         match word {
             0x1013d..=0x1013f => {
+                if *slot==0 && word==0x1013f { return Damage::NONE; }
+                damage = Damage::APP;
                 if *slot!=0 {
                     let stale = *slot as u64;
                     expect(request(stale,2,0,1),0);
@@ -40,9 +52,9 @@ pub fn event(view: &mut Spaces, word: u64, rx: u64) -> bool {
                     expect(request(stale,2,0,1),-2);
                     note(6,stale);
                 }
-                if word==0x1013f { note(5,0); return true; }
+                if word==0x1013f { note(5,0); return damage; }
                 let Reply(status,id) = request(rx+43+index as u64,1,0,1);
-                if status!=0 { return true; }
+                if status!=0 { note(5,0); return damage; }
                 // El mismo indice con otra generacion o bits altos debe fallar.
                 expect(request(id | (1<<32),1,0,1),-2);
                 expect(request(id,2,1,1),-2);
@@ -58,18 +70,21 @@ pub fn event(view: &mut Spaces, word: u64, rx: u64) -> bool {
             _ if hit && (x as u32)<160 && (y as u32)<160 && *slot!=0 => {
                 cmd = 0x10000 | ((y as u64/5)<<8) | (x as u64/5);
             }
-            _ => return changed,
+            _ => return damage,
         }
     }
     if *slot!=0 {
-        let Reply(status,_) = request(*slot as u64,1,cmd,1);
+        let Reply(status,rows) = request(*slot as u64,1,cmd,1);
         if status!=0 {
             *slot = 0;
             note(7,status as u64);
+            if page==view.page { damage = Damage::APP; }
+        } else if cmd>=0x10000 {
+            damage = Damage::tile(rows);
         }
     }
     note(5,*slot as u64);
-    true
+    damage
 }
 
 #[inline(never)]
@@ -80,6 +95,7 @@ pub extern "C" fn run(reply: u64, cmd: u64) -> ! {
     unsafe {
         let kind = 0x402000 as *mut u64;
         let buffer = &mut *(TILE as *mut [u32;1024]);
+        let mut dirty = 0u32;
         if cmd==1 || cmd==2 {
             if kind.read_volatile()!=0 || buffer.iter().any(|v| *v!=0) {
                 core::arch::asm!("ud2",options(noreturn))
@@ -95,16 +111,19 @@ pub extern "C" fn run(reply: u64, cmd: u64) -> ! {
         } else if cmd>=0x10000 {
             let col = (cmd as usize & 31)/4;
             let row = (cmd as usize>>8)&31;
-            for (i,pixel) in buffer.iter_mut().enumerate() {
-                let x = i%32;
-                let y = i/32;
-                if x/4!=col { continue; }
-                if kind.read_volatile()==1 {
-                    if y/4==row/4 { *pixel ^= 0x57d6b4; }
-                } else { *pixel = bar(x,y,32-row); }
+            let grid = kind.read_volatile()==1;
+            for (y,line) in buffer.chunks_exact_mut(32).enumerate() {
+                if grid && y/4!=row/4 { continue; }
+                for (x,pixel) in line.iter_mut().enumerate().skip(col*4).take(4) {
+                    let value = if grid { *pixel ^ 0x57d6b4 } else { bar(x,y,32-row) };
+                    if *pixel!=value {
+                        *pixel = value;
+                        dirty |= 1 << y;
+                    }
+                }
             }
         }
-        let _ = request(reply,1,0,1);
+        let _ = request(reply,1,dirty as u64,1);
         core::arch::asm!("ud2",options(noreturn))
     }
 }

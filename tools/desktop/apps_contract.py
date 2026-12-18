@@ -79,7 +79,10 @@ def probes(image,l):
         return bytes.fromhex("488b0425")+struct.pack("<I",addr)
     # Parar con IF=0 antes de entregar cada marco y fotografiar las 512 PTE.
     require(image[PAGE+l["service_tick"]-5]==0xe9,"salto al marco")
-    return dict(worker_map=change(PAGE+l["service_tick"]-5,b"\xf4"),
+    # Copia de control. Rechazar la fila 300 durante el primer cuadro.
+    bound = image.index(struct.pack("<I",600),l["scanline"]-9*PAGE,l["scanline.copy"]-9*PAGE)
+    return dict(half_frame=change(bound,struct.pack("<I",300)),
+                worker_map=change(PAGE+l["service_tick"]-5,b"\xf4"),
                 manager_map=change(PAGE+l["service_done"],b"\xf4"),
                 bad_pitch=change(pitch,struct.pack("<I",3204)),
                 reader_video=change(10*PAGE+16,read(0x8002b000)),

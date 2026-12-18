@@ -8,6 +8,7 @@ from tools.core.resources import source_lines
 from tools.desktop.apps_contract import probes
 from tools.desktop.apps_qemu import trials, canvas
 from tools.desktop.live_bench import build
+from tools.desktop.refresh import compare, swap_test
 from tools.input.input_bench import boot
 from tools.platform.platform_contract import LLVM, ROOT, PAGE, run, require, sha256
 
@@ -15,11 +16,15 @@ REPORT = ROOT/"Reports/apps.json"
 
 
 def verify(rows,image,l):
-    controls = dict(apps=image,**probes(image,l))
+    controls = dict(apps=image,regions=image,**probes(image,l))
     require(controls.keys()==rows.keys(),"cantidad de casos")
     for name,blob in controls.items():
         row = rows[name]
         require(row["image_sha256"]==sha256(blob),"control distinto")
+        if name=="half_frame":
+            require(row["debug"]=="KLQRZ" and row["tag"]==0x180000000 and not row["lines"]
+                    and row["top_sha256"]==rows["apps"]["top_sha256"],"cuadro incompleto confirmado")
+            continue
         if name=="bad_pitch":
             require(row["debug"]=="KB!","pitch")
             continue
@@ -35,7 +40,11 @@ def verify(rows,image,l):
             continue
         require(row["idle_ticks"]>0 and row["expired"]==0 and row["irq_count"]>0
                 and row["sent"]==row["received"]==row["events"],"entrada USB")
-        if name!="apps":
+        if name=="regions":
+            require(row["debug"]=="K" and not row["last_fault"] and row["changed_rows"]==60
+                    and row["screens"]==[sha256(canvas(2,True,21)[1])]
+                    and row["presentations"]==6 and row["events"]==15,"barra o cierre sin cambios")
+        elif name!="apps":
             fault = name=="worker_dma"
             require(row["error"]==(-5 if name=="worker_spin" else -6)
                     and row["last_fault"]==(0x405000 if fault else 0)
@@ -43,7 +52,7 @@ def verify(rows,image,l):
                     "fallo sin recuperar")
     row = rows["apps"]
     require(row["debug"]=="K" and not row["last_fault"] and row["events"]==164 and
-            row["presentations"]==66 and row["denied"]==116,"balance")
+            row["presentations"]==62 and row["denied"]==116,"balance")
     require(row["handles"]==list(range(0x10010,0x10019))
             and row["renewed"]==list(range(0x20010,0x20019)),"generaciones")
     edited = [sha256(canvas(1+j%2,True)[1]) for j in range(9)]
@@ -68,6 +77,7 @@ def main():
         if args.show:
             boot(folder/"live",image,None,interactive=True)
             return
+        report["swap"] = swap_test(folder)
         if args.review:
             recorded = json.loads(REPORT.read_bytes())
             require(all(recorded[k]==v for k,v in report.items()),"costes de aplicaciones")
@@ -75,6 +85,9 @@ def main():
         else:
             rows = trials(folder,image,l)
         verify(rows,image,l)
+        report["damage"] = compare(rows["apps"],image)
+        if args.review:
+            require(report["damage"]==recorded["damage"],"medicion de regiones")
         for name,digest in rows["apps"]["pictures"].items():
             target = ROOT/"Reports"/("apps-"+name+".png")
             source = target if args.review else folder/"apps"/(name+".png")
@@ -86,7 +99,7 @@ def main():
             report.update(cases=rows,nasm=run("nasm","-v"),rustc=run("rustc","-V"),
                           qemu=run(LLVM.parent.parent/"qemu/qemu-system-x86_64.exe","--version").splitlines()[0])
             REPORT.write_text(json.dumps(report,indent=2)+"\n","ascii",newline="\n")
-        print("GREEN QEMU 9 superficies, 27 capturas RGB, 9 revocaciones y 9 renovaciones")
+        print("GREEN QEMU 9 superficies, 66 estados RGB, 16560 filas. Intercambio local en host.")
 
 
 if __name__=="__main__":

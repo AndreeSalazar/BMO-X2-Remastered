@@ -15,6 +15,11 @@ impl Canvas<'_> {
 
     #[inline(never)]
     fn landscape(&mut self, p: i32, y: i32) {
+        #[cfg(apps)]
+        if !(48..491).contains(&y) {
+            self.line.fill(INK);
+            return;
+        }
         let sky = 0x101031 + (y as u32/4)*0x020101;
         let sun = 0xfff895 - (y as u32/2)*0x100;
         for (i, pixel) in self.line.iter_mut().enumerate() {

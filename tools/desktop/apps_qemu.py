@@ -10,7 +10,7 @@ from tools.input.input_inventory import inventory
 from tools.platform.platform_contract import H, PAGE, require, sha256
 
 
-def canvas(kind,click):
+def canvas(kind,click,level=9):
     pixels = []
     for y in range(32):
         for x in range(32):
@@ -20,7 +20,7 @@ def canvas(kind,click):
                 if click and col==4 and y//4==5:
                     color ^= 0x57d6b4
             else:
-                height = 9 if click and col==4 else 4+col*7%23
+                height = level if click and col==4 else 4+col*7%23
                 color = 0x1b1c3e if x%4==3 or y<32-height else (0x66f2cb,0xbca4ff)[col%2]
             pixels.append(color)
     tile = struct.pack("<1024I",*pixels)
@@ -42,7 +42,11 @@ def exercise(m,case,proc,l,name):
     def field(key,kind="g"):
         return m.memory(H+l[key],kind)
 
+    frames_rgb,skipped = [],[]
+    top_hash = None
+
     def stable():
+        nonlocal top_hash
         end = time.monotonic()+6
         while time.monotonic()<end:
             state = regs()
@@ -52,6 +56,23 @@ def exercise(m,case,proc,l,name):
                     require(field("waiting","b")==1 and field("sent")==field("received")==events,
                             "buzon del escritorio")
                     require(field("active_service")==field("service_due")==0,"turno sin liberar")
+                    require(not info[2] & (1<<31),"entrega pendiente durante WAIT")
+                    # Capturar tambien los cuatro clics sin cambio para demostrar
+                    # que la imagen sigue intacta incluso sin nueva generacion.
+                    skip = events in (15,33,51,69)
+                    if name=="apps" and (skip or info[2]>>32!=len(frames_rgb)):
+                        require(info[2]>>32==len(frames_rgb)+int(not skip),"secuencia de publicacion")
+                        m.command("screendump",filename="frame.ppm")
+                        raw = (case/"frame.ppm").read_bytes()
+                        require(raw[:15]==b"P6\n800 600\n255\n" and len(raw)==1440015,"cuadro RGB")
+                        if not frames_rgb:
+                            top_hash = sha256(raw[15:720015])
+                        digest = sha256(raw[15:])
+                        if skip:
+                            require(digest==frames_rgb[-1][2],"imagen alterada sin publicacion")
+                            skipped.append([events,digest])
+                        else:
+                            frames_rgb.append([events,info[4],digest])
                     return info
             time.sleep(.005)
         raise ValueError(f"{name} evento {events} {(case/'debug.log').read_bytes()} {state[340:425]}")
@@ -77,8 +98,8 @@ def exercise(m,case,proc,l,name):
     def slots():
         return struct.unpack_from("<9I",page(1),l["service_slots"]-PAGE)
 
-    def picture(kind,clicked,label=None):
-        _,rgb = canvas(kind,clicked)
+    def picture(kind,clicked,label=None,level=9):
+        _,rgb = canvas(kind,clicked,level)
         m.command("screendump",filename="view.ppm")
         data = (case/"view.ppm").read_bytes()
         require(data[:15]==b"P6\n800 600\n255\n" and len(data)==1440015,"pantalla")
@@ -130,7 +151,22 @@ def exercise(m,case,proc,l,name):
         result.update(debug=(case/"debug.log").read_text("ascii"),leaves=len(mappings),
                       stack_frame=mappings[2][1],writable=worker)
         return result
-    if name!="apps":
+    if name=="regions":
+        key("f5")
+        send("rel",axis="y",value=-60)
+        for n in range(2):
+            before = stable()
+            send("btn",button="left",down=True)
+            after = send("btn",button="left",down=False)
+            require((after[2]>>32)-(before[2]>>32)==1-n and after[4]==60,"altura o clic repetido")
+        send("rel",axis="x",value=112)
+        picture(2,True,level=21)
+        require(page(24)==canvas(2,True,21)[0],"contenido de la barra")
+        key("f6")
+        empty = stable()
+        require(key("f6")[2]==empty[2],"cierre sin instancia")
+        result["changed_rows"] = after[4]
+    elif name!="apps":
         info = key("f4")
         error = struct.unpack("<q",struct.pack("<Q",info[7]))[0]
         require(not info[5] and not field("service_view") and not any(page(23,18))
@@ -138,6 +174,9 @@ def exercise(m,case,proc,l,name):
         require(switch(1)[2]&65535==1 and key("f2")[2]&65535==257,"continuidad del lector")
         result["error"] = error
     else:
+        result["top_sha256"] = top_hash
+        result["skipped_rgb"] = skipped
+        result["frames_rgb"] = frames_rgb
         result["handles"] = []
         expected = [bytes(PAGE)]*9
         for j in range(9):
@@ -194,8 +233,22 @@ def exercise(m,case,proc,l,name):
 
 def trials(folder,image,l):
     cases = {}
-    for name,blob in dict(apps=image,**probes(image,l)).items():
+    for name,blob in dict(apps=image,regions=image,**probes(image,l)).items():
         def observe(m,case,proc):
+            if name=="half_frame":
+                end = time.monotonic()+5
+                while (case/"debug.log").read_bytes()!=b"KLQRZ":
+                    require(time.monotonic()<end,"falta parada de fila")
+                    time.sleep(.01)
+                regs = m.command("human-monitor-command",**{"command-line":"info registers"})
+                require("HLT=1" in regs and "CPL=0" in regs,"fallo fuera de reposo")
+                base = int(re.search(r"CR3=([0-9a-fA-F]+)",regs)[1],16)-5*PAGE
+                m.command("pmemsave",val=base+20*PAGE,size=64,filename="partial.bin")
+                info = struct.unpack("<8Q",(case/"partial.bin").read_bytes())
+                m.command("screendump",filename="partial.ppm")
+                raw = (case/"partial.ppm").read_bytes()[15:]
+                require(len(raw)==1440000 and not any(raw[720000:]),"escritura tras rechazo")
+                return dict(debug="KLQRZ",tag=info[2],lines=info[4],top_sha256=sha256(raw[:720000]))
             if name in ("bad_pitch","reader_video"):
                 regs = m.command("human-monitor-command",**{"command-line":"info registers"})
                 require("HLT=1" in regs and "CPL=0" in regs,"parada de video")
@@ -208,7 +261,7 @@ def trials(folder,image,l):
         row = boot(folder/name,blob,observe)
         if name=="bad_pitch":
             require("amdvi_mmio_write" not in (folder/name/"trace").read_text(),"DMA antes de validar")
-        elif name!="reader_video":
+        elif name not in ("reader_video","half_frame"):
             verify_trace(folder/name,name,row)
         row["image_sha256"] = sha256(blob)
         cases[name] = row

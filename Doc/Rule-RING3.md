@@ -148,3 +148,22 @@ solo acredita el caso y el perfil ensayados. Mantener la secuencia
 - No conservar referencias al cambiar de dueno. Ante error borrar el
   handle local. Comprobar la primera entrega sobre memoria limpia, los
   vecinos, las generaciones y el RGB de los nueve espacios en QEMU.
+
+## Entrega por regiones y preparacion del intercambio
+
+- Solo el compositor transforma una mascara local en filas de pantalla.
+  Limitar el rango a [0,600), eliminar solapes y cubrir tanto la posicion
+  anterior como la nueva. Una mascara vacia no avanza el cuadro. Un
+  formato ajeno obliga a repintar la superficie visible completa.
+- Marcar pendiente antes de la primera fila. Una entrega fallida nunca
+  autoriza la marca final. Publicar la palabra alineada con Release solo
+  tras la ultima respuesta satisfactoria. La marca mide el avance dentro
+  de la sesion y no confiere derechos sobre el dispositivo.
+- El intercambio local requiere dos prestamos exclusivos del mismo
+  tamano. Una sola preparacion pendiente, serial sin vuelta, rechazo
+  de confirmaciones duplicadas y reparacion tras cancelar o fallar.
+  No publicar el reverso mientras el consumidor mantenga una referencia.
+- Cotejar los cuadros completos, incluso los omitidos. Medir aparte las
+  filas copiadas, el tiempo del emulador y la RAM de cada perfil.
+  El [ensayo de regiones](Ring3/APLICACIONES.md) no demuestra sincronizacion
+  con el barrido de una pantalla fisica.
