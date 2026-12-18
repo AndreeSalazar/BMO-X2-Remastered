@@ -1,0 +1,26 @@
+{
+  "state": "host",
+  "rust": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "dimensions": [
+    800,
+    600
+  ],
+  "format": "XRGB8888",
+  "visible_bytes": 1920000,
+  "fixture_stride_pixels": 807,
+  "object_text_data_bss": [
+    7826,
+    1128,
+    0
+  ],
+  "rgb_sha256": [
+    "7e01a75cda86c50d808ec7a47f12b7a9901706b4237137baf6d94ece3b9d51f6",
+    "921ef22ff2e22044a059918a8234ba97d0a42562f0427d4f5eda20addb8aa081",
+    "30644802861744141be087457ace1a59cfd7ef49c1f8e68bb7e36c88e7a484fc",
+    "bf8025cbc2588ae3e149fc46ff4876dc407791c35849bc71dfa99bb26c45ddb5",
+    "7e01a75cda86c50d808ec7a47f12b7a9901706b4237137baf6d94ece3b9d51f6"
+  ],
+  "permissions": [],
+  "cpu_w": null,
+  "cpu_c": null
+}

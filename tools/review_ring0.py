@@ -176,6 +176,7 @@ def main():
     run("survey_bench", "--ipi", "--review")
     run("rust_probe", "--review")
     run("resident_bench", "--review")
+    run("rust_probe", "--recovery", "--review")
     run("closure")
     require(manifest["unified"]["clients"]["driver"] == manifest["input_bridge"]["clients"]["driver"],
             "driver de servicios distinto del autorizado")

@@ -1,7 +1,7 @@
 # Guardianes de Ring 0
 
 Aplicar [Rule-RING0](Rule-RING0.md) a toda imagen. Los controles nuevos de
-escritura cubren los tramos enumerados de amd_resident. El resto conserva
+escritura cubren los tramos enumerados de amd_resident y ryzen_recovery. El resto conserva
 su contrato anterior. Esta politica no dicta la estructura interna de Rust.
 
 ## Antes de tocar una ruta critica
@@ -56,6 +56,12 @@ CMPXCHG como escritura. El [contrato comun](../tools/amd/pair_contract.py)
 tambien coteja destinos, hojas, MSR, HLT, IRETQ y pila Rust. La combinacion
 detecta cambios en las rutas medidas. No demuestra ausencia universal de
 comportamiento indefinido, carreras o fallos de hardware.
+
+En [SONDA 05](Metal/SONDA-05.md) comprobar ademas la seleccion explicita
+de placa y el contador de IPI en offset 84. El campo de WAIT guarda una
+duracion en RSI, distinta del instante absoluto de Q35. La limpieza
+incluye RETRIES sin invadir SAMPLED. Dos casos negativos adicionales
+quitan la seleccion o desplazan el contador. Prohibir recuperar #PF.
 
 ## Alcance y coste
 

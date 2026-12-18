@@ -29,7 +29,9 @@ a las mismas dos llamadas. Solo permite instanciar la plantilla medida.
 conservan. En este banco la operacion 4 de INVOKE sobre un canal vigente
 permite cancelar la instancia local solo en fase de envio y con dato cero.
 No es un selector de syscall adicional ni una orden general de proceso.
-No trasladar esta operacion ni sus cuotas a la 04B o al ABI congelado.
+La [05](Metal/SONDA-05.md) prueba este contrato con el reloj de placa
+y rechaza reiniciar tras #PF. No trasladar esta operacion ni sus cuotas
+a la 04B o al ABI congelado.
 
 ## Carga y autoridad
 

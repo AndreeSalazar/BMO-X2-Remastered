@@ -28,7 +28,10 @@ La 04 exigia ese bit a uno al leer el dispositivo. Es la primera causa
 probable tras aceptar el periodo. Faltaba la lectura directa en la foto.
 La 04B conserva ambos identificadores y no presupone que coincidan.
 
-## Prueba en la placa
+## Reproduccion de la 04B
+
+La [SONDA 05](SONDA-05.md) es la sucesora. Estas instrucciones de
+arranque y cotejo solo corresponden al medio con la 04B restaurada.
 
 Seleccionar **BMO-X2_R**. Limine presenta MASTER + RUST 04B durante dos
 segundos. Fotografiar el panel entero aun si hay rechazo. Tras la foto

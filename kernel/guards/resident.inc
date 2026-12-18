@@ -3,7 +3,12 @@
     %error "requiere los dos dominios de MASTER"
 %endif
 %ifdef AMD_BOARD
-    %error "prohibido en la sonda fisica"
+    %ifndef AMD_RECOVERY
+        %error "perfil fisico sin autorizacion de SONDA 05"
+    %endif
+    %if SLOT_BASE != 480 || RETRIES != 84
+        %error "prefijo o contador IPI fuera de contrato"
+    %endif
 %endif
 %define CALL_LIMIT 800
 %define CANCEL_CODE 64
@@ -32,7 +37,15 @@
     %elif %2 = 4 && (%1 = ACK || %1 = IPIS || %1 = SENT)
         mov [rbx+%1], eax
     %else
-        %error "escritura de limpieza sin contrato"
+        %ifdef AMD_RECOVERY
+            %if %1 = RETRIES && %2 = 4
+                mov [rbx+RETRIES], eax
+            %else
+                %error "escritura de limpieza sin contrato"
+            %endif
+        %else
+            %error "escritura de limpieza sin contrato"
+        %endif
     %endif
 %endmacro
 ; Solo el intervalo de estado agotado. RELOADED pertenece a la barrera.

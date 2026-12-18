@@ -153,6 +153,9 @@ report:
     lea rsi, [slots+2*PAGE]
     lea rdi, [slots+HISTORY_A]
     xor ecx, ecx
+%ifdef AMD_RECOVERY
+%include "cpu/amd/ryzen_5_5600x/services/recovery.inc"
+%else
     mov r8, 0x185c06080
     mov r9d, 0xc4c06080
     lea rbx, [first_a]
@@ -192,6 +195,7 @@ report:
     jne .pair
     test ecx, ecx
     jnz .end
+%endif
     cmp byte [status], 'R'
     jne .end
     cmp dword [ready_bits], 0xfff

@@ -33,20 +33,35 @@ results_end:
 times PAGE*2-SLOT_BASE-($-slots) db 0
 panel:
     db ' BMO-X2_R / RYZEN 5 5600X       '
+%ifdef AMD_RECOVERY
+    db ' SONDA 05 / CANCEL + RUST / HEX '
+%else
     db ' SONDA 04B / MASTER + RUST / HEX'
+%endif
     db ' FASE ESTADO -------- --------  '
     db ' MADT HPET   -------- --------  '
     db ' ALTA BAJA   -------- --------  '
+%ifdef AMD_RECOVERY
+    db ' BAJA FASE   -------- --------  '
+    db ' SUMA A B    -------- --------  '
+    db ' CALLS A B   -------- --------  '
+    db ' RECHAZOS    -------- --------  '
+%else
     db ' SUMA 1 A B  -------- --------  '
     db ' SUMA 2 A B  -------- --------  '
     db ' CALLS A B   -------- --------  '
     db ' TICKS A B   -------- --------  '
+%endif
     db ' IPI WAIT    -------- --------  '
     db ' ACPI MMIO   -------- --------  '
     db ' PASO DATO   -------- --------  '
     db ' CPL3 / 2 SERVICIOS / SIN DMA   '
     db ' PARADA / REVISAR FASE          '
+%ifdef AMD_RECOVERY
+complete: db ' FIN / REINICIO 255 LOTES OK    '
+%else
 complete: db ' FIN / RUST 126 LOTES OK        '
+%endif
 %if ($-panel) > SLOT_BASE || (results_end-results) != (ROWS-4)*8
     %error "panel invade el estado privado o faltan datos"
 %endif

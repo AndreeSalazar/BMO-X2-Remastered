@@ -32,6 +32,8 @@ def inspect_kernel(ops,l):
         "8903 48894340 48894348 894350 89435c 488d7b70 b90b000000 f3ab "
         "488983a0000000 488983a8000000 488983cc000000 488983e8000000 "
         "488983f0000000 488983f8000000 488983d8000000 4889d7 4881c300200000")
+    if "inventory" in l:
+        sequence = sequence.replace(bytes.fromhex("89435089435c"),bytes.fromhex("89435089435489435c"))
     block = [i for i in ops if l["reopen.worker"]<=i.address<l["reopen.ready"]]
     require(b"".join(i.bytes for i in block[4:-3])==sequence and
             target(block[-3])==slot+4*PAGE and block[-2].bytes.hex()=="4839cb" and
@@ -40,7 +42,7 @@ def inspect_kernel(ops,l):
     # Canal y buzones. Solo una palabra atomica de aviso en la pagina del par.
     stores = []
     for i in ops:
-        if l["check_retired"]<=i.address<l["policy_end"]:
+        if l["check_retired"]<=i.address<l.get("inventory",l["policy_end"]):
             require(i.mnemonic in {"xor","lea","mov","or","jne","cmp","test","shr","jb","sub",
                                    "ja","je","jmp","add"} and not any(
                 o.type==cs.CS_OP_MEM and o.access&cs.CS_AC_WRITE for o in i.operands),
@@ -50,8 +52,9 @@ def inspect_kernel(ops,l):
         for o in i.operands:
             if o.type==cs.CS_OP_MEM and (o.access&cs.CS_AC_WRITE or i.mnemonic.startswith("lock ")):
                 stores.append((i.mnemonic,i.op_str))
+    duration = "rsi" if "inventory" in l else "rcx"
     require(stores==[
-        ("mov","qword ptr [r9 + 0xe8], rcx"),("mov","qword ptr [r9 + 0x48], rcx"),
+        ("mov","qword ptr [r9 + 0xe8], rcx"),("mov","qword ptr [r9 + 0x48], "+duration),
         ("lock bts","dword ptr [r9 + 0x40], 2"),("mov","dword ptr [r9 + 0xcc], eax"),
         ("lock cmpxchg","dword ptr [r9 + 0x40], edx"),("lock cmpxchg","dword ptr [r9 + 0x40], edx"),
         ("mov","byte ptr [r9 + 0x78], 2"),("mov","qword ptr [r9 + 0x80], rdx"),
@@ -65,7 +68,7 @@ def inspect_kernel(ops,l):
         ("mov","byte ptr [r9 + 0x78], 3")],"escritura ajena en IPC "+str(stores))
 
 
-def compile_fail(folder,source):
+def compile_fail(folder,source,board=False):
     # Ensamblar con definiciones reales, forzando un solo cambio en cada caso.
     guards = ROOT/"kernel/guards/resident.inc"
     text = guards.read_text("ascii")
@@ -75,12 +78,16 @@ def compile_fail(folder,source):
               ("wipe_owned rdi, 4","no pertenece")]
     changes = [("CALL_LIMIT 800","CALL_LIMIT 801","cuota"),("","%undef THREADS\n%define THREADS 13\n","reserva"),
                ("","%undef HISTORY_A\n%define HISTORY_A 3000\n","historia")]
+    if board:
+        changes += [("","%undef AMD_RECOVERY\n","perfil fisico"),
+                    ("","%undef RETRIES\n%define RETRIES 92\n","contador IPI")]
     out = folder/"guards"
     out.mkdir()
     prefix = (source/"asm.d").read_text().split(" : ",1)[1]
     require("kernel/guards/resident.inc" in prefix,"guardian omitido")
     args = ["nasm","-Wall","-Werror","-w-reloc-rel-dword","-DAMD_MASTER=1","-DAMD_LOCAL=1",
-            "-DAMD_PAIR=1","-DAMD_DISPATCH=1","-DAMD_RESIDENT=1","-I",out.as_posix()+"/",
+            "-DAMD_PAIR=1","-DAMD_DISPATCH=1","-DAMD_RESIDENT=1",
+            *(["-DAMD_BOARD=1","-DAMD_RECOVERY=1"] if board else []),"-I",out.as_posix()+"/",
             "-I","kernel/","-I",source.as_posix()+"/","-f","elf64",
             "kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.asm","-o",str(out/"control.o")]
     (out/"guards").mkdir()

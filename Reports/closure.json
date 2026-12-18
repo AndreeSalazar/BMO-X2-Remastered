@@ -23,9 +23,9 @@
   "frozen": false,
   "image_sha256": "7640d61aed2012014085a03f1e657e649f2167796dbb687150af361962e9221f",
   "contracts": {
-    "ABI.md": "ce72cbffa33326c47cce7ec0c7690dbfe8885f6ea78aea4dd4e31fb9446fce35",
+    "ABI.md": "0999fed05b6613289679d954dc996a9c28229649df98f426f3e2974689161dc2",
     "INVOKE.md": "1f3c16a55946a5b96b794a9f9ff98a1fd94ef77f2beed5d3bf6840fbb3dc9f28",
-    "Rule-RING0.md": "4761e5ade9d3d10a3002d0568e2b94e4116fa2b101bcd8cc30537d022c11a90c"
+    "Rule-RING0.md": "32a4fb2d0e395923f92bd6be473685f9fab7345348e04fdedeeef36488793033"
   },
   "qemu_cases": 73,
   "captures": 2,

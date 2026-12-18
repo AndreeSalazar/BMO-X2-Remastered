@@ -3,7 +3,8 @@
 **Estado qemu.** Dos procesos Rust en LAPIC 2 y 4 conservan pila y raiz
 durante hasta 256 intercambios sin crear un proceso por trabajo. La
 [04B de metal](../Metal/SONDA-RUST.md) sigue siendo una imagen separada.
-No arrancar la variante Q35 en la placa.
+No arrancar la variante Q35 en la placa. La [05](../Metal/SONDA-05.md)
+usa el reloj de placa y solo recupera una baja voluntaria.
 
 ## Recorrido de un trabajo
 

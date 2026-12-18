@@ -35,6 +35,9 @@ reopen:
     clear_worker EVENT, 8
     clear_worker WAIT_END, 8
     clear_worker IPIS, 4
+%ifdef AMD_RECOVERY
+    clear_worker RETRIES, 4
+%endif
     clear_worker SENT, 4
     clear_lease GENERATION, RELOADED
     clear_worker ENTERED, 8

@@ -1,0 +1,76 @@
+# SONDA 05 / cancelacion y reapertura de servicios
+
+**Estado qemu.** La [04B](SONDA-RUST.md) ya tiene evidencia de un
+arranque en Ryzen. La 05 necesita su propia foto. Solo para Ryzen 5
+5600X de referencia. Sin DMA, USB, control de GPU ni escritorio.
+
+## Lectura en la placa
+
+Seleccionar BMO-X2_R y confirmar MASTER + RUST 05. Fotografiar el panel
+completo y reiniciar con el boton fisico al final. Si permanece fijo,
+conservar la foto del ultimo estado. No hay teclado ni registro en disco.
+No extrapolar el resultado a otros equipos. Sigue siendo posible perder
+un pulso local o quedar en HLT sin vigilancia externa.
+
+![Resultado de la 05 en QEMU](../../Reports/ryzen-recovery.png)
+
+| Fila en hexadecimal | Significado |
+|---|---|
+| FASE ESTADO | Solo 09 52 con el pie de exito confirma la prueba |
+| MADT HPET | FFF y periodo de la placa en fs |
+| ALTA BAJA | FFF FFF tras doce altas y doce acuses finales |
+| BAJA FASE | 40 04 es la cancelacion solicitada y el cierre del otro extremo |
+| SUMA A B | 7C000080 en ambos. El BSP coteja los 64 bits incluido el rol |
+| CALLS A B | 303 por proceso en la segunda sesion, 771 en decimal |
+| RECHAZOS | 2 y 2. Se rechazaron el canal y el cierre de la sesion vieja |
+| IPI WAIT | Recibos de la segunda sesion. B debe registrar al menos uno en cada sesion |
+| ACPI MMIO y PASO DATO | Identificadores y avance del reloj como en 04B |
+| Pie | FIN / REINICIO 255 LOTES OK |
+
+En caso de parada, las fases 2 a 6 se interpretan como en 04B. La 7
+indica la primera pareja y la 8 con alta completa la reapertura. 44
+indica baja, 54 plazo de barrera y 58 fallo interno. Un 52 con fase
+8 tampoco basta. BAJA FASE procede del historial guardado al reabrir.
+Si no hubo reapertura puede quedar a cero incluso despues de un fallo.
+
+## Aislamiento y prueba
+
+A cancela su canal tras 32 intercambios. El BSP verifica retirada
+y recargas antes de limpiar y remapear. B asume la coordinacion con
+handles nuevos. Los 255 lotes completos pertenecen a la segunda pareja.
+Los dos acumulados son 37C000080h y 47C000080h. La [regla de la 05](../Rule-RING0.md)
+conserva la aritmetica de 32 bits del contador. El #PF de usuario cierra
+sin reintento en esta imagen. El [banco Q35](../Ring3/RESIDENTE.md)
+tiene su propio contrato de recuperacion. Nunca instalarlo en la placa.
+
+- Verde en QEMU para 38 arranques, doble enlace, 68 mutaciones y doce
+  rechazos NASM. El [informe](../../Reports/ryzen-recovery.json) conserva
+  el resultado por caso. Sin cancelar o cancelando demasiado pronto se
+  deniega el exito aunque coincidan las sumas. Los acuses perdidos o
+  caducos bloquean el reciclaje. El [oraculo](../../tools/amd/recovery_checks.py)
+  comprueba los resultados de RAM frente a la pantalla y al trabajo esperado.
+- 7612 B de NASM, 3879 B criticos y 3733 B de politica. Margenes por
+  pagina de 217 y 363 B. ELF de 33056 B. Datos de Ring 0 de 92 KiB y
+  12 KiB de usuario con 727 B de Rust. 112 KiB totales con ambas RX.
+  El panel prestado usa 688128 B por dibujo. El [manifiesto](../../kernel/manifest.json)
+  registra costes y casos negativos por modulo bajo ryzen_recovery.
+- Amarillo para metal y repetibilidad. CPU de los dos procesos QEMU
+  normales, 11.4531 y 11.4688 s incluido el firmware. Sin medida de
+  consumo electrico, temperatura ni latencia fisica. Rojo para congelar
+  o transferir el framebuffer. La [vista Rust](../Ring3/ESCRITORIO.md)
+  se ejecuta aparte en memoria del anfitrion.
+
+## Verificacion y vuelta
+
+```powershell
+python -B -m tools rust_probe --recovery
+python -B -m tools rust_probe --recovery --review --media A:/
+python -B -m tools review_ring0
+```
+
+El primer comando usa volumenes virtuales. El segundo lee los tres
+archivos del medio. La copia anterior se conserva localmente bajo
+`build/host/respaldo-rust04b-4e53616/EFI/BMO-X2`. Para volver a la
+04B restaurar solo entry.elf y limine.conf y verificar con
+`python -B -m tools rust_probe --review --media A:/`. Conservar BOOTX64.EFI
+y la entrada de arranque BMO-X2_R.

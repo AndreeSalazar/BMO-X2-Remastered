@@ -29,7 +29,7 @@ def rust(folder,dispatch=False,resident=False):
 
 
 def assemble(folder,dispatch=False,board=False,resident=False):
-    require(not resident or (dispatch and not board),"residente solo Q35")
+    require(not resident or dispatch,"residente requiere MASTER")
     require(not board or dispatch,"sonda sin servicio")
     folder.mkdir(parents=True)
     client,files = rust(folder,dispatch,resident)
@@ -37,6 +37,7 @@ def assemble(folder,dispatch=False,board=False,resident=False):
     run("nasm","-Wall","-Werror","-w-reloc-rel-dword","-DAMD_MASTER=1","-DAMD_LOCAL=1","-DAMD_PAIR=1",
         *(["-DAMD_DISPATCH=1"] if dispatch else []),
         *(["-DAMD_RESIDENT=1"] if resident else []),
+        *(["-DAMD_RECOVERY=1"] if resident and board else []),
         *(["-DAMD_BOARD=1"] if board else []),
         "-I","kernel/","-I",folder.as_posix()+"/","-f","elf64","-MD",folder/"asm.d",
         "-MT","amd.o",DIR+"bootstrap/boot.asm","-o",obj)
@@ -56,6 +57,9 @@ def assemble(folder,dispatch=False,board=False,resident=False):
         tail.extend(["kernel/metal/acpi.inc",DIR+"services/board.inc","kernel/metal/display.inc",
                      DIR+"diagnostics/master_ap.inc"])
         config = "kernel/boot/ryzen_rust.conf"
+        if resident:
+            tail.insert(tail.index("kernel/metal/display.inc"),DIR+"services/recovery.inc")
+            config = "kernel/boot/ryzen_recovery.conf"
     require(names==sources+[(folder/"pair.bin").as_posix()]+tail,"dependencias NASM "+str(names))
     files.update(sources+tail+[PAIR+"boot.ld",config])
     args = [LLVM/"ld.lld.exe","-T",PAIR+"boot.ld","-z","max-page-size=4096","--build-id=none",obj]
@@ -133,7 +137,7 @@ def check_stack(user):
 
 
 def analyze(image,l,h,client,dispatch=False,board=False,resident=False):
-    require(not resident or (dispatch and not board),"residente solo Q35")
+    require(not resident or dispatch,"residente requiere MASTER")
     require(not board or dispatch,"perfil")
     digest = sha256(image)
     critical,aux = l["code_end"],l["policy_end"]-A
@@ -152,7 +156,8 @@ def analyze(image,l,h,client,dispatch=False,board=False,resident=False):
         require(struct.unpack_from("<II6Q",image,64+i*56)==(1,flags,file*PAGE,va,va,n,m,PAGE),"permisos")
     if board:
         require(sha256(image[2*PAGE:6*PAGE])==
-                "66b682f7ffeffc061b8e143bc21866152c6cae9a01fbdd7ed4b80c779f7a06c4"
+                ("48351299ceccc430a0a6b38c4dd0cf9d82ff53a242f7c30ee4904810cb632331" if resident else
+                 "66b682f7ffeffc061b8e143bc21866152c6cae9a01fbdd7ed4b80c779f7a06c4")
                 and [l[k] for k in ("root_pa","slots","old_root","panel","glyphs","state_end")]==
                 [4568,4576,8192,12288,16384,16704],"estado GOP, MP y Limine")
         # Tras comprobar los cinco segmentos y los prefijos, usar el mismo
@@ -346,9 +351,9 @@ def analyze(image,l,h,client,dispatch=False,board=False,resident=False):
         clients = {"master":dict(clients["pair"],source=MASTER)}
     file = "rust-sites.json" if board else "dispatch-sites.json" if dispatch else "pair-sites.json"
     if resident:
-        file = "resident-sites.json"
+        file = "recovery-sites.json" if board else "resident-sites.json"
         for m in modules.values():
-            m["evidence"] = "Reports/amd-resident.json"
+            m["evidence"] = "Reports/ryzen-recovery.json" if board else "Reports/amd-resident.json"
         modules["channel"]["negative"] = "bad_cancel"
         modules["reopen"]["negative"] = "stale_epoch"
         modules["reopen"]["purpose"] = "Validar baja, limpiar y reabrir una sola vez"

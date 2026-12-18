@@ -1,4 +1,4 @@
-"""SONDA 04. Comprobaciones de la imagen USB con dos servicios en QEMU."""
+"""SONDAS 04B y 05. Comprobaciones de la imagen USB con dos servicios en QEMU."""
 import argparse
 import json
 import re
@@ -8,14 +8,18 @@ import tempfile
 from pathlib import Path
 
 from tools.amd.pair_bench import audit_first, machine, pages, total
-from tools.amd.pair_contract import A, H, PAGE, ROOT, LLVM, analyze, assemble
+from tools.amd.pair_contract import A, H, PAGE, ROOT, analyze, assemble
 from tools.amd.survey_bench import verify_media
+from tools.amd.probe_versions import versions
+from tools.amd.recovery_checks import check_recovery
+from tools.amd.resident_bench import history
+from tools.amd.resident_guard import compile_fail
 from tools.core.qmp import registers
 from tools.core.resources import process_seconds, source_lines
 from tools.input.input_bench import boot
 from tools.metal.metal_bench import validate_screen
 from tools.metal.metal_contract import EFI
-from tools.platform.platform_contract import require, run, sha256
+from tools.platform.platform_contract import require, sha256
 
 REPORT = ROOT/"Reports/ryzen-rust.json"
 SCREEN = REPORT.with_suffix(".png")
@@ -26,7 +30,7 @@ def pos(va):
     return PAGE+va if va<PAGE else 7*PAGE+va-A
 
 
-def controls(image,l):
+def controls(image,l,recovery=False):
     cases = dict(normal=(image,"9"),repeat=(image,"9"),single=(image,"3"),
                  stepping=(image,"8"),no_smt=(image,"8"))
     def patch(name,start,before,after,status):
@@ -36,7 +40,7 @@ def controls(image,l):
     def change(name,label,d,before,after,status):
         patch(name,pos(l[label])+d,before,after,status)
     change("no_fb","_start",23,"488b0542100000","31c0"+"90"*5,"F")
-    change("no_rsdp","inventory.root",0,"488b05705afeff","31c0"+"90"*5,"2")
+    change("no_rsdp","inventory.root",0,"488b057159feff" if recovery else "488b05705afeff","31c0"+"90"*5,"2")
     change("bad_hpet","survey.advance",image.index(bytes.fromhex("b80000d0fe"),pos(l["survey.advance"]))-
            pos(l["survey.advance"]),"b80000d0fe","b80010d0fe","4")
     change("duplicate","master_ap.unique",0,"410fabc5","4531ed90","8")
@@ -68,11 +72,28 @@ def controls(image,l):
     change("no_receipt","local_irq.count_ipi",14,"41ff4154","90"*4,"8")
     change("wrong_stamp","take_word",6,"01","00","7")
     change("stale_epoch","release_second",6,"00000400","00000000","8")
-    change("bad_proof","report",86,"8060c08501","8160c08501","8")
+    if recovery:
+        change("bad_proof","report.second",2,"8000007c03","8000007c02","8")
+    else:
+        change("bad_proof","report",86,"8060c08501","8160c08501","8")
     base = 6*PAGE
     for name,code in dict(io="e680",foreign_page="488b042500100080",stack_nx="b800204000ffe0",
                           write_rx="c604250000400001",bad_stack="31e4e9e9ffffff").items():
         patch(name,base+16,"5541574156415541"[:len(code)],code,"7")
+    if recovery:
+        patch("bad_launch",base+33,"4883fa02","4883fa01","7")
+        patch("bad_cancel",base+654,"31d2","b201","7")
+        patch("page_fault",base+645,"6a045e6a01594c89","488b042500104000","7")
+        patch("cancel_late",base+256,"4881fb00200200","4881fb00200300","8")
+        patch("no_cancel",base+256,"4881fb00200200","4881fb01200200","8")
+        patch("cancel_early",base+256,"4881fb00200200","4881fb00000200","8")
+        # Reemplazar un handle viejo por uno vigente. La sesion debe terminar.
+        patch("current_token",base+136,"0000fcff","00000000","8")
+        change("missing_flush","rendezvous.flush",5,"b001","b000","7")
+        change("stale_flush","final_ack",7,"02","01","8")
+        quota = image.index(bytes.fromhex("4181b99800000020030000"))+7
+        patch("quota",quota,"20030000","20000000","7")
+        return cases
     patch("bad_launch",base+35,"4883fa02","4883fa01","7")
     patch("bad_job",base+347,"4801ea","48ffc2","7")
     patch("bad_sum",base+277,"48c1e207","48c1e206","7")
@@ -80,7 +101,7 @@ def controls(image,l):
     return cases
 
 
-def inspect(m,c,p,image,l):
+def inspect(m,c,p,image,l,read_history=None):
     m.command("stop")
     debug = (c/"debug.log").read_text("ascii")
     row = dict(debug=debug,sha256=sha256(image),cpu_seconds=process_seconds(p))
@@ -105,7 +126,11 @@ def inspect(m,c,p,image,l):
             ram[24*PAGE:25*PAGE]==image[6*PAGE:7*PAGE] and
             ram[:l["code_end"]]==image[PAGE:PAGE+l["code_end"]] and
             ram[A:l["policy_end"]]==image[7*PAGE:pos(l["policy_end"])],"imagen final")
-    if row["values"][1]==82:
+    if read_history:
+        row["epoch"] = struct.unpack_from("<I",ram,l["slots"]+228)[0]
+        if row["epoch"]==0x40000:
+            row["first"] = read_history(ram,l)
+    elif row["values"][1]==82:
         row["first"] = audit_first(ram,l)
     row["workers"] = []
     for i in range(12):
@@ -122,14 +147,15 @@ def inspect(m,c,p,image,l):
                         ram[slot+1536:slot+2048]),"estado "+str(i))
         if i in (2,4):
             require(not any(ram[slot+2560:slot+3616]),"pila supervisora")
-            row["workers"].append(dict(cpu=i,ack=word(0),calls=word(152),consumed=word(112),phase=word(120),
+            extra = dict(refused=word(136),cr2=word(216,"Q")) if read_history else {}
+            row["workers"].append(dict(**extra,cpu=i,ack=word(0),calls=word(152),consumed=word(112),phase=word(120),
                 event=word(64),trap=word(140),proof=word(128,"Q"),ticks=word(200),halts=word(68),
                 wait_ipi=word(84),wait_start=word(232),wait_ticks=word(204),enter=word(160,"Q"),exit=word(168,"Q"),
                 first_wait_ipi=struct.unpack_from("<I",ram,l["slots"]+3248+128*(i==4)+20)[0]))
     return row
 
 
-def check(name,row,blob,status):
+def check(name,row,blob,status,recovery=False):
     if name=="lost_ipi":
         # Si se consume el plazo vence el dominio. Si llegan todas las
         # palabras por reloj, la ausencia de IPI aun impide dar verde.
@@ -160,6 +186,8 @@ def check(name,row,blob,status):
                 mmio==(0x10228201 if name=="ryzen32" else acpi),name+" reloj")
     else:
         require(not (mmio or step or detail),name+" ingreso prematuro")
+    if recovery and status in ("7","8","9") and values[3]:
+        return check_recovery(name,row)
     if name=="lost_ipi" and values[1]==68:
         require(values[4:6]==[4095,4095] and values[14:]==[0,0] and
                 all(not w["first_wait_ipi"] and not w["wait_ipi"] for w in row["workers"])
@@ -229,16 +257,17 @@ def evidence(case,files,blob,row,l):
     return dict(**row,amdvi_events=(case/"trace").read_text().count("amdvi_"))
 
 
-def verify(folder):
-    built = assemble(folder/"first",True,True)
-    require(built==assemble(folder/"second",True,True),"enlace")
+def verify(folder,recovery=False):
+    profile = "ryzen_recovery" if recovery else "ryzen_rust"
+    built = assemble(folder/"first",True,True,recovery)
+    require(built==assemble(folder/"second",True,True,recovery),"enlace")
     elf,l,h,client = built
-    pin,sites = analyze(*built,True,True)
+    pin,sites = analyze(*built,True,True,recovery)
     manifest = json.loads((ROOT/"kernel/manifest.json").read_bytes())
-    require(pin==manifest["ryzen_rust"] and sites.encode()==(ROOT/pin["sites"]).read_bytes(),"contrato")
+    require(pin==manifest[profile] and sites.encode()==(ROOT/pin["sites"]).read_bytes(),"contrato")
     files = {"entry.elf":pin["sha256"],"BOOTX64.EFI":sha256((ROOT/EFI).read_bytes()),
-             "limine.conf":sha256(CONFIG.read_bytes())}
-    cases = controls(elf,l)
+             "limine.conf":sha256((CONFIG.with_name(profile+".conf")).read_bytes())}
+    cases = controls(elf,l,recovery)
     require(files["BOOTX64.EFI"]==manifest["bootloader"]["efi_sha256"] and
             all(m["negative"] in cases for m in pin["modules"].values()),"EFI o controles")
     tests = [68,124,180,236,292,2*PAGE+48,3*PAGE,4*PAGE,5*PAGE,6*PAGE+3,6*PAGE+16]
@@ -247,24 +276,25 @@ def verify(folder):
               "wait_check","wait_event","timer_open.progress","timer_open.pulse","arm_timer","local_irq.count_ipi","gate_b",
               "start_service.root","switch_out","wait_woke","notify_peer.send","take_word.stamp",
               "retire","flush_all","final_ack","remap_pair","release_second","report.pair")]
+    if recovery:
+        tests.extend(pos(l[k]) for k in ("cancel_self","check_retired","check_retired.failed",
+                     "check_retired.done","reopen.worker","flush_all.wipe","report.second","report.failed"))
+        tests += [6*PAGE+645,6*PAGE+136,160,272]
     for start in tests:
         bad = bytearray(elf)
         bad[start] ^= 1
         try:
-            other,_ = analyze(bytes(bad),l,h,client,True,True)
+            other,_ = analyze(bytes(bad),l,h,client,True,True,recovery)
         except ValueError:
             continue
         require(other!=pin,"mutacion aceptada")
-    header = dict(profile="ryzen_rust",state="qemu",machine="Q35 TCG 6x2",files=files,
+    header = dict(profile=profile,state="qemu",machine="Q35 TCG 6x2",files=files,
                   elf_bytes=len(elf),bytes=pin["bytes"],critical_bytes=pin["critical_bytes"],
                   data_bytes=pin["data_bytes"],rust_bytes=len(client),user_pages=3,mutations=len(tests),
                   permissions=[],frozen=False,cpu_w=None,cpu_c=None)
+    if recovery:
+        header["guard_errors"] = compile_fail(folder,folder/"first",True)
     return header,l,cases
-
-
-def versions():
-    return dict(nasm=run("nasm","-v"),rust=run("rustc","-V"),
-                qemu=run(LLVM.parent.parent/"qemu/qemu-system-x86_64.exe","--version").splitlines()[0])
 
 
 def main():
@@ -273,37 +303,41 @@ def main():
     mode.add_argument("--record",action="store_true")
     mode.add_argument("--review",action="store_true")
     parser.add_argument("--media",type=Path,help="Solo lectura")
+    parser.add_argument("--recovery",action="store_true",help="SONDA 05, baja y reapertura")
     args = parser.parse_args()
+    recovery = args.recovery
+    out_file = REPORT.with_name("ryzen-recovery.json") if recovery else REPORT
+    screen = out_file.with_suffix(".png")
     source_lines(ROOT)
     host = ROOT/"build/host"
     host.mkdir(parents=True,exist_ok=True)
-    folder = Path(tempfile.mkdtemp(prefix="rust04-",dir=host)).relative_to(ROOT)
+    folder = Path(tempfile.mkdtemp(prefix="rust05-" if recovery else "rust04-",dir=host)).relative_to(ROOT)
     print(folder,flush=True)
-    header,l,cases = verify(folder)
+    header,l,cases = verify(folder,recovery)
     if args.review:
-        report = json.loads(REPORT.read_bytes())
+        report = json.loads(out_file.read_bytes())
         require(all(report[k]==v for k,v in header.items()) and set(report["cases"])==set(cases)
-                and sha256(SCREEN.read_bytes())==report["cases"]["normal"]["screen_sha256"],"informe")
+                and sha256(screen.read_bytes())==report["cases"]["normal"]["screen_sha256"],"informe")
     else:
         report = dict(**header,**versions(),cases={})
     require(report["nasm"].startswith("NASM version 3.02 "),"NASM")
     for name,(blob,status) in cases.items():
         if not args.review:
             def observe(m,c,p):
-                return inspect(m,c,p,blob,l)
+                return inspect(m,c,p,blob,l,history if recovery else None)
             case = (folder/name).resolve()
-            row = boot(case,blob,observe,local=True,configure_machine=machine,survey="rust")
+            row = boot(case,blob,observe,local=True,configure_machine=machine,survey="recovery" if recovery else "rust")
             report["cases"][name] = evidence(case,header["files"],blob,row,l)
             print(name,row["debug"],flush=True)
-        check(name,report["cases"][name],blob,status)
+        check(name,report["cases"][name],blob,status,recovery)
     if not args.review:
         if args.record:
-            shutil.copyfile(folder/"normal/screen.png",SCREEN)
-        target = REPORT if args.record else folder/"report.json"
+            shutil.copyfile(folder/"normal/screen.png",screen)
+        target = out_file if args.record else folder/"report.json"
         target.write_text(json.dumps(report,indent=2)+"\n","ascii",newline="\n")
     if args.media:
         verify_media(args.media,header["files"])
-    print("GREEN QEMU SONDA 04B",len(cases),"casos. Para la foto ejecutar review_ring0.")
+    print("GREEN QEMU SONDA","05" if recovery else "04B",len(cases),"casos.")
 
 
 if __name__=="__main__":

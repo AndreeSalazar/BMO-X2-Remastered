@@ -435,6 +435,26 @@ y caso negativo.
 - La prueba es terminal. Conservar el perfil de metal como pendiente
   hasta cotejar foto y medio. No extrapolar la prueba de la SONDA 03.
 
+### SONDA 05 de cancelacion y recuperacion en Ryzen
+
+- La [05](Metal/SONDA-05.md) tiene autorizadas las mismas 23 paginas de
+  datos de Ring 0 y tres separadas de usuario en QEMU y en el Ryzen de
+  referencia. Exigir el perfil de placa y sus guardianes. No instalar
+  amd_resident de Q35. Sin concesiones de pantalla a CPL3, USB ni DMA.
+- Conservar el reloj modular y los acuses de la 04B. Aplicar los limites
+  de la variante residente. El actor A cancela despues de 32 intercambios
+  con INVOKE 4 del canal vigente y dato cero. B acepta la baja y cierra.
+  Un fallo de pagina impide reabrir en este perfil, incluso en QEMU.
+- Conservar historial de la primera pareja y borrar tambien los recibos
+  IPI de la sesion antes de remapear. Exigir rechazo de los dos handles
+  anteriores en cada instancia, dos sumas completas de 64 bits, roles,
+  771 llamadas y 256 lecturas por servicio en la segunda pareja.
+  Sin baja explicita, recibos de WAIT en B en ambas sesiones, doce
+  recargas o cierre completo, no declarar exito. Nunca una tercera pareja.
+- La prueba de escritorio del anfitrion no usa direcciones de la placa.
+  La futura entrega de pantalla exige un contrato propio de prestamo,
+  revocacion, coste y aislamiento. No convertir el puntero GOP en handle.
+
 ## 2. Escrituras y prestamos
 
 Estas reglas usan ideas de ownership, prestamos y lifetimes de Rust.
@@ -508,7 +528,7 @@ Capstone por si solos no prueban esos invariantes.
 | Datos de amd_pair y variantes amd_dispatch y amd_resident con dos dominios Rust en QEMU | 94,208 B |
 | Datos solo en amd_local para temporizador, excepciones y TLB en QEMU | 65,536 B |
 | Datos solo en ryzen_ipi para SONDA 03 en QEMU y Ryzen de referencia | 65,536 B |
-| Datos solo en ryzen_rust para SONDA 04 en QEMU y Ryzen de referencia | 94,208 B |
+| Datos solo en ryzen_rust (04) y ryzen_recovery (05) en QEMU y Ryzen de referencia | 94,208 B |
 | Datos solo en input_bridge Q35 y variantes unified y parked con un puerto, incluidas cuatro paginas DTE | 69,632 B |
 | Datos solo en usb_b para preparar DTE privadas sin publicarlas | 180,224 B |
 | Referencia historica ryzen_probe, sin autorizacion para nuevos perfiles | 151,552 B |

@@ -45,6 +45,8 @@ primer BMO-X2 son antecedentes externos al proyecto.
 
 ## Sondas e inventario
 
+- [SONDA 05 y lectura del panel](Metal/SONDA-05.md)
+
 - [Inventario del perfil integrado de entrada](Metal/INVENTARIO-ACPI.md)
 - [BMO-X2_R en Ryzen. Primera prueba de PCI, DMA e IRQ](Metal/PRUEBA-PCI.md)
 - [SONDA 02 / MASTER + AP 02](Metal/SONDA-AP.md)
@@ -61,6 +63,8 @@ primer BMO-X2 son antecedentes externos al proyecto.
 - [USB xHCI con AMD-Vi en Q35](Dispositivos/USB-Q35.md)
 
 ## Servicios, HOST y escritorio
+
+- [Escritorio Rust y limites de la superficie](Ring3/ESCRITORIO.md)
 
 - [HOST Rust y admision de aplicaciones](Ring3/HOST.md)
 - [IPC entre dos servicios de Ring 3](Ring3/IPC.md)

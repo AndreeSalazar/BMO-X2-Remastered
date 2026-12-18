@@ -46,8 +46,10 @@ check_retired:
     cmp dword [rbx+ACK], FAILED
     jne unexpected
     cmp dword [rbx+TRAP], CANCEL_CODE
+%ifndef AMD_RECOVERY
     je .recover
     cmp dword [rbx+TRAP], 14
+%endif
     jne flush_all
 .recover:
     test byte [rbx+EVENT], 2

@@ -59,15 +59,22 @@ for an independent project. There is no Intel support path in this profile.
 The CPU signature alone cannot identify a unique retail model.
 
 Select **BMO-X2_R** in the firmware boot menu. Limine shows
-`BMO-X2_R - Ryzen 5 5600X - MASTER + RUST 04B` for two seconds.
-[Probe 04B](Doc/Metal/SONDA-RUST.md) starts two isolated Rust services twice,
-with fresh handles and reversed roles. It checks both sums, wakeups
-inside WAIT and all twelve acknowledgements before reporting success.
+`BMO-X2_R - Ryzen 5 5600X - MASTER + RUST 05` for two seconds.
+[Probe 05](Doc/Metal/SONDA-05.md) cancels one channel after 32 exchanges,
+waits for all twelve processors to release the old mappings and starts
+a fresh pair of Rust services. Each service must reject both old handles
+and finish 255 batches. QEMU passed. Physical confirmation is pending.
 
 **Photograph the entire panel**, including the last line, then reset
-the machine. The expected footer is `FIN / RUST 126 LOTES OK`.
-An incomplete panel helps locate a failed check. There is no keyboard
-input, automatic upload, disk log or DMA grant in this diagnostic.
+the machine. Look for `FIN / REINICIO 255 LOTES OK`. A stop is useful
+evidence too. This diagnostic has no keyboard input, automatic upload,
+disk log or DMA grant. Use
+`python -B -m tools rust_probe --recovery --review --media A:/`
+to verify all three files on the volume without writing to it.
+
+![Probe 05 in QEMU](Reports/ryzen-recovery.png)
+
+### Earlier physical result from probe 04B
 
 [The original probe 04 photo](Reports/metal-d23af90.png) shows a stop
 at phase `06`, status `58`, before either service registered a call.
@@ -80,9 +87,7 @@ session and seven local ticks over the run. Worker B woke inside WAIT.
 ![Probe 04B on the Ryzen 5 5600X](Reports/metal-4e53616.png)
 
 [QEMU reference](Reports/ryzen-rust.png) and [physical record](Reports/metal-4e53616.json).
-The physical record covers one boot. Run
-`python -B -m tools rust_probe --review --media A:/` for a read-only
-comparison of the three files under `EFI/BMO-X2`.
+The physical record covers one boot of the earlier image.
 
 ### Previous physical result from probe 03
 
@@ -282,6 +287,7 @@ virtual hardware.
 | [MASTER + AP 02](Reports/metal-dd39524.json) | 2,547 B | 12 KiB | APIC 02 replied on the Ryzen. |
 | [MASTER + IPI 03](Reports/metal-ff64e32.json) | 3,791 B | 64 KiB | 26 QEMU cases and one physical boot with 88 replies and zero errors. |
 | [MASTER + RUST 04B](Reports/ryzen-rust.json) | 7,326 B | 92 KiB | 32 QEMU boots, 56 binary mutations and [one physical boot](Reports/metal-4e53616.json). |
+| [MASTER + RUST 05](Reports/ryzen-recovery.json) | 7,612 B | 92 KiB | 38 QEMU boots, 68 binary mutations, 12 compile-time rejections. |
 | [Resident service test](Reports/amd-resident.json) | 5,613 B | 92 KiB | QEMU only. 25 boots, 48 mutations and 10 rejected NASM inputs. |
 | [USB B inventory](Reports/metal-e007276.json) | 4,516 B | 176 KiB | Physical inventory. Tables prepared privately, zero DMA grants. |
 | [AMD multiprocessing experiment](Reports/amd-mp.json) | 725 B | 56 KiB | Twelve virtual processors computed separate sums. |
@@ -349,12 +355,15 @@ python -B -m tools review_ring0
 python -B -m tools survey_bench --ipi
 python -B -m tools rust_probe
 python -B -m tools resident_bench
+python -B -m tools rust_probe --recovery
+python -B -m tools desktop_preview
 python -B -m tools closure --require-frozen
 ```
 
 The first two commands check the dependency graph, linked images and
 recorded evidence. The next two boot probes 03 and 04B in virtual FAT volumes.
 The resident test exercises cancellation, a user page fault and one clean restart in QEMU.
+The recovery test boots probe 05. The desktop test compares five frames in host memory.
 The last command returns **2** while physical requirements remain open.
 Use `python -B -m tools checkpoint` for the general boot and USB regressions.
 Run `python -B -m tools` for the complete command list.
@@ -368,17 +377,25 @@ Run `python -B -m tools` for the complete command list.
 
 ## From the board to the desktop
 
-1. **Repeat the Rust test on the board.** Validate recovery in a dedicated
-   physical probe before handing a revocable display surface to Rust.
-   The resident Q35 image is restricted to QEMU.
-2. **Resolve the shared USB group.** The physical controller shares its
-   branch with four other functions. Establish isolation, cover all device
-   IDs and prove protected DMA activation, revocation and drain.
-3. **Verify interrupt delivery on the board.** Exercise input, disconnect,
-   reconnect and recovery before freezing a specific kernel image and ABI.
-4. **Bring up the desktop in Ring 3.** Concurrent kernel execution on all
-   twelve threads needs per-CPU exception state, cross-CPU invalidation and
-   synchronized revocation. It remains a separate milestone.
+The [Rust desktop prototype](Doc/Ring3/ESCRITORIO.md) renders three
+horizontal workspaces in host memory. The bar stays in place as the
+workspace scrolls. The USB diagnostic still displays only the test panel.
+
+![Home workspace drawn by the Rust compositor on the host](Reports/desktop-0.png)
+
+Three milestones remain for the first desktop frame on the reference Ryzen.
+
+1. **Confirm probe 05 on the board.** Check the cancellation, the two
+   rejected handles per instance and the second session.
+2. **Lend a display surface.** Check its bounds, permissions and revocation
+   in QEMU before testing the same contract on hardware.
+3. **Start the Rust compositor in Ring 3.** Link the renderer with a measured
+   stack and memory budget and present the first frame on the Ryzen.
+
+Physical keyboard and mouse input additionally need PCI isolation, protected
+DMA and interrupt delivery. The [freeze report](Reports/closure.json) lists
+six open checks for the integrated image. The desktop prototype cannot
+satisfy those checks.
 
 | Ring 3 project | Intended role |
 |---|---|
@@ -386,5 +403,5 @@ Run `python -B -m tools` for the complete command list.
 | [PROTON-X and CASA](Doc/Ring3/PROTON-X-CASA.md) | Load supported Win64 binaries and implement selected application APIs through permitted services. |
 | [VERRANO](Doc/Ring3/VERRANO.md) | Develop the native graphics API, BMO Shader Format (`.BSF`) and GPU service. Keep games and Steam in user space. |
 
-The desktop and these compatibility paths are design goals. The next
+The on-device desktop and these compatibility paths are design goals. The next
 hardware milestone is a board-specific service test with DMA still disabled.

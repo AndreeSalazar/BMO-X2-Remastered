@@ -8,7 +8,7 @@ from pathlib import Path
 
 from tools.amd.pair_bench import machine, ordered, pages, snapshot
 from tools.amd.pair_contract import ROOT, PAGE, H, analyze, assemble, offset
-from tools.amd.rust_probe import versions
+from tools.amd.probe_versions import versions
 from tools.amd.resident_guard import compile_fail
 from tools.core.resources import process_seconds, source_lines
 from tools.input.input_bench import boot

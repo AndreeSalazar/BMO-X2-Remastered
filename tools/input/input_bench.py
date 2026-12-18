@@ -39,7 +39,7 @@ def boot(case,image,observe,bridge=False,local=False,configure_machine=configure
     if survey:
         require(local and not bridge and not parked,"sonda BSP local sin dispositivos")
         config={True:"ryzen_survey.conf","ap":"ryzen_ap.conf","ipi":"ryzen_ipi.conf",
-                "rust":"ryzen_rust.conf"}[survey]
+                "rust":"ryzen_rust.conf","recovery":"ryzen_recovery.conf"}[survey]
     shutil.copyfile(ROOT/"kernel/boot"/config,target/"limine.conf")
     (target/"entry.elf").write_bytes(image)
     if local:

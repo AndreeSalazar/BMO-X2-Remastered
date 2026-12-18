@@ -5,6 +5,11 @@ Estado `diseno` para aplicaciones y compatibilidad. Primero completar el
 existentes conservan sus contratos de prueba. El perfil de una aplicacion
 solo avanza con evidencia propia en Remastered.
 
+La [vista del escritorio](Ring3/ESCRITORIO.md) es un banco de memoria
+del anfitrion. Solo acepta un prestamo mutable acotado. Prohibir usar
+la direccion del framebuffer, puertos o handles inventados desde Rust.
+Cotejar paso, recorte, memoria y rechazo sin escrituras en caso de error.
+
 ## 1. Limite entre anillos
 
 Ring 0 permanece en NASM x86-64 con [WAIT = 0 e INVOKE = 1](ABI.md).
