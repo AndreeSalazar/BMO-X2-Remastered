@@ -113,10 +113,22 @@ channel_close:
 %ifdef INPUT_UNIFIED
     ; Solo despues del retiro de DMA. No borrar la cuarentena.
     xor eax, eax
+%ifdef INPUT_APPS
+    mov [service_view], rax
+    lea rdi, [service_slots]
+    mov ecx, 9
+.close:
+    mov [rdi], al
+    add rdi, 4
+    loop .close
+    mov rdi, POOL
+    mov ecx, 18*PAGE/8
+%else
     mov [service_slots+8], rax
     mov [service_slots+24], rax
     mov rdi, POOL
     mov ecx, 4*PAGE/8
+%endif
     rep stosq
 %endif
     jmp ledger_close

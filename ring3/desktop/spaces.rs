@@ -14,15 +14,31 @@ pub struct Spaces {
     held: u16,
     pub page: u8,
     saved: [Seat; 9],
+    #[cfg(apps)]
+    pub tokens: [u32; 9],
 }
 
 impl Default for Spaces {
     fn default() -> Self {
-        Self { held: 0, page: 0, saved: [CENTER; 9] }
+        Self { held: 0, page: 0, saved: [CENTER; 9],
+               #[cfg(apps)] tokens: [0; 9] }
     }
 }
 
 impl Spaces {
+    #[cfg(apps)]
+    pub fn close_session(&mut self) {
+        self.tokens = [0;9];
+    }
+
+    #[cfg(apps)]
+    pub fn active(&self) -> bool {
+        self.tokens.get(self.page as usize).copied().unwrap_or(0)!=0
+    }
+
+    #[cfg(apps)]
+    pub fn left_held(&self) -> bool { self.held & (1<<14) != 0 }
+
     pub fn seat(&self) -> &Seat {
         self.saved.get(self.page as usize).unwrap_or(&CENTER)
     }

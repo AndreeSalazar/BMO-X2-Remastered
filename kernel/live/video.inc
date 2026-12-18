@@ -56,15 +56,21 @@ video_map:
     ; Solo supervisor UC, RW NX. 469 hojas 32..500, nunca en la PT de E/S.
     bts rax, 63
     or al, 0x1b
+%ifdef INPUT_APPS
+    lea rdi, [paging_pt+43*8]
+%else
     lea rdi, [paging_pt+32*8]
+%endif
     mov ecx, 469
 .fill:
     stosq
     add rax, PAGE
     loop .fill
+%ifndef INPUT_APPS
     ; El FX del lector vive en la misma reserva BSP que en unified.
     lea rsi, [driver_fx]
     lea rdi, [reader_fx]
     mov cl, 64
     rep movsq
+%endif
     jmp publish_domain

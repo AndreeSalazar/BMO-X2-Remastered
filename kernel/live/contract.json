@@ -629,5 +629,5 @@
     }
   },
   "sites": "kernel/live/sites.json",
-  "sites_sha256": "d3250b7c515820d290ca41f414d53c8e204590405adec42918c92e57c05af2d1"
+  "sites_sha256": "a4d61754cc56851bdac70da86538f03739a02e16bce0da43fc464ab730159ffd"
 }

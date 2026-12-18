@@ -11,6 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 TARGET = ROOT/"Reports/toolchain.json"
 # Entradas del anfitrion que no son imports Python.
 EXTERNAL = {
+    "tools.desktop.apps_bench":["kernel/manifest.json","Reports/apps-pixel.png","Reports/apps-bars.png"],
+    "tools.desktop.apps_qemu":["kernel/boot/limine.conf"],
     "tools.desktop.live_bench":["tools/desktop/live_preview.rs","kernel/manifest.json",
         "Reports/live-home.png","Reports/live-cabin.png","Reports/live-system.png","Reports/live-pointer.png"],
     "tools.desktop.live_qemu":["kernel/boot/limine.conf"],
@@ -71,7 +73,7 @@ def profiles():
     manifest = json.loads(checked("kernel/manifest.json"))
     result = {}
     for name,pin in manifest.items():
-        if name=="live":
+        if name in ("live","apps"):
             pin = json.loads(checked(pin["contract"],pin["sha256"]))
         if name=="workspaces":
             extension = json.loads(checked(pin["contract"],pin["sha256"]))

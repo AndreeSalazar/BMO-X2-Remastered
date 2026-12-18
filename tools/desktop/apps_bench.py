@@ -1,0 +1,93 @@
+"""Compositor Q35 y nueve instancias aisladas por turno en CPL3."""
+import argparse
+import json
+import tempfile
+from pathlib import Path
+
+from tools.core.resources import source_lines
+from tools.desktop.apps_contract import probes
+from tools.desktop.apps_qemu import trials, canvas
+from tools.desktop.live_bench import build
+from tools.input.input_bench import boot
+from tools.platform.platform_contract import LLVM, ROOT, PAGE, run, require, sha256
+
+REPORT = ROOT/"Reports/apps.json"
+
+
+def verify(rows,image,l):
+    controls = dict(apps=image,**probes(image,l))
+    require(controls.keys()==rows.keys(),"cantidad de casos")
+    for name,blob in controls.items():
+        row = rows[name]
+        require(row["image_sha256"]==sha256(blob),"control distinto")
+        if name=="bad_pitch":
+            require(row["debug"]=="KB!","pitch")
+            continue
+        if name=="reader_video":
+            require(row["debug"]=="KPZ" and row["fault"]=="0xffffffff8002b000","video")
+            continue
+        require(not row["rejected_dma"] and not row["invalidations"] and
+                row["completion"]["observed"]==32,"DMA fuera de contrato")
+        if name in ("worker_map","manager_map"):
+            worker = name=="worker_map"
+            require(row["debug"]=="K" and row["leaves"]==4 and row["writable"]==worker
+                    and row["stack_frame"]==(23 if worker else 20),"mapa de servicio")
+            continue
+        require(row["idle_ticks"]>0 and row["expired"]==0 and row["irq_count"]>0
+                and row["sent"]==row["received"]==row["events"],"entrada USB")
+        if name!="apps":
+            fault = name=="worker_dma"
+            require(row["error"]==(-5 if name=="worker_spin" else -6)
+                    and row["last_fault"]==(0x405000 if fault else 0)
+                    and row["debug"]==("KP" if fault else "K") and row["events"]==11,
+                    "fallo sin recuperar")
+    row = rows["apps"]
+    require(row["debug"]=="K" and not row["last_fault"] and row["events"]==164 and
+            row["presentations"]==66 and row["denied"]==116,"balance")
+    require(row["handles"]==list(range(0x10010,0x10019))
+            and row["renewed"]==list(range(0x20010,0x20019)),"generaciones")
+    edited = [sha256(canvas(1+j%2,True)[1]) for j in range(9)]
+    expected = edited.copy()
+    for j in reversed(range(9)):
+        expected.extend([edited[j],sha256(canvas(2-j%2,False)[1])])
+    require(row["screens"]==expected and set(row["pictures"])=={"pixel","bars"},"capturas")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    group = parser.add_mutually_exclusive_group()
+    for name in ("show","review","record"):
+        group.add_argument("--"+name,action="store_true")
+    args = parser.parse_args()
+    source_lines(ROOT)
+    with tempfile.TemporaryDirectory(dir=ROOT/"build/host") as tmp:
+        folder = Path(tmp)
+        report,image,l = build(folder,apps=True)
+        report.update(pool_bytes=18*PAGE,application_slots=9,tile_bytes=PAGE,
+                      rx_pages_shared=2,stack_margin=824-report["stack_bytes"])
+        if args.show:
+            boot(folder/"live",image,None,interactive=True)
+            return
+        if args.review:
+            recorded = json.loads(REPORT.read_bytes())
+            require(all(recorded[k]==v for k,v in report.items()),"costes de aplicaciones")
+            rows = recorded["cases"]
+        else:
+            rows = trials(folder,image,l)
+        verify(rows,image,l)
+        for name,digest in rows["apps"]["pictures"].items():
+            target = ROOT/"Reports"/("apps-"+name+".png")
+            source = target if args.review else folder/"apps"/(name+".png")
+            data = source.read_bytes()
+            require(sha256(data)==digest,"captura "+name)
+            if args.record:
+                target.write_bytes(data)
+        if args.record:
+            report.update(cases=rows,nasm=run("nasm","-v"),rustc=run("rustc","-V"),
+                          qemu=run(LLVM.parent.parent/"qemu/qemu-system-x86_64.exe","--version").splitlines()[0])
+            REPORT.write_text(json.dumps(report,indent=2)+"\n","ascii",newline="\n")
+        print("GREEN QEMU 9 superficies, 27 capturas RGB, 9 revocaciones y 9 renovaciones")
+
+
+if __name__=="__main__":
+    main()

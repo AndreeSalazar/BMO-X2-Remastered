@@ -4,6 +4,8 @@
 #[allow(dead_code)]
 mod call;
 mod compositor;
+#[cfg(apps)]
+mod instances;
 use call::{request, expect, Reply};
 use compositor::{Canvas, spaces::Spaces};
 
@@ -32,7 +34,11 @@ fn paint(view: &Spaces, token: u64, generation: u64, previous: i32) {
 
 #[unsafe(no_mangle)]
 #[unsafe(link_section = ".entry")]
-pub extern "C" fn start() -> ! {
+pub extern "C" fn start(#[cfg(apps)] reply: u64, #[cfg(apps)] command: u64) -> ! {
+    #[cfg(apps)]
+    if reply != 0 {
+        instances::run(reply,command)
+    }
     let mut view = Spaces::default();
     let mut frame = 0u64;
     let mut count = 0u64;
@@ -45,13 +51,20 @@ pub extern "C" fn start() -> ! {
                 let old = view.seat().y;
                 if word == 0x10003 || word == 0x20003 {
                     view.release();
+                    #[cfg(apps)]
+                    view.close_session();
                     // Verificar caducidad, operacion y limites antes de pintar.
                     expect(request((rx + 4) ^ 0x30000, 8, 0, 1), -2);
                     expect(request(rx + 4, 8, 0, 0), -3);
                     expect(request(rx + 4, 7, 0, 1), -3);
                     expect(request(rx + 4, 8, 600, 1), -3);
                     expect(request(rx + 4, 8, 1 << 32, 1), -3);
-                } else if !view.input(word) {
+                } else if !{
+                    #[cfg(apps)]
+                    { instances::event(&mut view,word,rx) }
+                    #[cfg(not(apps))]
+                    { view.input(word) }
+                } {
                     count += 1;
                     note(0, count);
                     continue;

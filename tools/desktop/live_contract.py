@@ -7,6 +7,7 @@ from tools.platform.platform_contract import PAGE, require
 
 
 def check_video(ops,l,sequence):
+    apps = "service_view" in l
     bad = ("jne","video_map.bad")
     require(l["reader_fx"]==l["stack_bottom"]+512 and l["stack_bottom"]==3*PAGE,
             "FX del lector")
@@ -26,21 +27,28 @@ def check_video(ops,l,sequence):
         "cmp qword ptr [rdx], rax",("je","video_map.found"),("loop","video_map.next"),
         ("jmp","video_map.bad")],"video_map.found")
     sequence("video_map.found",["cmp qword ptr [rdx + 0x10], 7",bad,"cmp qword ptr [rdx + 8], 0x1d4c00",
-        ("jb","video_map.bad"),"bts rax, 0x3f","or al, 0x1b",("lea","rdi, {}",l["paging_pt"]+256),
-        "mov ecx, 0x1d5",bytes.fromhex("48ab"),"add rax, 0x1000",("loop","video_map.fill"),
+        ("jb","video_map.bad"),"bts rax, 0x3f","or al, 0x1b",("lea","rdi, {}",l["paging_pt"]+(344 if apps else 256)),
+        "mov ecx, 0x1d5",bytes.fromhex("48ab"),"add rax, 0x1000",("loop","video_map.fill")]+([] if apps else [
         ("lea","rsi, {}",l["driver_fx"]),("lea","rdi, {}",l["reader_fx"]),
-        "mov cl, 0x40",bytes.fromhex("f348a5"),("jmp","publish_domain")],"critical_end")
-    sequence("pair_gate.reader",["test rdi, rdi",("je","refuse"),("cmp","rdi, qword ptr {}",l["rx"]),
-        ("jne","scanline")])
+        "mov cl, 0x40",bytes.fromhex("f348a5")])+[("jmp","publish_domain")],"scanline" if apps else "critical_end")
+    sequence("pair_gate.reader",["test rdi, rdi",("je","refuse"),
+        "cmp rdi, qword ptr [rbp - 0x68]" if apps else ("cmp","rdi, qword ptr {}",l["rx"]),
+        ("jne","service_gate" if apps else "scanline")])
     reject = ("jne","pair_gate.invalid")
-    sequence("scanline",[("cmp","byte ptr {}, 0",l["closed"]),("jne","refuse"),
-        ("mov","rcx, qword ptr {}",l["rx"]),"test rcx, rcx",("je","refuse"),"add rcx, 4",
-        "cmp rdi, rcx",("jne","refuse"),"cmp rax, 1",reject,"cmp rsi, 8",reject,
-        "cmp rdx, 0x258",("jae","pair_gate.invalid"),"imul edi, edx, 0xc80",
-        "add rdi, -0x7ffe0000","mov esi, 0x402040","mov ecx, 0x190",bytes.fromhex("f348a5"),
-        ("jmp","success")],"reader_loss")
-    for start,end,origin in (("scanline","reader_loss","pair_gate.reader"),
-                             ("video_map","critical_end","check_windows")):
+    if apps:
+        sequence("scanline",["add rcx, 4","cmp rdi, rcx",("jne","refuse"),"dec rax","sub rsi, 8",
+            "or rax, rsi",("jne","scanline.bad"),"cmp rdx, 0x258",("jb","scanline.copy"),
+            ("jmp","pair_gate.invalid"),"imul edi, edx, 0xc80","add rdi, -0x7ffd5000",
+            "mov esi, 0x402040","mov ecx, 0x190",bytes.fromhex("f348a5"),("jmp","success")],"reader_loss")
+    else:
+        sequence("scanline",[("cmp","byte ptr {}, 0",l["closed"]),("jne","refuse"),
+            ("mov","rcx, qword ptr {}",l["rx"]),"test rcx, rcx",("je","refuse"),"add rcx, 4",
+            "cmp rdi, rcx",("jne","refuse"),"cmp rax, 1",reject,"cmp rsi, 8",reject,
+            "cmp rdx, 0x258",("jae","pair_gate.invalid"),"imul edi, edx, 0xc80",
+            "add rdi, -0x7ffe0000","mov esi, 0x402040","mov ecx, 0x190",bytes.fromhex("f348a5"),
+            ("jmp","success")],"reader_loss")
+    for start,end,origin in (("scanline","reader_loss","service_gate" if apps else "pair_gate.reader"),
+                             ("video_map","scanline" if apps else "critical_end","check_windows")):
         inbound = [op for op in ops if (op.group(cs.CS_GRP_JUMP) or op.mnemonic in ("loop","call"))
                    and l[start]<=op.operands[0].imm<l[end] and not l[start]<=op.address<l[end]]
         require(len(inbound)==1 and inbound[0].operands[0].imm==l[start]

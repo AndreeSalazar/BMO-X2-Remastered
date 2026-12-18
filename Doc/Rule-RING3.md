@@ -135,3 +135,16 @@ solo acredita el caso y el perfil ensayados. Mantener la secuencia
 - Comparar el cuadro visible con un dibujo completo tras cada evento
   del [ensayo de raton](Ring3/ESCRITORIO-USB.md), tambien al desconectar,
   recortar en bordes y restaurar los nueve espacios.
+
+## Superficie de aplicacion
+
+- En [apps](Ring3/APLICACIONES.md) el compositor guarda un handle por
+  espacio. Solo entrega el flanco izquierdo dentro del area enfocada.
+  Un panel conserva prioridad. Recuperar el prestamo al regresar incluso
+  con el panel abierto. Al perder la sesion descartar los handles locales.
+- La aplicacion recibe un comando escalar y un token de respuesta.
+  Sus referencias privadas terminan antes de responder. El gestor solo
+  lee la superficie tras una entrega correcta y limita cada pixel a RGB.
+- No conservar referencias al cambiar de dueno. Ante error borrar el
+  handle local. Comprobar la primera entrega sobre memoria limpia, los
+  vecinos, las generaciones y el RGB de los nueve espacios en QEMU.

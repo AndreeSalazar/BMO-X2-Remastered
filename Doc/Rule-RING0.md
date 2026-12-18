@@ -532,6 +532,25 @@ y caso negativo.
   comparacion RGB del invitado. Rechazar pitch incorrecto, acceso de
   usuario a video o DMA y cualquier cambio no registrado de instrucciones.
 
+## Prestamos de aplicaciones en Q35 directo
+
+- [apps](Ring3/APLICACIONES.md) reserva 42 marcos antes de publicar CR3.
+  Conservar 14 de datos del supervisor y dos de codigo. Medir por separado
+  las 18 hojas privadas de usuario y la segunda hoja RX compartida.
+  Verificar los limites antes de limpiar o usar la PT. Sin cambios a unified.
+- Solo el gestor vivo abre un indice 0..8. Comparar el handle completo
+  antes de operar. No reciclar una generacion agotada ni reiniciarla
+  al cerrar la sesion. La respuesta requiere turno, plazo y token exactos.
+- Desconectar el gestor al prestar una pila y una hoja RW/NX. Restaurar
+  solo la hoja R/NX al volver. Recargar CR3 y separar FX en cada cambio.
+  El mapa de reanudacion del gestor esta en RX y se verifica contra Rust.
+- Revocar tambien en fallo o plazo. Desmapear y purgar antes de borrar
+  8192 bytes. No borrar otro par ni la cuarentena USB. Al cerrar el canal
+  retirar los nueve permisos y limpiar tras el retiro del dominio.
+- Comprobar los dos mapas completos por QMP y ejecutar controles de plazo,
+  acceso a DMA, respuesta ajena, video, rechazo de token y reutilizacion.
+  Sin politica de teclado, pixel o ventana en Ring 0.
+
 ## 2. Escrituras y prestamos
 
 Estas reglas usan ideas de ownership, prestamos y lifetimes de Rust.

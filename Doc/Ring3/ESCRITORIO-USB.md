@@ -128,7 +128,6 @@ Ejecutar `python -B -m tools live_bench` para repetir los cuatro arranques.
 Con `--review` se verifica el registro y se reconstruyen las referencias.
 Con `--record` se guardan las capturas y el informe tras comprobarlos.
 El [contrato](../../kernel/live/contract.json) se fija desde el manifiesto,
-independiente del registro. El siguiente paso es enrutar el foco a una
-superficie de aplicacion mediante un handle revocable por espacio.
-Antes de conceder superficies a aplicaciones, medir el coste de publicar
-un cuadro completo de forma atomica y ensayar cancelacion y recuperacion.
+independiente del registro. El perfil [apps](APLICACIONES.md) agrega
+una superficie con handle revocable por espacio y prueba la recuperacion
+en QEMU. Sigue pendiente la presentacion atomica del cuadro completo.

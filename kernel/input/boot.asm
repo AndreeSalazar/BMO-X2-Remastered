@@ -8,7 +8,13 @@ default rel
 %else
     %define DTE_EXTRA 0
 %endif
-%ifdef INPUT_UNIFIED
+%ifdef INPUT_APPS
+    %define INPUT_UNIFIED 1
+    %define AUX_FRAME 41
+    %define POOL (H+23*4096)
+    %define reader_fx (stack_bottom+512)
+    %define blank_fx stack_bottom
+%elifdef INPUT_UNIFIED
     %define AUX_FRAME 29
     %define POOL (H+25*4096)
     %define reader_fx (stack_bottom+512)
@@ -21,7 +27,11 @@ default rel
 %define APIC (H+15*4096)
 %define HPET (H+16*4096)
 %define driver_bits (driver_limit+4)
-%define reader_bits (reader_limit+4)
+%ifdef INPUT_APPS
+    %define reader_bits abs 0x401c04
+%else
+    %define reader_bits (reader_limit+4)
+%endif
 %define QUANTUM 625000
 %define DEADLINE (8*QUANTUM)
 ; Ventana de estado compacta. Solo despues de salvar el RBP del cliente.
@@ -60,7 +70,9 @@ default rel
 %include "input/transfer.inc"
 %include "input/lifetime.inc"
 %include "input/schedule.inc"
-%ifdef INPUT_UNIFIED
+%ifdef INPUT_APPS
+%include "apps/gate.inc"
+%elifdef INPUT_UNIFIED
 %include "unified/gate.inc"
 %elifdef INPUT_BRIDGE
 %include "input/route.inc"
@@ -77,12 +89,18 @@ aux_begin:
 %include "input/pci.inc"
 %include "input/reset.inc"
 %include "input/queue.inc"
+%ifdef INPUT_APPS
+    %include "live/video.inc"
+    %include "live/scanline.inc"
+%endif
 %ifdef INPUT_DESK
     %include "live/scanline.inc"
 %endif
 %include "input/rebuild.inc"
 %ifdef INPUT_UNIFIED
+%ifndef INPUT_APPS
 %include "input/route.inc"
+%endif
 %endif
 aux_end:
 %include "entry/requests.inc"

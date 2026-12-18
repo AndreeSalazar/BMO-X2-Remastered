@@ -16,16 +16,16 @@ from tools.platform.platform_contract import LLVM, ROOT, PAGE, run, require, sha
 REPORT = ROOT/"Reports/live.json"
 
 
-def build(folder):
+def build(folder,apps=False):
     manifest = json.loads((ROOT/"kernel/manifest.json").read_bytes())
-    spec = manifest["live"]
+    spec = manifest["apps" if apps else "live"]
     data = (ROOT/spec["contract"]).read_bytes()
     require(sha256(data)==spec["sha256"],"contrato de escritorio")
     expected = json.loads(data)
     for phase in ("first","repeat"):
         stage = folder/phase
         stage.mkdir()
-        image,clients,l = assemble(stage,live=True)
+        image,clients,l = assemble(stage,live=not apps,apps=apps)
         deps = dependencies(stage)
         pin,sites = analyze(image,clients,l,deps)
         require(pin==expected and sites==(ROOT/pin["sites"]).read_bytes(),"imagen o sitios distintos")
@@ -39,7 +39,7 @@ def build(folder):
         a = module["offset"]
         positions["mutation_"+key] = a+PAGE if a<PAGE else a-9*PAGE
     positions.update(door=10*PAGE,driver=3*PAGE,header=68,receipt=PAGE+l["dma_receipt"],
-                     idt=PAGE+l["idt"]+14*16,bitmap=PAGE+l["reader_limit"]+4)
+                     idt=PAGE+l["idt"]+14*16,bitmap=(-9 if apps else 1)*PAGE+l["reader_limit"]+4)
     for name,offset in positions.items():
         changed = bytearray(image)
         changed[offset] ^= 1
@@ -49,7 +49,7 @@ def build(folder):
             continue
         require(other!=pin or listing!=sites,"mutacion aceptada "+name)
     stats = dict(state="qemu",frozen=False,machine="Q35 TCG 128 MiB, BSP, xHCI directo, AMD-Vi",
-                 image_sha256=sha256(image),elf_bytes=len(image),reserved_bytes=23*PAGE,
+                 image_sha256=sha256(image),elf_bytes=len(image),reserved_bytes=(42 if apps else 23)*PAGE,
                  code_bytes=pin["bytes"],critical_bytes=pin["critical_bytes"],data_bytes=pin["data_bytes"],
                  state_free=2*PAGE-l["state_end"],clients=pin["clients"],mutations=positions,
                  display_bytes=1920000,scanline_bytes=3200,stack_bytes=json.loads(sites)["user"]["stack_bytes"],

@@ -50,19 +50,24 @@ def observe(m, case, row, labels):
 
 def check_mapping(l, ops, sequence):
     # La comprobacion de la extension precede incluso al borrado de las PT.
-    size = 30*PAGE
+    apps = "service_view" in l
+    size = (42 if apps else 30)*PAGE
     begin, = [i.address for i in ops if i.mnemonic=="mov" and i.op_str==f"eax, {2**32-size:#x}"]
     require(l["install_paging_root"]<begin<l["install_early_tables"], "limite de imagen")
     sequence(begin, [f"mov eax, {2**32-size:#x}", "cmp r14, rax", ("ja","install_paging_root.bad_map"),
         "mov rax, r12", "sub rax, r14", f"cmp rax, {size:#x}", ("jb","install_paging_root.bad_map"),
         ("lea","rdi, {}",l["paging_root"]), "xor eax, eax", "mov ecx, 0xe00", b"\xf3\x48\xab"])
-    sequence("domain_map", ["lea rax, [r14 + 0x1d001]",
-        ("mov","qword ptr {}, rax",l["paging_pt"]+29*8), ("lea","rdi, {}",l["paging_pt"]+25*8),
-        "lea rax, [r14 + 0x19003]", "bts rax, 0x3f", "mov ecx, 4"], "domain_map.pool")
+    aux, pool, count = (41,23,18) if apps else (29,25,4)
+    sequence("domain_map", [f"lea rax, [r14 + {aux*PAGE+1:#x}]",
+        ("mov","qword ptr {}, rax",l["paging_pt"]+aux*8), ("lea","rdi, {}",l["paging_pt"]+pool*8),
+        f"lea rax, [r14 + {pool*PAGE+3:#x}]", "bts rax, 0x3f", "mov ecx, "+("0x12" if apps else "4")], "domain_map.pool")
     sequence("domain_map.pool", [b"\x48\xab", "add rax, 0x1000", ("loop","domain_map.pool"),
         ("lea","rsi, {}",l["driver_fx"]), ("lea","rdi, {}",3*PAGE), "mov ecx, 0x40",
         b"\xf3\x48\xa5","sub rsi, 0x200","mov cl, 0x40",b"\xf3\x48\xa5",
         ("cmp","qword ptr {}, 0x10003",l["domain_handle"]), ("jne","domain_stop"), ("jmp","inventory")])
+    if apps:
+        from tools.desktop.apps_contract import check_loans
+        return check_loans(l,ops,sequence)
     sequence("channel_close", [("lea","rbp, {}",l["tx"]+112),"xor eax, eax",
         ("mov","qword ptr {}, rax",l["service_slots"]+8), ("mov","qword ptr {}, rax",l["service_slots"]+24),
         "mov rdi, 0xffffffff80019000", "mov ecx, 0x800", b"\xf3\x48\xab", ("jmp","ledger_close")],
@@ -91,16 +96,21 @@ def check_mapping(l, ops, sequence):
 
 
 def check_tasks(image, l, ops, fresh, touches):
-    require(l["service_pool"]==25*PAGE and l["stack_bottom"]==3*PAGE
+    apps = "service_view" in l
+    span = 48 if apps else 32
+    require(l["service_pool"]==(23 if apps else 25)*PAGE and l["stack_bottom"]==3*PAGE
             and l["reader_fx"]==3*PAGE+512 and l["stack_top"]==4*PAGE
             and l["service_slots"]==l["driver_fx"]+512
-            and l["active_service"]==l["service_slots"]+32 and l["service_due"]==l["active_service"]+8
-            and not any(image[PAGE+l["service_slots"]:PAGE+l["service_slots"]+48]), "reserva de servicios")
+            and l["active_service"]==l["service_slots"]+span and l["service_due"]==l["active_service"]+8
+            and not any(image[PAGE+l["service_slots"]:PAGE+l["service_slots"]+span+16]), "reserva de servicios")
     require(len(fresh)==17 and fresh[0].op_str=="eax, eax" and touches(fresh[1],"paused")
             and touches(fresh[2],"reader_budget") and fresh[3].op_str=="edi, 0x402000"
             and fresh[4].op_str=="ecx, 0x200" and fresh[5].mnemonic=="rep stosq"
             and touches(fresh[6],"reader_fx") and touches(fresh[7],"stack_bottom")
             and fresh[8].op_str=="cl, 0x40" and fresh[9].mnemonic=="rep movsq","recrear gestor")
+    if apps:
+        require(l["service_view"]==l["service_slots"]+40,"ubicacion del prestamo")
+        return
     gate=[i for i in ops if l["service_gate"]<=i.address<l["service_gate.no"]]
     require(len(gate)==35 and gate[3].operands[0].imm==l["service_gate.no"] and gate[2].op_str=="rax, 1"
             and gate[5].op_str=="ebx, 1" and gate[6].op_str=="ebp, ebx, 0x10"

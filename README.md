@@ -40,11 +40,36 @@ the linked NASM and the exact operands that depend on the reader size.
 The original unified and parked images retain their hashes.
 
 The [earlier bridge experiment](Reports/workspaces.json) replays three
-views on the host. The new [live USB desktop](Reports/live.json) uses
+views on the host. The [live USB desktop](Reports/live.json) uses
 direct xHCI on Q35 with two isolated processes. The USB driver and the
 persistent Rust compositor now run in the same guest. The compositor owns
 the keyboard policy. The kernel checks the display handle and copies
 one bounded row per call.
+
+### Run an app in each workspace
+
+![Pixel running in workspace one in QEMU](Reports/apps-pixel.png)
+
+Run **`python -B -m tools apps_bench --show`**. Press **F4** for Pixel
+and click a square. Press **Super + keypad 2**, then **F5** for
+[Bars](Reports/apps-bars.png). Click to set a bar height. Return with
+**Super + keypad 1** to see the square you edited. **F6** closes the
+current app and clears its private memory. F4 and F5 replace an existing
+app. Close Cabina or Sistema with Esc before editing.
+
+The [apps profile](Doc/Ring3/APLICACIONES.md) keeps nine independent
+instances in one Q35 guest. Two built-in Rust programs share read-only
+code with the compositor. Each instance has a private stack and a
+32 by 32 pixel surface. The compositor receives a read-only view after
+the app returns. One app runs at a time. External binaries and atomic
+full-screen presentation remain open.
+
+The [eight QEMU boots](Reports/apps.json) checked 27 visible regions,
+nine revocations, nine new generations, page permissions, faults and
+timeouts. The image reserves 168 KiB including 56 KiB of Ring 0 data.
+The extra 76 KiB over live covers the user pages. Ring 0 uses 8,176
+bytes of NASM, including all 4,096 critical bytes. The original live
+and unified images keep their hashes. This profile is QEMU only.
 
 ### Try the live desktop
 
@@ -64,8 +89,7 @@ the mouse never steals focus. [See a click in workspace six](Reports/live-pointe
 
 The [live test](Doc/Ring3/ESCRITORIO-USB.md) delivered all 386 messages,
 including startup, and checked 290 screenshots across 206 updates. Moving
-the pointer redraws at most 32 rows. Application windows, input routing
-between processes and frame-atomic updates remain open.
+the pointer redraws at most 32 rows. This baseline has no application instances.
 The image reserves 92 KiB including 56 KiB of supervisor data. NASM uses
 8,012 bytes, 3,989 of them critical. The compositor uses 4,062 bytes of
 code and constants and shares its private stack page with a 3,200-byte
@@ -422,6 +446,7 @@ python -B -m tools surface_bench
 python -B -m tools display_bench
 python -B -m tools workspace_bench
 python -B -m tools live_bench
+python -B -m tools apps_bench
 python -B -m tools closure --require-frozen
 ```
 
@@ -434,6 +459,7 @@ The surface test runs 16 QEMU boots covering page permissions, cancellation and 
 The display test compares five final views, samples the animation and checks fifteen failure cases.
 The workspace test boots three USB cases and checks the resulting views on the host.
 The live test boots four cases, reconnects the USB keyboard and mouse and compares guest RGB.
+The apps test exercises surface handles and recovery across all nine workspaces.
 The last command returns **2** while physical requirements remain open.
 Use `python -B -m tools checkpoint` for the general boot and USB regressions.
 Run `python -B -m tools` for the complete command list.

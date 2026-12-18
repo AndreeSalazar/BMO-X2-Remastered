@@ -97,7 +97,13 @@ driver_fx: clean
 %ifdef INPUT_UNIFIED
 ; Dos canales. Limite de vida y prestamo por instancia.
 reader_fx_addr equ reader_fx
+%ifdef INPUT_APPS
+service_slots: times 9 dd 0
+align 8, db 0
+service_view: dq 0
+%else
 service_slots: times 4 dq 0
+%endif
 active_service: dq 0
 service_due: dq 0
 %elifdef INPUT_DESK
@@ -110,9 +116,15 @@ idt:
 %assign n 0
 %macro gate 2
 %if n == 39 || (n >= 41 && n <= 43) || n == 47 || n == 48 || n == 49 || n == 63
+%ifdef INPUT_APPS
+    dw %1-aux_begin+(AUX_FRAME-32)*PAGE,8
+    db %2,0x8e
+    dw 0x8002
+%else
     dw %1-aux_begin+(AUX_FRAME-16)*PAGE,8
     db %2,0x8e
     dw 0x8001
+%endif
 %else
     dw %1-_start,8
     db %2,0x8e
@@ -150,8 +162,10 @@ idt:
 %endrep
 driver_limit:
     incbin "driver.bits"
+%ifndef INPUT_APPS
 reader_limit:
     incbin "reader.bits"
+%endif
 resume_end:
 %ifdef INPUT_BRIDGE
 bridge_selector: dd 0
@@ -179,8 +193,20 @@ dq 0x1000000000000000,32
 %endrep
 times 4096-128 db 0
 section .reader progbits alloc noexec align=4096
+%ifdef INPUT_APPS
+; RX en dos hojas. Pila y reserva de cuarentena no cambian de marco.
+incbin "reader.bin",0,PAGE
+times 2*PAGE db 0
+incbin "reader.bin",PAGE
+times 3*PAGE+0xc00-($-$$) db 0
+reader_limit:
+incbin "reader.bits"
+times 4*PAGE-($-$$) db 0
+service_pool: times 18*PAGE db 0
+%else
 incbin "reader.bin"
 times 12288-($-$$) db 0
 %ifdef INPUT_UNIFIED
 service_pool: times 4*PAGE db 0
+%endif
 %endif

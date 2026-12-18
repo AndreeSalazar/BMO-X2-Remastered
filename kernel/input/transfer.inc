@@ -14,10 +14,17 @@ map_reader:
     mov rax, cr3
     lea rdx, [rax+(14+DTE_EXTRA)*PAGE+5]
     mov [client_pt], rdx
+%ifdef INPUT_APPS
+    lea rcx, [rdx+3*PAGE]
+    mov [client_pt+8], rcx
+%endif
     add rdx, PAGE+2
     bts rdx, 63
     mov [client_pt+16], rdx
-%ifdef INPUT_UNIFIED
+%ifdef INPUT_APPS
+    mov rdx, [service_view]
+    mov [client_pt+32], rdx
+%elifdef INPUT_UNIFIED
     mov rdx, [service_slots+8]
     mov [client_pt+32], rdx
     mov rdx, [service_slots+24]
@@ -106,7 +113,13 @@ late_rx:
 to_driver:
     fxsave64 [reader_fx]
     mov rax, cr3
+%ifdef INPUT_APPS
+    xor edx, edx
+    mov [client_pt], rdx
+    mov [client_pt+8], rdx
+%else
     mov qword [client_pt], 0
+%endif
     lea rdx, [rax+8*PAGE+7]
     bts rdx, 63
     mov [client_pt+16], rdx

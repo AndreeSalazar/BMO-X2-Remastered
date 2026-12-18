@@ -60,10 +60,17 @@ domain_map:
     lea rax, [r14+AUX_FRAME*PAGE+1]
     mov [paging_pt+AUX_FRAME*8], rax
 %ifdef INPUT_UNIFIED
+%ifdef INPUT_APPS
+    lea rdi, [paging_pt+23*8]
+    lea rax, [r14+23*PAGE+3]
+    bts rax, 63
+    mov ecx, 18
+%else
     lea rdi, [paging_pt+25*8]
     lea rax, [r14+25*PAGE+3]
     bts rax, 63
     mov ecx, 4
+%endif
 .pool:
     stosq
     add rax, PAGE

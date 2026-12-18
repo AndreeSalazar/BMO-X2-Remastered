@@ -35,6 +35,7 @@ kernel/cpu/amd/ryzen_5_5600x/contracts/rust-sites.json text eol=lf
 kernel/cpu/amd/ryzen_5_5600x/contracts/ipi-sites.json text eol=lf
 kernel/cpu/amd/ryzen_5_5600x/contracts/ap-sites.json text eol=lf
 kernel/boot/diagnostic.conf text eol=lf
+kernel/apps/*.json text eol=lf
 ring3/**/*.rs text eol=lf
 tools/platform/madt_host.rs text eol=lf
 ring3/**/*.ld text eol=lf

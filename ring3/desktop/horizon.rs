@@ -64,6 +64,16 @@ impl Canvas<'_> {
         self.rect(0,0,800,48,INK);
         self.rect(20,15,17,17,MINT);
         self.rect(24,19,9,9,INK);
+        #[cfg(apps)]
+        {
+            self.label(165,20,1,"F4 PIXEL / F5 BARRAS / F6 CERRAR",MINT);
+            if view.active() {
+                self.rect(304,168,192,220,INK);
+                self.rect(304,168,192,3,color);
+                self.label(320,357,2,"F6 / CERRAR",ICE);
+                crate::instances::surface(self.line,y);
+            }
+        }
         self.label(50,17,2,"BMO-X2_R",ICE);
         self.label(522,17,2,"F2 CABINA",if seat.panel==1 { MINT } else { ICE });
         self.label(662,17,2,"F3 SISTEMA",if seat.panel==2 { MINT } else { ICE });

@@ -349,6 +349,8 @@ check_windows:
     mov [paging_pt+14*8], rax
 %ifdef INPUT_DESK
     jmp video_map
+%elifdef INPUT_APPS
+    jmp video_map
 %else
     jmp publish_domain
 %endif

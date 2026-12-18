@@ -45,7 +45,7 @@ def resume_map(role,blob,end):
     return struct.pack("<I",end)+bits
 
 
-def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False, live=False):
+def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False, live=False, apps=False):
     ld=LLVM/"ld.lld.exe"
     clients={}
     limits=[]
@@ -60,6 +60,11 @@ def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False
             require(not (bridge or unified or parked or workspaces),"perfil de escritorio directo")
             source = "ring3/desktop/live.rs"
             limits.append("-DINPUT_DESK=1")
+        if apps and role=="reader":
+            require(not (bridge or unified or parked or workspaces or live),"perfil de aplicaciones")
+            flags += ["--cfg","apps"]
+            source = "ring3/desktop/live.rs"
+            limits.append("-DINPUT_APPS=1")
         run("rustc",*flags,"--out-dir",folder,"--crate-type=lib","--edition=2024","--target","x86_64-unknown-none","-Dwarnings",
             "-Copt-level=z","-Cpanic=abort","-Crelocation-model=static",
             f"--emit=dep-info={folder/(role+'.d')},obj={folder/(role+'.o')}",source)
@@ -94,14 +99,21 @@ def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False
     entries=[row for row in (folder/"driver.map").read_text().splitlines() if row.endswith(" driver::retire")]
     require(len(entries)==1,"entrada de retirada")
     labels["rust_retire"]=int(entries[0].split()[0],16)-0x403000
+    if apps:
+        worker, = [row.split() for row in (folder/"reader.map").read_text().splitlines()
+                   if row.endswith(" app_worker")]
+        labels["app_worker"] = int(worker[0],16)-0x400000
     return (folder/"entry.elf").read_bytes(),clients,labels
 
 
 def dependencies(folder):
     raw = (folder/"asm.d").read_text().replace("\\\n"," ").replace("\\ ","|")
     names = [n.replace("|"," ") for n in raw.split()[2:]]
-    require(names[-4:]==[(folder/n).as_posix() for n in ("driver.bits","reader.bits","driver.bin","reader.bin")], "incbin externo")
-    files = set(names[:-4]) | {"kernel/input/boot.ld","ring3/input/client.ld"}
+    order = ("driver.bits","reader.bits","driver.bin","reader.bin")
+    if "kernel/apps/gate.inc" in names:
+        order = ("driver.bits","driver.bin","reader.bin","reader.bits")
+    require(names[-len(order):]==[(folder/n).as_posix() for n in order], "incbin externo")
+    files = set(names[:-len(order)]) | {"kernel/input/boot.ld","ring3/input/client.ld"}
     if "kernel/cpu/amd/ryzen_5_5600x/topology/parked.inc" in files:
         files.add("kernel/boot/ryzen_5_5600x.conf")
     for role in ("driver","reader"):
@@ -360,7 +372,7 @@ def check_inventory_and_cleanup(ops, labels):
                 ok = op.bytes == spec
             else:
                 ok = (op.mnemonic + " " + op.op_str).strip() == spec
-            require(ok, f"contrato de {start} en {pos}")
+            require(ok, f"contrato de {start} en {pos} {op.mnemonic} {op.op_str} / {spec}")
             pos += op.size
         if end:
             require(pos == labels[end], f"salida de {start}")
@@ -472,10 +484,16 @@ def analyze(image,clients,labels,deps):
     bridge = "bridge_selector" in labels
     extra = 3 if bridge else 0
     unified = "service_gate" in labels
-    pool = 4 if unified else 0
+    apps = "service_view" in labels
+    pool = 19 if apps else 4 if unified else 0
     definitions = MODULES.copy()
     live = "video_map" in labels
-    if live:
+    if apps:
+        require(live and unified and not bridge, "aplicaciones solo Q35 directo")
+        definitions.insert(10,("service_gate","apps/gate.inc","Prestar, temporizar y limpiar una instancia","worker_dma"))
+        definitions.insert(-1,("video_map","live/video.inc","Prestamo supervisor 800x600","bad_pitch"))
+        definitions.insert(-1,("scanline","live/scanline.inc","Copiar una fila del compositor","bad_line"))
+    elif live:
         require(not bridge and not unified and "scanline" in labels,"escritorio directo")
         definitions.insert(10,("video_map","live/video.inc","Prestamo supervisor 800x600","bad_pitch"))
         definitions.insert(-1,("scanline","live/scanline.inc","Copiar una fila del compositor","bad_line"))
@@ -535,19 +553,27 @@ def analyze(image,clients,labels,deps):
             and struct.unpack_from("<H",image,tss+102)[0]==104,"RSP0/IST")
     require(labels["state_end"]==labels["resume_end"]+(8 if bridge else 0)
             and not any(image[PAGE+labels["resume_end"]:PAGE+labels["state_end"]]),"estado inicial del puerto")
-    for role,next_label in (("driver","reader_limit"),("reader","resume_end")):
+    maps = [("driver","resume_end")] if apps else [("driver","reader_limit"),("reader","resume_end")]
+    for role,next_label in maps:
         pos=PAGE+labels[role+"_limit"]
         end=struct.unpack_from("<I",image,pos)[0]
         require(image[pos:PAGE+labels[next_label]]==resume_map(role,clients[role],end),"mapa de retorno")
     d,r=clients["driver"],clients["reader"]
-    require(PAGE<len(d)<=2*PAGE and 0<len(r)<=PAGE and d[:6]==r[:6]==bytes.fromhex("4889c80f05c3")
+    reader_pos = labels["reader_limit"]+(-9 if apps else 1)*PAGE
+    reader_end = struct.unpack_from("<I",image,reader_pos)[0]
+    payload = r.ljust((3+pool)*PAGE,b"\0")
+    if apps:
+        require(reader_pos==13*PAGE+3072 and PAGE<len(r)<=7168,"limite RX y mapa")
+        bits = resume_map("reader",r,reader_end)
+        payload = r[:PAGE]+bytes(2*PAGE)+r[PAGE:].ljust(3072,b"\0")+bits.ljust(1024,b"\0")+bytes(18*PAGE)
+    require(PAGE<len(d)<=2*PAGE and 0<len(r)<=(7168 if apps else PAGE) and d[:6]==r[:6]==bytes.fromhex("4889c80f05c3")
             and d[8:10]==b"\x0f\x0b","entradas de CPL3")
     require(labels["dma_receipt"]==PAGE+504==labels["early_tss"]-8,"destino de recibo")
     cmd=b"".join(struct.pack("<4Q",*( (0x2000000000000000,0) if tail==32 else
                      (0x3000000100000000,4096) ),0x1000000000000000,tail)
                  for tail in (32,64,96,128))
     require(image[3*PAGE:7*PAGE]==d[:PAGE]+bytes(PAGE)+d[PAGE:].ljust(PAGE,b"\0")+cmd.ljust(PAGE,b"\0")
-            and image[(10+extra)*PAGE:(13+extra+pool)*PAGE]==r.ljust((3+pool)*PAGE,b"\0"),"pila, carga o invalidacion")
+            and image[(10+extra)*PAGE:(13+extra+pool)*PAGE]==payload,"pila, carga o invalidacion")
     require(image[7*PAGE:(10+extra)*PAGE]==struct.pack("<4Q",1,0,0,0)*(128*(1+extra))+bytes(2*PAGE),"dominio inicial")
     code=image[PAGE:PAGE+size]
     cpu=cs.Cs(cs.CS_ARCH_X86,cs.CS_MODE_64)
@@ -582,10 +608,13 @@ def analyze(image,clients,labels,deps):
     for j,role in zip(checks,("driver","reader")):
         check,limit,bt=ops[j-2:j+1]
         offset=labels[role+"_limit"]
-        end=struct.unpack_from("<I",image,PAGE+offset)[0]
+        external = apps and role=="reader"
+        end=reader_end if external else struct.unpack_from("<I",image,PAGE+offset)[0]
+        match = (bt.operands[0].mem.base==0 and bt.disp==0x401c04 if external else
+                 bt.operands[0].mem.base==cs.x86.X86_REG_RIP and bt.address+bt.size+bt.disp==offset+4)
         require(check.mnemonic=="cmp" and check.operands[0].reg==cs.x86.X86_REG_RAX and
                 check.operands[1].imm==end and limit.mnemonic=="jae" and
-                bt.operands[0].mem.base==cs.x86.X86_REG_RIP and bt.address+bt.size+bt.disp==offset+4
+                match
                 and bt.operands[1].reg==cs.x86.X86_REG_EAX and ops[j+1].mnemonic=="jae"
                 and limit.operands[0].imm==ops[j+1].operands[0].imm==labels["schedule.bad"],
                 "limite o mascara de RIP")
@@ -680,7 +709,7 @@ def analyze(image,clients,labels,deps):
             and loss[-2].mnemonic=="mov" and touches(loss[-2],"closed")
             and loss[-2].operands[1].imm==4,"baja del lector")
     fresh=[i for i in ops if labels["rebuild_reader"]<=i.address<
-           (labels["bridge_route"] if unified else labels["aux_end"])]
+           (labels["bridge_route"] if unified and not apps else labels["aux_end"])]
     if unified:
         from tools.services.unified_contract import check_tasks
         check_tasks(image, labels, ops, fresh, touches)
@@ -719,9 +748,11 @@ def analyze(image,clients,labels,deps):
     require(sum(m["bytes"] for m in modules.values())==size+aux,"modulos")
     if live:
         from tools.desktop.live_contract import probes, user_sites
+        if apps:
+            from tools.desktop.apps_contract import probes
         controls = probes(image,labels)
         for name,module in modules.items():
-            module["evidence"] = "Reports/live.json"
+            module["evidence"] = "Reports/apps.json" if apps else "Reports/live.json"
             module["negative"] = {"video_map":"bad_pitch"}.get(name,"mutation_"+name)
     else:
         controls = variants(image,labels)
@@ -730,8 +761,22 @@ def analyze(image,clients,labels,deps):
     if live:
         # Agrupar aristas consecutivas para leer el mapa de saltos por filas.
         sites["edges"] = [" ".join(edges[j:j+4]) for j in range(0,len(edges),4)]
-        sites["user"] = user_sites(r,struct.unpack_from("<I",image,PAGE+labels["reader_limit"])[0])
-    data=(json.dumps(sites,indent=2)+"\n").encode("ascii")
+        sites["user"] = user_sites(r,reader_end)
+        if apps:
+            sites["edges"] = [" ".join(edges[j:j+10]) for j in range(0,len(edges),10)]
+            user = sites["user"]
+            links = [f"{k}>{v}" for k,v in user["edges"].items()]
+            user["edges"] = [" ".join(links[j:j+10]) for j in range(0,len(links),10)]
+    listing = json.dumps(sites,indent=2)
+    if not live:
+        # Cuatro destinos por fila, sin cambiar los elementos del arreglo JSON.
+        rows = [", ".join(json.dumps(edge) for edge in edges[j:j+4]) for j in range(0,len(edges),4)]
+        a = listing.index('  "edges": [')
+        b = listing.index("  ],",a)
+        listing = listing[:a]+'  "edges": [\n    '+",\n    ".join(rows)+"\n"+listing[b:]
+        require(json.loads(listing)==sites,"perdida de destinos")
+    require(len(listing.splitlines())<=1000,"dividir el mapa de sitios")
+    data=(listing+"\n").encode("ascii")
     return dict(image_sha256=sha256(image),bytes=size+aux,critical_bytes=size,data_bytes=(14+extra)*PAGE,
                 clients={n:dict(bytes=len(x),sha256=sha256(x)) for n,x in clients.items()},
-                modules=modules,sites="kernel/live/sites.json" if live else "kernel/cpu/amd/ryzen_5_5600x/contracts/parked-sites.json" if parked else "kernel/unified/sites.json" if unified else "kernel/input/bridge-sites.json" if bridge else "kernel/input/sites.json",sites_sha256=sha256(data)),data
+                modules=modules,sites="kernel/apps/sites.json" if apps else "kernel/live/sites.json" if live else "kernel/cpu/amd/ryzen_5_5600x/contracts/parked-sites.json" if parked else "kernel/unified/sites.json" if unified else "kernel/input/bridge-sites.json" if bridge else "kernel/input/sites.json",sites_sha256=sha256(data)),data

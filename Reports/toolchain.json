@@ -18,6 +18,7 @@
     "closure": "tools.closure",
     "test_fault_contract": "tools.core.test_fault_contract",
     "dependencies": "tools.dependencies",
+    "apps_bench": "tools.desktop.apps_bench",
     "desktop_preview": "tools.desktop.desktop_preview",
     "display_bench": "tools.desktop.display_bench",
     "live_bench": "tools.desktop.live_bench",
@@ -234,6 +235,25 @@
     "tools.dependencies": [
       "tools.amd.ryzen_inventory"
     ],
+    "tools.desktop.apps_bench": [
+      "tools.core.resources",
+      "tools.desktop.apps_contract",
+      "tools.desktop.apps_qemu",
+      "tools.desktop.live_bench",
+      "tools.input.input_bench",
+      "tools.platform.platform_contract"
+    ],
+    "tools.desktop.apps_contract": [
+      "tools.platform.platform_contract"
+    ],
+    "tools.desktop.apps_qemu": [
+      "tools.core.resources",
+      "tools.desktop.apps_contract",
+      "tools.input.input_bench",
+      "tools.input.input_dma",
+      "tools.input.input_inventory",
+      "tools.platform.platform_contract"
+    ],
     "tools.desktop.desktop_preview": [
       "tools.platform.platform_contract"
     ],
@@ -318,6 +338,7 @@
       "tools.input.usb_bench"
     ],
     "tools.input.input_contract": [
+      "tools.desktop.apps_contract",
       "tools.desktop.live_contract",
       "tools.input.bridge_contract",
       "tools.platform.platform_contract",
@@ -438,6 +459,7 @@
       "tools.services.unified_contract"
     ],
     "tools.services.unified_contract": [
+      "tools.desktop.apps_contract",
       "tools.platform.platform_contract"
     ],
     "tools.verify": [
@@ -448,6 +470,14 @@
     ]
   },
   "external": {
+    "tools.desktop.apps_bench": [
+      "kernel/manifest.json",
+      "Reports/apps-pixel.png",
+      "Reports/apps-bars.png"
+    ],
+    "tools.desktop.apps_qemu": [
+      "kernel/boot/limine.conf"
+    ],
     "tools.desktop.live_bench": [
       "tools/desktop/live_preview.rs",
       "kernel/manifest.json",
@@ -560,6 +590,7 @@
     "tools.amd.ipi_controls",
     "tools.amd.probe_versions",
     "tools.amd.resident_guard",
+    "tools.desktop.apps_contract",
     "tools.desktop.desktop_preview",
     "tools.desktop.display_contract",
     "tools.desktop.intro_preview",
@@ -572,7 +603,6 @@
     "tools.metal.metal_contract",
     "tools.services.abi_lock",
     "tools.services.services_contract",
-    "tools.services.unified_contract",
     "tools.amd.ryzen_contract",
     "tools.amd.test_ryzen",
     "tools.dependencies",
@@ -580,6 +610,7 @@
     "tools.checkpoint",
     "tools.platform.platform_bench",
     "tools.amd.local_contract",
+    "tools.services.unified_contract",
     "tools.desktop.live_contract",
     "tools.amd.pair_contract",
     "tools.services.driver_contract",
@@ -592,6 +623,7 @@
     "tools.input.input_review",
     "tools.amd.amd_bench",
     "tools.amd.ryzen_bench",
+    "tools.desktop.apps_qemu",
     "tools.desktop.live_qemu",
     "tools.desktop.workspace_bench",
     "tools.metal.metal_bench",
@@ -605,6 +637,7 @@
     "tools.metal.usb_b_controls",
     "tools.amd.local_bench",
     "tools.amd.pair_bench",
+    "tools.desktop.apps_bench",
     "tools.amd.survey_bench",
     "tools.metal.quarantine_bench",
     "tools.metal.usb_b_bench",
@@ -1338,6 +1371,53 @@
         "Reports/workspaces.json"
       ]
     },
+    "apps": {
+      "sources": [
+        "kernel/apps/gate.inc",
+        "kernel/cpu/early_tables.inc",
+        "kernel/entry/limine.inc",
+        "kernel/entry/q35.inc",
+        "kernel/entry/requests.inc",
+        "kernel/input/acpi.inc",
+        "kernel/input/boot.asm",
+        "kernel/input/boot.ld",
+        "kernel/input/clock.inc",
+        "kernel/input/gate.inc",
+        "kernel/input/irq.inc",
+        "kernel/input/lifetime.inc",
+        "kernel/input/pci.inc",
+        "kernel/input/queue.inc",
+        "kernel/input/rebuild.inc",
+        "kernel/input/reset.inc",
+        "kernel/input/schedule.inc",
+        "kernel/input/state.inc",
+        "kernel/input/transfer.inc",
+        "kernel/live/scanline.inc",
+        "kernel/live/video.inc",
+        "kernel/memory/boot_stack.inc",
+        "kernel/memory/domain.inc",
+        "kernel/memory/paging_root.inc",
+        "kernel/time/device_irq.inc",
+        "ring3/desktop/compositor.rs",
+        "ring3/desktop/horizon.rs",
+        "ring3/desktop/instances.rs",
+        "ring3/desktop/live.rs",
+        "ring3/desktop/spaces.rs",
+        "ring3/desktop/typeface.rs",
+        "ring3/drivers/contract.rs",
+        "ring3/drivers/usb-hid-boot/src/lib.rs",
+        "ring3/drivers/xhci/rings.rs",
+        "ring3/drivers/xhci/service.rs",
+        "ring3/input/call.rs",
+        "ring3/input/client.ld",
+        "ring3/input/driver.rs"
+      ],
+      "sites": "kernel/apps/sites.json",
+      "elf_sha256": "bc968f1ef810a112ad36025ce80c846b0712eccdcecaf8502030788ab0cdcd34",
+      "reports": [
+        "Reports/apps.json"
+      ]
+    },
     "live": {
       "sources": [
         "kernel/cpu/early_tables.inc",
@@ -1445,6 +1525,10 @@
     ],
     [
       "live_bench",
+      "--review"
+    ],
+    [
+      "apps_bench",
       "--review"
     ],
     [

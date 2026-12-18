@@ -1,0 +1,386 @@
+{
+  "state": "qemu",
+  "frozen": false,
+  "machine": "Q35 TCG 128 MiB, BSP, xHCI directo, AMD-Vi",
+  "image_sha256": "bc968f1ef810a112ad36025ce80c846b0712eccdcecaf8502030788ab0cdcd34",
+  "elf_bytes": 136168,
+  "reserved_bytes": 172032,
+  "code_bytes": 8176,
+  "critical_bytes": 4096,
+  "data_bytes": 57344,
+  "state_free": 628,
+  "clients": {
+    "driver": {
+      "bytes": 6440,
+      "sha256": "f340bbab4e36f3262b203d630391a78f8d52c0b6b1a163e4297dbbed0ff49305"
+    },
+    "reader": {
+      "bytes": 5692,
+      "sha256": "455bc40e4b2a781f5d416c66a23c9adfb1a9a6bce1583ed174483cc8c0b48074"
+    }
+  },
+  "mutations": {
+    "mutation__start": 4096,
+    "mutation_install_paging_root": 4171,
+    "mutation_install_early_tables": 4552,
+    "mutation_wake_fault": 4575,
+    "mutation_domain_map": 4682,
+    "mutation_device_setup": 5273,
+    "mutation_pair_gate": 5425,
+    "mutation_to_reader": 5985,
+    "mutation_clear_client": 6528,
+    "mutation_schedule": 7324,
+    "mutation_service_gate": 7715,
+    "mutation_clock_open": 131072,
+    "mutation_sleep_input": 131625,
+    "mutation_inventory": 132226,
+    "mutation_find_usb": 133047,
+    "mutation_check_ivrs": 133294,
+    "mutation_check_windows": 133615,
+    "mutation_reset_only": 133996,
+    "mutation_enqueue": 134322,
+    "mutation_video_map": 134707,
+    "mutation_scanline": 134912,
+    "mutation_reader_loss": 134982,
+    "door": 40960,
+    "driver": 12288,
+    "header": 68,
+    "receipt": 8696,
+    "idt": 10048,
+    "bitmap": 56324
+  },
+  "display_bytes": 1920000,
+  "scanline_bytes": 3200,
+  "stack_bytes": 528,
+  "cpu_w": null,
+  "cpu_c": null,
+  "pool_bytes": 73728,
+  "application_slots": 9,
+  "tile_bytes": 4096,
+  "rx_pages_shared": 2,
+  "stack_margin": 296,
+  "cases": {
+    "apps": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "ed37a6ee5e8a0c8393821e8923300e4ea00b18b954b9561cc8f15f008853b434",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 40,
+        "bdf": "00:05.0",
+        "bar": "0xc000000000",
+        "irq": 10
+      },
+      "frames": [
+        98480128
+      ],
+      "pictures": {
+        "pixel": "469616acc67f1009397ec4d33a09048040f5ef4a666c72edddadf7d65c1bf767",
+        "bars": "a6564e31091ee7572c2e1f74130df4e53229dc378b9d5bea402eaf1cdc0373b1"
+      },
+      "screens": [
+        "42237a5376fd64a7c8abd0048378b553615d156370fee78438c48b5df82255bb",
+        "c041b64a76063d2c683af6af34f2bf4e22b52060f6762cd1cbe0dee239a517cf",
+        "42237a5376fd64a7c8abd0048378b553615d156370fee78438c48b5df82255bb",
+        "c041b64a76063d2c683af6af34f2bf4e22b52060f6762cd1cbe0dee239a517cf",
+        "42237a5376fd64a7c8abd0048378b553615d156370fee78438c48b5df82255bb",
+        "c041b64a76063d2c683af6af34f2bf4e22b52060f6762cd1cbe0dee239a517cf",
+        "42237a5376fd64a7c8abd0048378b553615d156370fee78438c48b5df82255bb",
+        "c041b64a76063d2c683af6af34f2bf4e22b52060f6762cd1cbe0dee239a517cf",
+        "42237a5376fd64a7c8abd0048378b553615d156370fee78438c48b5df82255bb",
+        "42237a5376fd64a7c8abd0048378b553615d156370fee78438c48b5df82255bb",
+        "c041b64a76063d2c683af6af34f2bf4e22b52060f6762cd1cbe0dee239a517cf",
+        "c041b64a76063d2c683af6af34f2bf4e22b52060f6762cd1cbe0dee239a517cf",
+        "7e75fd460770d53e478e0d07cbf68ab212a820cc8dd063aec629b93eeae45c80",
+        "42237a5376fd64a7c8abd0048378b553615d156370fee78438c48b5df82255bb",
+        "c041b64a76063d2c683af6af34f2bf4e22b52060f6762cd1cbe0dee239a517cf",
+        "c041b64a76063d2c683af6af34f2bf4e22b52060f6762cd1cbe0dee239a517cf",
+        "7e75fd460770d53e478e0d07cbf68ab212a820cc8dd063aec629b93eeae45c80",
+        "42237a5376fd64a7c8abd0048378b553615d156370fee78438c48b5df82255bb",
+        "c041b64a76063d2c683af6af34f2bf4e22b52060f6762cd1cbe0dee239a517cf",
+        "c041b64a76063d2c683af6af34f2bf4e22b52060f6762cd1cbe0dee239a517cf",
+        "7e75fd460770d53e478e0d07cbf68ab212a820cc8dd063aec629b93eeae45c80",
+        "42237a5376fd64a7c8abd0048378b553615d156370fee78438c48b5df82255bb",
+        "c041b64a76063d2c683af6af34f2bf4e22b52060f6762cd1cbe0dee239a517cf",
+        "c041b64a76063d2c683af6af34f2bf4e22b52060f6762cd1cbe0dee239a517cf",
+        "7e75fd460770d53e478e0d07cbf68ab212a820cc8dd063aec629b93eeae45c80",
+        "42237a5376fd64a7c8abd0048378b553615d156370fee78438c48b5df82255bb",
+        "c041b64a76063d2c683af6af34f2bf4e22b52060f6762cd1cbe0dee239a517cf"
+      ],
+      "completion": {
+        "address": "0x5dda1f8",
+        "observed": 32,
+        "stopped_at": 0
+      },
+      "handles": [
+        65552,
+        65553,
+        65554,
+        65555,
+        65556,
+        65557,
+        65558,
+        65559,
+        65560
+      ],
+      "renewed": [
+        131088,
+        131089,
+        131090,
+        131091,
+        131092,
+        131093,
+        131094,
+        131095,
+        131096
+      ],
+      "seconds": 3.218,
+      "cpu_seconds": 2.2344,
+      "events": 164,
+      "debug": "K",
+      "presentations": 66,
+      "idle_ticks": 42,
+      "sent": 164,
+      "received": 164,
+      "denied": 116,
+      "irq_count": 197,
+      "expired": 0,
+      "last_fault": 0,
+      "invalidations": 0,
+      "rejected_dma": [],
+      "image_sha256": "bc968f1ef810a112ad36025ce80c846b0712eccdcecaf8502030788ab0cdcd34"
+    },
+    "worker_map": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "ed37a6ee5e8a0c8393821e8923300e4ea00b18b954b9561cc8f15f008853b434",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 40,
+        "bdf": "00:05.0",
+        "bar": "0xc000000000",
+        "irq": 10
+      },
+      "frames": [
+        98480128
+      ],
+      "pictures": {},
+      "screens": [],
+      "completion": {
+        "address": "0x5dda1f8",
+        "observed": 32,
+        "stopped_at": 0
+      },
+      "debug": "K",
+      "leaves": 4,
+      "stack_frame": 23,
+      "writable": true,
+      "invalidations": 0,
+      "rejected_dma": [],
+      "image_sha256": "9325e29fc4200e9b7681cbbbff4db21106d3dd3e485fee3d41421cf577a28c1b"
+    },
+    "manager_map": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "ed37a6ee5e8a0c8393821e8923300e4ea00b18b954b9561cc8f15f008853b434",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 40,
+        "bdf": "00:05.0",
+        "bar": "0xc000000000",
+        "irq": 10
+      },
+      "frames": [
+        98480128
+      ],
+      "pictures": {},
+      "screens": [],
+      "completion": {
+        "address": "0x5dda1f8",
+        "observed": 32,
+        "stopped_at": 0
+      },
+      "debug": "K",
+      "leaves": 4,
+      "stack_frame": 20,
+      "writable": false,
+      "invalidations": 0,
+      "rejected_dma": [],
+      "image_sha256": "79cd7269829a022a6f41dce1df5cdced31d4ed977fcf6260b25f72c0adcd4640"
+    },
+    "bad_pitch": {
+      "debug": "KB!",
+      "image_sha256": "054f3d89dc2ee04d0d16a7b3b43bc8938c4a00df4e477ef228764309734d0350"
+    },
+    "reader_video": {
+      "debug": "KPZ",
+      "fault": "0xffffffff8002b000",
+      "image_sha256": "81f16cb2a0a43b46c5b816fcb6bdd67949153da7859a8fadc0947f1557eddeb8"
+    },
+    "worker_dma": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "ed37a6ee5e8a0c8393821e8923300e4ea00b18b954b9561cc8f15f008853b434",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 40,
+        "bdf": "00:05.0",
+        "bar": "0xc000000000",
+        "irq": 10
+      },
+      "frames": [
+        98480128
+      ],
+      "pictures": {},
+      "screens": [],
+      "completion": {
+        "address": "0x5dda1f8",
+        "observed": 32,
+        "stopped_at": 0
+      },
+      "error": -6,
+      "seconds": 0.141,
+      "cpu_seconds": 0.1406,
+      "events": 11,
+      "debug": "KP",
+      "presentations": 4,
+      "idle_ticks": 42,
+      "sent": 11,
+      "received": 11,
+      "denied": 12,
+      "irq_count": 10,
+      "expired": 0,
+      "last_fault": 4214784,
+      "invalidations": 0,
+      "rejected_dma": [],
+      "image_sha256": "e14988b370befd89cb8c870274b912a1da8a1ebf6c5cee8a782f58d74e59db07"
+    },
+    "worker_spin": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "ed37a6ee5e8a0c8393821e8923300e4ea00b18b954b9561cc8f15f008853b434",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 40,
+        "bdf": "00:05.0",
+        "bar": "0xc000000000",
+        "irq": 10
+      },
+      "frames": [
+        98480128
+      ],
+      "pictures": {},
+      "screens": [],
+      "completion": {
+        "address": "0x5dda1f8",
+        "observed": 32,
+        "stopped_at": 0
+      },
+      "error": -5,
+      "seconds": 0.203,
+      "cpu_seconds": 0.1718,
+      "events": 11,
+      "debug": "K",
+      "presentations": 4,
+      "idle_ticks": 41,
+      "sent": 11,
+      "received": 11,
+      "denied": 12,
+      "irq_count": 10,
+      "expired": 0,
+      "last_fault": 0,
+      "invalidations": 0,
+      "rejected_dma": [],
+      "image_sha256": "0fc70aa903764abcb905ca0847c5aceaf76f4586b5d7c85f51824faf39591744"
+    },
+    "worker_reply": {
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "ed37a6ee5e8a0c8393821e8923300e4ea00b18b954b9561cc8f15f008853b434",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 40,
+        "bdf": "00:05.0",
+        "bar": "0xc000000000",
+        "irq": 10
+      },
+      "frames": [
+        98480128
+      ],
+      "pictures": {},
+      "screens": [],
+      "completion": {
+        "address": "0x5dda1f8",
+        "observed": 32,
+        "stopped_at": 0
+      },
+      "error": -6,
+      "seconds": 0.141,
+      "cpu_seconds": 0.1094,
+      "events": 11,
+      "debug": "K",
+      "presentations": 4,
+      "idle_ticks": 43,
+      "sent": 11,
+      "received": 11,
+      "denied": 12,
+      "irq_count": 10,
+      "expired": 0,
+      "last_fault": 0,
+      "invalidations": 0,
+      "rejected_dma": [],
+      "image_sha256": "2c38c529ee2e308affbc7c15a07606bd4f3fe7f936339ee2c937678613c3b254"
+    }
+  },
+  "nasm": "NASM version 3.02 compiled on Jun 28 2026",
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "qemu": "QEMU emulator version 11.1.0 (v11.1.0-12130-ge470268ff4)"
+}
