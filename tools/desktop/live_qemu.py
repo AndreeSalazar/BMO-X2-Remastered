@@ -5,6 +5,7 @@ import time
 
 from tools.core.resources import process_seconds
 from tools.desktop.live_contract import probes
+from tools.desktop.pointer_qemu import check_mouse
 from tools.input.input_bench import boot, inspect, verify_trace
 from tools.input.input_dma import capture
 from tools.input.input_inventory import inventory
@@ -15,7 +16,7 @@ STEPS = [("kp_2",0),("+meta_l",0),("2",0),("kp_1",0)]
 STEPS += [("kp_"+str(n),n-1) for n in range(2,10)]
 STEPS += [("kp_9",8),("unplug",8),("kp_1",8),("f2",264),("f2",8),
           ("f3",520),("esc",8),("+meta_r",8),("kp_1",0),("-meta_r",0),
-          ("f2",256),("f3",512),("+meta_l",512),("kp_5",4),("-meta_l",4)]
+          ("f2",256),("f3",512),("esc",0),("+meta_l",0),("kp_5",4),("-meta_l",4)]
 # Mantener Super durante ocho vueltas completas, mas de 64 presentaciones.
 STEPS += [("+meta_r",4)]+[("kp_"+str(n),n-1) for _ in range(8) for n in range(1,10)]+[("-meta_r",8)]
 SHOTS = {0:"home",264:"cabin",520:"system"}
@@ -120,6 +121,9 @@ def journey(m,case,proc,l):
     end = process_seconds(proc)
     result["load"] = dict(seconds=(time.perf_counter_ns()-wall)/1e9,qmp_ms=samples,
         cpu_seconds=None if cpu is None or end is None else round(end-cpu,4))
+    result["pointer"] = check_mouse(m,case,proc,events,frames,page,field,wait,idle,ports,shot)
+    events += result["pointer"]["messages"]
+    frames += result["pointer"]["updates"]
     require(hex(maps())==result["video"],"cambio de destino")
     result.update(screens=screens,pictures={SHOTS[v]:d for v,d in pictures.items()},
                   presentations=frames,events=events,debug=(case/"debug.log").read_text("ascii"))

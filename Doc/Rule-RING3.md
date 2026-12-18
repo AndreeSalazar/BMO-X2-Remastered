@@ -121,3 +121,17 @@ Rojo bloquea el uso afectado ante autoridad indebida, W+X, corrupcion o
 presupuesto excedido. Amarillo identifica evidencia incompleta. Verde
 solo acredita el caso y el perfil ensayados. Mantener la secuencia
 `diseno -> host -> qemu -> metal -> congelado`.
+
+## Foco y puntero del escritorio live
+
+- El compositor es el unico escritor del espacio activo, su posicion y
+  su foco. Al cambiar se recupera el par guardado. Las teclas y botones
+  fisicos pertenecen a la sesion de entrada y se liberan al retirarla.
+- Mover el puntero no cambia el foco. Un flanco izquierdo selecciona
+  como maximo un destino. No repetir el clic en el espacio de llegada.
+  Recortar la punta antes de buscar destinos y el dibujo al publicar.
+- Una seleccion local no concede autoridad ni entrega entrada a otra
+  aplicacion. Antes de enrutar a terceros se exigira un handle vigente.
+- Comparar el cuadro visible con un dibujo completo tras cada evento
+  del [ensayo de raton](Ring3/ESCRITORIO-USB.md), tambien al desconectar,
+  recortar en bordes y restaurar los nueve espacios.

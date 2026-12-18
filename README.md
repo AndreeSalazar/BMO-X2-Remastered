@@ -51,21 +51,23 @@ one bounded row per call.
 ![Workspace one captured from the live QEMU guest](Reports/live-home.png)
 
 Run `python -B -m tools live_bench --show` from the project root. Give
-the QEMU window keyboard focus. Use the physical numeric keypad.
+the QEMU window focus. Each of the nine workspaces remembers its own
+pointer position and focused panel until the compositor exits. Moving
+the mouse never steals focus. [See a click in workspace six](Reports/live-pointer.png).
 
 | Keys | Action |
 |---|---|
-| Left or right Super + keypad 1 through 9 | Select a workspace and dismiss the panel |
-| F2 | Toggle [Cabin](Reports/live-cabin.png) with shortcut hints |
-| F3 | Toggle [System](Reports/live-system.png) with the guest profile |
-| Esc | Return to the selected workspace |
+| Left or right Super + keypad 1 through 9, or click a numbered button | Restore the selected workspace |
+| F2 or click Cabina | Toggle [Cabin](Reports/live-cabin.png) with shortcut hints |
+| F3 or click Sistema | Toggle [System](Reports/live-system.png) with the guest profile |
+| Esc or click the background | Dismiss the current panel |
 
-The [live test](Doc/Ring3/ESCRITORIO-USB.md) delivered all 197 messages,
-including the startup sequence, and checked 102 screenshots across 89
-presentations. Workspaces currently hold a background and selection.
-Application windows, pointer focus and frame-atomic updates remain open.
+The [live test](Doc/Ring3/ESCRITORIO-USB.md) delivered all 386 messages,
+including startup, and checked 290 screenshots across 206 updates. Moving
+the pointer redraws at most 32 rows. Application windows, input routing
+between processes and frame-atomic updates remain open.
 The image reserves 92 KiB including 56 KiB of supervisor data. NASM uses
-8,012 bytes, 3,989 of them critical. The compositor uses 3,900 bytes of
+8,012 bytes, 3,989 of them critical. The compositor uses 4,062 bytes of
 code and constants and shares its private stack page with a 3,200-byte
 row buffer. The bridged image retains its own 120 KiB reservation.
 
@@ -431,7 +433,7 @@ published frames. The tile test runs six QEMU boots with two isolated Rust servi
 The surface test runs 16 QEMU boots covering page permissions, cancellation and reuse.
 The display test compares five final views, samples the animation and checks fifteen failure cases.
 The workspace test boots three USB cases and checks the resulting views on the host.
-The live test boots four cases, reconnects the virtual keyboard and compares guest RGB.
+The live test boots four cases, reconnects the USB keyboard and mouse and compares guest RGB.
 The last command returns **2** while physical requirements remain open.
 Use `python -B -m tools checkpoint` for the general boot and USB regressions.
 Run `python -B -m tools` for the complete command list.
@@ -502,7 +504,7 @@ and [test output cleanup](tools/README.md#limpieza-de-ejecuciones).
 
 ### Next steps
 
-1. Add pointer focus and per-workspace application surfaces. Test atomic
+1. Add per-workspace application surfaces and route clicks through revocable handles. Test atomic
    frame replacement, cancellation and restart before integrating SMP.
 2. Confirm probe 05 on the board before planning a separate Ryzen display test.
    Check cancellation, rejected handles and the second session.

@@ -12,7 +12,7 @@ TARGET = ROOT/"Reports/toolchain.json"
 # Entradas del anfitrion que no son imports Python.
 EXTERNAL = {
     "tools.desktop.live_bench":["tools/desktop/live_preview.rs","kernel/manifest.json",
-        "Reports/live-home.png","Reports/live-cabin.png","Reports/live-system.png"],
+        "Reports/live-home.png","Reports/live-cabin.png","Reports/live-system.png","Reports/live-pointer.png"],
     "tools.desktop.live_qemu":["kernel/boot/limine.conf"],
     "tools.services.abi_lock":["tools/services/abi_v01.rs","ring3/drivers/contract.rs"],
     "tools.desktop.workspace_bench":["tools/desktop/workspaces.rs","ring3/desktop/lib.rs",

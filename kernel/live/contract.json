@@ -1,5 +1,5 @@
 {
-  "image_sha256": "33a2b70493933489e4e7884489a688d868b0bf117fd75bf05ffb47ca17c108c5",
+  "image_sha256": "cc71fda601405e4da91a0d3030046058129f79bd72d476a8b2fc02e095105b30",
   "bytes": 8012,
   "critical_bytes": 3989,
   "data_bytes": 57344,
@@ -9,8 +9,8 @@
       "sha256": "f340bbab4e36f3262b203d630391a78f8d52c0b6b1a163e4297dbbed0ff49305"
     },
     "reader": {
-      "bytes": 3900,
-      "sha256": "ec828e47936a8c8d26e073f94e51771b076ad6dc45f4b3e4f2225d71122ca024"
+      "bytes": 4062,
+      "sha256": "2d218d0a52773613dba3db565aadde3ef805e0936d490aa4969353f8752bbebf"
     }
   },
   "modules": {
@@ -268,7 +268,7 @@
       "binary": "entry.elf",
       "offset": 3350,
       "bytes": 415,
-      "sha256": "95c514ac8d8e79a4a06f33d81acc1fbac1f0a0840e99deb4de41c23ceb44ec22",
+      "sha256": "a7cd5131db9eeecc5e12d79f85fc4c04acecd7141c8176e7a3df92ffe2e47640",
       "purpose": "Conservar y alternar marcos CPL3",
       "negative": "mutation_schedule",
       "evidence": "Reports/live.json",
@@ -629,5 +629,5 @@
     }
   },
   "sites": "kernel/live/sites.json",
-  "sites_sha256": "b52b88e670c3350d083c6f8bf66cc44ea542e9ed1840c84216217d2e15d13648"
+  "sites_sha256": "d3250b7c515820d290ca41f414d53c8e204590405adec42918c92e57c05af2d1"
 }

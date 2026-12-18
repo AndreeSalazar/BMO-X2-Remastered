@@ -257,6 +257,7 @@
       "tools.core.resources",
       "tools.desktop.live_contract",
       "tools.desktop.live_qemu",
+      "tools.desktop.pointer_qemu",
       "tools.input.input_bench",
       "tools.input.input_contract",
       "tools.platform.platform_contract"
@@ -268,9 +269,14 @@
     "tools.desktop.live_qemu": [
       "tools.core.resources",
       "tools.desktop.live_contract",
+      "tools.desktop.pointer_qemu",
       "tools.input.input_bench",
       "tools.input.input_dma",
       "tools.input.input_inventory",
+      "tools.platform.platform_contract"
+    ],
+    "tools.desktop.pointer_qemu": [
+      "tools.core.resources",
       "tools.platform.platform_contract"
     ],
     "tools.desktop.surface_bench": [
@@ -447,7 +453,8 @@
       "kernel/manifest.json",
       "Reports/live-home.png",
       "Reports/live-cabin.png",
-      "Reports/live-system.png"
+      "Reports/live-system.png",
+      "Reports/live-pointer.png"
     ],
     "tools.desktop.live_qemu": [
       "kernel/boot/limine.conf"
@@ -556,6 +563,7 @@
     "tools.desktop.desktop_preview",
     "tools.desktop.display_contract",
     "tools.desktop.intro_preview",
+    "tools.desktop.pointer_qemu",
     "tools.desktop.surface_guard",
     "tools.input.bridge_contract",
     "tools.input.input_dma",
@@ -1370,7 +1378,7 @@
         "ring3/input/driver.rs"
       ],
       "sites": "kernel/live/sites.json",
-      "elf_sha256": "33a2b70493933489e4e7884489a688d868b0bf117fd75bf05ffb47ca17c108c5",
+      "elf_sha256": "cc71fda601405e4da91a0d3030046058129f79bd72d476a8b2fc02e095105b30",
       "reports": [
         "Reports/live.json"
       ]

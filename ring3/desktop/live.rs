@@ -12,14 +12,22 @@ fn note(offset: usize, value: u64) {
     unsafe { (0x402000 as *mut u64).add(offset).write_volatile(value) }
 }
 
-fn paint(view: &Spaces, token: u64, generation: u64) {
+fn paint(view: &Spaces, token: u64, generation: u64, previous: i32) {
+    let seat = view.seat();
+    let mut lines = 0;
     for y in 0..600 {
+        if previous >= 0 && (y-previous) as u32 >= 16 && (y-seat.y as i32) as u32 >= 16 {
+            continue;
+        }
         // Exclusivo del compositor. Sin referencia mutable al cruzar SYSCALL.
         let line = unsafe { &mut *(0x402040 as *mut [u32; 800]) };
         Canvas { line, y }.draw(view);
         expect(request(token, 8, y as u64, 1), 0);
+        lines += 1;
     }
-    note(2, (generation << 32) | ((view.panel as u64) << 8) | view.page as u64);
+    note(4, lines);
+    note(3, seat.x as u64 | ((seat.y as u64)<<16));
+    note(2, (generation << 32) | ((seat.panel as u64) << 8) | view.page as u64);
 }
 
 #[unsafe(no_mangle)]
@@ -34,6 +42,7 @@ pub extern "C" fn start() -> ! {
     loop {
         match request(rx, 1, 0, 0) {
             Reply(0, word) => {
+                let old = view.seat().y;
                 if word == 0x10003 || word == 0x20003 {
                     view.release();
                     // Verificar caducidad, operacion y limites antes de pintar.
@@ -48,7 +57,7 @@ pub extern "C" fn start() -> ! {
                     continue;
                 }
                 frame += 1;
-                paint(&view, rx + 4, frame);
+                paint(&view, rx + 4, frame, if word >> 16 == 3 { old as i32 } else { -1 });
                 count += 1;
                 note(0, count);
             }

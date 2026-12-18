@@ -7,6 +7,7 @@ from pathlib import Path
 
 from tools.core.resources import source_lines
 from tools.desktop.live_qemu import trials, STEPS, SHOTS
+from tools.desktop.pointer_qemu import plan
 from tools.desktop.live_contract import probes
 from tools.input.input_bench import boot
 from tools.input.input_contract import analyze, assemble, dependencies
@@ -67,6 +68,14 @@ def frames(folder):
     require(len(rgb)==len(views)*n,"tamano RGB")
     hashes = {v:sha256(rgb[j*n:j*n+n]) for j,v in enumerate(views)}
     require(len(set(hashes.values()))==len(views) and set(range(9))<=set(views),"vistas distintas")
+    coords = sorted({target for _,target,_,_ in plan()[0]})
+    for start in range(0,len(coords),8):
+        batch = coords[start:start+8]
+        args = [f"{view},{x},{y}" for view,x,y in batch]
+        raw = subprocess.check_output([exe,*args],cwd=folder)
+        require(len(raw)==len(batch)*n,"RGB de raton")
+        for j,point in enumerate(batch):
+            hashes[point] = sha256(raw[j*n:(j+1)*n])
     return hashes
 
 
@@ -83,11 +92,19 @@ def verify(rows,image,l,hashes):
     row = rows["live"]
     views = [0]+[view for _,view in STEPS]
     count = 3+sum(1 if key=="unplug" or key[0] in "+-" else 2 for key,_ in STEPS)
+    pointer = row["pointer"]
+    actions,totals = plan()
+    require(all(pointer[k]==v for k,v in totals.items()) and pointer["irq_delta"]>0,
+            "balance de raton")
+    require(len(pointer["screens"])==len(actions),"capturas de raton")
+    for j,(_,point,_,_) in enumerate(actions):
+        require(pointer["screens"][j]==hashes[point],f"RGB del raton en paso {j+1} {point}")
+    count += totals["messages"]
     require(row["debug"]=="K" and row["events"]==row["sent"]==row["received"]==count
             and row["irq_count"]>0 and row["denied"]>=8 and row["expired"]==row["last_fault"]==0
             and not row["rejected_dma"] and not row["invalidations"] and row["idle"]["ticks"]>0
             and len(row["load"]["qmp_ms"])==len(STEPS),"balance USB")
-    require(row["presentations"]==1+sum(a!=b for a,b in zip(views,views[1:]))>64
+    require(row["presentations"]==1+sum(a!=b for a,b in zip(views,views[1:]))+totals["updates"]>64
             and set(row["pictures"])==set(SHOTS.values()),"persistencia")
     require(len(row["screens"])==len(views),"faltan capturas")
     for j,(view,screen) in enumerate(zip(views,row["screens"])):
@@ -116,7 +133,7 @@ def main():
             rows = trials(folder,image,l)
         verify(rows,image,l,frames(folder))
         row = rows["live"]
-        for name,digest in row["pictures"].items():
+        for name,digest in dict(row["pictures"],pointer=row["pointer"]["png"]).items():
             target = ROOT/"Reports"/("live-"+name+".png")
             source = target if args.review else folder/"live"/(name+".png")
             require(sha256(source.read_bytes())==digest,"captura "+name)
