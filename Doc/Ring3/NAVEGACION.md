@@ -62,7 +62,10 @@ El [contrato](../../kernel/unified/workspaces.json) hereda modulos, limites,
 fuentes y operaciones de unified. Declara las cuatro huellas que cambian
 por operandos derivados y la huella de todos los sitios regenerados.
 
-Lo siguiente en Ring 3 es conectar el lector con un compositor persistente
+El perfil [live](ESCRITORIO-USB.md) ya conecta teclado y compositor en
+Q35 directo. Sus nueve espacios y paneles F2/F3 sustituyen el esquema de
+tres vistas solo en ese perfil. Para el perfil con puente sigue pendiente
+conectar el lector con un compositor persistente
 por un canal acotado. Definir entrega de la ultima pagina, cancelacion,
 reapertura sin teclas heredadas y reposo sin redibujar. Despues se debe
 capturar cada cambio dentro de la misma maquina virtual, integrar cursor

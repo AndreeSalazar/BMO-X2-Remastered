@@ -1,6 +1,7 @@
 kernel/cpu/amd/ryzen_5_5600x/contracts/surface-sites.json text eol=lf
 kernel/cpu/amd/ryzen_5_5600x/contracts/tile-sites.json text eol=lf
 kernel/display/sites.json text eol=lf
+kernel/live/*.json text eol=lf
 kernel/input/sites.json text eol=lf
 kernel/services/sites.json text eol=lf
 kernel/unified/sites.json text eol=lf

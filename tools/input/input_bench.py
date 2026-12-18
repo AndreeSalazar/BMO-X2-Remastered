@@ -28,7 +28,7 @@ REBUILD=("renew_reader","renew_stall","reader_twice")
 RESTART=("restart","relocated_restart","combined","exhaust",*FORCED,*FAILED)
 
 
-def boot(case,image,observe,bridge=False,local=False,configure_machine=configure,parked=False,survey=False):
+def boot(case,image,observe,bridge=False,local=False,configure_machine=configure,parked=False,survey=False,interactive=False):
     esp=case/"esp"
     loader=esp/("EFI/BMO-X2" if local else "EFI/BOOT")
     loader.mkdir(parents=True)
@@ -47,6 +47,11 @@ def boot(case,image,observe,bridge=False,local=False,configure_machine=configure
     q=LLVM.parent.parent/"qemu/qemu-system-x86_64.exe"
     for name,src in [("code","edk2-x86_64-code.fd"),("vars","edk2-i386-vars.fd")]:
         shutil.copyfile(q.parent/"share"/src,case/(name+".fd"))
+    if interactive:
+        require(case.name=="live" and not (local or bridge or parked or survey),"visor Q35 directo")
+        subprocess.run([*controller_args(q),"-global","hpet.msi=on","-name","BMO-X2_R / USB Desktop"],
+                       cwd=case,check=True)
+        return
     with socket.socket() as sock:
         sock.bind(("127.0.0.1",0))
         addr=sock.getsockname()

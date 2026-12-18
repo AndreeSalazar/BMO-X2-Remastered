@@ -11,6 +11,9 @@ ROOT = Path(__file__).resolve().parents[1]
 TARGET = ROOT/"Reports/toolchain.json"
 # Entradas del anfitrion que no son imports Python.
 EXTERNAL = {
+    "tools.desktop.live_bench":["tools/desktop/live_preview.rs","kernel/manifest.json",
+        "Reports/live-home.png","Reports/live-cabin.png","Reports/live-system.png"],
+    "tools.desktop.live_qemu":["kernel/boot/limine.conf"],
     "tools.services.abi_lock":["tools/services/abi_v01.rs","ring3/drivers/contract.rs"],
     "tools.desktop.workspace_bench":["tools/desktop/workspaces.rs","ring3/desktop/lib.rs",
         "ring3/desktop/navigation.rs","Reports/desktop-host.json","kernel/manifest.json"],
@@ -68,6 +71,8 @@ def profiles():
     manifest = json.loads(checked("kernel/manifest.json"))
     result = {}
     for name,pin in manifest.items():
+        if name=="live":
+            pin = json.loads(checked(pin["contract"],pin["sha256"]))
         if name=="workspaces":
             extension = json.loads(checked(pin["contract"],pin["sha256"]))
             if extension["base_sha256"]!=manifest["unified"]["image_sha256"]:

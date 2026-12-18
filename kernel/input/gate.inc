@@ -125,6 +125,8 @@ pair_gate:
     cmp rdi, [hot(rx)]
 %ifdef INPUT_UNIFIED
     jne service_gate
+%elifdef INPUT_DESK
+    jne scanline
 %else
     jne refuse
 %endif

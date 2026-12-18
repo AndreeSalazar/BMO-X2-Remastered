@@ -160,6 +160,7 @@ def main():
     run("services_bench", "--review")
     run("unified_bench", "--review")
     run("workspace_bench", "--review")
+    run("live_bench", "--review")
     run("test_ryzen")
     run("ryzen_bench", "--review")
     run("metal_bench", "--review")

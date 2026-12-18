@@ -347,4 +347,8 @@ check_windows:
     lea rax, [r14+(17+DTE_EXTRA)*PAGE+3]
     bts rax, 63
     mov [paging_pt+14*8], rax
+%ifdef INPUT_DESK
+    jmp video_map
+%else
     jmp publish_domain
+%endif

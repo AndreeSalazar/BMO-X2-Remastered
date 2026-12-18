@@ -100,6 +100,8 @@ reader_fx_addr equ reader_fx
 service_slots: times 4 dq 0
 active_service: dq 0
 service_due: dq 0
+%elifdef INPUT_DESK
+reader_fx_addr equ reader_fx
 %else
 reader_fx: clean
 %endif

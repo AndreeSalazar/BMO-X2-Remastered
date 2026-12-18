@@ -75,10 +75,10 @@ def assemble(folder):
             {s:sha256((ROOT/s).read_bytes()) for s in sorted(sources)},(folder/"user.bin").read_bytes())
 
 
-def stack_depth(ops,edges):
+def stack_depth(ops,edges,*,live=False):
     # Seguir tambien los marcos de los auxiliares de Rust y el memset de la GOT R NX.
     by_ip = {i.address:i for i in ops}
-    todo = [(USER,0,())]
+    todo = [(0x400010 if live else USER,0,())]
     seen = {}
     high = 0
     while todo:
@@ -100,6 +100,10 @@ def stack_depth(ops,edges):
             require(frames and depth==frames[-1][1]+8,"retorno de Rust")
             todo.append((frames[-1][0],depth-8,frames[:-1]))
             continue
+        if op=="syscall" and live:
+            require(ip==0x400003 and frames and depth>=8,"retorno de llamada de pantalla")
+            todo.append((nxt,depth,frames))
+            continue
         if op=="syscall":
             require(ip==USER+25 and depth==0 and not frames,"marco terminal")
             continue
@@ -119,7 +123,10 @@ def stack_depth(ops,edges):
             todo.append((edges[ip],depth,frames))
         if op!="jmp":
             todo.append((nxt,depth,frames))
-    require((USER+25,()) in seen,"salida Rust")
+    if live:
+        require(any(ip==0x400003 for ip,_ in seen),"falta puerta del compositor")
+    else:
+        require((USER+25,()) in seen,"salida Rust")
     return high
 
 

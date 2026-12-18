@@ -45,7 +45,7 @@ def resume_map(role,blob,end):
     return struct.pack("<I",end)+bits
 
 
-def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False):
+def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False, live=False):
     ld=LLVM/"ld.lld.exe"
     clients={}
     limits=[]
@@ -55,9 +55,14 @@ def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False
         if workspaces and role=="reader":
             require(unified and bridge and not parked,"perfil de escritorios")
             flags += ["--cfg","workspaces"]
+        source = f"ring3/input/{role}.rs"
+        if live and role=="reader":
+            require(not (bridge or unified or parked or workspaces),"perfil de escritorio directo")
+            source = "ring3/desktop/live.rs"
+            limits.append("-DINPUT_DESK=1")
         run("rustc",*flags,"--out-dir",folder,"--crate-type=lib","--edition=2024","--target","x86_64-unknown-none","-Dwarnings",
             "-Copt-level=z","-Cpanic=abort","-Crelocation-model=static",
-            f"--emit=dep-info={folder/(role+'.d')},obj={folder/(role+'.o')}",f"ring3/input/{role}.rs")
+            f"--emit=dep-info={folder/(role+'.d')},obj={folder/(role+'.o')}",source)
         layout=folder/(role+".map")
         run(ld,"-m","elf_x86_64","-Map="+str(layout),f"--defsym=base={base}","-T","ring3/input/client.ld","--oformat=binary",
             "--gc-sections",folder/(role+".o"),"-o",raw)
@@ -361,6 +366,9 @@ def check_inventory_and_cleanup(ops, labels):
             require(pos == labels[end], f"salida de {start}")
         return pos
 
+    if "video_map" in labels:
+        from tools.desktop.live_contract import check_video
+        check_video(ops,labels,sequence)
     read = ("call", "pci_read")
     fail = ("jne", "find_usb.bad")
     parked = "inventory.parked" in labels
@@ -466,6 +474,11 @@ def analyze(image,clients,labels,deps):
     unified = "service_gate" in labels
     pool = 4 if unified else 0
     definitions = MODULES.copy()
+    live = "video_map" in labels
+    if live:
+        require(not bridge and not unified and "scanline" in labels,"escritorio directo")
+        definitions.insert(10,("video_map","live/video.inc","Prestamo supervisor 800x600","bad_pitch"))
+        definitions.insert(-1,("scanline","live/scanline.inc","Copiar una fila del compositor","bad_line"))
     if bridge:
         names = [item[0] for item in definitions]
         definitions.insert(names.index("clock_open"),
@@ -634,7 +647,7 @@ def analyze(image,clients,labels,deps):
         return any(a.type==cs.CS_OP_MEM and a.mem.base==cs.x86.X86_REG_RIP and
                    op.address+op.size+a.mem.disp==labels[field] for a in op.operands)
 
-    if unified:
+    if unified or live:
         labels=dict(labels,reader_fx=labels["reader_fx_addr"])
     check_inventory_and_cleanup(ops,labels)
     check_completion(ops,labels,touches)
@@ -704,9 +717,21 @@ def analyze(image,clients,labels,deps):
                            sha256=sha256(image[pos:pos+b-a]),purpose=purpose,negative=negative,
                            evidence="Reports/parked.json" if parked else "Reports/unified.json" if unified else "Reports/input-bridge.json" if bridge else "Reports/input.json",allowed=sorted({i.mnemonic for i in ops if a<=i.address<b}))
     require(sum(m["bytes"] for m in modules.values())==size+aux,"modulos")
+    if live:
+        from tools.desktop.live_contract import probes, user_sites
+        controls = probes(image,labels)
+        for name,module in modules.items():
+            module["evidence"] = "Reports/live.json"
+            module["negative"] = {"video_map":"bad_pitch"}.get(name,"mutation_"+name)
+    else:
+        controls = variants(image,labels)
     sites=dict(writes=writes,special=special,edges=edges,dependencies=deps,
-               controls={k:sha256(v) for k,v in variants(image,labels).items()})
+               controls={k:sha256(v) for k,v in controls.items()})
+    if live:
+        # Agrupar aristas consecutivas para leer el mapa de saltos por filas.
+        sites["edges"] = [" ".join(edges[j:j+4]) for j in range(0,len(edges),4)]
+        sites["user"] = user_sites(r,struct.unpack_from("<I",image,PAGE+labels["reader_limit"])[0])
     data=(json.dumps(sites,indent=2)+"\n").encode("ascii")
     return dict(image_sha256=sha256(image),bytes=size+aux,critical_bytes=size,data_bytes=(14+extra)*PAGE,
                 clients={n:dict(bytes=len(x),sha256=sha256(x)) for n,x in clients.items()},
-                modules=modules,sites="kernel/cpu/amd/ryzen_5_5600x/contracts/parked-sites.json" if parked else "kernel/unified/sites.json" if unified else "kernel/input/bridge-sites.json" if bridge else "kernel/input/sites.json",sites_sha256=sha256(data)),data
+                modules=modules,sites="kernel/live/sites.json" if live else "kernel/cpu/amd/ryzen_5_5600x/contracts/parked-sites.json" if parked else "kernel/unified/sites.json" if unified else "kernel/input/bridge-sites.json" if bridge else "kernel/input/sites.json",sites_sha256=sha256(data)),data

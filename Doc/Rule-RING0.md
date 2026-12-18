@@ -510,6 +510,28 @@ y caso negativo.
   y borra las reservas privadas. Verificar las tablas, borrado, caducidad,
   cuadros intermedios y destino. Ningun color o efecto pertenece a NASM.
 
+### Escritorio USB directo
+
+- [live](Ring3/ESCRITORIO-USB.md) deriva de input_pair solo en Q35 TCG
+  sin puente. Conservar dos clientes, 23 marcos, 56 KiB de datos del
+  supervisor y una sola hoja DMA. No transferir el permiso a unified.
+- Reutilizar la entrada sin marcador y comprobar los 23 marcos antes de
+  escribir tablas. FX del lector en BSP + 512, inicializado antes de CR3.
+  La PT supervisora reserva hojas 32 a 500 para video UC RW NX. Exigir
+  framebuffer unico de tipo 7, base alineada, formato y tamano comprobados
+  sin solapamiento con RAM, BAR ni otras ventanas.
+- Solo el lector activo puede usar INVOKE 8 con RX + 4 de generacion
+  vigente y canal abierto. El cierre retira ambos derechos. Prohibir
+  direcciones y longitudes del cliente. Fila de 0 a 599 en 64 bits,
+  origen 0x402040 y exactamente 400 qwords. El final 0x402cc0 queda
+  bajo la pila. Comprobar la profundidad del ELF y el destino completo.
+- El prestamo dura una llamada con IF y DF a cero. Regresar al cliente
+  entre filas, mantener la cuota de reloj y WAIT entre cambios. Prohibir
+  politica de teclas, escritorios, fuentes y colores en NASM.
+- Exigir secuencia USB con desconexion, mas de 64 presentaciones y
+  comparacion RGB del invitado. Rechazar pitch incorrecto, acceso de
+  usuario a video o DMA y cualquier cambio no registrado de instrucciones.
+
 ## 2. Escrituras y prestamos
 
 Estas reglas usan ideas de ownership, prestamos y lifetimes de Rust.

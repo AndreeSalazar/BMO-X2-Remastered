@@ -20,6 +20,7 @@
     "dependencies": "tools.dependencies",
     "desktop_preview": "tools.desktop.desktop_preview",
     "display_bench": "tools.desktop.display_bench",
+    "live_bench": "tools.desktop.live_bench",
     "surface_bench": "tools.desktop.surface_bench",
     "tile_bench": "tools.desktop.tile_bench",
     "workspace_bench": "tools.desktop.workspace_bench",
@@ -252,6 +253,26 @@
     "tools.desktop.intro_preview": [
       "tools.platform.platform_contract"
     ],
+    "tools.desktop.live_bench": [
+      "tools.core.resources",
+      "tools.desktop.live_contract",
+      "tools.desktop.live_qemu",
+      "tools.input.input_bench",
+      "tools.input.input_contract",
+      "tools.platform.platform_contract"
+    ],
+    "tools.desktop.live_contract": [
+      "tools.desktop.display_contract",
+      "tools.platform.platform_contract"
+    ],
+    "tools.desktop.live_qemu": [
+      "tools.core.resources",
+      "tools.desktop.live_contract",
+      "tools.input.input_bench",
+      "tools.input.input_dma",
+      "tools.input.input_inventory",
+      "tools.platform.platform_contract"
+    ],
     "tools.desktop.surface_bench": [
       "tools.amd.pair_bench",
       "tools.amd.pair_contract",
@@ -291,6 +312,7 @@
       "tools.input.usb_bench"
     ],
     "tools.input.input_contract": [
+      "tools.desktop.live_contract",
       "tools.input.bridge_contract",
       "tools.platform.platform_contract",
       "tools.services.unified_contract"
@@ -420,6 +442,16 @@
     ]
   },
   "external": {
+    "tools.desktop.live_bench": [
+      "tools/desktop/live_preview.rs",
+      "kernel/manifest.json",
+      "Reports/live-home.png",
+      "Reports/live-cabin.png",
+      "Reports/live-system.png"
+    ],
+    "tools.desktop.live_qemu": [
+      "kernel/boot/limine.conf"
+    ],
     "tools.services.abi_lock": [
       "tools/services/abi_v01.rs",
       "ring3/drivers/contract.rs"
@@ -540,23 +572,26 @@
     "tools.checkpoint",
     "tools.platform.platform_bench",
     "tools.amd.local_contract",
+    "tools.desktop.live_contract",
     "tools.amd.pair_contract",
     "tools.services.driver_contract",
     "tools.amd.survey_contract",
     "tools.metal.metal_host",
-    "tools.input.input_contract",
     "tools.review_ring0",
+    "tools.input.input_contract",
     "tools.amd.ipi_contract",
     "tools.input.input_bench",
     "tools.input.input_review",
     "tools.amd.amd_bench",
     "tools.amd.ryzen_bench",
+    "tools.desktop.live_qemu",
     "tools.desktop.workspace_bench",
     "tools.metal.metal_bench",
     "tools.services.services_bench",
     "tools.services.unified_bench",
     "tools.amd.master_bench",
     "tools.desktop.display_bench",
+    "tools.desktop.live_bench",
     "tools.amd.parked_bench",
     "tools.closure",
     "tools.metal.usb_b_controls",
@@ -1295,6 +1330,51 @@
         "Reports/workspaces.json"
       ]
     },
+    "live": {
+      "sources": [
+        "kernel/cpu/early_tables.inc",
+        "kernel/entry/limine.inc",
+        "kernel/entry/q35.inc",
+        "kernel/entry/requests.inc",
+        "kernel/input/acpi.inc",
+        "kernel/input/boot.asm",
+        "kernel/input/boot.ld",
+        "kernel/input/clock.inc",
+        "kernel/input/gate.inc",
+        "kernel/input/irq.inc",
+        "kernel/input/lifetime.inc",
+        "kernel/input/pci.inc",
+        "kernel/input/queue.inc",
+        "kernel/input/rebuild.inc",
+        "kernel/input/reset.inc",
+        "kernel/input/schedule.inc",
+        "kernel/input/state.inc",
+        "kernel/input/transfer.inc",
+        "kernel/live/scanline.inc",
+        "kernel/live/video.inc",
+        "kernel/memory/boot_stack.inc",
+        "kernel/memory/domain.inc",
+        "kernel/memory/paging_root.inc",
+        "kernel/time/device_irq.inc",
+        "ring3/desktop/compositor.rs",
+        "ring3/desktop/horizon.rs",
+        "ring3/desktop/live.rs",
+        "ring3/desktop/spaces.rs",
+        "ring3/desktop/typeface.rs",
+        "ring3/drivers/contract.rs",
+        "ring3/drivers/usb-hid-boot/src/lib.rs",
+        "ring3/drivers/xhci/rings.rs",
+        "ring3/drivers/xhci/service.rs",
+        "ring3/input/call.rs",
+        "ring3/input/client.ld",
+        "ring3/input/driver.rs"
+      ],
+      "sites": "kernel/live/sites.json",
+      "elf_sha256": "33a2b70493933489e4e7884489a688d868b0bf117fd75bf05ffb47ca17c108c5",
+      "reports": [
+        "Reports/live.json"
+      ]
+    },
     "desktop_display": {
       "sources": [
         "kernel/boot/limine.conf",
@@ -1353,6 +1433,10 @@
     ],
     [
       "workspace_bench",
+      "--review"
+    ],
+    [
+      "live_bench",
       "--review"
     ],
     [

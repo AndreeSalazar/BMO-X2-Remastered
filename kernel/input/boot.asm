@@ -42,7 +42,18 @@ default rel
         mov rax, %1
     %endmacro
 %endif
-%include "entry/q35.inc"
+%ifdef INPUT_DESK
+    %ifdef INPUT_BRIDGE
+        %error "Escritorio exclusivo de Q35 directo"
+    %endif
+    ; Entrada compacta sin marca y comprobacion de los 23 marcos.
+    %define INPUT_UNIFIED 1
+    %include "entry/q35.inc"
+    %undef INPUT_UNIFIED
+    %define reader_fx (stack_bottom+512)
+%else
+    %include "entry/q35.inc"
+%endif
 %include "memory/domain.inc"
 %include "time/device_irq.inc"
 %include "input/gate.inc"
@@ -54,6 +65,9 @@ default rel
 %elifdef INPUT_BRIDGE
 %include "input/route.inc"
 %endif
+%ifdef INPUT_DESK
+    %include "live/video.inc"
+%endif
 critical_end:
 section .aux progbits alloc exec nowrite align=16
 aux_begin:
@@ -63,6 +77,9 @@ aux_begin:
 %include "input/pci.inc"
 %include "input/reset.inc"
 %include "input/queue.inc"
+%ifdef INPUT_DESK
+    %include "live/scanline.inc"
+%endif
 %include "input/rebuild.inc"
 %ifdef INPUT_UNIFIED
 %include "input/route.inc"
