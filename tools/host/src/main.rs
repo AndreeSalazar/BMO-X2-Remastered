@@ -1,3 +1,4 @@
+mod driver;
 use std::env;
 use std::error::Error;
 use std::ffi::OsString;
@@ -40,6 +41,14 @@ fn verifier(python: &OsString) -> Command {
 }
 
 fn run() -> Result<(), Box<dyn Error>> {
+    if env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("check-driver")) {
+        let [path]: [OsString; 1] = env::args_os()
+            .skip(2)
+            .collect::<Vec<_>>()
+            .try_into()
+            .map_err(|_| "uso: bmo-host check-driver <contrato>")?;
+        return driver::review(Path::new(&path));
+    }
     let [nasm, python]: [OsString; 2] = env::args_os()
         .skip(1)
         .collect::<Vec<_>>()

@@ -36,6 +36,87 @@ tengan ese contrato. Este plan esta en diseno.
 La [frontera de drivers del BMO-X2 original](../../../BMO-X2/contracts/DRIVER-SERVICES.md)
 es la referencia para capacidades, revocacion y entrega de eventos.
 
+## Contrato v0.1 del driver
+
+[Linea de llegada](../Arquitectura/CIERRE-V1.md). Una interfaz comun
+permite describir recursos en Ring 3. Ninguna declaracion cambia por si
+misma las tablas de hardware. Esta version solo admite el perfil medido
+`unified` en QEMU. El perfil virtual de canal es una prueba del formato
+en el anfitrion. No existe carga dinamica de nuevos drivers.
+
+### Admision antes del arranque
+
+1. El autor entrega el [JSON del driver](../../ring3/drivers/xhci/contract.json)
+   con version, perfil, SHA-256 de driver.bin y recursos. Sin direcciones
+   fisicas, punteros, handles, comandos de fabricante ni privilegios.
+2. El [HOST Rust](../../tools/host/src/driver.rs) lee como maximo 4097 B
+   para rechazar entradas de mas de 4096 B. Acepta de una a ocho clases
+   por contrato segun la oferta. Compara con una lista independiente del
+   paquete. El orden es libre. Cada clase debe aparecer exactamente una vez.
+   Campos desconocidos, duplicados, version, hash o cuotas distintos
+   fallan. Con una imagen fija, pedir menos tambien falla para no entregar
+   mas autoridad de la declarada.
+3. El [banco](../../tools/services/unified_bench.py) ensambla dos veces,
+   valida los bytes y sitios con el manifiesto y compara longitud y huella
+   del driver con la declaracion mediante el HOST antes de lanzar unified.
+   `check-driver` aislado solo revisa datos contra el manifiesto local.
+   Una coincidencia no instala el paquete ni demuestra su procedencia.
+4. NASM resuelve la autoridad durante la ejecucion. El driver recibe solo
+   las ventanas de su contexto. Las hojas de CPU y AMD-Vi delimitan las
+   lecturas y escrituras directas. No hay syscall por registro ni
+   operacion libre para fabricar mapeos, cambiar RID o elegir vector.
+
+| Clase | Oferta fija de unified | Denegacion o retirada |
+|---|---|---|
+| device | Un xHCI en rama exclusiva Q35 | Rechazar grupo compartido o RID fuera de cobertura antes de DMA |
+| memory | Dos paginas RX y pila privada RW NX | Retirar traducciones y estado al cambiar de contexto |
+| mmio | Tres paginas BAR RW UC NX durante servicio | Gestor y trabajadores carecen de esa vista |
+| irq | Una fuente INTx. WAIT del dispositivo con operacion y dato cero | Enmascarar al salir de la espera. Un pulso de reloj no acredita IRQ |
+| dma | Una pagina activa y otra de reserva. IOVA 0x1000 y dominio AMD-Vi | Cuarentena de la primera. Sin recibo vigente no hay reapertura |
+| channel | Buzon de una palabra, 64 creditos por intervalo y permiso de cancelacion separado | Rechazar buzon lleno, cuota agotada o ticket viejo |
+| timer | Espera por espacio hasta 50 ms | La igualdad pertenece al plazo. No reenviar una palabra ya aceptada |
+| reset | Un reinicio de sesion. Solo la primera pagina BAR, sin DMA | Exigir PCI sin pendientes y estado detenido antes de reabrir |
+
+### Uso y baja
+
+La [biblioteca Rust](../../ring3/drivers/contract.rs) separa Interrupt,
+Publisher, Cancellation y Reset. Cada valor ocupa un u64. Los numeros
+concretos de slot los conoce el adaptador del perfil. El cliente puede
+saltar la biblioteca, por lo que se conservan pruebas con argumentos
+crudos contra [la puerta NASM](../../kernel/input/gate.inc).
+
+| Tipo | Selector y operacion | Dato |
+|---|---|---|
+| Interrupt.wait | WAIT 0 | Cero |
+| Publisher.send | INVOKE 1 | Una palabra |
+| Publisher.space | WAIT 0 consulta o WAIT 1 bloqueante | Cero |
+| Cancellation.pending | WAIT 2 | Cero. Devuelve ticket vigente |
+| Cancellation.cancel | INVOKE 2 | Ticket exacto |
+| Reset.finish | INVOKE 3 | Cero. Consume el valor Rust |
+
+En la tabla el numero tras el nombre es **RSI**. RAX siempre es WAIT=0
+o INVOKE=1. RDI contiene el handle completo y RDX el dato. Consultar
+[entrada IPC](ENTRADA-IPC.md) para errores y estados. No mezclar clases
+por coincidencia de numero. El handle de dispositivo solo autoriza su
+espera en servicio. El reset es una fase independiente.
+
+La sesion pasa de admision a servicio, retirada y, como maximo, una
+reapertura. El [monitor](../../tools/input/input_dma.py) contrasta lotes
+AMD-Vi, orden y recibos 32, 64, 96 y 128 de este banco. La falta de un
+recibo deja el dominio detenido. Un nuevo servicio debe demostrar que
+el anterior ya no alcanza los buffers. No basta un temporizador.
+
+**Verde QEMU.** El [control de contratos](../../tools/services/driver_contract.py)
+coteja entrega INTx con el caso silent, dos marcos DMA distintos al
+reiniciar, baja, aislamiento y cuota. Comprueba cuatro errores de tipos
+al compilar y ocho alteraciones de evidencia. El contrato cuesta cero
+bytes adicionales en el ELF. La declaracion y su analisis viven en HOST.
+
+**Amarillo.** Un segundo driver real requiere perfil, oferta, pruebas de
+carga y retirada propias. No existe soporte general de MSI, MSI-X,
+dispositivos compartidos o delegacion dinamica. **Rojo** para DMA fisico
+y reutilizacion ante estado incierto.
+
 ## Teclado y mouse como primer perfil
 
 La extension se carga como un proceso de Ring 3. Un servicio de

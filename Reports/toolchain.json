@@ -217,6 +217,7 @@
       "tools.input.input_inventory",
       "tools.platform.dte_plan",
       "tools.platform.platform_contract",
+      "tools.services.driver_contract",
       "tools.services.unified_bench"
     ],
     "tools.core.authority": [],
@@ -372,6 +373,10 @@
       "tools.platform.platform_contract",
       "tools.verify"
     ],
+    "tools.services.driver_contract": [
+      "tools.input.input_dma",
+      "tools.platform.platform_contract"
+    ],
     "tools.services.services_bench": [
       "tools.core.resources",
       "tools.input.input_bench",
@@ -386,6 +391,7 @@
       "tools.input.input_contract",
       "tools.input.input_review",
       "tools.platform.platform_contract",
+      "tools.services.driver_contract",
       "tools.services.unified_contract"
     ],
     "tools.services.unified_contract": [
@@ -399,6 +405,16 @@
     ]
   },
   "external": {
+    "tools.services.driver_contract": [
+      "ring3/drivers/contract.rs",
+      "ring3/drivers/xhci/contract.json",
+      "ring3/input/driver.rs",
+      "tools/host/Cargo.toml",
+      "tools/host/Cargo.lock",
+      "tools/host/src/main.rs",
+      "tools/host/src/driver.rs",
+      "kernel/manifest.json"
+    ],
     "tools.desktop.intro_preview": [
       "tools/desktop/intro_preview.rs",
       "ring3/desktop/intro.rs",
@@ -498,6 +514,7 @@
     "tools.platform.platform_bench",
     "tools.amd.local_contract",
     "tools.amd.pair_contract",
+    "tools.services.driver_contract",
     "tools.amd.survey_contract",
     "tools.metal.metal_host",
     "tools.input.input_contract",
@@ -581,6 +598,7 @@
         "kernel/memory/domain.inc",
         "kernel/memory/paging_root.inc",
         "kernel/time/device_irq.inc",
+        "ring3/drivers/contract.rs",
         "ring3/drivers/usb-hid-boot/src/lib.rs",
         "ring3/drivers/xhci/rings.rs",
         "ring3/drivers/xhci/service.rs",
@@ -622,6 +640,7 @@
         "kernel/memory/domain.inc",
         "kernel/memory/paging_root.inc",
         "kernel/time/device_irq.inc",
+        "ring3/drivers/contract.rs",
         "ring3/drivers/usb-hid-boot/src/lib.rs",
         "ring3/drivers/xhci/rings.rs",
         "ring3/drivers/xhci/service.rs",
@@ -692,6 +711,7 @@
         "kernel/memory/paging_root.inc",
         "kernel/time/device_irq.inc",
         "kernel/unified/gate.inc",
+        "ring3/drivers/contract.rs",
         "ring3/drivers/usb-hid-boot/src/lib.rs",
         "ring3/drivers/xhci/rings.rs",
         "ring3/drivers/xhci/service.rs",
@@ -843,6 +863,7 @@
         "kernel/memory/paging_root.inc",
         "kernel/time/device_irq.inc",
         "kernel/unified/gate.inc",
+        "ring3/drivers/contract.rs",
         "ring3/drivers/usb-hid-boot/src/lib.rs",
         "ring3/drivers/xhci/rings.rs",
         "ring3/drivers/xhci/service.rs",

@@ -9,6 +9,10 @@ El banco UEFI usa [wake.py](../../tools/boot/wake.py) y
 [checkpoint.py](../../tools/checkpoint.py). Conservar la comprobacion
 independiente de los bytes mientras se madura Ring 0.
 
+El comando `check-driver` ya compara la declaracion v0.1 de recursos
+con la oferta del [perfil de entrada](../Dispositivos/DRIVERS-RING3.md).
+No ejecuta el driver ni concede acceso a dispositivos.
+
 **Despues del cierre de Ring 0**, ampliar el HOST para preparar programas.
 Las secciones siguientes son propuestas. El HOST de desarrollo puede
 correr en Windows. El destino debe arrancar desde UEFI y ejecutar los

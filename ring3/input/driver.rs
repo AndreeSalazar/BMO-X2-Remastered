@@ -1,5 +1,8 @@
 #![no_std]
 mod call;
+#[path = "../drivers/contract.rs"]
+mod contract;
+use contract::{Cancellation, Interrupt, Publisher, Reset};
 #[allow(unused_attributes, dead_code)]
 #[path = "../drivers/usb-hid-boot/src/lib.rs"]
 mod hid;
@@ -17,7 +20,7 @@ fn token() -> u64 {
 // Vencer WAIT_SPACE no revierte el envio. Reintentar solo la espera.
 fn space(tx: u64) {
     for _ in 0..8 {
-        match request(tx, 1, 0, 0) {
+        match Publisher(tx).space(true) {
             Reply(0, 0) => return,
             Reply(-5, 0) => log(92, read(0x40205c).wrapping_add(1)),
             _ => break,
@@ -28,15 +31,15 @@ fn space(tx: u64) {
 
 fn send(word: u64) {
     let tx = token() | 4;
-    match request(tx, 1, word, 1) {
+    match Publisher(tx).send(word) {
         Reply(-7, 0) => {
-            expect(request(token() | 3, 0, 0, 0), 0);
-            expect(request(tx, 1, word, 1), 0);
+            expect(Interrupt(token() | 3).wait(), 0);
+            expect(Publisher(tx).send(word), 0);
         }
         result => expect(result, 0),
     }
     space(tx);
-    expect(request(tx, 0, 0, 0), 0);
+    expect(Publisher(tx).space(false), 0);
 }
 
 #[unsafe(naked)]
@@ -69,7 +72,7 @@ fn park(_: u64) {
     if read(0x402044) != 0 && end >= 3 {
         retire()
     }
-    expect(request(token() | 3, 0, 0, 0), 0);
+    expect(Interrupt(token() | 3).wait(), 0);
 }
 
 #[unsafe(no_mangle)]
@@ -88,7 +91,7 @@ pub extern "C" fn start() -> ! {
             write(OP, 2);
             if wait(OP, 2, 0).is_ok() && wait(OP + 4, 0x801, 1).is_ok() {
                 // En exito se consume el permiso y se entra con pila limpia.
-                request(reset, 3, 0, 1);
+                Reset(reset).finish();
             }
         }
         unsafe { core::arch::asm!("ud2", options(noreturn)) }
@@ -119,12 +122,13 @@ pub extern "C" fn start() -> ! {
         expect(request(0x10006, 2, 1, 1), -2);
         send(0);
     }
-    let Reply(status, ticket) = request(grant, 2, 0, 0);
-    if status != 0 || ticket == 0 {
+    let Reply(status, ticket) = Cancellation(grant).pending();
+    // Ambos valores ya son locales. Compararlos juntos conserva el ELF medido.
+    if !((status == 0) & (ticket != 0)) {
         retire()
     }
     expect(request(grant, 2, ticket + 1, 1), -2);
-    let Reply(status, result) = request(grant, 2, ticket, 1);
+    let Reply(status, result) = Cancellation(grant).cancel(ticket);
     // El control de frontera inyecta una lectura igual o posterior al plazo.
     if result != 0 || !matches!(status, 0 | -5) {
         retire()

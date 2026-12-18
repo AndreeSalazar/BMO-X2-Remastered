@@ -613,7 +613,7 @@
       "enqueue": {"source": "kernel/input/queue.inc", "binary": "entry.elf", "offset": 93436, "bytes": 408, "sha256": "928332478178a032db23d69ff470e0e57dd48e157e2f058e5104f25e1160d9e1", "purpose": "Acotar credito y resolver WAIT de espacio", "negative": "quota", "evidence": "Reports/input.json", "allowed": ["add", "cmp", "dec", "inc", "jae", "jb", "je", "jmp", "jne", "mov", "test"]},
       "reader_loss": {"source": "kernel/input/rebuild.inc", "binary": "entry.elf", "offset": 93844, "bytes": 185, "sha256": "b98dd4c1a7f805b81b15aa4358aa96f47cd7256152cbfa60f205a5d7890cb2d3", "purpose": "Renovar el lector sin heredar estado", "negative": "reader_twice", "evidence": "Reports/input.json", "allowed": ["cmp", "je", "jmp", "jne", "lea", "mov", "out", "rep stosq", "xor"]}
     },
-    "sites": "kernel/input/sites.json", "sites_sha256": "88b6575997f6ecd545d4fd24121c9784a7dfda4b1579e5d0204a4183eae911f9"
+    "sites": "kernel/input/sites.json", "sites_sha256": "7fef2ef7724c86e7c1677050075816fa1f703a06a8f6e8fa757ec3c29d3ccf41"
   },
   "input_bridge": {
     "image_sha256": "a8f41eba7921030ab87d125c8731f40c28e71f3fcc6e049da9d5f8ffa0c84f1e", "bytes": 8169, "critical_bytes": 4075, "data_bytes": 69632,
@@ -640,7 +640,7 @@
       "enqueue": {"source": "kernel/input/queue.inc", "binary": "entry.elf", "offset": 105901, "bytes": 408, "sha256": "5614ada8aaaba54ea029368781b317260769d33c15145328458fd82cd7d9dda4", "purpose": "Acotar credito y resolver WAIT de espacio", "negative": "quota", "evidence": "Reports/input-bridge.json", "allowed": ["add", "cmp", "dec", "inc", "jae", "jb", "je", "jmp", "jne", "mov", "test"]},
       "reader_loss": {"source": "kernel/input/rebuild.inc", "binary": "entry.elf", "offset": 106309, "bytes": 185, "sha256": "4b27c601cc2becb7b18eaa2db88c941dd11abc91124b1db79c7991deddbd6c12", "purpose": "Renovar el lector sin heredar estado", "negative": "reader_twice", "evidence": "Reports/input-bridge.json", "allowed": ["cmp", "je", "jmp", "jne", "lea", "mov", "out", "rep stosq", "xor"]}
     },
-    "sites": "kernel/input/bridge-sites.json", "sites_sha256": "0e62f2d9e305d890dc5f5ba507111f2fc8fd8dd43d719cb80406b86dda293f15"
+    "sites": "kernel/input/bridge-sites.json", "sites_sha256": "30baa7175839582a30c73a8b7d54006720b8281e71ceb7f2039fc316f73af264"
   },
   "services": {
     "image_sha256": "98a4c20bf08456992955830f0c942484db55eb5b32cc1037333db7c9e1d72404", "bytes": 4773, "critical_bytes": 3048, "data_bytes": 49152,
@@ -693,7 +693,7 @@
       "reader_loss": {"source": "kernel/input/rebuild.inc", "binary": "entry.elf", "offset": 122596, "bytes": 170, "sha256": "0ea989dda9b453cd6dc43cd67da1307c79447f36b7aefab39daa61f2cf046e07", "purpose": "Renovar el lector sin heredar estado", "negative": "reader_twice", "evidence": "Reports/unified.json", "allowed": ["cmp", "je", "jmp", "jne", "lea", "mov", "out", "rep movsq", "rep stosq", "xor"]},
       "bridge_route": {"source": "kernel/input/route.inc", "binary": "entry.elf", "offset": 122766, "bytes": 92, "sha256": "e711e6c7fb579c9842149e8b9e4f231291659b3c7f04d324a903697a654fd834", "purpose": "Cotejar BAR e INTx con el puerto", "negative": "bad_window", "evidence": "Reports/unified.json", "allowed": ["and", "call", "cmp", "ja", "jb", "jmp", "jne", "lea", "mov", "movzx", "shr"]}
     },
-    "sites": "kernel/unified/sites.json", "sites_sha256": "e087bc72c5f2df54cd5aee4af8fe4a0d9d99969831d489792741c3a9f3995aa9"
+    "sites": "kernel/unified/sites.json", "sites_sha256": "8758443f71b35819f7bf451fe44a25531b263bf2657f08307243d547638b9647"
   },
   "ryzen_probe": {
     "bytes": 707, "critical_bytes": 707, "data_bytes": 151552, "state_bytes": 816, "sha256": "f48885fbe5f1ca6554bb744c5a4ce73507e26f96f6746c048e1ea3a5e0bf7e73",
@@ -792,7 +792,7 @@
       "reader_loss": {"source": "kernel/input/rebuild.inc", "binary": "entry.elf", "offset": 122615, "bytes": 170, "sha256": "a6da9a7dabb0b4bf433f84646e138ec26f42bd9e50aef59eba1480dd574154de", "purpose": "Renovar el lector sin heredar estado", "negative": "reader_twice", "evidence": "Reports/parked.json", "allowed": ["cmp", "je", "jmp", "jne", "lea", "mov", "out", "rep movsq", "rep stosq", "xor"]},
       "bridge_route": {"source": "kernel/input/route.inc", "binary": "entry.elf", "offset": 122785, "bytes": 92, "sha256": "6425aa413cc15cec3377230d9bc62e87ceeda1317d70a5a1d51f3cc76a003be1", "purpose": "Cotejar BAR e INTx con el puerto", "negative": "bad_window", "evidence": "Reports/parked.json", "allowed": ["and", "call", "cmp", "ja", "jb", "jmp", "jne", "lea", "mov", "movzx", "shr"]}
     },
-    "sites": "kernel/cpu/amd/ryzen_5_5600x/contracts/parked-sites.json", "sites_sha256": "cc2b822fff2644a3b69261b8d0aa6854db72f030eb99124bf4513ffa289f3f86"
+    "sites": "kernel/cpu/amd/ryzen_5_5600x/contracts/parked-sites.json", "sites_sha256": "aab8517e9f98afc085a9d0c6ff0b69fd6c473a2dc844877e30987329dc7a9e0b"
   },
   "ryzen_survey": {
     "bytes": 1741, "critical_bytes": 1741, "data_bytes": 8192, "state_bytes": 1216, "sha256": "7bd6aaf9193bb9d3b2b747338f25039f2a033fa443d407fa077c1bca73c89fb0",

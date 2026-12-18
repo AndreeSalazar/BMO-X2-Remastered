@@ -766,6 +766,12 @@ Estas condiciones se verifican por perfil antes de ampliar la ABI.
 
 ## 5. Criterio de congelado
 
+Aplicar la [linea de llegada v0.1 a v1.0](Arquitectura/CIERRE-V1.md).
+La [declaracion de recursos](Dispositivos/DRIVERS-RING3.md) nunca se
+interpreta en NASM. Prohibir privilegios por nombre, operacion generica
+de escritura y delegacion implicita. Exigir pruebas de concesion acotada,
+denegacion y retirada. El cierre de 0.1 es exclusivo del banco QEMU.
+
 El objetivo es mantener estable la frontera que permite desarrollar el
 escritorio y sus drivers sin tener que modificar Ring 0 por cada servicio.
 Cada cambio privilegiado debe identificar al consumidor, el coste y el

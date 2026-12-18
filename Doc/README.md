@@ -18,6 +18,8 @@ primer BMO-X2 son antecedentes externos al proyecto.
 
 ## Reglas y contratos
 
+- [Linea de llegada de Ring 0 v0.1 a v1.0](Arquitectura/CIERRE-V1.md)
+
 - [ABI inicial de Ring 3](ABI.md)
 - [Guardianes de Ring 0](GUARDIANES.md)
 - [Regla de admision de INVOKE](INVOKE.md)
@@ -66,6 +68,7 @@ primer BMO-X2 son antecedentes externos al proyecto.
 
 - [Mapa de carpetas y dependencias de Ring 3](../ring3/README.md)
 - [Prestamo revocable y transferencia de 32 por 32 en Q35](Ring3/SUPERFICIE.md)
+- [Prueba de juego por CPU en Ring 3](Ring3/PRIMER-JUEGO.md)
 - [Cuadro completo en Rust CPL3 y captura de QEMU](Ring3/ESCRITORIO-QEMU.md)
 - [Escritorio Rust y limites de la superficie](Ring3/ESCRITORIO.md)
 

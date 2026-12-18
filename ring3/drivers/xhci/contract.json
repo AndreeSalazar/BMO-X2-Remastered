@@ -1,0 +1,15 @@
+{
+  "version": "0.1",
+  "profile": "unified",
+  "driver_sha256": "f340bbab4e36f3262b203d630391a78f8d52c0b6b1a163e4297dbbed0ff49305",
+  "resources": [
+    {"kind": "device", "class": "xhci", "exclusive": true},
+    {"kind": "memory", "code_pages": 2, "stack_pages": 1},
+    {"kind": "mmio", "pages": 3, "access": "rw_uc_nx"},
+    {"kind": "irq", "delivery": "intx", "sources": 1},
+    {"kind": "dma", "live_pages": 1, "spare_pages": 1, "isolation": "amd_vi", "quarantine": true},
+    {"kind": "channel", "slots": 1, "credits": 64, "cancel": true},
+    {"kind": "timer", "space_timeout_ms": 50},
+    {"kind": "reset", "mmio_pages": 1, "restarts": 1, "dma": false}
+  ]
+}

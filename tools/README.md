@@ -19,6 +19,20 @@ por su ruta completa. El directorio del script no decide que modulo cargar.
 | [maintenance](maintenance) | Inventario de salidas temporales | PowerShell, ver limpieza |
 | [metal](metal) | Evidencia fisica y simulaciones de cuarentena | `usb_b_bench --review` |
 
+## Contrato v0.1
+
+El HOST necesita las dependencias de Cargo.lock en la cache local.
+Desde la raiz, usar el primer comando para revisar solo la declaracion.
+El segundo vuelve a enlazar y verifica el contrato, los casos registrados
+y los controles negativos. El tercero exige metal y devuelve 2 mientras
+queden bloqueos.
+
+```powershell
+cargo run --offline --locked --manifest-path tools/host/Cargo.toml --target-dir build/host/cargo-v01 -- check-driver ring3/drivers/xhci/contract.json
+python -B -m tools closure
+python -B -m tools closure --require-frozen
+```
+
 ## Desde las fuentes hasta la decision
 
 1. `python -B -m tools` descubre las entradas. `python -B -m tools dependencies`

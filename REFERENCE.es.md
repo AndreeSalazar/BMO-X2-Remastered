@@ -483,12 +483,14 @@ su protocolo separado de cuarentena e invalidacion.
 | Ring 3, incluido DMA | 28 KiB | 44 KiB |
 | RAM total con paginas RX | 104 KiB | 120 KiB |
 
-En 1024 ciclos de la prueba persistent se registraron 5.5938 s de CPU
-del proceso QEMU en 19.4133 s de reloj del anfitrion. La medida incluye
+En 1024 ciclos de la prueba persistent se registraron 5.0782 s de CPU
+del proceso QEMU en 15.8124 s de reloj del anfitrion. La medida incluye
 emulacion y observacion. Vatios y temperatura siguen sin medir.
 Repetir con `python -B -m tools unified_bench`. Revisar el informe
 con `python -B -m tools unified_bench --review`. El ELF de QEMU usa
 la marca K por el puerto de depuracion. Sin instalacion en metal.
+
+[Linea de llegada de Ring 0 v0.1 a v1.0](Doc/Arquitectura/CIERRE-V1.md).
 
 **Siguiente paso para el cierre.** Ninguno de los dos controladores del
 inventario tiene aislamiento individual demostrado. Buscar una ruta

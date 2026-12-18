@@ -1,4 +1,36 @@
 {
+  "version": "0.1",
+  "target": "1.0",
+  "driver_contract": {
+    "version": "0.1",
+    "state": "qemu",
+    "profile": "unified",
+    "driver_sha256": "f340bbab4e36f3262b203d630391a78f8d52c0b6b1a163e4297dbbed0ff49305",
+    "checks_lf": {
+      "tools/host/Cargo.toml": "e05e486461c8c16abb8fa0c6321a60e619a75f1228741b508cb9d42cc53e7fb2",
+      "tools/host/Cargo.lock": "9ce5900a28666e5c770c7bcf6d14e4d1f8ed8dfecbe7e66bc045b002c0e20d52",
+      "tools/host/src/main.rs": "eba1a3652aaef49bcab6f53ae60f4c392c48a6b76efdee3d846ef696615142b4",
+      "tools/host/src/driver.rs": "f6705c37f97be35e599d4ed2d3c6c31fa94804ad8f615df258dc4727aa10e82c",
+      "ring3/drivers/xhci/contract.json": "342ae0d1fce138abc6c35e0cf37a5853e45bd28cf2492e3b4546895d938b9fb2",
+      "ring3/drivers/contract.rs": "b0aae1b110062f82b62e755d009df37e1f58e83fc5c2473a813767da2f63a39d",
+      "ring3/input/driver.rs": "284b431d49dff63818e1872712178d54543ffa6efa4ea69cedab0a1dffdc0382",
+      "tools/services/driver_contract.py": "44acbfa637b784aa9fd557ca327efedbb8dcf9b60afa8c2ba969eb6e29af301e"
+    },
+    "resources": [
+      "device",
+      "memory",
+      "mmio",
+      "irq",
+      "dma",
+      "channel",
+      "timer",
+      "reset"
+    ],
+    "negative_types": 4,
+    "negative_evidence": 8,
+    "dynamic_grants": false,
+    "metal": false
+  },
   "twelve_cpu_control": {
     "state": "qemu",
     "sha256": "7640d61aed2012014085a03f1e657e649f2167796dbb687150af361962e9221f",
@@ -25,7 +57,10 @@
   "contracts": {
     "ABI.md": "0999fed05b6613289679d954dc996a9c28229649df98f426f3e2974689161dc2",
     "INVOKE.md": "1f3c16a55946a5b96b794a9f9ff98a1fd94ef77f2beed5d3bf6840fbb3dc9f28",
-    "Rule-RING0.md": "60a6a477c1471b0a655e0407a3821937312532f664aade7b60c7cd5e579a54d5"
+    "Rule-RING0.md": "550e1a3427a114bed952567090dbda87c165a47151019cd94f0d6fa98036cc9c",
+    "Rule-RING3.md": "5e3daac6fcff163f493637f70e6d0d79c79fb7321653a1c91a75f26f898f18c2",
+    "Arquitectura/CIERRE-V1.md": "52284cd673a8ab5a09e2285fa36c704b7767a7f8f2ce233598bc24bd1656acdf",
+    "Dispositivos/DRIVERS-RING3.md": "f9a13633ff9fd229896a5557c2797b423158da0c4f8d2e96150b1a6003389aaa"
   },
   "qemu_cases": 73,
   "captures": 2,

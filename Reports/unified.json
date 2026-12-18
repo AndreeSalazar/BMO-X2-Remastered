@@ -98,23 +98,23 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 390326,
+        "period": 390454,
         "rescues": 0,
-        "slices": 2890,
+        "slices": 2597,
         "preempt_driver": 0,
         "preempt_reader": 0,
-        "ticket": 2588,
+        "ticket": 2587,
         "external": 1,
         "late": 0,
         "stale": 3,
         "wait_words": 2575,
-        "timeouts": 11,
+        "timeouts": 10,
         "cancelled": 0,
-        "ticks": 2890,
+        "ticks": 2597,
         "samples": [
-          390196,
-          390326,
-          390555
+          390013,
+          390604,
+          390454
         ],
         "reply": 0,
         "receiver": 1
@@ -153,13 +153,13 @@
       },
       "load": {
         "cycles": 1024,
-        "wall_seconds": 19.4133,
-        "qemu_cpu_seconds": 5.5938,
+        "wall_seconds": 15.8124,
+        "qemu_cpu_seconds": 5.0782,
         "cycle_qmp_us": {
-          "p50": 18200.7,
-          "p95": 26716.5,
-          "p99": 33274.3,
-          "p100": 43589.3
+          "p50": 12457.8,
+          "p95": 22221.8,
+          "p99": 28558.3,
+          "p100": 33372.2
         }
       },
       "sent": 2576,
@@ -167,11 +167,11 @@
       "blocked": 2,
       "denied": 25,
       "cancelled": 0,
-      "timeouts": 10,
-      "irq_count": 1983,
-      "turns": 2587,
+      "timeouts": 9,
+      "irq_count": 1977,
+      "turns": 2586,
       "expired": 0,
-      "spurious": 66,
+      "spurious": 78,
       "completion": {
         "address": "0x5df11f8",
         "observed": 32,
@@ -273,23 +273,23 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 390551,
+        "period": 390526,
         "rescues": 0,
-        "slices": 98,
+        "slices": 106,
         "preempt_driver": 0,
         "preempt_reader": 0,
-        "ticket": 18,
+        "ticket": 20,
         "external": 1,
         "late": 0,
         "stale": 3,
         "wait_words": 7,
-        "timeouts": 9,
+        "timeouts": 11,
         "cancelled": 0,
-        "ticks": 98,
+        "ticks": 106,
         "samples": [
-          390154,
-          390551,
-          390581
+          389550,
+          390526,
+          390526
         ],
         "reply": 0,
         "receiver": 1
@@ -322,8 +322,8 @@
       "reader_digest": "ac542aa0ef8222ce6acb6b64963dc454cf6d6f699bfa226cd852845907df07a2",
       "controller_recoveries": 0,
       "idle": {
-        "wall_seconds": 0.235,
-        "ticks": 35,
+        "wall_seconds": 0.219,
+        "ticks": 36,
         "qemu_cpu_seconds": 0.0
       },
       "load": null,
@@ -332,9 +332,9 @@
       "blocked": 2,
       "denied": 25,
       "cancelled": 0,
-      "timeouts": 9,
+      "timeouts": 10,
       "irq_count": 4,
-      "turns": 18,
+      "turns": 19,
       "expired": 0,
       "spurious": 0,
       "cpu": {
@@ -410,23 +410,23 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 390420,
+        "period": 390214,
         "rescues": 0,
-        "slices": 97,
+        "slices": 100,
         "preempt_driver": 0,
         "preempt_reader": 0,
-        "ticket": 18,
+        "ticket": 19,
         "external": 1,
         "late": 0,
         "stale": 3,
         "wait_words": 7,
-        "timeouts": 9,
+        "timeouts": 10,
         "cancelled": 0,
-        "ticks": 97,
+        "ticks": 100,
         "samples": [
-          390431,
-          390420,
-          389919
+          390214,
+          390452,
+          389920
         ],
         "reply": 0,
         "receiver": 1
@@ -461,7 +461,7 @@
       "idle": {
         "wall_seconds": 0.219,
         "ticks": 36,
-        "qemu_cpu_seconds": 0.0313
+        "qemu_cpu_seconds": 0.0
       },
       "load": null,
       "sent": 8,
@@ -469,9 +469,9 @@
       "blocked": 2,
       "denied": 25,
       "cancelled": 0,
-      "timeouts": 9,
+      "timeouts": 10,
       "irq_count": 4,
-      "turns": 18,
+      "turns": 19,
       "expired": 0,
       "spurious": 0,
       "cpu": {
@@ -547,23 +547,23 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 390481,
+        "period": 390146,
         "rescues": 0,
-        "slices": 86,
+        "slices": 92,
         "preempt_driver": 0,
         "preempt_reader": 0,
-        "ticket": 21,
+        "ticket": 18,
         "external": 1,
         "late": 0,
         "stale": 3,
         "wait_words": 7,
-        "timeouts": 12,
+        "timeouts": 9,
         "cancelled": 0,
-        "ticks": 86,
+        "ticks": 92,
         "samples": [
-          389535,
-          390481,
-          390552
+          390034,
+          390146,
+          390602
         ],
         "reply": 0,
         "receiver": 1
@@ -597,7 +597,7 @@
       "controller_recoveries": 0,
       "idle": {
         "wall_seconds": 0.219,
-        "ticks": 20,
+        "ticks": 35,
         "qemu_cpu_seconds": 0.0
       },
       "load": null,
@@ -606,9 +606,9 @@
       "blocked": 2,
       "denied": 25,
       "cancelled": 0,
-      "timeouts": 12,
+      "timeouts": 9,
       "irq_count": 4,
-      "turns": 21,
+      "turns": 18,
       "expired": 0,
       "spurious": 0,
       "completion": {
@@ -779,23 +779,23 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 389848,
+        "period": 390537,
         "rescues": 0,
-        "slices": 114,
+        "slices": 98,
         "preempt_driver": 0,
         "preempt_reader": 0,
-        "ticket": 26,
+        "ticket": 23,
         "external": 2,
         "late": 0,
         "stale": 5,
         "wait_words": 10,
-        "timeouts": 12,
+        "timeouts": 9,
         "cancelled": 1,
-        "ticks": 114,
+        "ticks": 98,
         "samples": [
-          389848,
-          389817,
-          390431
+          390019,
+          390537,
+          390599
         ],
         "reply": 0,
         "receiver": 2
@@ -839,9 +839,9 @@
       "blocked": 2,
       "denied": 53,
       "cancelled": 1,
-      "timeouts": 12,
+      "timeouts": 9,
       "irq_count": 6,
-      "turns": 26,
+      "turns": 23,
       "expired": 0,
       "spurious": 0,
       "completion": {
@@ -899,34 +899,34 @@
       },
       "ipc": {
         "space_due": 0,
-        "space_waits": 2592,
-        "space_ok": 2592,
+        "space_waits": 2590,
+        "space_ok": 2590,
         "space_late": 0,
         "space_cancel": 0,
-        "overlap": 2591,
+        "overlap": 2589,
         "discarded": 0,
         "quota_denied": 0,
         "resumed": 0,
         "rx_abort": 0
       },
       "timing": {
-        "period": 390497,
+        "period": 390005,
         "rescues": 0,
-        "slices": 3237,
-        "preempt_driver": 0,
+        "slices": 2663,
+        "preempt_driver": 2,
         "preempt_reader": 0,
-        "ticket": 2610,
+        "ticket": 2604,
         "external": 2,
         "late": 0,
         "stale": 5,
         "wait_words": 2591,
-        "timeouts": 15,
+        "timeouts": 9,
         "cancelled": 1,
-        "ticks": 3237,
+        "ticks": 2663,
         "samples": [
-          389431,
-          390598,
-          390497
+          389699,
+          390557,
+          390005
         ],
         "reply": 0,
         "receiver": 2
@@ -960,19 +960,19 @@
       "reader_digest": "c9a5f12c550635ae31ce708b3698261b50f8c2c0b49076f0b004677287f3bc2a",
       "controller_recoveries": 0,
       "idle": {
-        "wall_seconds": 0.234,
-        "ticks": 36,
+        "wall_seconds": 0.218,
+        "ticks": 35,
         "qemu_cpu_seconds": 0.0
       },
       "load": {
         "cycles": 1024,
-        "wall_seconds": 23.1799,
-        "qemu_cpu_seconds": 6.7968,
+        "wall_seconds": 16.0268,
+        "qemu_cpu_seconds": 4.2031,
         "cycle_qmp_us": {
-          "p50": 21604.5,
-          "p95": 30730.0,
-          "p99": 42439.8,
-          "p100": 129987.6
+          "p50": 13842.4,
+          "p95": 22303.1,
+          "p99": 24002.0,
+          "p100": 31580.8
         }
       },
       "sent": 2592,
@@ -980,11 +980,11 @@
       "blocked": 2,
       "denied": 53,
       "cancelled": 1,
-      "timeouts": 15,
-      "irq_count": 1954,
-      "turns": 2610,
+      "timeouts": 9,
+      "irq_count": 1997,
+      "turns": 2604,
       "expired": 0,
-      "spurious": 96,
+      "spurious": 54,
       "completion": {
         "address": "0x61f21f8",
         "observed": 96,
@@ -1196,9 +1196,9 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 389973,
+        "period": 390144,
         "rescues": 0,
-        "slices": 93,
+        "slices": 94,
         "preempt_driver": 0,
         "preempt_reader": 0,
         "ticket": 18,
@@ -1208,11 +1208,11 @@
         "wait_words": 7,
         "timeouts": 9,
         "cancelled": 0,
-        "ticks": 93,
+        "ticks": 94,
         "samples": [
-          389732,
-          389973,
-          390411
+          390144,
+          390601,
+          389940
         ],
         "reply": 0,
         "receiver": 1
@@ -1247,7 +1247,7 @@
       "idle": {
         "wall_seconds": 0.219,
         "ticks": 36,
-        "qemu_cpu_seconds": 0.0
+        "qemu_cpu_seconds": 0.0157
       },
       "load": null,
       "sent": 8,
@@ -1327,9 +1327,9 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 389911,
+        "period": 390137,
         "rescues": 0,
-        "slices": 96,
+        "slices": 91,
         "preempt_driver": 0,
         "preempt_reader": 0,
         "ticket": 18,
@@ -1339,11 +1339,11 @@
         "wait_words": 7,
         "timeouts": 9,
         "cancelled": 0,
-        "ticks": 96,
+        "ticks": 91,
         "samples": [
-          389603,
-          390105,
-          389911
+          389964,
+          390137,
+          390238
         ],
         "reply": 0,
         "receiver": 1
@@ -1377,7 +1377,7 @@
       "controller_recoveries": 0,
       "idle": {
         "wall_seconds": 0.219,
-        "ticks": 36,
+        "ticks": 35,
         "qemu_cpu_seconds": 0.0
       },
       "load": null,
@@ -1458,9 +1458,9 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 389656,
+        "period": 390081,
         "rescues": 0,
-        "slices": 93,
+        "slices": 91,
         "preempt_driver": 0,
         "preempt_reader": 0,
         "ticket": 18,
@@ -1470,11 +1470,11 @@
         "wait_words": 7,
         "timeouts": 9,
         "cancelled": 0,
-        "ticks": 93,
+        "ticks": 91,
         "samples": [
-          388928,
-          389656,
-          390559
+          390030,
+          390081,
+          390598
         ],
         "reply": 0,
         "receiver": 1
@@ -1507,8 +1507,8 @@
       "reader_digest": "ac542aa0ef8222ce6acb6b64963dc454cf6d6f699bfa226cd852845907df07a2",
       "controller_recoveries": 0,
       "idle": {
-        "wall_seconds": 0.235,
-        "ticks": 36,
+        "wall_seconds": 0.219,
+        "ticks": 35,
         "qemu_cpu_seconds": 0.0
       },
       "load": null,
@@ -1518,10 +1518,10 @@
       "denied": 28,
       "cancelled": 0,
       "timeouts": 9,
-      "irq_count": 3,
+      "irq_count": 4,
       "turns": 18,
       "expired": 0,
-      "spurious": 1,
+      "spurious": 0,
       "completion": {
         "address": "0x5df11f8",
         "observed": 32,
@@ -1589,9 +1589,9 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 390555,
+        "period": 390607,
         "rescues": 0,
-        "slices": 93,
+        "slices": 88,
         "preempt_driver": 0,
         "preempt_reader": 0,
         "ticket": 18,
@@ -1601,11 +1601,11 @@
         "wait_words": 7,
         "timeouts": 9,
         "cancelled": 0,
-        "ticks": 93,
+        "ticks": 88,
         "samples": [
-          389883,
-          390575,
-          390555
+          389958,
+          390607,
+          390757
         ],
         "reply": 0,
         "receiver": 1
@@ -1719,23 +1719,23 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 390523,
+        "period": 390540,
         "rescues": 0,
-        "slices": 104,
+        "slices": 99,
         "preempt_driver": 0,
         "preempt_reader": 0,
-        "ticket": 19,
+        "ticket": 18,
         "external": 1,
         "late": 0,
         "stale": 3,
         "wait_words": 7,
-        "timeouts": 10,
+        "timeouts": 9,
         "cancelled": 0,
-        "ticks": 104,
+        "ticks": 99,
         "samples": [
-          390120,
-          390597,
-          390523
+          390021,
+          390625,
+          390540
         ],
         "reply": 0,
         "receiver": 1
@@ -1768,7 +1768,7 @@
       "reader_digest": "ac542aa0ef8222ce6acb6b64963dc454cf6d6f699bfa226cd852845907df07a2",
       "controller_recoveries": 0,
       "idle": {
-        "wall_seconds": 0.235,
+        "wall_seconds": 0.234,
         "ticks": 35,
         "qemu_cpu_seconds": 0.0
       },
@@ -1849,23 +1849,23 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 390561,
+        "period": 390204,
         "rescues": 0,
-        "slices": 100,
+        "slices": 89,
         "preempt_driver": 0,
         "preempt_reader": 0,
-        "ticket": 20,
+        "ticket": 18,
         "external": 1,
         "late": 0,
         "stale": 3,
         "wait_words": 7,
-        "timeouts": 11,
+        "timeouts": 9,
         "cancelled": 0,
-        "ticks": 100,
+        "ticks": 89,
         "samples": [
-          390187,
-          390561,
-          390604
+          390168,
+          390609,
+          390204
         ],
         "reply": 0,
         "receiver": 1
@@ -1898,8 +1898,8 @@
       "reader_digest": "ac542aa0ef8222ce6acb6b64963dc454cf6d6f699bfa226cd852845907df07a2",
       "controller_recoveries": 0,
       "idle": {
-        "wall_seconds": 0.235,
-        "ticks": 35,
+        "wall_seconds": 0.219,
+        "ticks": 36,
         "qemu_cpu_seconds": 0.0156
       },
       "load": null,
@@ -1908,11 +1908,11 @@
       "blocked": 2,
       "denied": 28,
       "cancelled": 0,
-      "timeouts": 10,
-      "irq_count": 3,
-      "turns": 19,
+      "timeouts": 9,
+      "irq_count": 4,
+      "turns": 18,
       "expired": 0,
-      "spurious": 1,
+      "spurious": 0,
       "completion": {
         "address": "0x5df11f8",
         "observed": 32,
@@ -1979,23 +1979,23 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 390422,
+        "period": 390533,
         "rescues": 0,
-        "slices": 95,
+        "slices": 90,
         "preempt_driver": 0,
         "preempt_reader": 0,
-        "ticket": 19,
+        "ticket": 18,
         "external": 1,
         "late": 0,
         "stale": 3,
         "wait_words": 7,
-        "timeouts": 10,
+        "timeouts": 9,
         "cancelled": 0,
-        "ticks": 95,
+        "ticks": 90,
         "samples": [
-          389767,
-          390553,
-          390422
+          389983,
+          390533,
+          390616
         ],
         "reply": 0,
         "receiver": 1
@@ -2029,8 +2029,8 @@
       "controller_recoveries": 0,
       "idle": {
         "wall_seconds": 0.219,
-        "ticks": 35,
-        "qemu_cpu_seconds": 0.0156
+        "ticks": 36,
+        "qemu_cpu_seconds": 0.0
       },
       "load": null,
       "sent": 8,
@@ -2424,11 +2424,11 @@
       },
       "ipc": {
         "space_due": 0,
-        "space_waits": 2585,
-        "space_ok": 2585,
+        "space_waits": 2584,
+        "space_ok": 2584,
         "space_late": 0,
         "space_cancel": 0,
-        "overlap": 2584,
+        "overlap": 2583,
         "discarded": 0,
         "quota_denied": 0,
         "resumed": 0,
@@ -2436,23 +2436,23 @@
         "replaced": 5
       },
       "timing": {
-        "period": 390047,
+        "period": 390154,
         "rescues": 0,
-        "slices": 3163,
-        "preempt_driver": 0,
+        "slices": 2850,
+        "preempt_driver": 1,
         "preempt_reader": 0,
-        "ticket": 2599,
+        "ticket": 2598,
         "external": 2,
         "late": 0,
         "stale": 5,
         "wait_words": 2584,
-        "timeouts": 12,
+        "timeouts": 11,
         "cancelled": 0,
-        "ticks": 3163,
+        "ticks": 2850,
         "samples": [
-          390100,
-          390047,
-          389635
+          390028,
+          390154,
+          390604
         ],
         "reply": 0,
         "receiver": 1
@@ -2492,13 +2492,13 @@
       },
       "load": {
         "cycles": 1024,
-        "wall_seconds": 22.9119,
-        "qemu_cpu_seconds": 5.7657,
+        "wall_seconds": 17.1655,
+        "qemu_cpu_seconds": 5.2813,
         "cycle_qmp_us": {
-          "p50": 21330.4,
-          "p95": 31923.5,
-          "p99": 42283.7,
-          "p100": 77589.1
+          "p50": 17625.7,
+          "p95": 23298.2,
+          "p99": 32538.6,
+          "p100": 55649.3
         }
       },
       "sent": 2585,
@@ -2506,11 +2506,11 @@
       "blocked": 2,
       "denied": 55,
       "cancelled": 0,
-      "timeouts": 12,
-      "irq_count": 1926,
-      "turns": 2599,
+      "timeouts": 11,
+      "irq_count": 1987,
+      "turns": 2598,
       "expired": 0,
-      "spurious": 119,
+      "spurious": 65,
       "completion": {
         "address": "0x5df11f8",
         "observed": 96,
@@ -2578,23 +2578,23 @@
         "replaced": 5
       },
       "timing": {
-        "period": 390386,
+        "period": 390602,
         "rescues": 0,
-        "slices": 134,
+        "slices": 119,
         "preempt_driver": 0,
         "preempt_reader": 0,
-        "ticket": 28,
+        "ticket": 25,
         "external": 2,
         "late": 0,
         "stale": 5,
         "wait_words": 12,
-        "timeouts": 13,
+        "timeouts": 10,
         "cancelled": 0,
-        "ticks": 134,
+        "ticks": 119,
         "samples": [
-          390386,
-          390381,
-          390451
+          389992,
+          390602,
+          390634
         ],
         "reply": 0,
         "receiver": 1
@@ -2628,7 +2628,7 @@
       "reader_digest": "30b4d7ac50e79f641e5b4b16644cdc7e404b1cd248419063015934c2ef676d45",
       "controller_recoveries": 0,
       "idle": {
-        "wall_seconds": 0.234,
+        "wall_seconds": 0.235,
         "ticks": 35,
         "qemu_cpu_seconds": 0.0
       },
@@ -2638,11 +2638,11 @@
       "blocked": 2,
       "denied": 55,
       "cancelled": 0,
-      "timeouts": 12,
-      "irq_count": 7,
-      "turns": 27,
+      "timeouts": 10,
+      "irq_count": 8,
+      "turns": 25,
       "expired": 1,
-      "spurious": 1,
+      "spurious": 0,
       "completion": {
         "address": "0x5df11f8",
         "observed": 96,
@@ -2709,23 +2709,23 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 390502,
+        "period": 390085,
         "rescues": 0,
-        "slices": 116,
+        "slices": 89,
         "preempt_driver": 0,
         "preempt_reader": 0,
-        "ticket": 21,
+        "ticket": 19,
         "external": 1,
         "late": 0,
         "stale": 3,
         "wait_words": 8,
-        "timeouts": 11,
+        "timeouts": 9,
         "cancelled": 0,
-        "ticks": 116,
+        "ticks": 89,
         "samples": [
-          386721,
-          390823,
-          390502
+          389980,
+          390085,
+          390150
         ],
         "reply": 0,
         "receiver": 1
@@ -2758,9 +2758,9 @@
       "reader_digest": "69652decb498dd8f53eafff44fe2589ead8e310a4037d0a779294d4bbaf9dd01",
       "controller_recoveries": 0,
       "idle": {
-        "wall_seconds": 0.234,
-        "ticks": 36,
-        "qemu_cpu_seconds": 0.0313
+        "wall_seconds": 0.219,
+        "ticks": 35,
+        "qemu_cpu_seconds": 0.0156
       },
       "load": null,
       "sent": 8,
@@ -2768,9 +2768,9 @@
       "blocked": 0,
       "denied": 37,
       "cancelled": 0,
-      "timeouts": 11,
+      "timeouts": 9,
       "irq_count": 4,
-      "turns": 21,
+      "turns": 19,
       "expired": 0,
       "spurious": 0,
       "completion": {
@@ -2839,9 +2839,9 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 390083,
+        "period": 390338,
         "rescues": 0,
-        "slices": 105,
+        "slices": 93,
         "preempt_driver": 0,
         "preempt_reader": 0,
         "ticket": 21,
@@ -2851,11 +2851,11 @@
         "wait_words": 8,
         "timeouts": 9,
         "cancelled": 1,
-        "ticks": 105,
+        "ticks": 93,
         "samples": [
-          390076,
-          390541,
-          390083
+          390338,
+          389979,
+          390538
         ],
         "reply": 0,
         "receiver": 2
@@ -2890,7 +2890,7 @@
       "idle": {
         "wall_seconds": 0.219,
         "ticks": 35,
-        "qemu_cpu_seconds": 0.0156
+        "qemu_cpu_seconds": 0.0
       },
       "load": null,
       "sent": 10,
@@ -2898,9 +2898,9 @@
       "blocked": 2,
       "denied": 38,
       "cancelled": 1,
-      "timeouts": 9,
+      "timeouts": 8,
       "irq_count": 4,
-      "turns": 21,
+      "turns": 20,
       "expired": 0,
       "spurious": 0,
       "completion": {
@@ -2969,23 +2969,23 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 390388,
+        "period": 390065,
         "rescues": 0,
-        "slices": 98,
-        "preempt_driver": 2,
-        "preempt_reader": 2,
-        "ticket": 21,
+        "slices": 89,
+        "preempt_driver": 1,
+        "preempt_reader": 1,
+        "ticket": 19,
         "external": 2,
         "late": 0,
         "stale": 5,
         "wait_words": 9,
-        "timeouts": 9,
+        "timeouts": 7,
         "cancelled": 0,
-        "ticks": 98,
+        "ticks": 89,
         "samples": [
-          389769,
-          390575,
-          390388
+          389949,
+          390604,
+          390065
         ],
         "reply": 0,
         "receiver": 2
@@ -3018,7 +3018,7 @@
       "reader_digest": "b8d0c4ce06c31fe78d30454d037a8c2826754cb027ec0b0ca0617a52b302291d",
       "controller_recoveries": 0,
       "idle": {
-        "wall_seconds": 0.219,
+        "wall_seconds": 0.218,
         "ticks": 36,
         "qemu_cpu_seconds": 0.0
       },
@@ -3028,9 +3028,9 @@
       "blocked": 2,
       "denied": 38,
       "cancelled": 0,
-      "timeouts": 8,
+      "timeouts": 7,
       "irq_count": 4,
-      "turns": 23,
+      "turns": 20,
       "expired": 0,
       "spurious": 0,
       "completion": {
@@ -3099,23 +3099,23 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 390594,
+        "period": 390231,
         "rescues": 0,
-        "slices": 106,
+        "slices": 92,
         "preempt_driver": 0,
         "preempt_reader": 0,
-        "ticket": 81,
+        "ticket": 79,
         "external": 1,
         "late": 0,
         "stale": 3,
         "wait_words": 68,
-        "timeouts": 11,
+        "timeouts": 9,
         "cancelled": 0,
-        "ticks": 106,
+        "ticks": 92,
         "samples": [
-          390568,
-          390594,
-          391207
+          390231,
+          390049,
+          390448
         ],
         "reply": 0,
         "receiver": 1
@@ -3149,7 +3149,7 @@
       "controller_recoveries": 0,
       "idle": {
         "wall_seconds": 0.219,
-        "ticks": 36,
+        "ticks": 35,
         "qemu_cpu_seconds": 0.0
       },
       "load": null,
@@ -3158,11 +3158,11 @@
       "blocked": 2,
       "denied": 25,
       "cancelled": 0,
-      "timeouts": 10,
-      "irq_count": 3,
-      "turns": 80,
+      "timeouts": 9,
+      "irq_count": 4,
+      "turns": 79,
       "expired": 0,
-      "spurious": 1,
+      "spurious": 0,
       "completion": {
         "address": "0x5df11f8",
         "observed": 32,
@@ -3218,8 +3218,8 @@
       },
       "ipc": {
         "space_due": 0,
-        "space_waits": 9,
-        "space_ok": 7,
+        "space_waits": 10,
+        "space_ok": 8,
         "space_late": 2,
         "space_cancel": 0,
         "overlap": 7,
@@ -3230,23 +3230,23 @@
         "rust_timeouts": 2
       },
       "timing": {
-        "period": 389985,
+        "period": 390428,
         "rescues": 0,
-        "slices": 99,
+        "slices": 89,
         "preempt_driver": 0,
-        "preempt_reader": 1,
-        "ticket": 18,
+        "preempt_reader": 2,
+        "ticket": 17,
         "external": 1,
         "late": 0,
         "stale": 3,
         "wait_words": 7,
-        "timeouts": 9,
+        "timeouts": 8,
         "cancelled": 0,
-        "ticks": 99,
+        "ticks": 89,
         "samples": [
-          389985,
-          390593,
-          389982
+          390035,
+          390551,
+          390428
         ],
         "reply": 0,
         "receiver": 1
@@ -3279,7 +3279,7 @@
       "reader_digest": "ac542aa0ef8222ce6acb6b64963dc454cf6d6f699bfa226cd852845907df07a2",
       "controller_recoveries": 0,
       "idle": {
-        "wall_seconds": 0.219,
+        "wall_seconds": 0.218,
         "ticks": 35,
         "qemu_cpu_seconds": 0.0
       },
@@ -3291,7 +3291,7 @@
       "cancelled": 0,
       "timeouts": 8,
       "irq_count": 4,
-      "turns": 18,
+      "turns": 19,
       "expired": 0,
       "spurious": 0,
       "completion": {
@@ -3361,9 +3361,9 @@
         "rust_timeouts": 8
       },
       "timing": {
-        "period": 390562,
+        "period": 390089,
         "rescues": 0,
-        "slices": 102,
+        "slices": 99,
         "preempt_driver": 0,
         "preempt_reader": 0,
         "ticket": 19,
@@ -3373,11 +3373,11 @@
         "wait_words": 7,
         "timeouts": 10,
         "cancelled": 0,
-        "ticks": 102,
+        "ticks": 99,
         "samples": [
-          389561,
-          390562,
-          390624
+          389818,
+          390089,
+          390600
         ],
         "reply": 0,
         "receiver": 1
@@ -3410,7 +3410,7 @@
       "reader_digest": "ac542aa0ef8222ce6acb6b64963dc454cf6d6f699bfa226cd852845907df07a2",
       "controller_recoveries": 0,
       "idle": {
-        "wall_seconds": 0.218,
+        "wall_seconds": 0.219,
         "ticks": 35,
         "qemu_cpu_seconds": 0.0156
       },
@@ -3494,21 +3494,21 @@
       "timing": {
         "period": 390334,
         "rescues": 0,
-        "slices": 105,
+        "slices": 87,
         "preempt_driver": 0,
         "preempt_reader": 0,
-        "ticket": 20,
+        "ticket": 18,
         "external": 1,
         "late": 0,
         "stale": 3,
         "wait_words": 7,
-        "timeouts": 11,
+        "timeouts": 9,
         "cancelled": 0,
-        "ticks": 105,
+        "ticks": 87,
         "samples": [
-          389773,
+          390199,
           390334,
-          390582
+          390591
         ],
         "reply": 0,
         "receiver": 1
@@ -3541,9 +3541,9 @@
       "reader_digest": "ac542aa0ef8222ce6acb6b64963dc454cf6d6f699bfa226cd852845907df07a2",
       "controller_recoveries": 0,
       "idle": {
-        "wall_seconds": 0.219,
-        "ticks": 35,
-        "qemu_cpu_seconds": 0.0156
+        "wall_seconds": 0.234,
+        "ticks": 36,
+        "qemu_cpu_seconds": 0.0
       },
       "load": null,
       "sent": 8,
@@ -3551,9 +3551,9 @@
       "blocked": 2,
       "denied": 25,
       "cancelled": 0,
-      "timeouts": 11,
+      "timeouts": 9,
       "irq_count": 4,
-      "turns": 20,
+      "turns": 18,
       "expired": 0,
       "spurious": 0,
       "completion": {
@@ -3678,34 +3678,34 @@
       },
       "ipc": {
         "space_due": 0,
-        "space_waits": 2558,
-        "space_ok": 2558,
+        "space_waits": 2559,
+        "space_ok": 2559,
         "space_late": 0,
         "space_cancel": 0,
-        "overlap": 2557,
+        "overlap": 2558,
         "discarded": 0,
         "quota_denied": 0,
         "resumed": 0,
         "rx_abort": 0
       },
       "timing": {
-        "period": 390512,
-        "rescues": 1,
-        "slices": 3429,
-        "preempt_driver": 62,
+        "period": 390229,
+        "rescues": 0,
+        "slices": 3145,
+        "preempt_driver": 59,
         "preempt_reader": 0,
-        "ticket": 2633,
+        "ticket": 2629,
         "external": 2,
         "late": 0,
         "stale": 5,
-        "wait_words": 2558,
-        "timeouts": 71,
+        "wait_words": 2557,
+        "timeouts": 68,
         "cancelled": 1,
-        "ticks": 3430,
+        "ticks": 3145,
         "samples": [
-          389373,
-          390586,
-          390512
+          390229,
+          390609,
+          390022
         ],
         "reply": 0,
         "receiver": 2
@@ -3740,18 +3740,18 @@
       "controller_recoveries": 0,
       "idle": {
         "wall_seconds": 0.219,
-        "ticks": 36,
-        "qemu_cpu_seconds": 0.0156
+        "ticks": 35,
+        "qemu_cpu_seconds": 0.0
       },
       "load": {
         "cycles": 1024,
-        "wall_seconds": 20.3834,
-        "qemu_cpu_seconds": 5.8281,
+        "wall_seconds": 15.8526,
+        "qemu_cpu_seconds": 4.9688,
         "cycle_qmp_us": {
-          "p50": 19119.4,
-          "p95": 27024.9,
-          "p99": 34600.6,
-          "p100": 62263.1
+          "p50": 13090.6,
+          "p95": 21856.8,
+          "p99": 23626.7,
+          "p100": 26844.8
         }
       },
       "sent": 2559,
@@ -3759,11 +3759,11 @@
       "blocked": 2,
       "denied": 53,
       "cancelled": 1,
-      "timeouts": 71,
-      "irq_count": 1957,
-      "turns": 2633,
+      "timeouts": 68,
+      "irq_count": 2008,
+      "turns": 2629,
       "expired": 1,
-      "spurious": 92,
+      "spurious": 41,
       "completion": {
         "address": "0x5df11f8",
         "observed": 96,
@@ -3830,23 +3830,23 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 390060,
+        "period": 390202,
         "rescues": 0,
-        "slices": 108,
+        "slices": 99,
         "preempt_driver": 0,
         "preempt_reader": 0,
-        "ticket": 25,
+        "ticket": 23,
         "external": 2,
         "late": 0,
         "stale": 5,
         "wait_words": 10,
-        "timeouts": 11,
+        "timeouts": 9,
         "cancelled": 1,
-        "ticks": 108,
+        "ticks": 99,
         "samples": [
-          390060,
-          390516,
-          389980
+          390202,
+          390536,
+          389779
         ],
         "reply": 0,
         "receiver": 2
@@ -3881,7 +3881,7 @@
       "controller_recoveries": 0,
       "idle": {
         "wall_seconds": 0.219,
-        "ticks": 35,
+        "ticks": 36,
         "qemu_cpu_seconds": 0.0
       },
       "load": null,
@@ -3890,9 +3890,9 @@
       "blocked": 2,
       "denied": 53,
       "cancelled": 1,
-      "timeouts": 10,
+      "timeouts": 9,
       "irq_count": 6,
-      "turns": 24,
+      "turns": 23,
       "expired": 0,
       "spurious": 0,
       "completion": {
@@ -3961,23 +3961,23 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 390501,
+        "period": 390583,
         "rescues": 0,
-        "slices": 99,
+        "slices": 100,
         "preempt_driver": 0,
         "preempt_reader": 0,
-        "ticket": 23,
+        "ticket": 24,
         "external": 2,
         "late": 0,
         "stale": 5,
         "wait_words": 10,
-        "timeouts": 9,
+        "timeouts": 10,
         "cancelled": 1,
-        "ticks": 99,
+        "ticks": 100,
         "samples": [
-          389985,
-          390613,
-          390501
+          390138,
+          390583,
+          390591
         ],
         "reply": 0,
         "receiver": 2
@@ -4011,9 +4011,9 @@
       "reader_digest": "a2c7f73d11b2b3b451df43ab2c1d81db8896ee8c85f92c67ab6d29f27b7f4412",
       "controller_recoveries": 0,
       "idle": {
-        "wall_seconds": 0.218,
+        "wall_seconds": 0.219,
         "ticks": 35,
-        "qemu_cpu_seconds": 0.0157
+        "qemu_cpu_seconds": 0.0156
       },
       "load": null,
       "sent": 11,
@@ -4406,11 +4406,11 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 389696,
+        "period": 390190,
         "rescues": 0,
-        "slices": 95,
-        "preempt_driver": 5,
-        "preempt_reader": 3,
+        "slices": 93,
+        "preempt_driver": 4,
+        "preempt_reader": 2,
         "ticket": 17,
         "external": 1,
         "late": 0,
@@ -4418,11 +4418,11 @@
         "wait_words": 7,
         "timeouts": 8,
         "cancelled": 0,
-        "ticks": 95,
+        "ticks": 93,
         "samples": [
-          389653,
-          390444,
-          389696
+          390137,
+          390604,
+          390190
         ],
         "reply": 0,
         "receiver": 1
@@ -4456,8 +4456,8 @@
       "controller_recoveries": 0,
       "idle": {
         "wall_seconds": 0.219,
-        "ticks": 36,
-        "qemu_cpu_seconds": 0.0156
+        "ticks": 35,
+        "qemu_cpu_seconds": 0.0
       },
       "load": null,
       "sent": 8,
@@ -4467,7 +4467,7 @@
       "cancelled": 0,
       "timeouts": 8,
       "irq_count": 4,
-      "turns": 20,
+      "turns": 19,
       "expired": 0,
       "spurious": 0,
       "completion": {
@@ -4536,8 +4536,8 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 390545,
-        "rescues": 23,
+        "period": 390128,
+        "rescues": 21,
         "slices": 0,
         "preempt_driver": 2,
         "preempt_reader": 1,
@@ -4548,11 +4548,11 @@
         "wait_words": 7,
         "timeouts": 7,
         "cancelled": 0,
-        "ticks": 23,
+        "ticks": 21,
         "samples": [
-          389782,
-          390563,
-          390545
+          390505,
+          390059,
+          390128
         ],
         "reply": 0,
         "receiver": 1
@@ -4585,7 +4585,7 @@
       "reader_digest": "ac542aa0ef8222ce6acb6b64963dc454cf6d6f699bfa226cd852845907df07a2",
       "controller_recoveries": 0,
       "idle": {
-        "wall_seconds": 0.234,
+        "wall_seconds": 0.219,
         "ticks": 9,
         "qemu_cpu_seconds": 0.0
       },
@@ -4666,9 +4666,9 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 390458,
+        "period": 390265,
         "rescues": 0,
-        "slices": 92,
+        "slices": 93,
         "preempt_driver": 0,
         "preempt_reader": 0,
         "ticket": 18,
@@ -4678,11 +4678,11 @@
         "wait_words": 7,
         "timeouts": 10,
         "cancelled": 0,
-        "ticks": 92,
+        "ticks": 93,
         "samples": [
-          390186,
-          390458,
-          390594
+          389832,
+          390573,
+          390265
         ],
         "reply": -5,
         "receiver": 0
@@ -4715,7 +4715,7 @@
       "reader_digest": "ac542aa0ef8222ce6acb6b64963dc454cf6d6f699bfa226cd852845907df07a2",
       "controller_recoveries": 0,
       "idle": {
-        "wall_seconds": 0.234,
+        "wall_seconds": 0.219,
         "ticks": 35,
         "qemu_cpu_seconds": 0.0
       },
@@ -4796,7 +4796,7 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 390190,
+        "period": 390475,
         "rescues": 0,
         "slices": 87,
         "preempt_driver": 0,
@@ -4810,9 +4810,9 @@
         "cancelled": 0,
         "ticks": 87,
         "samples": [
-          389932,
-          390190,
-          390529
+          390133,
+          390601,
+          390475
         ],
         "reply": -5,
         "receiver": 0
@@ -4845,7 +4845,7 @@
       "reader_digest": "ac542aa0ef8222ce6acb6b64963dc454cf6d6f699bfa226cd852845907df07a2",
       "controller_recoveries": 0,
       "idle": {
-        "wall_seconds": 0.219,
+        "wall_seconds": 0.218,
         "ticks": 36,
         "qemu_cpu_seconds": 0.0
       },
@@ -4926,23 +4926,23 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 390150,
+        "period": 390115,
         "rescues": 0,
-        "slices": 104,
+        "slices": 95,
         "preempt_driver": 0,
         "preempt_reader": 0,
-        "ticket": 24,
+        "ticket": 23,
         "external": 2,
         "late": 0,
         "stale": 5,
         "wait_words": 10,
-        "timeouts": 10,
+        "timeouts": 9,
         "cancelled": 1,
-        "ticks": 104,
+        "ticks": 95,
         "samples": [
-          390150,
-          390600,
-          389851
+          389980,
+          390115,
+          390583
         ],
         "reply": 0,
         "receiver": 2
@@ -4977,7 +4977,7 @@
       "controller_recoveries": 0,
       "idle": {
         "wall_seconds": 0.219,
-        "ticks": 36,
+        "ticks": 35,
         "qemu_cpu_seconds": 0.0
       },
       "load": null,
@@ -5057,23 +5057,23 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 390591,
+        "period": 390538,
         "rescues": 0,
-        "slices": 244,
-        "preempt_driver": 20,
+        "slices": 238,
+        "preempt_driver": 18,
         "preempt_reader": 0,
-        "ticket": 43,
+        "ticket": 41,
         "external": 2,
         "late": 0,
         "stale": 5,
         "wait_words": 12,
-        "timeouts": 27,
+        "timeouts": 25,
         "cancelled": 1,
-        "ticks": 244,
+        "ticks": 238,
         "samples": [
-          390148,
-          390591,
-          390596
+          390157,
+          390624,
+          390538
         ],
         "reply": 0,
         "receiver": 2
@@ -5107,9 +5107,9 @@
       "reader_digest": "28d447dbc3242e9055d335bb18f27cf575a700c4e0571cdb42afc91458f39478",
       "controller_recoveries": 1,
       "idle": {
-        "wall_seconds": 0.235,
+        "wall_seconds": 0.234,
         "ticks": 35,
-        "qemu_cpu_seconds": 0.0
+        "qemu_cpu_seconds": 0.0157
       },
       "load": null,
       "sent": 13,
@@ -5117,9 +5117,9 @@
       "blocked": 2,
       "denied": 53,
       "cancelled": 1,
-      "timeouts": 26,
+      "timeouts": 25,
       "irq_count": 0,
-      "turns": 42,
+      "turns": 41,
       "expired": 0,
       "spurious": 0,
       "completion": {
@@ -5264,23 +5264,23 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 389961,
+        "period": 390446,
         "rescues": 0,
-        "slices": 96,
+        "slices": 93,
         "preempt_driver": 0,
         "preempt_reader": 0,
-        "ticket": 19,
+        "ticket": 18,
         "external": 1,
         "late": 0,
         "stale": 3,
         "wait_words": 7,
-        "timeouts": 10,
+        "timeouts": 9,
         "cancelled": 0,
-        "ticks": 96,
+        "ticks": 93,
         "samples": [
-          389705,
-          390440,
-          389961
+          389948,
+          390579,
+          390446
         ],
         "reply": 0,
         "receiver": 1
@@ -5314,7 +5314,7 @@
       "controller_recoveries": 0,
       "idle": {
         "wall_seconds": 0.219,
-        "ticks": 35,
+        "ticks": 36,
         "qemu_cpu_seconds": 0.0
       },
       "load": null,
@@ -5323,9 +5323,9 @@
       "blocked": 2,
       "denied": 25,
       "cancelled": 0,
-      "timeouts": 10,
+      "timeouts": 9,
       "irq_count": 0,
-      "turns": 19,
+      "turns": 18,
       "expired": 0,
       "spurious": 0,
       "completion": {
@@ -5394,23 +5394,23 @@
         "rx_abort": 0
       },
       "timing": {
-        "period": 390390,
+        "period": 390542,
         "rescues": 0,
-        "slices": 128,
-        "preempt_driver": 9,
+        "slices": 123,
+        "preempt_driver": 8,
         "preempt_reader": 0,
-        "ticket": 23,
+        "ticket": 22,
         "external": 1,
         "late": 0,
         "stale": 3,
         "wait_words": 7,
-        "timeouts": 14,
+        "timeouts": 13,
         "cancelled": 0,
-        "ticks": 128,
+        "ticks": 123,
         "samples": [
-          389293,
-          390390,
-          390446
+          389898,
+          390542,
+          390598
         ],
         "reply": 0,
         "receiver": 1
@@ -5443,9 +5443,9 @@
       "reader_digest": "ac542aa0ef8222ce6acb6b64963dc454cf6d6f699bfa226cd852845907df07a2",
       "controller_recoveries": 1,
       "idle": {
-        "wall_seconds": 0.218,
+        "wall_seconds": 0.219,
         "ticks": 36,
-        "qemu_cpu_seconds": 0.0157
+        "qemu_cpu_seconds": 0.0156
       },
       "load": null,
       "sent": 8,
@@ -5453,9 +5453,9 @@
       "blocked": 2,
       "denied": 25,
       "cancelled": 0,
-      "timeouts": 14,
+      "timeouts": 13,
       "irq_count": 4,
-      "turns": 23,
+      "turns": 22,
       "expired": 0,
       "spurious": 0,
       "completion": {

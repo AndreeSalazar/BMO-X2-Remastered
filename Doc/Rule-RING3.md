@@ -31,6 +31,11 @@ de Ring 3 interpretan paquetes, formatos, protocolos y bibliotecas.
   efecto, retirada y prueba adversa. Reabrir el perfil bajo
   [Rule-RING0](Rule-RING0.md) antes de modificarlo.
 
+Para un [driver v0.1](Dispositivos/DRIVERS-RING3.md), verificar el
+contrato con el HOST antes del arranque del perfil. Cada mecanismo
+debe declarar usuario, cuota, fallo y retirada. No aceptar versiones
+desconocidas ni completar campos omitidos con permisos por defecto.
+
 ## 2. Autoridad de una instancia
 
 1. El manifiesto del paquete declara necesidades. Un servicio de politica

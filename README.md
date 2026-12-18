@@ -29,7 +29,25 @@ different virtual cores with private stacks. On the reference Ryzen,
 and confirmed 88 targeted interrupts in one boot. [Probe 04B](Reports/metal-4e53616.json)
 then completed 126 batches across two sessions on the same board.
 [Recovery after cancellation](Doc/Ring3/RESIDENTE.md) has passed in QEMU.
-**Ring 0 remains open for development.**
+**Ring 0 v0.1 is a QEMU milestone.** The [v1.0 release criteria](Doc/Arquitectura/CIERRE-V1.md)
+require six more checks on the same Ryzen image before a freeze.
+
+### Driver contracts v0.1
+
+The [xHCI request](ring3/drivers/xhci/contract.json) declares a device,
+memory, MMIO, interrupt, DMA, channel, timer and reset requirements.
+The Rust HOST checks the version, driver digest and exact resource set.
+[Typed Rust calls](ring3/drivers/contract.rs) use WAIT and INVOKE.
+NASM enforces each handle and owns the hardware mappings. The four
+existing guest images stayed byte-for-byte identical. Only the measured
+Q35 profile is admitted by this HOST check. Dynamic loading remains open.
+
+The [unified run](Reports/unified.json) covers 73 QEMU cases and two
+worker mapping captures. The persistent case recorded 1,977 device
+interrupts and 2,576 messages. The kernel uses 8,164 code bytes, including
+4,090 critical bytes, and 68 KiB of data with the Q35 bridge.
+The [first game test](Doc/Ring3/PRIMER-JUEGO.md) can target software
+rendering in Ring 3 independently of the physical GPU.
 
 ## The BMO family
 
@@ -348,7 +366,9 @@ target, and QEMU with EDK2. Follow the [UEFI setup](Doc/Arquitectura/ARRANQUE-UE
 to prepare the pinned Limine binary. The target boots from UEFI and has
 no host operating system dependency after handoff.
 
-Run these commands from the repository root.
+The unified checks also run Cargo offline against tools/host/Cargo.lock.
+Populate the local Cargo cache before running them. Run these commands
+from the repository root.
 
 ```powershell
 python -B -m tools dependencies

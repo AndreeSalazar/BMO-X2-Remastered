@@ -128,11 +128,11 @@ trabajador para observar las 512 PTE de usuario y las 512 de E/S.
   vecino, lectura de BAR, #UD, bucle, respuesta ajena y handle USB.
   Cada caso conserva el otro canal, sustituye el afectado y comprueba
   dos entregas de teclado y tres de raton sin reiniciar USB.
-- Amarillo para rendimiento. En persistent se midieron 5.5938 s de CPU
-  de QEMU en 19.4133 s de carga. El ciclo completo con inyeccion y
-  observacion QMP tuvo mediana de 18.201 ms y p99 de 33.274 ms.
+- Amarillo para rendimiento. En persistent se midieron 5.0782 s de CPU
+  de QEMU en 15.8124 s de carga. El ciclo completo con inyeccion y
+  observacion QMP tuvo mediana de 12.458 ms y p99 de 28.558 ms.
   En 219 ms de reposo el contador de CPU no registro incremento medible.
-  Hubo otros ensayos concurrentes en el anfitrion. No se puede atribuir
+  La carga registro 1977 interrupciones del dispositivo. No se puede atribuir
   esa latencia a una syscall ni inferir potencia o temperatura.
 - Rojo en metal. Faltan comprobar la topologia real, el alcance de
   las DTE, alias y grupos, el enrutamiento fisico de IRQ y el drenaje.
