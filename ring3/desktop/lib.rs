@@ -2,6 +2,8 @@
 #![no_std]
 #![forbid(unsafe_code)]
 mod frame;
+#[cfg(intro)]
+pub mod intro;
 mod region;
 pub use region::{BLOCK, BLOCKS};
 mod skyline;

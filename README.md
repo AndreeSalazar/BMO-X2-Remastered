@@ -58,8 +58,9 @@ keeps the amount of privileged code and the hardware test matrix manageable
 for an independent project. There is no Intel support path in this profile.
 The CPU signature alone cannot identify a unique retail model.
 
-Select **BMO-X2_R** in the firmware boot menu. Limine shows
-`BMO-X2_R - Ryzen 5 5600X - MASTER + RUST 05` for two seconds.
+Select **BMO-X2_R** in the firmware boot menu. The project configuration
+now skips the Limine menu. Previously installed media may still show
+the two-second menu and will differ in the configuration check.
 [Probe 05](Doc/Metal/SONDA-05.md) cancels one channel after 32 exchanges,
 waits for all twelve processors to release the old mappings and starts
 a fresh pair of Rust services. Each service must reject both old handles
@@ -369,7 +370,7 @@ The resident test exercises cancellation, a user page fault and one clean restar
 The recovery test boots probe 05. The host preview tests five discarded drafts and five
 published frames. The tile test runs six QEMU boots with two isolated Rust services.
 The surface test runs 16 QEMU boots covering page permissions, cancellation and reuse.
-The display test compares five guest frames and checks twelve failure cases.
+The display test compares five final views, samples the animation and checks fifteen failure cases.
 The last command returns **2** while physical requirements remain open.
 Use `python -B -m tools checkpoint` for the general boot and USB regressions.
 Run `python -B -m tools` for the complete command list.
@@ -385,23 +386,24 @@ Run `python -B -m tools` for the complete command list.
 
 ![Home workspace rendered in Ring 3 and captured from QEMU](Reports/desktop-qemu.png)
 
-Run `python -B -m tools display_bench --show` to open **Home** in QEMU.
-The [guest renderer](Doc/Ring3/ESCRITORIO-QEMU.md) draws a complete 800 by 600
-desktop in Rust at CPL3. A single 4 KiB page carries 475 blocks. A second
-role in the same program assembles them in private memory. Only after all
-950 turns does NASM copy the finished frame to the virtual display.
+Run `python -B -m tools display_bench --show` to watch **BMO-X2_R** start
+in QEMU. Limine skips its menu. Rust draws a neon skyline, wakes the monitor
+and reveals the desktop through a widening diamond. [Watch the animated
+preview](Reports/desktop-intro.png) rendered by the same Rust on the host.
 
-This standalone Q35 profile uses one virtual CPU. Each boot draws one static
-view and halts. [Five captures](Reports/desktop-qemu.json) matched the host
-references pixel for pixel, including an intermediate scroll position.
-Keyboard, mouse and the resident SMP services are still separate.
+The [guest renderer](Doc/Ring3/ESCRITORIO-QEMU.md) uses one virtual CPU.
+A single 4 KiB page carries 475 blocks in 950 turns. Rust then reuses
+the private frame for 64 presentations. NASM enforces ownership, copies
+the pixels and sleeps between frames. The last view stays on screen.
+[Five final captures](Reports/desktop-qemu.json) matched the host references
+pixel for pixel. Keyboard, mouse and resident SMP services remain separate.
 
 | Guest budget | Measurement |
 |---|---|
-| Ring 0 | 1,959 B of NASM, all critical, and 52 KiB of data |
-| Ring 3 | 1,896 KiB including 469 frame pages, one transfer page, one stack page and three code and constant pages |
-| Rust | 6,821 B of code, 616 B of constants and 624 B of stack depth |
-| Test run | 57.5313 CPU seconds across 17 QEMU boots including firmware. FPS, watts and temperature are unmeasured. |
+| Ring 0 | 2,171 B of NASM, all critical, and 52 KiB of data |
+| Ring 3 | 1,900 KiB including 469 frame pages, one transfer page, one stack page and four code and constant pages |
+| Rust | 10,517 B of code, 616 B of constants and 848 B of stack depth |
+| Test run | 71.2034 CPU seconds across 20 QEMU boots including firmware. FPS, watts and temperature are unmeasured. |
 
 ### Earlier tests
 

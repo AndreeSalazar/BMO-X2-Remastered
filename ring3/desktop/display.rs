@@ -1,7 +1,7 @@
 //! Dos turnos efimeros. Una sola pagina externa y un cuadro privado del receptor.
 #![no_std]
-use desktop::{Desktop, BLOCK, BLOCKS, HEIGHT, WIDTH};
 use core::arch::{asm, naked_asm};
+use desktop::{BLOCK, BLOCKS, Desktop, HEIGHT, WIDTH};
 
 const TILE: usize = 0x410000;
 const FRAME: usize = 0x420000;
@@ -28,7 +28,7 @@ pub extern "C" fn start() -> ! {
 }
 
 extern "C" fn render(index: usize, operation: u64, scroll: i32) -> u32 {
-    if index >= BLOCKS || !(0..=1600).contains(&scroll) {
+    if (operation != 8 && index >= BLOCKS) || !(0..=1600).contains(&scroll) {
         return 1;
     }
     match operation {
@@ -43,14 +43,16 @@ extern "C" fn render(index: usize, operation: u64, scroll: i32) -> u32 {
             // El prestamo anterior ya expiro. Ambas regiones son disjuntas.
             let page = unsafe { &*(TILE as *const [u32; BLOCK * BLOCK]) };
             let frame = unsafe { &mut *(FRAME as *mut [u32; WIDTH * HEIGHT]) };
-            let x = index % (WIDTH / BLOCK) * BLOCK;
-            let y = index / (WIDTH / BLOCK) * BLOCK;
-            let rows = BLOCK.min(HEIGHT - y);
-            for j in 0..rows {
-                let offset = (y + j) * WIDTH + x;
-                frame[offset..offset+BLOCK].copy_from_slice(&page[j*BLOCK..(j+1)*BLOCK]);
-            }
-            page[rows * BLOCK..].iter().any(|&p| p != 0) as u32
+            (!desktop::intro::accept(index, page, frame)) as u32
+        }
+        8 => {
+            // Tras retirar el lector. Ambas vistas RW NX son privadas del mismo
+            // turno, disjuntas, alineadas y se retiran antes de copiar a video.
+            let page = unsafe { &mut *(TILE as *mut [u32; BLOCK * BLOCK]) };
+            let frame = unsafe { &mut *(FRAME as *mut [u32; WIDTH * HEIGHT]) };
+            let mut desktop = Desktop::default();
+            desktop.scroll_by(scroll);
+            (!desktop::intro::expose(index, &desktop, page, frame)) as u32
         }
         _ => 1,
     }

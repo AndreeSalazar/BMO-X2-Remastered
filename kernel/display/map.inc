@@ -41,10 +41,10 @@ build_map:
     add rax, PAGE
     stosq
     loop .tables
-    add rax, 4*PAGE
-    mov [high_pt+17*8], rax
-    add rax, PAGE
+    add rax, 5*PAGE
     mov [high_pt+18*8], rax
+    add rax, PAGE
+    mov [high_pt+19*8], rax
     mov rax, 0x80000000fee0001b
     mov [high_pt+496*8], rax
     ; Codigo RX y constantes R NX, sin hoja global ni PCID.
@@ -53,8 +53,10 @@ build_map:
     add rax, PAGE
     mov [low_pt+8], rax
     add rax, PAGE
-    bts rax, 63
     mov [low_pt+16], rax
+    add rax, PAGE
+    bts rax, 63
+    mov [low_pt+24], rax
     add rax, PAGE+2
     mov [low_pt+8*8], rax
     jmp tables

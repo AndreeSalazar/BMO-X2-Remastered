@@ -4,6 +4,11 @@
 arranque en Ryzen. La 05 necesita su propia foto. Solo para Ryzen 5
 5600X de referencia. Sin DMA, USB, control de GPU ni escritorio.
 
+El [perfil del proyecto](../../kernel/boot/ryzen_recovery.conf) salta
+el menu de Limine con `timeout: 0` y `quiet: yes`. La seleccion de UEFI
+pertenece al firmware. El medio con el menu anterior sigue siendo distinto
+hasta una instalacion explicita. La animacion pertenece a otro perfil.
+
 ## Lectura en la placa
 
 Seleccionar BMO-X2_R y confirmar MASTER + RUST 05. Fotografiar el panel
@@ -55,10 +60,10 @@ tiene su propio contrato de recuperacion. Nunca instalarlo en la placa.
   El panel prestado usa 688128 B por dibujo. El [manifiesto](../../kernel/manifest.json)
   registra costes y casos negativos por modulo bajo ryzen_recovery.
 - Amarillo para metal y repetibilidad. CPU de los dos procesos QEMU
-  normales, 11.4531 y 11.4688 s incluido el firmware. Sin medida de
+  normales, 10.5469 y 10.4531 s incluido el firmware. Sin medida de
   consumo electrico, temperatura ni latencia fisica. Rojo para congelar
-  o transferir el framebuffer. La [vista Rust](../Ring3/ESCRITORIO.md)
-  se ejecuta aparte en memoria del anfitrion.
+  o transferir el framebuffer. El [escritorio Rust](../Ring3/ESCRITORIO-QEMU.md)
+  se ejecuta en una imagen QEMU independiente.
 
 ## Verificacion y vuelta
 
@@ -69,7 +74,7 @@ python -B -m tools review_ring0
 ```
 
 El primer comando usa volumenes virtuales. El segundo lee los tres
-archivos del medio. La copia anterior se conserva localmente bajo
+archivos del medio y detecta tambien una configuracion antigua. La copia anterior se conserva localmente bajo
 `build/host/respaldo-rust04b-4e53616/EFI/BMO-X2`. Para volver a la
 04B restaurar solo entry.elf y limine.conf y verificar con
 `python -B -m tools rust_probe --review --media A:/`. Conservar BOOTX64.EFI

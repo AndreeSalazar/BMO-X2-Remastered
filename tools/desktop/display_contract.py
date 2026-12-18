@@ -11,7 +11,7 @@ RUST = "ring3/desktop/"
 REPORT = "Reports/desktop-qemu.json"
 SITES = DIR+"sites.json"
 USER = 0x400000
-TEXT = 6821
+TEXT = 10517
 RO = 616
 MODULES = [
     ("_start","boot.asm","Admitir solo el BSP Q35 AMD","vendor"),
@@ -20,20 +20,20 @@ MODULES = [
     ("tables","cpu.inc","Instalar TSS, IST y plazo de salida","timeout"),
     ("next_block","turn.inc","Alternar concesiones de una pagina","read_only"),
     ("gate","turn.inc","Exigir token, turno y marco antes de avanzar","stale"),
-    ("retire","present.inc","Publicar solo tras 950 acuses y limpiar","cancel"),
+    ("retire","present.inc","Publicar cuadros completos con plazo y retirar la superficie","cancel"),
 ]
 KERNEL = set(("loop jne jb or shl jae lea cld inc add shr bts retfq wrmsr bt hlt stosq "
               "cli and movabs iretq movzx lodsq ja xor cpuid lgdt lidt ltr sub push rdmsr "
-              "test cmp jmp je mov out").split())|{"rep movsd","rep stosq"}
+              "test cmp jmp je mov out").split())|{"jbe","sti","rep movsq","rep stosq"}
 CLIENT = set(("cmovge cmovb push not jne call cmp sete mul bt add neg idiv jb dec xor jae cdqe jo shl "
               "jmp sar jl inc jge cmovle js setbe movsxd cmovg cmovne seto setae jbe movzx imul "
               "ud2 or cmovae test cdq mov syscall cmove div shr movabs ja ret cmovs jle sub "
-              "rol int3 and jg cmovl pop je lea").split())|{"rep movsq","rep stosq","rep stosb"}
+              "rol int3 and jg cmovl pop je lea").split())|{"sbb","movsx","setne","jns","cmovns","rep movsq","rep stosq","rep stosb"}
 
 
 def assemble(folder):
     folder.mkdir(parents=True)
-    flags = ["--target=x86_64-unknown-none","--edition=2024","-Dwarnings","-Copt-level=s",
+    flags = ["--cfg","intro","--target=x86_64-unknown-none","--edition=2024","-Dwarnings","-Copt-level=s",
              "-Cpanic=abort","-Coverflow-checks=yes","-Cjump-tables=no","-Ccodegen-units=1",
              "-Crelocation-model=static","-Cno-redzone=yes"]
     library = folder/"libdesktop.rlib"
@@ -45,14 +45,14 @@ def assemble(folder):
     for f in ("lib.d","display.d"):
         names = (folder/f).read_text().splitlines()[0].split(": ",1)[1].split()
         sources.update((ROOT/n).resolve().relative_to(ROOT).as_posix() for n in names)
-    require(sources=={RUST+n+".rs" for n in ("lib","region","frame","typeface","skyline","display")},
+    require(sources=={RUST+n+".rs" for n in ("lib","region","frame","typeface","skyline","display","intro")},
             "dependencias Rust "+str(sources))
     run(LLVM/"ld.lld.exe","-m","elf_x86_64","-T",RUST+"display.ld","--gc-sections",
         "--build-id=none",folder/"display.a","-o",folder/"user.elf")
     sizes = {parts[0]:list(map(int,parts[1:])) for line in run(LLVM/"llvm-size.exe","-A",
              folder/"user.elf").splitlines() if (parts:=line.split()) and parts[0].startswith(".")}
     require({k:v for k,v in sizes.items() if not k.startswith(".debug")}==
-            {".text":[TEXT,USER],".rodata":[RO,USER+2*PAGE]},"secciones Rust")
+            {".text":[TEXT,USER],".rodata":[RO,USER+3*PAGE]},"secciones Rust "+str(sizes))
     run(LLVM/"llvm-objcopy.exe","-O","binary",folder/"user.elf",folder/"user.bin")
     run("nasm","-Wall","-Werror","-w-reloc-rel-dword","-w-reloc-abs-qword","-I","kernel/",
         "-I",folder.as_posix()+"/","-f","elf64","-MD",folder/"kernel.d","-MT","display.o",
@@ -141,11 +141,11 @@ def inspect_ops(ops,user,client):
             if x.type==cs.CS_OP_IMM:
                 dst = x.imm
             else:
-                require(user and op=="call" and i.address==USER+198 and
-                        i.bytes.hex()=="ff1594210000","salto indirecto")
+                require(user and op=="call" and i.address==USER+4505 and
+                        i.bytes.hex()=="ff15c1200000","salto indirecto")
                 slot = i.address+i.size+x.mem.disp-USER
                 dst, = struct.unpack_from("<Q",client,slot)
-                require(slot==0x2260 and dst==USER+0x1a60,"GOT de memset")
+                require(slot==0x3260 and dst==USER+0x28d0,"GOT de memset")
             require(dst in starts,tag)
             edges[i.address] = dst
         if op in ("push","call","stosq") or op.startswith("rep "):
@@ -156,15 +156,15 @@ def inspect_ops(ops,user,client):
             if x.mem.base==cs.x86.X86_REG_RIP:
                 dst = i.address+i.size+x.mem.disp
                 if user:
-                    require(USER+8192<=dst<=USER+len(client)-x.size,tag)
+                    require(USER+12288<=dst<=USER+len(client)-x.size,tag)
                 else:
-                    require(dst in starts or PAGE<=dst<488*PAGE,tag)
+                    require(dst in starts or PAGE<=dst<489*PAGE,tag)
                 refs.append([i.address,dst])
             if x.access&cs.CS_AC_WRITE and not op.startswith("rep ") and op!="stosq":
                 require(not x.mem.segment and (not user or x.mem.base!=cs.x86.X86_REG_RIP),tag)
                 writes.append(tag)
         if op in ("iretq","retfq","lgdt","lidt","ltr","rdmsr","wrmsr","out","hlt","syscall",
-                  "cpuid","call","ret","ud2","int3","cli","cld","div","idiv") or "cr" in i.op_str:
+                  "sti","cpuid","call","ret","ud2","int3","cli","cld","div","idiv") or "cr" in i.op_str:
             special.append(tag)
     return dict(edges=sorted(edges.items()),writes=writes,special=special,refs=refs),edges
 
@@ -174,8 +174,8 @@ def guard(kernel,l,raw):
     dest = []
     strings = []
     for j,i in enumerate(kernel):
-        if i.mnemonic in ("rep stosq","rep movsd"):
-            k = j-2 if i.address in (1260,1356) else j-1
+        if i.mnemonic in ("rep stosq","rep movsq"):
+            k = j-2 if i.address in (1273,1395) else j-1
             n = kernel[k]
             require(n.mnemonic=="mov" and n.op_str.startswith("ecx, ") and
                     n.operands[1].type==cs.CS_OP_IMM,"contador de copia")
@@ -184,28 +184,30 @@ def guard(kernel,l,raw):
             if op.type==cs.CS_OP_MEM and op.access&cs.CS_AC_WRITE and op.mem.base==cs.x86.X86_REG_RIP:
                 dest.append((i.address+i.size+op.mem.disp,op.size))
     expected = [0x1140,0x1148,0x6ff8,0x7ff0,0x8000,0x6000,0xa000,0xb010,
-                0x9000,0x9008,0x9010,0x9fa8,0x9fb8,0x9fc8,0x9088,0x9090,0x9f80,
-                0xc000,0xc008,0xc010,0xc040]
+                0x9000,0x9008,0x9010,0x9fa8,0x9fb8,0x9fc8,0x9090,0x9098,0x9f80,
+                0xc000,0xc008,0xc010,0xc018,0xc040]
     require(dest==[(at,8) for at in expected]+[
         (0x1192,2),(0x1194,1),(0x1197,1),(0x2084,1),(0x20e0,2),(0x2300,2),
         (0xc080,8),(0x1150,8),(0x1150,8),(0xc080,8),(0x1158,4),(0x1160,1),
-        (0x1150,8),(0x8008,8),(0x8008,8),(0x1160,1)],"destino de supervisor")
-    require(strings==[(605,4096),(1260,512),(1356,512),(1584,469),(1712,512),
-                      (1869,480000),(1892,512),(1924,471*512),(1939,471)],"copia sin limite")
-    require([i.address for i in kernel if i.mnemonic=="stosq"]==[786,965,1313,1751,1814]
-            and [i.address for i in kernel if i.mnemonic=="rep movsd"]==[1869] and
-            [i.op_str for i in kernel if i.mnemonic=="out"]==["0x21, al","0xa1, al","0xe9, al"],
+        (0x1150,8),(0x1160,1),(0x8008,8),(0x8008,8)],"destino de supervisor")
+    require(strings==[(605,4096),(1273,512),(1395,512),(1663,469),(1877,512),
+                      (2022,240000),(2046,512),(2073,469),(2136,471*512),(2151,471)],"copia sin limite")
+    require([i.address for i in kernel if i.mnemonic=="stosq"]==[786,978,1338,1916,1967]
+            and [i.address for i in kernel if i.mnemonic=="rep movsq"]==[2022] and
+            [i.op_str for i in kernel if i.mnemonic=="out"]==["0x21, al","0xa1, al","0xe9, al","0xe9, al"],
             "cadenas o puertos")
-    require([i.address for i in kernel if i.mnemonic=="wrmsr"]==[1106,1120,1138,1152]
-            and [i.address for i in kernel if i.mnemonic=="rdmsr"]==[126,139,156,1101]
-            and [i.address for i in kernel if i.mnemonic=="iretq"]==[1453]
+    require([i.address for i in kernel if i.mnemonic=="wrmsr"]==[1119,1133,1151,1165]
+            and [i.address for i in kernel if i.mnemonic=="rdmsr"]==[126,139,156,1114]
+            and [i.address for i in kernel if i.mnemonic=="iretq"]==[1513]
             and [i.address for i in kernel if i.op_str=="cr3, rax"]==
-            [1028,1339,1590,1718,1847,1907,1945],"CR3 o MSR")
+            [1041,1378,1669,1883,2000,2079,2119,2157],"CR3 o MSR")
+    require(l["retire.resume"]==2110 and [i.address for i in kernel if i.mnemonic=="sti"]==[2108]
+            and [i.address for i in kernel if i.mnemonic=="hlt"]==[2109,2168],"reposo")
     for start,pattern in [
-        (320,"48817818800c0000"),(1465,"4881f91b004000"),(1478,"4981fb00904000"),
-        (1491,"4883f801"),(1506,"48393d670b00007572"),(1532,"81f9b6030000"),
-        (1584,"f348ab0f20d80f22d8"),(1712,"f348ab0f20d80f22d8"),
-        (1857,"48c7c700002080b900530700f3a5")]:
+        (320,"48817818800c0000"),(1525,"4881f91b004000"),(1538,"4981fb00904000"),
+        (1551,"4883f801"),(1570,"48393d270b0000757a"),(1596,"81f9f6030000"),
+        (1663,"f348ab0f20d80f22d8"),(1877,"f348ab0f20d80f22d8"),
+        (2010,"48c7c700002080b980a90300f348a5"),(2108,"fbf4fa")]:
         require(raw[start:start+len(pattern)//2].hex()==pattern,"contrato "+str(start))
     require({l[x] for x in ("gate","page_fault","expired","fault","long_mode","stop.idle")}
             <= {i.address for i in kernel},"destino de puerta")
@@ -213,21 +215,21 @@ def guard(kernel,l,raw):
 
 def analyze(image,l,deps,client):
     size = l["code_end"]
-    require(l["_start"]==0 and 0<size<=PAGE and len(image)==25152 and
+    require(l["_start"]==0 and 0<size<=PAGE and len(image)==29248 and
             image[:7]==bytes.fromhex("7f454c46020101") and
             struct.unpack_from("<HHIQQ",image,16)==(2,62,1,H,64) and
-            struct.unpack_from("<Q",image,40)[0]==24640 and
+            struct.unpack_from("<Q",image,40)[0]==28736 and
             struct.unpack_from("<6H",image,52)==(64,56,4,64,8,7),"ELF")
-    segments = [(5,1,0,size,size),(6,2,1,540,13*PAGE),(4,3,14,8808,8808),(6,6,17,0,471*PAGE)]
+    segments = [(5,1,0,size,size),(6,2,1,540,13*PAGE),(4,3,14,12904,12904),(6,7,18,0,471*PAGE)]
     for i,(flags,file,page,n,m) in enumerate(segments):
         va = H+page*PAGE
         require(struct.unpack_from("<II6Q",image,64+i*56)==(1,flags,file*PAGE,va,va,n,m,PAGE),"permisos")
     require([l[k] for k in ("idt","root","low_pt","video_pt","client","user_stack",
-                            "tile_page","frame","end_image")]==[PAGE*i for i in (2,6,12,13,14,17,18,19,488)]
+                            "tile_page","frame","end_image")]==[PAGE*i for i in (2,6,12,13,14,18,19,20,489)]
             and sha256(image[8192:8732])=="37b7da3533ed4d39390514e28423f776ca8c50e28315592bf445b7236f98afb6",
             "layout")
-    require(len(client)==2*PAGE+RO and not any(client[TEXT:8192]) and
-            image[3*PAGE:6*PAGE]==client.ljust(3*PAGE,b"\0") and
+    require(len(client)==3*PAGE+RO and not any(client[TEXT:12288]) and
+            image[3*PAGE:7*PAGE]==client.ljust(4*PAGE,b"\0") and
             client[:29].hex()=="57524889f74889d64889cae80d0000005e5f89c2b8010000000f050f0b","cliente")
     cpu = cs.Cs(cs.CS_ARCH_X86,cs.CS_MODE_64)
     cpu.detail = True
@@ -238,7 +240,7 @@ def analyze(image,l,deps,client):
     usites,edges = inspect_ops(user,True,client)
     guard(kernel,l,raw)
     high = stack_depth(user,edges)
-    require(high==624 and [i.address for i in user if i.mnemonic=="syscall"]==[USER+25],"puerta Rust")
+    require(high==848 and [i.address for i in user if i.mnemonic=="syscall"]==[USER+25],"puerta Rust "+str(high))
     sites = json.dumps(dict(kernel=ksites,user=usites,stack_bytes=high),indent=2)+"\n"
     modules = {}
     for idx,(name,src,why,bad) in enumerate(MODULES):
@@ -249,7 +251,7 @@ def analyze(image,l,deps,client):
             sha256=sha256(raw[a:end]),purpose=why,negative=bad,evidence=REPORT,
             allowed=sorted({i.mnemonic for i in kernel if a<=i.address<end}))
     rust = dict(source=RUST+"display.rs",binary="user.bin",bytes=len(client),text=TEXT,rodata=RO,
-                sha256=sha256(client),stack_bytes=high,purpose="Dibujar y ensamblar los 475 bloques",
+                sha256=sha256(client),stack_bytes=high,purpose="Componer 475 bloques y animar 64 cuadros",
                 evidence=REPORT,negative="guard",allowed=sorted({i.mnemonic for i in user}))
     return dict(bytes=size,critical_bytes=size,data_bytes=13*PAGE,sha256=sha256(image),
                 clients={"display":rust},dependencies=deps,modules=modules,sites=SITES,

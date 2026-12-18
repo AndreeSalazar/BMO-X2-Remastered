@@ -15,8 +15,8 @@ SECTIONS {
     .bss ALIGN(4096) (NOLOAD) : { *(.bss) } :data
     ASSERT(.==_start+14*4096, "datos")
     .client : { *(.client) } :user
-    ASSERT(SIZEOF(.client)>8192 && SIZEOF(.client)<=12288, "Rust")
+    ASSERT(SIZEOF(.client)>12288 && SIZEOF(.client)<=16384, "Rust")
     .buffers ALIGN(4096) (NOLOAD) : { *(.buffers) } :buffers
-    ASSERT(.==_start+488*4096, "cuadro")
+    ASSERT(.==_start+489*4096, "cuadro")
     /DISCARD/ : { *(.comment) *(.note*) }
 }

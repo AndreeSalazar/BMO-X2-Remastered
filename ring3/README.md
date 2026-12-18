@@ -22,7 +22,8 @@
   una pagina de RAM. El [dibujo regional](desktop/region.rs) se valida
   por separado en host. Ver [reglas y medidas](../Doc/Ring3/SUPERFICIE.md).
 - En [display](desktop/display.rs), un BSP alterna productor y receptor
-  para completar 475 bloques y mostrar el cuadro en la pantalla virtual.
+  para completar 475 bloques. La [intro](desktop/intro.rs) anima la
+  misma superficie en 64 cuadros antes del reposo final.
   Ver [captura y medidas](../Doc/Ring3/ESCRITORIO-QEMU.md).
 - En el Ryzen, la [04B](../Reports/metal-4e53616.json) confirma dos
   sesiones de calculo. La [05](../Doc/Metal/SONDA-05.md) espera su arranque.

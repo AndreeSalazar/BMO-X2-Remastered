@@ -239,10 +239,14 @@
       "tools.core.qmp",
       "tools.core.resources",
       "tools.desktop.display_contract",
+      "tools.desktop.intro_preview",
       "tools.input.input_bench",
       "tools.input.usb_bench"
     ],
     "tools.desktop.display_contract": [
+      "tools.platform.platform_contract"
+    ],
+    "tools.desktop.intro_preview": [
       "tools.platform.platform_contract"
     ],
     "tools.desktop.surface_bench": [
@@ -395,6 +399,12 @@
     ]
   },
   "external": {
+    "tools.desktop.intro_preview": [
+      "tools/desktop/intro_preview.rs",
+      "ring3/desktop/intro.rs",
+      "ring3/desktop/lib.rs",
+      "Reports/desktop-intro.png"
+    ],
     "tools.desktop.display_bench": [
       "Reports/desktop-host.json",
       "Reports/desktop-qemu.png"
@@ -471,6 +481,7 @@
     "tools.amd.resident_guard",
     "tools.desktop.desktop_preview",
     "tools.desktop.display_contract",
+    "tools.desktop.intro_preview",
     "tools.desktop.surface_guard",
     "tools.input.bridge_contract",
     "tools.input.input_dma",
@@ -1208,13 +1219,14 @@
         "ring3/desktop/display.ld",
         "ring3/desktop/display.rs",
         "ring3/desktop/frame.rs",
+        "ring3/desktop/intro.rs",
         "ring3/desktop/lib.rs",
         "ring3/desktop/region.rs",
         "ring3/desktop/skyline.rs",
         "ring3/desktop/typeface.rs"
       ],
       "sites": "kernel/display/sites.json",
-      "elf_sha256": "21f889d105adda4494c675c65d2b1b2c9119c4638d018df0643e45cfbeb785d8",
+      "elf_sha256": "d67a3c8413afbb50c3720dd2cc405237f8d17b6c4342099f8abd8fc1bcbf4c34",
       "reports": [
         "Reports/desktop-qemu.json"
       ]

@@ -488,21 +488,27 @@ y caso negativo.
   orden de retirada, el paso del bucle Rust o el marco de 96 B. Repetir
   el fallo de escritura tras el cierre y la comparacion con el PNG.
 
-### Cuadro unico en QEMU
+### Secuencia acotada de pantalla en QEMU
 
 - [desktop_display](Ring3/ESCRITORIO-QEMU.md) solo admite el BSP del
   banco Q35. Contar todo el supervisor como critico. Prohibir AP, USB,
   DMA y uso en placa. No ampliar la ABI residente ni su presupuesto.
 - Solo INVOKE con concesion de un turno, origen, pila, resultado y
-  operacion exactos. Admitir dibujo 6, recepcion 7 y cancelacion 4.
+  operacion exactos. Admitir dibujo 6, recepcion 7, exposicion 8 y baja 4.
   Retirar el mapeo y recargar CR3 antes de cambiar de rol. Limpiar
   la pila en cada turno y el bloque antes de cada escritor.
 - El productor solo recibe el bloque RW NX. El receptor recibe el bloque
   R NX y cuadro RW NX. Los datos no son ejecutables. Validar los dos
   destinos de frame_list en NASM y los sitios enlazados con Capstone.
-- Exigir 950 turnos antes de copiar 480000 pixeles al prestamo validado
-  del supervisor. Ante fallo terminal del cliente retirar permisos, borrar
-  y parar sin publicar. Cotejar cuadro, tablas y limpieza en QEMU.
+- Tras 950 turnos, conceder al mismo cliente hasta 64 turnos privados
+  de exposicion con pagina y cuadro RW NX. Retirar ambos antes de cada
+  copia de 480000 pixeles al prestamo del supervisor. Ninguna direccion,
+  longitud o destino de copia procede del cliente. Exigir handle nuevo.
+- Desmontar video antes de esperar. Solo el retorno de la interrupcion
+  en CS 8 con RIP exacto tras STI/HLT puede renovar el plazo. El plazo
+  vencido en CPL3 es terminal. Un error deja el ultimo cuadro publicado
+  y borra las reservas privadas. Verificar las tablas, borrado, caducidad,
+  cuadros intermedios y destino. Ningun color o efecto pertenece a NASM.
 
 ## 2. Escrituras y prestamos
 

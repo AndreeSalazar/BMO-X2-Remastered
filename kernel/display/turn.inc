@@ -5,12 +5,14 @@ next_block:
     xor eax, eax
     rep stosq
     mov rax, [physical]
-    add rax, 18*PAGE+7
+    cmp dword [serial], TURNS
+    jae read_block
+    add rax, 19*PAGE+7
     bts rax, 63
     jmp enter
 read_block:
     mov rax, [physical]
-    add rax, 19*PAGE+7
+    add rax, 20*PAGE+7
     bts rax, 63
     frame_list low_pt, 32
 .grant:
@@ -18,6 +20,9 @@ read_block:
     add rax, PAGE
     loop .grant
     sub rax, (FRAME_PAGES+1)*PAGE+2
+    cmp dword [serial], TURNS
+    jb enter
+    or al, 2
 enter:
     mov [low_pt+16*8], rax
     mov rax, cr3
@@ -27,14 +32,21 @@ enter:
     xor eax, eax
     rep stosq
     mov esi, [serial]
-    cmp esi, TURNS
+    cmp esi, LIMIT
     jae invalid
+    lea edi, [rsi+0x10001]
+    mov [token], rdi
+    cmp esi, TURNS
+    jb .block
+    mov edx, EXPOSE
+    sub esi, TURNS
+    jmp .run
+.block:
     mov edx, esi
     and edx, 1
     add edx, DRAW
-    lea edi, [rsi+0x10001]
-    mov [token], rdi
     shr esi, 1
+.run:
     mov ecx, [scroll]
     push 0x1b
     push USP
@@ -72,10 +84,16 @@ gate:
     cmp rsi, 4
     je cancelled
     mov ecx, [serial]
-    cmp ecx, TURNS
+    cmp ecx, LIMIT
     jae invalid
+    cmp ecx, TURNS
+    jb .block
+    mov ecx, EXPOSE
+    jmp .verify
+.block:
     and ecx, 1
     add ecx, DRAW
+.verify:
     cmp rsi, rcx
     jne invalid
     xor eax, eax
@@ -89,7 +107,7 @@ gate:
     mov rax, cr3
     mov cr3, rax
     inc dword [serial]
-    cmp dword [serial], TURNS
+    cmp esi, EXPOSE
     je complete
     cmp esi, DRAW
     je read_block
@@ -107,6 +125,17 @@ page_fault:
     mov al, 'P'
     jmp retire
 expired:
+    ; IST1. Solo la espera exacta del supervisor puede renovar el plazo.
+    cmp qword [rsp+8], 8
+    jne .late
+    lea rax, [retire.resume]
+    cmp [rsp], rax
+    jne .late
+    mov rsp, KSP
+    mov r10, APIC
+    mov dword [r10+0xb0], 0
+    jmp watchdog
+.late:
     mov al, 'T'
     jmp retire
 complete:
