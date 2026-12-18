@@ -7,10 +7,14 @@
   ],
   "format": "XRGB8888",
   "visible_bytes": 1920000,
+  "pending_bytes": 1920000,
+  "discarded": 5,
+  "published": 5,
+  "tile_words_checked": 2560,
   "fixture_stride_pixels": 807,
   "object_text_data_bss": [
-    7826,
-    1128,
+    8832,
+    1248,
     0
   ],
   "rgb_sha256": [

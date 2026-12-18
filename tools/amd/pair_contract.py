@@ -12,27 +12,33 @@ CLIENT = "ring3/input/client.ld"
 REPORT = "Reports/amd-pair.json"
 DISPATCH_REPORT = "Reports/amd-dispatch.json"
 MASTER = "ring3/services/master.rs"
+TILE = "ring3/desktop/transfer.rs"
+PIXELS = "ring3/desktop/tile.rs"
+TILE_LOCALS = {(7,1),(8,8),(16,8)}
 
 
-def rust(folder,dispatch=False,resident=False):
-    src = MASTER if dispatch else SRC
+def rust(folder,dispatch=False,resident=False,tile=False):
+    src = TILE if tile else MASTER if dispatch else SRC
     obj,raw,dep = [folder/("pair."+ext) for ext in ("o","bin","d")]
-    run("rustc",*(["--cfg","resident"] if resident else []),"--out-dir",folder,"--crate-type=lib","--edition=2024",
+    extra = ["-Cjump-tables=no"] if tile else []
+    run("rustc",*extra,*(["--cfg","resident"] if resident else []),
+        "--out-dir",folder,"--crate-type=lib","--edition=2024",
         "--target","x86_64-unknown-none","-Dwarnings","-Copt-level=z","-Cpanic=abort",
         "-Crelocation-model=static",f"--emit=dep-info={dep},obj={obj}",src)
     run(LLVM/"ld.lld.exe","-m","elf_x86_64","--defsym=base=0x400000","-T",CLIENT,
         "--oformat=binary","--gc-sections",obj,"-o",raw)
     paths = dep.read_text().splitlines()[0].rsplit(": ",1)[1].split()
     names = {(ROOT/x).resolve().relative_to(ROOT).as_posix() for x in paths}
-    require(names=={src,"ring3/input/call.rs"},"Rust")
+    require(names==({src,"ring3/input/call.rs"} | ({PIXELS} if tile else set())),"Rust")
     return raw.read_bytes(),names|{CLIENT}
 
 
-def assemble(folder,dispatch=False,board=False,resident=False):
+def assemble(folder,dispatch=False,board=False,resident=False,tile=False):
+    require(not tile or (resident and not board),"imagen de escritorio solo en QEMU")
     require(not resident or dispatch,"residente requiere MASTER")
     require(not board or dispatch,"sonda sin servicio")
     folder.mkdir(parents=True)
-    client,files = rust(folder,dispatch,resident)
+    client,files = rust(folder,dispatch,resident,tile)
     obj = folder/"pair-asm.o"
     run("nasm","-Wall","-Werror","-w-reloc-rel-dword","-DAMD_MASTER=1","-DAMD_LOCAL=1","-DAMD_PAIR=1",
         *(["-DAMD_DISPATCH=1"] if dispatch else []),
@@ -102,7 +108,7 @@ def offset(va):
     return PAGE+va if va<PAGE else va-A+4*PAGE
 
 
-def check_stack(user):
+def check_stack(user,tile=False):
     # Recorrer el flujo real de Rust. La puerta fija vuelve al mismo nivel.
     by_ip = {i.address:i for i in user}
     todo = [(U+16,0)]
@@ -118,8 +124,9 @@ def check_stack(user):
         op = i.mnemonic
         for x in i.operands:
             if x.type==cs.CS_OP_MEM and x.mem.base==cs.x86.X86_REG_RSP:
-                require(depth==72 and not x.mem.index and x.mem.disp in (0,8,16)
-                        and x.size==8,"local fuera de pila")
+                require(depth==72 and not x.mem.index and (
+                        (x.mem.disp in (0,8,16) and x.size==8 and not tile) or
+                        (tile and (x.mem.disp,x.size) in TILE_LOCALS)),"local fuera de pila")
         if op=="call":
             require(depth==72 and i.operands[0].imm==U,"RSP de SYSCALL")
         elif op=="push":
@@ -131,12 +138,14 @@ def check_stack(user):
             require(ip==U+26 and i.bytes.hex()=="4883ec18","reserva Rust")
             depth += 24
         if i.group(cs.CS_GRP_JUMP):
+            require(i.operands[0].type==cs.CS_OP_IMM,"salto indirecto")
             todo.append((i.operands[0].imm,depth))
         if op not in ("jmp","ud2"):
             todo.append((ip+i.size,depth))
 
 
-def analyze(image,l,h,client,dispatch=False,board=False,resident=False):
+def analyze(image,l,h,client,dispatch=False,board=False,resident=False,tile=False):
+    require(not tile or (resident and not board),"tile fuera de QEMU")
     require(not resident or dispatch,"residente requiere MASTER")
     require(not board or dispatch,"perfil")
     digest = sha256(image)
@@ -190,8 +199,10 @@ def analyze(image,l,h,client,dispatch=False,board=False,resident=False):
     allowed = USER|{"shl","cmove"} if dispatch else USER
     if resident:
         allowed = allowed|{"cmova","imul","movzx","mul","neg","shld"}
+    if tile:
+        allowed = allowed|set("bt ja shr and setb jb cmovne jae dec sete".split())
     user = decode(U,client[:6],USER)+decode(U+16,client[16:],allowed)
-    check_stack(user)
+    check_stack(user,tile)
     if dispatch:
         # RCX es el LAPIC, RDX solo el byte LAUNCH del BSP. Sin punteros.
         pos = image.index(bytes.fromhex("681000400031c031db"),PAGE,PAGE+critical)+9
@@ -210,6 +221,11 @@ def analyze(image,l,h,client,dispatch=False,board=False,resident=False):
     edges,writes,special,refs = [],[],[],[]
     for i in kernel+user:
         op = i.mnemonic
+        if tile and i.address>=U:
+            for x in i.operands:
+                if x.type==cs.CS_OP_MEM and op!="lea":
+                    require(x.mem.base==cs.x86.X86_REG_RSP and not x.mem.segment and not x.mem.index
+                            and (x.mem.disp,x.size) in TILE_LOCALS,"memoria fuera de pila")
         label = f"{i.address} {op} {i.op_str}".strip()
         if i.group(cs.CS_GRP_JUMP) or op in ("loop","call"):
             x = i.operands[0]
@@ -228,7 +244,9 @@ def analyze(image,l,h,client,dispatch=False,board=False,resident=False):
                 refs.append(f"{i.address}>{dst}")
             if x.access&cs.CS_AC_WRITE and not (board and op in ("rep movsb","stosd")) and op not in ("fxsave64","stosq","rep stosq","rep stosd","rep movsq") and not op.startswith("lock "):
                 require(op in ("mov","and","inc","lock cmpxchg") or (board and op=="bts"),label)
-                if i.address>=U:
+                if tile and i.address>=U:
+                    require((op,x.mem.disp) in {("mov",7),("mov",8),("mov",16)},label)
+                elif i.address>=U:
                     require(not x.mem.index and x.size==8 and (
                             (not x.mem.base and x.mem.disp==0x402000) or
                             (x.mem.base==cs.x86.X86_REG_RSP and x.mem.disp in (0,8,16))),label)
@@ -357,6 +375,11 @@ def analyze(image,l,h,client,dispatch=False,board=False,resident=False):
         modules["channel"]["negative"] = "bad_cancel"
         modules["reopen"]["negative"] = "stale_epoch"
         modules["reopen"]["purpose"] = "Validar baja, limpiar y reabrir una sola vez"
+    if tile:
+        clients = {"tile":dict(clients["master"],source=TILE,binary="pair.bin",
+                    purpose="Cancelar y confirmar un recorte sin direcciones",
+                    evidence="Reports/desktop-tile.json",negative="wrong_pixel")}
+        file = "tile-sites.json"
     return dict(bytes=critical+aux,critical_bytes=critical,data_bytes=23*PAGE,sha256=digest,
                 clients=clients,dependencies=h,modules=modules,sites=DIR+"contracts/"+file,
                 sites_sha256=sha256(sites.encode())),sites

@@ -19,6 +19,7 @@
     "test_fault_contract": "tools.core.test_fault_contract",
     "dependencies": "tools.dependencies",
     "desktop_preview": "tools.desktop.desktop_preview",
+    "tile_bench": "tools.desktop.tile_bench",
     "input_bench": "tools.input.input_bench",
     "input_review": "tools.input.input_review",
     "metal_bench": "tools.metal.metal_bench",
@@ -229,6 +230,13 @@
     "tools.desktop.desktop_preview": [
       "tools.platform.platform_contract"
     ],
+    "tools.desktop.tile_bench": [
+      "tools.amd.pair_bench",
+      "tools.amd.pair_contract",
+      "tools.amd.probe_versions",
+      "tools.amd.resident_bench",
+      "tools.input.input_bench"
+    ],
     "tools.input.bridge_contract": [
       "tools.platform.platform_contract"
     ],
@@ -361,8 +369,15 @@
     ]
   },
   "external": {
+    "tools.desktop.tile_bench": [
+      "Reports/desktop-0.png",
+      "ring3/desktop/tile.rs",
+      "ring3/desktop/transfer.rs"
+    ],
     "tools.desktop.desktop_preview": [
       "tools/desktop/preview.rs",
+      "ring3/desktop/frame.rs",
+      "ring3/desktop/tile.rs",
       "ring3/desktop/lib.rs",
       "ring3/desktop/skyline.rs",
       "ring3/desktop/typeface.rs"
@@ -456,6 +471,7 @@
     "tools.metal.usb_b_bench",
     "tools.amd.resident_bench",
     "tools.amd.recovery_checks",
+    "tools.desktop.tile_bench",
     "tools.amd.rust_probe"
   ],
   "profiles": {
@@ -1065,6 +1081,40 @@
       "reports": [
         "Reports/amd-pair.json"
       ]
+    },
+    "desktop_tile": {
+      "sources": [
+        "kernel/boot/limine.conf",
+        "kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.asm",
+        "kernel/cpu/amd/ryzen_5_5600x/identity/profile.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/local/layout.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/local/map.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/local/tables.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/local/timer.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/pair/barrier.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/pair/boot.ld",
+        "kernel/cpu/amd/ryzen_5_5600x/pair/channel.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/pair/context.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/pair/entry.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/pair/gate.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/pair/mailbox.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/pair/memory.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/pair/recover.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/pair/reopen.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/pair/wake.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/topology/topology.inc",
+        "kernel/guards/resident.inc",
+        "ring3/desktop/tile.rs",
+        "ring3/desktop/transfer.rs",
+        "ring3/input/call.rs",
+        "ring3/input/client.ld"
+      ],
+      "sites": "kernel/cpu/amd/ryzen_5_5600x/contracts/tile-sites.json",
+      "elf_sha256": "56edfbc72e4e6ea9d07f74a042da114ef59820a5fc4f35f2c387ad6c0ffe7a34",
+      "reports": [
+        "Reports/amd-resident.json",
+        "Reports/desktop-tile.json"
+      ]
     }
   },
   "review": [
@@ -1157,6 +1207,10 @@
     ],
     [
       "resident_bench",
+      "--review"
+    ],
+    [
+      "tile_bench",
       "--review"
     ],
     [

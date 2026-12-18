@@ -357,13 +357,15 @@ python -B -m tools rust_probe
 python -B -m tools resident_bench
 python -B -m tools rust_probe --recovery
 python -B -m tools desktop_preview
+python -B -m tools tile_bench
 python -B -m tools closure --require-frozen
 ```
 
 The first two commands check the dependency graph, linked images and
 recorded evidence. The next two boot probes 03 and 04B in virtual FAT volumes.
 The resident test exercises cancellation, a user page fault and one clean restart in QEMU.
-The recovery test boots probe 05. The desktop test compares five frames in host memory.
+The recovery test boots probe 05. The host preview tests five discarded drafts and five
+published frames. The tile test runs six QEMU boots with two isolated Rust services.
 The last command returns **2** while physical requirements remain open.
 Use `python -B -m tools checkpoint` for the general boot and USB regressions.
 Run `python -B -m tools` for the complete command list.
@@ -379,7 +381,25 @@ Run `python -B -m tools` for the complete command list.
 
 The [Rust desktop prototype](Doc/Ring3/ESCRITORIO.md) renders three
 horizontal workspaces in host memory. The bar stays in place as the
-workspace scrolls. The USB diagnostic still displays only the test panel.
+workspace scrolls. Cancelling a draft preserves the previous frame. The USB
+diagnostic still displays only the test panel.
+
+In a [separate QEMU experiment](Reports/desktop-tile.json), two Rust services
+transfer a 16 by 16 sample of the monitor icon. One cancels halfway through.
+The next session rejects both stale handles per service and completes all
+256 pixels. This checks IPC and recovery. The compositor still runs on the
+host and the guest has no display access.
+
+| Scope | Memory and work measured |
+|---|---|
+| QEMU resident kernel | 5,613 B of NASM, including 3,939 critical bytes. 92 KiB of data. No additional pages. |
+| Two Rust endpoints | 788 B shared code in one page and two private stack pages. 12 KiB mapped in total. Each endpoint made 771 calls in the second session. |
+| Host compositor | 1,920,000 B per 800 by 600 frame. A private draft doubles the pixel storage to 3,840,000 B before padding. |
+| QEMU process | 38.3594 CPU seconds over six boots including firmware. Guest power, temperature and frame rate are unmeasured. |
+
+The pixel protocol is a test fixture. A full display needs bounded page
+loans and one notification per batch. See the [service map](ring3/README.md)
+and [test output cleanup](tools/README.md#limpieza-de-ejecuciones).
 
 ![Home workspace drawn by the Rust compositor on the host](Reports/desktop-0.png)
 

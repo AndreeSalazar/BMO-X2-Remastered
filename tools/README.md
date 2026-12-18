@@ -15,6 +15,8 @@ por su ruta completa. El directorio del script no decide que modulo cargar.
 | [input](input) | USB, IPC, IRQ, inventario y recibos DMA | `input_review --bridge` |
 | [services](services) | Procesos y servicios integrados | `unified_bench --review` |
 | [amd](amd) | Inventario Ryzen, MP, MASTER, relojes SMP, FX, NMI y sondas BSP, AP, IPI y Rust | `survey_bench --ipi --review`, `master_bench --review --show`, `local_bench --review`, `pair_bench --review`, `rust_probe --review` |
+| [desktop](desktop) | Cuadros locales y transporte de muestra en Q35 | `desktop_preview`, `tile_bench --review` |
+| [maintenance](maintenance) | Inventario de salidas temporales | PowerShell, ver limpieza |
 | [metal](metal) | Evidencia fisica y simulaciones de cuarentena | `usb_b_bench --review` |
 
 ## Desde las fuentes hasta la decision
@@ -53,3 +55,21 @@ lenguajes en [dependencies.py](dependencies.py). Al cambiar contratos
 repetir los bancos afectados. Contrastar el nuevo mapa con
 `python -B -m tools dependencies --record` y revisar el diff antes del commit.
 El registro del mapa no modifica el manifiesto ni promueve evidencia a metal.
+
+## Limpieza de ejecuciones
+
+Con los bancos detenidos, ejecutar `./tools/maintenance/clean-runs.ps1`
+en PowerShell desde la raiz. Sin argumentos solo lista candidatos y bytes
+logicos. Revisar esa lista antes de usar `-Apply`, que vuelve a calcularla
+y elimina los candidatos. No ejecutar durante compilaciones o revisiones.
+
+- [El selector](maintenance/clean-runs.ps1) recorre solo hijos directos
+  de `build/host` de familias y sufijos conocidos. Reserva el mas reciente
+  por familia, incluidos los temporales tmp como un solo grupo.
+- Exige marcas de compilacion, QEMU o preview y rechaza enlaces, nombres
+  de respaldo y archivos ajenos al filtro. Solo admite BMO-X2 anidado
+  en una ESP de ensayo identificada por el firmware de la maquina virtual.
+- Conservar fuentes, manifiestos, `Reports`, herramientas, paquetes de
+  instalacion y copias de retorno. Nunca usar esta tarea en el volumen EFI.
+  Las ejecuciones filtradas se reconstruyen con el comando del area.
+  La cifra de bytes no mide espacio fisico libre ni RAM del invitado.

@@ -17,8 +17,7 @@
       "profile": "flat",
       "critical": false,
       "source": "kernel/probes/halt.asm",
-      "includes": [],
-      "writes": [],
+      "includes": [], "writes": [],
       "special": [{"offset": 0, "bytes": "fa"}, {"offset": 1, "bytes": "f4"}],
       "binary": "build/ring0/halt.bin",
       "bytes": 4,
@@ -996,5 +995,6 @@
       "rendezvous": {"source": "kernel/cpu/amd/ryzen_5_5600x/pair/barrier.inc", "binary": "entry.elf", "offset": 111264, "bytes": 500, "sha256": "269ceffff6ad2273d8a3bb092d152cfe5e7bedfb4140ef7fde8f98fe260f839d", "purpose": "Exigir altas y acuses antes de limpiar", "negative": "missing", "evidence": "Reports/amd-pair.json", "allowed": ["add", "call", "cmp", "dec", "inc", "je", "jmp", "jne", "lea", "loop", "mov", "out", "rep stosq", "test", "xor"]},
       "reopen": {"source": "kernel/cpu/amd/ryzen_5_5600x/pair/reopen.inc", "binary": "entry.elf", "offset": 111764, "bytes": 238, "sha256": "37afbbbdf34bf8a8e375ab6d4fe02aa7076051dace91db55385f52c51289dd00", "purpose": "Separar dos sesiones tras doce recargas", "negative": "stale_epoch", "evidence": "Reports/amd-pair.json", "allowed": ["add", "cmp", "je", "jmp", "jne", "lea", "mov", "or", "rep movsq", "rep stosd", "stosq", "xor"]}
     }
-  }
+  },
+  "desktop_tile": {"base": "amd_resident", "task_start_sha256": "b9182455b3d471ca483b0ce721c2476794139220d1046859e5816edac8ef4111", "sha256": "56edfbc72e4e6ea9d07f74a042da114ef59820a5fc4f35f2c387ad6c0ffe7a34", "clients": {"tile": {"source": "ring3/desktop/transfer.rs", "bytes": 788, "sha256": "c2f6f799af6d09ec128520402d335e8c8ab499ebadea95da49d05d82c39df3a1", "instances": 2, "allowed": ["add", "and", "bt", "call", "cmovne", "cmp", "dec", "imul", "inc", "ja", "jae", "jb", "je", "jmp", "jne", "lea", "mov", "or", "pop", "push", "ret", "setb", "sete", "shl", "shr", "sub", "syscall", "test", "ud2", "xor"], "binary": "pair.bin", "purpose": "Cancelar y confirmar un recorte sin direcciones", "evidence": "Reports/desktop-tile.json", "negative": "wrong_pixel"}}, "sites": "kernel/cpu/amd/ryzen_5_5600x/contracts/tile-sites.json", "sites_sha256": "dba9c23541b852d5972e855f4b66868a251805f368a87ae6d0c3ba0ae8b1cbd1", "sources": {"ring3/desktop/transfer.rs": "6db9e42f7df4bc7d128c44df8100a42bc08e2b934a0ebd4ea8ba4b7dace2c674", "ring3/desktop/tile.rs": "13de79d2954870e2e41d941274206adf29bb727c52b7c8d1662846c65aa1e60a"}}
 }

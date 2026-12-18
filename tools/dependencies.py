@@ -11,7 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 TARGET = ROOT/"Reports/toolchain.json"
 # Entradas del anfitrion que no son imports Python.
 EXTERNAL = {
-    "tools.desktop.desktop_preview":["tools/desktop/preview.rs","ring3/desktop/lib.rs",
+    "tools.desktop.tile_bench":["Reports/desktop-0.png","ring3/desktop/tile.rs","ring3/desktop/transfer.rs"],
+    "tools.desktop.desktop_preview":["tools/desktop/preview.rs","ring3/desktop/frame.rs","ring3/desktop/tile.rs","ring3/desktop/lib.rs",
                                       "ring3/desktop/skyline.rs","ring3/desktop/typeface.rs"],
     "tools.amd.amd_bench":["tools/amd/amd_threads.ps1"],
     "tools.amd.pair_bench":["tools/amd/pair_order.asm"],
@@ -62,6 +63,14 @@ def profiles():
         if "sites" in pin:
             sites = json.loads(checked(pin["sites"],pin["sites_sha256"]))
         deps = pin.get("dependencies",sites.get("dependencies"))
+        if name=="desktop_tile":
+            if pin["base"]!="amd_resident":
+                raise ValueError("base ajena al escritorio")
+            base = manifest[pin["base"]]
+            deps = dict(base["dependencies"])
+            del deps[base["clients"]["master"]["source"]]
+            deps.update(pin["sources"])
+            pin = dict(pin,modules={**base["modules"],**pin["clients"]})
         for path,digest in deps.items():
             if (name,path)==("ryzen_probe","snapshot.bin"):
                 blob = fixture(json.loads(checked("Reports/ryzen-host.json")))

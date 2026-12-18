@@ -1,7 +1,9 @@
 //! Compositor de prueba. Recibe solo el prestamo de una superficie XRGB.
 #![no_std]
 #![forbid(unsafe_code)]
+mod frame;
 mod skyline;
+pub use frame::Draft;
 mod typeface;
 
 pub const WIDTH: usize = 800;

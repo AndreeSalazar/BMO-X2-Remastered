@@ -455,6 +455,21 @@ y caso negativo.
   La futura entrega de pantalla exige un contrato propio de prestamo,
   revocacion, coste y aislamiento. No convertir el puntero GOP en handle.
 
+### Escritorio en preparacion
+
+- [desktop_tile](Ring3/ESCRITORIO.md) es un cliente alternativo de
+  amd_resident en Q35. Mismas 23 paginas de datos y tres de usuario.
+  No sumar autorizaciones entre perfiles. El unico cambio permitido en
+  el codigo del supervisor enlazado es el inmediato del limite RIP del
+  cliente. Normalizarlo y comparar los hashes de todos los modulos.
+- Prohibir punteros de video, saltos indirectos y escrituras fuera de
+  los locales autorizados en este cliente. Contar los dos rechazos por
+  instancia. Cancelar deja cero como resultado. Una trama incompleta
+  no concede derechos de presentacion.
+- El borrador de Rust solo tiene validez local. Para publicar en hardware
+  faltan la retirada de permisos, los acuses de TLB y la prueba de que
+  un escritor antiguo pierde acceso antes de reasignar paginas.
+
 ## 2. Escrituras y prestamos
 
 Estas reglas usan ideas de ownership, prestamos y lifetimes de Rust.

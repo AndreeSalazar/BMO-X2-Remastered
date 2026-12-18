@@ -26,22 +26,69 @@ La barra permanece fija al desplazar los espacios horizontalmente.
   1600 y retorno a 0, rechazo de pasos y tamanos invalidos, saturacion,
   identidad de la primera y ultima imagen y conservacion del relleno.
 
-## Coste y camino a Ring 3
+## Borrador y publicacion local
 
-El [informe](../../Reports/desktop-host.json) mide 1920000 B visibles.
-El banco usa un paso de 807 y una reserva de 1936808 B incluidos testigos.
-El objeto sin enlazar mide 7826 B de texto y 1128 B de datos segun
-llvm-size. Esto no incluye el coste de enlazar ni las pilas finales.
-Sin asignador en el compositor. El ejecutor de pruebas usa memoria y
-E/S del anfitrion. Tiempo de cuadro, vatios y temperatura sin medir.
+El [borrador](../../ring3/desktop/frame.rs) toma dos prestamos mutables
+disjuntos. Comprueba ambos tamanos antes de dibujar. Publicar consume el
+borrador y copia solo 800 pixeles por fila. Descartar antes de publicar
+deja intacto el cuadro anterior. Ambas salidas limpian la zona de trabajo
+al destruir el objeto. Esto no garantiza un borrado fisico tras una falta
+ni una copia atomica frente al barrido del monitor.
 
-Verde en host para los cinco cuadros y las protecciones del banco.
-Amarillo para rendimiento y uso interactivo. Rojo para entregar memoria
-de dispositivo sin objeto acotado. Antes de ejecutar en la placa faltan
-el resultado de la [05](../Metal/SONDA-05.md), el prestamo revocable
-y el enlace del cliente con un presupuesto propio. Primero comprobar
-en QEMU la retirada durante un dibujo y el rechazo de un handle viejo.
-Para entrada fisica faltan ademas aislamiento PCI, DMA e IRQ de USB.
+El [banco local](../../Reports/desktop-host.json) cancela cinco borradores y
+publica otros cinco. Confirma los 256 pixeles del icono en ambas sesiones
+para cada posicion, 2560 palabras en total. Compara los cinco cuadros con
+las huellas y tres PNG previos. Se mantienen los testigos y el relleno.
 
-Reproducir con `python -B -m tools desktop_preview`. La opcion
-`--record` actualiza las capturas y el informe tras revisar el cambio.
+## Canal de muestra en QEMU
+
+El [cliente Rust](../../ring3/desktop/transfer.rs) usa dos instancias
+aisladas de amd_resident. La [muestra](../../ring3/desktop/tile.rs)
+toma un pixel de cada dos en ambos ejes del recuadro de 32 por 32 en
+(18,8). Cada palabra lleva apertura en los 32 bits altos, indice de 8 bits
+y color RGB de 24 bits. El receptor comprueba el valor esperado de cada
+palabra. En sentido inverso entrega el complemento del indice para
+comprobar orden. El resultado final es una suma de control de prueba,
+sin autoridad y sin propiedades criptograficas.
+
+El [banco](../../tools/desktop/tile_bench.py) calcula la referencia desde
+el PNG. Verifica el doble enlace, los destinos, los locales de pila y
+tres mutaciones rechazadas antes de ejecutar. La comprobacion del limite
+RIP cambia con el tamano del cliente. El resto del codigo NASM conserva
+los hashes del perfil residente. No hay punteros compartidos, pagina de
+video, acceso GOP ni escritura de pixeles en el invitado.
+
+| Seis arranques en el [informe](../../Reports/desktop-tile.json) | Resultado exigido |
+|---|---|
+| normal y repeticion | Cancelar tras 128 mensajes, descartar la suma parcial, cambiar papeles y completar 256 |
+| clean | Completar las dos sesiones con sumas diferentes |
+| early | Cancelar antes del primer pixel y completar la segunda |
+| wrong_pixel | El receptor detecta el dato incorrecto, falla y no se reabre |
+| bad_stack | Los dos marcos invalidos se retiran antes de consumir |
+
+En cada reapertura, los dos procesos rechazan el canal y el cierre de la
+sesion anterior. QMP verifica al final la limpieza de pilas, buzones y
+permisos. Es una prueba del transporte de datos escalares. El protocolo
+de un mensaje por pixel no sirve para publicar cuadros completos.
+
+## Consumo por perfil
+
+| Concepto | Medida y alcance |
+|---|---|
+| Compositor host | Objeto x86_64-unknown-none sin enlazar, 8832 B de texto y 1248 B de datos segun llvm-size |
+| Dos cuadros | 3840000 B de pixeles. El banco reserva 1936808 B al frente y 1920008 B para el borrador con testigos. Ademas usa una copia de 1936800 B para comparar y buffers de E/S |
+| Ring 0 Q35 | 5613 B de codigo, 3939 criticos. Datos 94208 B sin ampliacion. Mismo perfil de 12 CPU virtuales |
+| Ring 3 Q35 | 788 B de codigo en una pagina RX compartida y dos pilas privadas RW NX, 12288 B en total. Marco de llamada de 80 B |
+| CPU | 771 llamadas por instancia al completar la segunda sesion. El proceso QEMU acumulo 38.3594 s de CPU en seis arranques con firmware incluido |
+
+**Verde** para descarte local y recuperacion del canal en sus respectivos
+bancos. **Amarillo** para tiempos de cuadro, vatios, temperatura y SMT
+fisico. QEMU advierte sobre la topologia del modelo AMD. **Rojo** para
+entrega de video hasta verificar revocacion y aislamiento. El siguiente
+paso es el [prestamo por paginas](../../ring3/README.md#orden-de-integracion).
+La [05](../Metal/SONDA-05.md) queda pendiente de prueba fisica.
+
+Reproducir con `python -B -m tools desktop_preview` y
+`python -B -m tools tile_bench`. Usar `tile_bench --review` para
+cotejar el informe sin arrancar QEMU. Reservar `--record` para renovar
+evidencia revisada.
