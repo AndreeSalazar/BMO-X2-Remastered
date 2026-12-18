@@ -1,5 +1,7 @@
 # Escritorio Rust en memoria de prueba
 
+Para el cuadro completo en el invitado ver [Escritorio en QEMU](ESCRITORIO-QEMU.md).
+
 **Estado host.** El [compositor](../../ring3/desktop/lib.rs) usa Rust
 `no_std` y prohibe unsafe. El objeto para x86_64-unknown-none compila.
 El banco ejecuta la misma fuente en el anfitrion. No hay entrega de

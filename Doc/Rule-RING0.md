@@ -476,7 +476,7 @@ y caso negativo.
   supervisor residente sin ampliar su presupuesto. Medir por separado
   las cuatro paginas unicas de usuario. Solo QEMU. Prohibir AMD_BOARD,
   GOP, MMIO de dispositivos para el cliente y cualquier concesion DMA.
-- Solo este perfil admite las operaciones de superficie 5, 6 y 7 con
+- Dentro del banco SMP solo este perfil admite operaciones 5, 6 y 7 con
   INVOKE, handle dedicado vigente y dato cero. Dos generaciones por
   apertura. Limitar las escrituras a 1024 dwords de la pagina de dibujo
   y locales de pila verificados. Prohibir punteros suministrados por IPC.
@@ -487,6 +487,22 @@ y caso negativo.
 - Rechazar el perfil si el enlace cambia los destinos de limpieza, el
   orden de retirada, el paso del bucle Rust o el marco de 96 B. Repetir
   el fallo de escritura tras el cierre y la comparacion con el PNG.
+
+### Cuadro unico en QEMU
+
+- [desktop_display](Ring3/ESCRITORIO-QEMU.md) solo admite el BSP del
+  banco Q35. Contar todo el supervisor como critico. Prohibir AP, USB,
+  DMA y uso en placa. No ampliar la ABI residente ni su presupuesto.
+- Solo INVOKE con concesion de un turno, origen, pila, resultado y
+  operacion exactos. Admitir dibujo 6, recepcion 7 y cancelacion 4.
+  Retirar el mapeo y recargar CR3 antes de cambiar de rol. Limpiar
+  la pila en cada turno y el bloque antes de cada escritor.
+- El productor solo recibe el bloque RW NX. El receptor recibe el bloque
+  R NX y cuadro RW NX. Los datos no son ejecutables. Validar los dos
+  destinos de frame_list en NASM y los sitios enlazados con Capstone.
+- Exigir 950 turnos antes de copiar 480000 pixeles al prestamo validado
+  del supervisor. Ante fallo terminal del cliente retirar permisos, borrar
+  y parar sin publicar. Cotejar cuadro, tablas y limpieza en QEMU.
 
 ## 2. Escrituras y prestamos
 

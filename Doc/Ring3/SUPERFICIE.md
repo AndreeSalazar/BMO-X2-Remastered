@@ -73,14 +73,14 @@ QEMU avisa que el modelo de CPU no representa fielmente SMT. Sin medidas
 de sensores. **Rojo** para prestar memoria GOP, GPU, DMA o trasladar el
 perfil al Ryzen.
 
-## Siguiente prueba
+## Cuadro completo
 
 El [compositor](../../ring3/desktop/region.rs) ya puede dibujar una region
 por pagina en el anfitrion. Son 25 columnas por 19 filas. Las ultimas
 25 paginas usan 24 filas visibles y ocho de ceros. Se cotejan 2375 bloques
-con los cinco cuadros completos. El siguiente paso es reutilizar la pagina
-entre bloques con generacion nueva, medir las copias y las esperas y admitir
-el compositor completo en CPL3. Un cuadro incompleto no debe publicarse.
+con los cinco cuadros completos. El [perfil de pantalla](ESCRITORIO-QEMU.md)
+ya reutiliza una pagina para los 475 bloques en CPL3 con un BSP.
+Queda unir esa prueba al servicio SMP y medir las esperas.
 
 Desde la raiz, ejecutar `python -B -m tools desktop_preview`, seguido de
 `python -B -m tools surface_bench`. La opcion `--review` de surface_bench

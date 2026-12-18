@@ -21,6 +21,9 @@
 - En la variante [surface](desktop/surface.rs) los servicios intercambian
   una pagina de RAM. El [dibujo regional](desktop/region.rs) se valida
   por separado en host. Ver [reglas y medidas](../Doc/Ring3/SUPERFICIE.md).
+- En [display](desktop/display.rs), un BSP alterna productor y receptor
+  para completar 475 bloques y mostrar el cuadro en la pantalla virtual.
+  Ver [captura y medidas](../Doc/Ring3/ESCRITORIO-QEMU.md).
 - En el Ryzen, la [04B](../Reports/metal-4e53616.json) confirma dos
   sesiones de calculo. La [05](../Doc/Metal/SONDA-05.md) espera su arranque.
 
@@ -28,10 +31,9 @@
 
 1. Mantener el canal para operaciones de control. Un mensaje por pixel
    solo sirve para poner a prueba el protocolo y sus limites.
-2. Reutilizar una pagina entre bloques del mismo cuadro en QEMU.
-   Exigir una generacion nueva, invalidacion y limpieza antes de cada
-   reasignacion. Descartar todo el cuadro si falta un bloque.
-3. Enlazar el compositor, medir codigo, pila, memoria de cuadros y coste
-   de copia. Publicar por lotes y dormir en WAIT cuando no haya cambios.
+2. Integrar la reutilizacion del bloque con los acuses de todos los
+   nucleos en el perfil residente. Conservar el cuadro previo al cancelar.
+3. Medir el coste de copias e invalidaciones en varias actualizaciones.
+   Dormir en WAIT cuando no haya cambios.
 4. Antes de trasladar al Ryzen verificar la 05. Conectar entrada fisica
    solo despues de validar aislamiento, drenaje DMA y entrega de IRQ.

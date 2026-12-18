@@ -19,6 +19,7 @@
     "test_fault_contract": "tools.core.test_fault_contract",
     "dependencies": "tools.dependencies",
     "desktop_preview": "tools.desktop.desktop_preview",
+    "display_bench": "tools.desktop.display_bench",
     "surface_bench": "tools.desktop.surface_bench",
     "tile_bench": "tools.desktop.tile_bench",
     "input_bench": "tools.input.input_bench",
@@ -232,6 +233,18 @@
     "tools.desktop.desktop_preview": [
       "tools.platform.platform_contract"
     ],
+    "tools.desktop.display_bench": [
+      "tools.amd.amd_bench",
+      "tools.amd.probe_versions",
+      "tools.core.qmp",
+      "tools.core.resources",
+      "tools.desktop.display_contract",
+      "tools.input.input_bench",
+      "tools.input.usb_bench"
+    ],
+    "tools.desktop.display_contract": [
+      "tools.platform.platform_contract"
+    ],
     "tools.desktop.surface_bench": [
       "tools.amd.pair_bench",
       "tools.amd.pair_contract",
@@ -382,6 +395,10 @@
     ]
   },
   "external": {
+    "tools.desktop.display_bench": [
+      "Reports/desktop-host.json",
+      "Reports/desktop-qemu.png"
+    ],
     "tools.desktop.surface_bench": [
       "Reports/desktop-0.png",
       "ring3/desktop/surface.rs",
@@ -453,6 +470,7 @@
     "tools.amd.probe_versions",
     "tools.amd.resident_guard",
     "tools.desktop.desktop_preview",
+    "tools.desktop.display_contract",
     "tools.desktop.surface_guard",
     "tools.input.bridge_contract",
     "tools.input.input_dma",
@@ -482,6 +500,7 @@
     "tools.services.services_bench",
     "tools.services.unified_bench",
     "tools.amd.master_bench",
+    "tools.desktop.display_bench",
     "tools.amd.parked_bench",
     "tools.closure",
     "tools.metal.usb_b_controls",
@@ -1171,6 +1190,34 @@
       "reports": [
         "Reports/desktop-surface.json"
       ]
+    },
+    "desktop_display": {
+      "sources": [
+        "kernel/boot/limine.conf",
+        "kernel/display/boot.asm",
+        "kernel/display/cpu.inc",
+        "kernel/display/display.ld",
+        "kernel/display/layout.inc",
+        "kernel/display/loan.inc",
+        "kernel/display/map.inc",
+        "kernel/display/present.inc",
+        "kernel/display/state.inc",
+        "kernel/display/turn.inc",
+        "kernel/entry/limine.inc",
+        "kernel/entry/requests.inc",
+        "ring3/desktop/display.ld",
+        "ring3/desktop/display.rs",
+        "ring3/desktop/frame.rs",
+        "ring3/desktop/lib.rs",
+        "ring3/desktop/region.rs",
+        "ring3/desktop/skyline.rs",
+        "ring3/desktop/typeface.rs"
+      ],
+      "sites": "kernel/display/sites.json",
+      "elf_sha256": "21f889d105adda4494c675c65d2b1b2c9119c4638d018df0643e45cfbeb785d8",
+      "reports": [
+        "Reports/desktop-qemu.json"
+      ]
     }
   },
   "review": [
@@ -1271,6 +1318,10 @@
     ],
     [
       "surface_bench",
+      "--review"
+    ],
+    [
+      "display_bench",
       "--review"
     ],
     [

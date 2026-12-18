@@ -12,7 +12,7 @@ foreach ($dir in @("$root\build",$base)) {
 if ($Apply -and (Get-Process -Name 'qemu-system-x86_64' -ErrorAction SilentlyContinue)) {
     throw 'Hay una instancia QEMU activa.'
 }
-$families = 'uefi|pair|survey|local|services|unified|ryzen|metal-pci|usb-b|quarantine|master|amd-mp|parked|platform|diagnostic|resident|desktop|tile|surface|rust04|rust05'
+$families = 'uefi|pair|survey|local|services|unified|ryzen|metal-pci|usb-b|quarantine|master|amd-mp|parked|platform|diagnostic|resident|desktop|tile|surface|display|rust04|rust05'
 $groups = Get-ChildItem -LiteralPath $base -Directory -Force |
     Where-Object { $_.Name -cmatch "^((?:$families)-|tmp)[a-z0-9_]{8}$" } |
     Group-Object { $_.Name.Substring(0,$_.Name.Length - 8) }
@@ -44,12 +44,12 @@ foreach ($group in $groups) {
                     $pending.Push($obj)
                     continue
                 }
-                if ($obj.Name -match 'BMO-X2' -or $obj.Name -notmatch '^(.+\.(bin|fd|elf|log|conf|EFI|o|d|map|bits|nsh|tail|err)|screen\.(png|ppm)|trace|ivrs|frame\d+|events|dbg|registers\.txt|(result|row|entry|boot|resources|report|unified|captures|input|input-bridge|survey|local|ring3-input|ring3-xhci)\.json|desktop\.o|preview\.(exe|pdb)|libdesktop\.rlib)$') {
+                if ($obj.Name -match 'BMO-X2' -or $obj.Name -notmatch '^(.+\.(bin|fd|elf|log|conf|EFI|o|d|map|bits|nsh|tail|err)|screen\.(png|ppm)|trace|ivrs|frame\d+|events|dbg|registers\.txt|(result|row|entry|boot|resources|report|unified|captures|input|input-bridge|survey|local|ring3-input|ring3-xhci)\.json|desktop\.o|preview\.(exe|pdb)|libdesktop\.rlib|display\.a)$') {
                     $known = $false
                     break
                 }
                 if ($obj.Name -in @('code.fd','preview.exe') -or
-                    ($obj.Name -eq 'asm.d' -and
+                    ($obj.Name -in @('asm.d','kernel.d') -and
                     ((Test-Path -LiteralPath (Join-Path $obj.DirectoryName 'kernel.o')) -or
                      (Test-Path -LiteralPath (Join-Path $obj.DirectoryName 'pair-asm.o'))))) {
                     $marker = $true

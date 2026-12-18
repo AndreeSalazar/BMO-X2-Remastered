@@ -359,6 +359,7 @@ python -B -m tools rust_probe --recovery
 python -B -m tools desktop_preview
 python -B -m tools tile_bench
 python -B -m tools surface_bench
+python -B -m tools display_bench
 python -B -m tools closure --require-frozen
 ```
 
@@ -368,6 +369,7 @@ The resident test exercises cancellation, a user page fault and one clean restar
 The recovery test boots probe 05. The host preview tests five discarded drafts and five
 published frames. The tile test runs six QEMU boots with two isolated Rust services.
 The surface test runs 16 QEMU boots covering page permissions, cancellation and reuse.
+The display test compares five guest frames and checks twelve failure cases.
 The last command returns **2** while physical requirements remain open.
 Use `python -B -m tools checkpoint` for the general boot and USB regressions.
 Run `python -B -m tools` for the complete command list.
@@ -381,6 +383,28 @@ Run `python -B -m tools` for the complete command list.
 
 ## From the board to the desktop
 
+![Home workspace rendered in Ring 3 and captured from QEMU](Reports/desktop-qemu.png)
+
+Run `python -B -m tools display_bench --show` to open **Home** in QEMU.
+The [guest renderer](Doc/Ring3/ESCRITORIO-QEMU.md) draws a complete 800 by 600
+desktop in Rust at CPL3. A single 4 KiB page carries 475 blocks. A second
+role in the same program assembles them in private memory. Only after all
+950 turns does NASM copy the finished frame to the virtual display.
+
+This standalone Q35 profile uses one virtual CPU. Each boot draws one static
+view and halts. [Five captures](Reports/desktop-qemu.json) matched the host
+references pixel for pixel, including an intermediate scroll position.
+Keyboard, mouse and the resident SMP services are still separate.
+
+| Guest budget | Measurement |
+|---|---|
+| Ring 0 | 1,959 B of NASM, all critical, and 52 KiB of data |
+| Ring 3 | 1,896 KiB including 469 frame pages, one transfer page, one stack page and three code and constant pages |
+| Rust | 6,821 B of code, 616 B of constants and 624 B of stack depth |
+| Test run | 57.5313 CPU seconds across 17 QEMU boots including firmware. FPS, watts and temperature are unmeasured. |
+
+### Earlier tests
+
 The [Rust desktop prototype](Doc/Ring3/ESCRITORIO.md) renders three
 horizontal workspaces in host memory. The bar stays in place as the
 workspace scrolls. Cancelling a draft preserves the previous frame. The USB
@@ -389,8 +413,7 @@ diagnostic still displays only the test panel.
 In a [separate QEMU experiment](Reports/desktop-tile.json), two Rust services
 transfer a 16 by 16 sample of the monitor icon. One cancels halfway through.
 The next session rejects both stale handles per service and completes all
-256 pixels. This checks IPC and recovery. The compositor still runs on the
-host and the guest has no display access.
+256 pixels. This checks IPC and recovery without display access.
 
 The [page loan test](Doc/Ring3/SUPERFICIE.md) transfers a 32 by 32 icon in
 two IPC exchanges. The writer gives up its mapping before the reader gets
@@ -414,16 +437,12 @@ Ring 3 used 16 KiB, including a 4 KiB drawing page. The second session took
 do not measure rendering speed. See the [service map](ring3/README.md)
 and [test output cleanup](tools/README.md#limpieza-de-ejecuciones).
 
-![Home workspace drawn by the Rust compositor on the host](Reports/desktop-0.png)
+### Next steps
 
-Three milestones remain for the first desktop frame on the reference Ryzen.
-
-1. **Confirm probe 05 on the board.** Check the cancellation, the two
-   rejected handles per instance and the second session.
-2. **Reuse the drawing page across a frame.** Test all 475 blocks, cancel
-   partial frames and verify display output in QEMU before hardware.
-3. **Start the Rust compositor in Ring 3.** Link the renderer with a measured
-   stack and memory budget and present the first frame on the Ryzen.
+1. Integrate the compositor with the resident SMP services in QEMU. Preserve
+   the displayed frame through cancellation and restart. Sleep between updates.
+2. Confirm probe 05 on the board before planning a separate Ryzen display test.
+   Check cancellation, rejected handles and the second session.
 
 Physical keyboard and mouse input additionally need PCI isolation, protected
 DMA and interrupt delivery. The [freeze report](Reports/closure.json) lists
