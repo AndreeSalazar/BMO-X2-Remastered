@@ -9,9 +9,9 @@ solo avanza con evidencia propia en Remastered.
 
 Ring 0 permanece en NASM x86-64 con [WAIT = 0 e INVOKE = 1](ABI.md).
 El kernel impone aislamiento, tiempo y autoridad sobre recursos. El
-[HOST](HOST.md) interpreta artefactos. El cargador y los servicios Rust
+[HOST](Ring3/HOST.md) interpreta artefactos. El cargador y los servicios Rust
 de Ring 3 interpretan paquetes, formatos, protocolos y bibliotecas.
-[PROTON-X y CASA](PROTON-X-CASA.md) son clientes de esos mecanismos.
+[PROTON-X y CASA](Ring3/PROTON-X-CASA.md) son clientes de esos mecanismos.
 
 - Un formato, compilador, DLL, API grafica o aplicacion nueva debe
   poder incorporarse con cero codigo y cero tablas propias en Ring 0.
@@ -32,7 +32,7 @@ de Ring 3 interpretan paquetes, formatos, protocolos y bibliotecas.
    de Ring 3 puede consultar al usuario, reducirlas o denegarlas.
    Ring 0 comprueba cada concesion efectiva. Ningun permiso se obtiene
    por ser HOST, cargador, runtime, escritorio, proceso padre o administrador.
-2. Entregar solo los extremos de [IPC](IPC.md) y objetos necesarios.
+2. Entregar solo los extremos de [IPC](Ring3/IPC.md) y objetos necesarios.
    Aplicar [INVOKE](INVOKE.md) a cada uso. Sin root, comodin, herencia
    implicita ni delegacion fuera del perfil demostrado. Un argumento
    numerico en un mensaje no transfiere un handle.
@@ -67,7 +67,7 @@ de Ring 3 interpretan paquetes, formatos, protocolos y bibliotecas.
 - Aplicar W^X tambien durante la carga. Preparar en datos no ejecutables,
   retirar alias de escritura y comprobar permisos finales antes de
   callbacks o entrada. Datos, pila y monton quedan NX. Denegar acceso a
-  MMIO, IRQ y DMA salvo concesion de [driver](DRIVERS-RING3.md) comprobada.
+  MMIO, IRQ y DMA salvo concesion de [driver](Dispositivos/DRIVERS-RING3.md) comprobada.
 - Registrar por modulo consumidor, dueno, interfaz, dependencias directas
   y transitivas, versiones, caracteristicas, licencia, procedencia y
   huellas. Revisar scripts de construccion y macros de compilacion como
@@ -78,7 +78,7 @@ de Ring 3 interpretan paquetes, formatos, protocolos y bibliotecas.
 
 ### Graficos y compatibilidad
 
-- [VERRANO](VERRANO.md) es la interfaz grafica nativa propuesta.
+- [VERRANO](Ring3/VERRANO.md) es la interfaz grafica nativa propuesta.
   El lector BSF, la validacion SPIR-V, los adaptadores de API, el
   compositor y el driver GPU pertenecen a Ring 3. Steam y sus juegos
   obedecen las mismas cuotas y permisos que las demas aplicaciones.

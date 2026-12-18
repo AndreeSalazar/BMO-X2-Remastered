@@ -2,7 +2,9 @@
 
 ORQUESTADOR empieza con un Ring 0 propio, pequeno y medible. Del BMO-X2
 original y de sus antecedentes se toman preguntas, contratos y evidencia. La
-procedencia y la estrategia estan en [la revision de proyectos](../docs/ESTRATEGIA-RING0-HOST.md).
+procedencia y la estrategia estan en [la revision de proyectos](Arquitectura/ESTRATEGIA-RING0-HOST.md).
+
+[Indice por categorias](README.md) y [guardianes del NASM critico](GUARDIANES.md).
 
 ## Despertar
 
@@ -41,8 +43,8 @@ La prueba fisica usa la misma imagen en el Ryzen 5 5600X. Solo `metal` y
 
 Primero cerrar el [perfil de Ring 0](Rule-RING0.md#5-criterio-de-congelado).
 El HOST v0 sigue ayudando a comprobar el kernel. La ampliacion para
-aplicaciones se rige por [HOST](HOST.md), [Rule-RING3](Rule-RING3.md)
-y [PROTON-X y CASA](PROTON-X-CASA.md). Estado de diseno.
+aplicaciones se rige por [HOST](Ring3/HOST.md), [Rule-RING3](Rule-RING3.md)
+y [PROTON-X y CASA](Ring3/PROTON-X-CASA.md). Estado de diseno.
 
 El HOST en Rust recibira artefactos en el anfitrion de desarrollo,
 comprobara el perfil y preparara la imagen o paquete. En el equipo de

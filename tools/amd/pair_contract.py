@@ -3,6 +3,7 @@ import json
 import struct
 import capstone as cs
 from tools.amd.amd_contract import DIR
+from tools.amd.resident_guard import inspect_kernel
 from tools.platform.platform_contract import ROOT, H, PAGE, LLVM, require, run, sha256
 
 PAIR = DIR+"pair/"
@@ -13,10 +14,10 @@ DISPATCH_REPORT = "Reports/amd-dispatch.json"
 MASTER = "ring3/services/master.rs"
 
 
-def rust(folder,dispatch=False):
+def rust(folder,dispatch=False,resident=False):
     src = MASTER if dispatch else SRC
     obj,raw,dep = [folder/("pair."+ext) for ext in ("o","bin","d")]
-    run("rustc","--out-dir",folder,"--crate-type=lib","--edition=2024",
+    run("rustc",*(["--cfg","resident"] if resident else []),"--out-dir",folder,"--crate-type=lib","--edition=2024",
         "--target","x86_64-unknown-none","-Dwarnings","-Copt-level=z","-Cpanic=abort",
         "-Crelocation-model=static",f"--emit=dep-info={dep},obj={obj}",src)
     run(LLVM/"ld.lld.exe","-m","elf_x86_64","--defsym=base=0x400000","-T",CLIENT,
@@ -27,13 +28,15 @@ def rust(folder,dispatch=False):
     return raw.read_bytes(),names|{CLIENT}
 
 
-def assemble(folder,dispatch=False,board=False):
+def assemble(folder,dispatch=False,board=False,resident=False):
+    require(not resident or (dispatch and not board),"residente solo Q35")
     require(not board or dispatch,"sonda sin servicio")
     folder.mkdir(parents=True)
-    client,files = rust(folder,dispatch)
+    client,files = rust(folder,dispatch,resident)
     obj = folder/"pair-asm.o"
     run("nasm","-Wall","-Werror","-w-reloc-rel-dword","-DAMD_MASTER=1","-DAMD_LOCAL=1","-DAMD_PAIR=1",
         *(["-DAMD_DISPATCH=1"] if dispatch else []),
+        *(["-DAMD_RESIDENT=1"] if resident else []),
         *(["-DAMD_BOARD=1"] if board else []),
         "-I","kernel/","-I",folder.as_posix()+"/","-f","elf64","-MD",folder/"asm.d",
         "-MT","amd.o",DIR+"bootstrap/boot.asm","-o",obj)
@@ -42,6 +45,9 @@ def assemble(folder,dispatch=False,board=False):
                "topology/topology.inc","local/map.inc","local/tables.inc","pair/entry.inc",
                "local/timer.inc","pair/context.inc","pair/gate.inc","pair/wake.inc","pair/memory.inc")]
     tail = [PAIR+n+".inc" for n in ("channel","mailbox","barrier","reopen")]
+    if resident:
+        sources.insert(sources.index(PAIR+"entry.inc")+1,"kernel/guards/resident.inc")
+        tail.append(PAIR+"recover.inc")
     config = "kernel/boot/limine.conf"
     if board:
         sources[1:1] = [DIR+"services/entry.inc","kernel/entry/limine.inc","kernel/entry/requests.inc"]
@@ -126,7 +132,8 @@ def check_stack(user):
             todo.append((ip+i.size,depth))
 
 
-def analyze(image,l,h,client,dispatch=False,board=False):
+def analyze(image,l,h,client,dispatch=False,board=False,resident=False):
+    require(not resident or (dispatch and not board),"residente solo Q35")
     require(not board or dispatch,"perfil")
     digest = sha256(image)
     critical,aux = l["code_end"],l["policy_end"]-A
@@ -173,7 +180,11 @@ def analyze(image,l,h,client,dispatch=False,board=False):
         aux_ops = AUX|set("lodsd rol bt movabs movzx btr div ret jbe cmovb imul stosd bts".split())|{"rep movsb"}
         calls.update(l[n] for n in ("draw","span","checksum","mp_span"))
     kernel = decode(0,image[PAGE:PAGE+critical],core)+decode(A,image[4*PAGE:4*PAGE+aux],aux_ops)
+    if resident:
+        inspect_kernel(kernel,l)
     allowed = USER|{"shl","cmove"} if dispatch else USER
+    if resident:
+        allowed = allowed|{"cmova","imul","movzx","mul","neg","shld"}
     user = decode(U,client[:6],USER)+decode(U+16,client[16:],allowed)
     check_stack(user)
     if dispatch:
@@ -334,6 +345,13 @@ def analyze(image,l,h,client,dispatch=False,board=False):
     if dispatch:
         clients = {"master":dict(clients["pair"],source=MASTER)}
     file = "rust-sites.json" if board else "dispatch-sites.json" if dispatch else "pair-sites.json"
+    if resident:
+        file = "resident-sites.json"
+        for m in modules.values():
+            m["evidence"] = "Reports/amd-resident.json"
+        modules["channel"]["negative"] = "bad_cancel"
+        modules["reopen"]["negative"] = "stale_epoch"
+        modules["reopen"]["purpose"] = "Validar baja, limpiar y reabrir una sola vez"
     return dict(bytes=critical+aux,critical_bytes=critical,data_bytes=23*PAGE,sha256=digest,
                 clients=clients,dependencies=h,modules=modules,sites=DIR+"contracts/"+file,
                 sites_sha256=sha256(sites.encode())),sites

@@ -1,17 +1,17 @@
 # Memoria temprana
 
-En [unified](../../Doc/UNIFICADO.md#memoria-y-coste) el perfil de
+En [unified](../../Doc/Arquitectura/UNIFICADO.md#memoria-y-coste) el perfil de
 puente crece a 30 paginas. Los marcos 25 a 28 se reservan para dos
 pilas y dos prestamos de Ring 3. La RX auxiliar se mueve a 29. Las DTE
 y ambos marcos DMA mantienen su posicion. Los primeros 1024 B de la
 reserva de pila BSP alojan dos bloques FX fuera de los marcos activos.
 
-En [servicios](../../Doc/SERVICIOS.md#marcos) se reservan 17 paginas
+En [servicios](../../Doc/Ring3/SERVICIOS.md#marcos) se reservan 17 paginas
 para la imagen y cuatro del mapa de RAM util. Los prestamos son de CPU y
 solo la instancia vigente puede leer el suyo. La baja retira la vista y
 borra dos marcos antes de permitir el siguiente uso.
 
-El [perfil de entrada con IPC](../../Doc/ENTRADA-IPC.md) reserva 23
+El [perfil de entrada con IPC](../../Doc/Dispositivos/ENTRADA-IPC.md) reserva 23
 paginas. El driver usa los marcos 12 y 14. La cola de AMD-Vi pasa al 15
 para inicializar el RID descubierto sin escribir en la carga Rust.
 Los marcos adicionales
@@ -60,6 +60,6 @@ y suciedad. El banco verifica todos los demas bits y las entradas vacias.
 El limite autorizado de 32 KiB cubrio estado, tres pilas y cuatro tablas.
 La rama baja suma 12 KiB hasta 44 KiB. En USB el limite sube a 56 KiB
 con dos tablas nuevas y la cola sobre el marco 14. El perfil USB sustituye el codigo ABI del marco
-12 antes de arrancar. La direccion 0x400000 queda ausente en CPL3. Las cinco paginas MMIO de [USB](../../Doc/USB-Q35.md)
+12 antes de arrancar. La direccion 0x400000 queda ausente en CPL3. Las cinco paginas MMIO de [USB](../../Doc/Dispositivos/USB-Q35.md)
 usan direcciones virtuales adicionales, sin sumar RAM de la imagen. Pendientes el inventario
 general de marcos, su reciclaje y la concurrencia.

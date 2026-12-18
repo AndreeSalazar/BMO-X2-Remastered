@@ -19,16 +19,16 @@ Cada fila describe una dependencia del perfil y el motivo de conservarla.
 | Perfil | Camino a la imagen | Evidencia |
 |---|---|---|
 | amd_pair | bootstrap, identity, topology, local, pair y plantilla Rust | [Servicios simultaneos](../../../../Reports/amd-pair.json) |
-| amd_dispatch | amd_pair con apertura y LAPIC para master.rs | [Reparto en Rust](../../../../Doc/MASTER-RUST.md) |
+| amd_dispatch | amd_pair con apertura y LAPIC para master.rs | [Reparto en Rust](../../../../Doc/Ring3/MASTER-RUST.md) |
 | amd_local | bootstrap, identity, topology, local y smp | [HPET, FX y NMI](../../../../Reports/amd-local.json) |
 | amd_master | bootstrap, identity, topology y smp | [Ocho rondas](../../../../Reports/amd-master.json) |
 | amd_mp | bootstrap, topology y diagnostics/work.inc | [Suma inicial](../../../../Reports/amd-mp.json) |
 | ryzen_survey | metal/boot.asm, diagnostics/survey.inc y topology/parked.inc | [Panel del BSP](../../../../Reports/ryzen-survey.json) |
-| ryzen_ap | ryzen_survey con peticion MP y diagnostics/master_ap.inc | [MASTER y APIC 02](../../../../Doc/SONDA-AP.md) |
-| ryzen_ipi | Directorio MP de ryzen_ap, mapa, tablas locales y ocho rondas | [MASTER e IPI](../../../../Doc/SONDA-IPI.md) |
-| ryzen_rust | Directorio MP, ACPI, services, local, pair y master.rs | [MASTER y dos servicios](../../../../Doc/SONDA-RUST.md) |
+| ryzen_ap | ryzen_survey con peticion MP y diagnostics/master_ap.inc | [MASTER y APIC 02](../../../../Doc/Metal/SONDA-AP.md) |
+| ryzen_ipi | Directorio MP de ryzen_ap, mapa, tablas locales y ocho rondas | [MASTER e IPI](../../../../Doc/Metal/SONDA-IPI.md) |
+| ryzen_rust | Directorio MP, ACPI, services, local, pair y master.rs | [MASTER y dos servicios](../../../../Doc/Metal/SONDA-RUST.md) |
 | parked | input, unified y topology/parked.inc | [Servicios de un BSP](../../../../Reports/parked.json) |
 
 El [manifiesto](../../../manifest.json) enlaza cada perfil con su contrato.
 El [banco MASTER](../../../../tools/amd/master_bench.py) comprueba el reparto
-sin incluir Python en el destino. Ver [MASTER y SMP](../../../../Doc/MASTER-SMP.md).
+sin incluir Python en el destino. Ver [MASTER y SMP](../../../../Doc/CPU/MASTER-SMP.md).

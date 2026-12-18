@@ -135,12 +135,22 @@ flush_all:
     loop .wait
     cmp dl, 1
     jne .wipe
+%ifdef AMD_RESIDENT
+    ; Solo la primera retirada puede recibir otra concesion.
+    jmp check_retired
+%else
     cmp dword [slots+2*PAGE+ACK], 1
     jne flush_all
     cmp dword [slots+4*PAGE+ACK], 1
     jne flush_all
+%endif
 .wipe:
     xor eax, eax
+%ifdef AMD_RESIDENT
+    wipe_owned stack_a, 1024
+    wipe_owned mail_a, 4
+    wipe_owned mail_b, 4
+%else
     lea rdi, [stack_a]
     mov ecx, 2*PAGE/8
     rep stosq
@@ -150,6 +160,7 @@ flush_all:
     lea rdi, [slots+4*PAGE+MAIL]
     mov ecx, 4
     rep stosq
+%endif
     cmp dl, 1
     je reopen
 %ifndef AMD_BOARD

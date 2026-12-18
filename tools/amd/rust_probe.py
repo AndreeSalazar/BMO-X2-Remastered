@@ -303,7 +303,7 @@ def main():
         target.write_text(json.dumps(report,indent=2)+"\n","ascii",newline="\n")
     if args.media:
         verify_media(args.media,header["files"])
-    print("GREEN QEMU SONDA 04B",len(cases),"casos. Metal pendiente.")
+    print("GREEN QEMU SONDA 04B",len(cases),"casos. Para la foto ejecutar review_ring0.")
 
 
 if __name__=="__main__":

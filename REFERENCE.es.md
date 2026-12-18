@@ -1,6 +1,6 @@
 # Referencia tecnica en castellano
 
-[Portada en ingles](README.md) | [Sonda actual del Ryzen](Doc/SONDA-BSP.md)
+[Portada en ingles](README.md) | [Sonda actual del Ryzen](Doc/Metal/SONDA-BSP.md)
 
 ## ORQUESTADOR
 
@@ -23,8 +23,8 @@ queda como referencia.
 **Estado por perfil.** El [diagnostico de ocho marcas](Reports/metal-677ffd5.json)
 y el [inventario PCI](Reports/metal-e8fa91a.json) tienen observaciones
 en metal. El banco general sigue en QEMU con un solo
-procesador de arranque (BSP). Ring 0 permanece abierto. El [perfil de entrada Q35](Doc/ENTRADA-IPC.md)
-descubre [ACPI y PCI](Doc/INVENTARIO-ACPI.md) y ejecuta xAPIC, USB e IPC
+procesador de arranque (BSP). Ring 0 permanece abierto. El [perfil de entrada Q35](Doc/Dispositivos/ENTRADA-IPC.md)
+descubre [ACPI y PCI](Doc/Metal/INVENTARIO-ACPI.md) y ejecuta xAPIC, USB e IPC
 en el mismo arranque. El driver y el lector
 Rust se alternan por interrupcion. El driver puede cancelar una espera
 del lector con un permiso independiente y el numero de esa espera.
@@ -36,20 +36,20 @@ reinicio. El canal admite dos esperas
 simultaneas, una por extremo, y una cuota de envio por tanda.
 El IPC general sigue en diseno.
 
-**[USB y servicios en un ELF](Doc/UNIFICADO.md).** El lector Rust
+**[USB y servicios en un ELF](Doc/Arquitectura/UNIFICADO.md).** El lector Rust
 gestiona dos trabajadores aislados para teclado y raton. Las
 [73 pruebas y dos capturas](Reports/unified.json) incluyen retirada
 del driver y del gestor, fallos de un trabajador y progreso del otro.
 Se conservan WAIT=0 e INVOKE=1. El perfil es para QEMU con puente.
 
-**[AMD familia 19h y SMP](Doc/AMD-MP.md).** El Ryzen 5 5600X expuso
+**[AMD familia 19h y SMP](Doc/CPU/AMD-MP.md).** El Ryzen 5 5600X expuso
 seis nucleos y doce hilos al consultar CPUID en el anfitrion. El
 [ensayo separado](Reports/amd-mp.json) reparte 49152 enteros entre
 12 CPU virtuales y verifica cada suma y cada pila. Son 725 B de NASM y
 56 KiB de datos. QEMU TCG usa la hoja virtual 0Bh. La ruta nativa del
 kernel sigue pendiente. El perfil integrado v1 mantiene un BSP.
 
-**[Ryzen 5 5600X en Q35](Doc/AMD-MP.md#perfil-integrado-parked).**
+**[Ryzen 5 5600X en Q35](Doc/CPU/AMD-MP.md#perfil-integrado-parked).**
 La variante [parked](Reports/parked.json) admite la firma medida y doce
 identificadores LAPIC. El BSP 0 ejecuta el kernel NASM y los clientes Rust.
 Los otros once permanecen detenidos en las dos muestras de cada prueba
@@ -67,7 +67,7 @@ Son tiempos del emulador. Vatios y temperatura sin medir.
 para cotejar el [mapa de dependencias](Reports/toolchain.json).
 `python -B -m tools review_ring0` comprueba las evidencias locales.
 
-**[USB B en Ryzen](Doc/USB-B.md).** El [inventario fisico](Reports/metal-e8fa91a.png)
+**[USB B en Ryzen](Doc/Metal/USB-B.md).** El [inventario fisico](Reports/metal-e8fa91a.png)
 llego a fase 09 con el controlador 2b:00.3 en una rama de cinco miembros.
 Se observaron dos permisos de bus maestro heredados y ACS incompleto.
 La [segunda prueba fisica](Reports/metal-e007276.png) identifica al
@@ -78,7 +78,7 @@ Los [13 casos y cuatro controles en QEMU](Reports/usb-b.json) comprueban
 el rechazo del grupo y, en otro puerto exclusivo, DMA e IRQ virtuales.
 En metal sigue en rojo habilitar DMA o interrupciones de USB B.
 
-**[Cuarentena PCI en Q35](Doc/CUARENTENA-PCI.md).** En un grupo
+**[Cuarentena PCI en Q35](Doc/Dispositivos/CUARENTENA-PCI.md).** En un grupo
 sintetico de cinco miembros, BMO retira los permisos, reinicia una vez
 el bus secundario y comprueba que los cinco quedaron cerrados.
 Los [16 casos](Reports/quarantine.json) incluyen rechazo antes de
@@ -87,13 +87,13 @@ escribir y parada tras un cierre parcial. El ensayo separado consume
 firmware en el caso principal. Potencia y temperatura sin medir. Repetir con
 `python -B -m tools quarantine_bench`. No instalar este ELF en la placa.
 
-**[Memoria y rutas del Ryzen](Doc/RYZEN.md).** Sonda independiente en
+**[Memoria y rutas del Ryzen](Doc/CPU/RYZEN.md).** Sonda independiente en
 QEMU con el inventario de 39 funciones PCI del anfitrion. 707 B de NASM,
 148 KiB de datos autorizados solo para el ensayo. Las ocho tablas suman
 144 KiB. Se verifican 4608 entradas sin permisos y ocho rutas candidatas
 de interrupcion. Ambos xHCI siguen bloqueados para DMA en metal.
 
-**[Servicios en Q35](Doc/SERVICIOS.md).** En un arranque independiente,
+**[Servicios en Q35](Doc/Ring3/SERVICIOS.md).** En un arranque independiente,
 un gestor Rust puede crear dos instancias de una imagen Rust verificada,
 enviar una palabra a cada una y prestarles paginas distintas. Ring 0
 recupera los marcos si una instancia falla o agota su plazo. El gestor
@@ -101,7 +101,7 @@ puede reemplazarla sin reiniciar a la otra. [Resultados](Reports/services.json).
 
 **Primero se termina y se valida Ring 0.** La contencion de fallos
 CPL3 cubre clientes concretos y sigue pendiente para procesos generales.
-El [planificador de plataforma](Doc/PLATAFORMA.md#planificador-minimo-con-preempcion)
+El [planificador de plataforma](Doc/Arquitectura/PLATAFORMA.md#planificador-minimo-con-preempcion)
 ya alterna dos contextos Rust por interrupcion en QEMU. La ampliacion del HOST para aplicaciones y
 los servicios de compatibilidad quedan para despues del cierre del perfil.
 
@@ -110,7 +110,7 @@ los servicios de compatibilidad quedan para despues del cierre del perfil.
 - [FAT32 y primera prueba fisica](#fat32-y-uefi)
 - [Criterios para cerrar la primera version](#cierre-del-perfil-v1)
 - [Futuro de HOST, PROTON-X y CASA en Rust](#host-proton-x-y-casa-en-rust)
-- [VERRANO, shaders .BSF y juegos en Ring 3](Doc/VERRANO.md)
+- [VERRANO, shaders .BSF y juegos en Ring 3](Doc/Ring3/VERRANO.md)
 
 ## Por que congelar Ring 0
 
@@ -172,7 +172,7 @@ v0: prueba de herramienta. `kernel/probes/halt.asm` emite cuatro bytes
 (`cli; hlt; jmp $`) y el verificador comprueba tamano, hash e instrucciones
 permitidas. Es un vector plano de host.
 
-El [despertar UEFI](Doc/ARRANQUE-UEFI.md) llega a CPL0 en QEMU, usa su
+El [despertar UEFI](Doc/Arquitectura/ARRANQUE-UEFI.md) llega a CPL0 en QEMU, usa su
 pila de 4 KiB y dibuja una marca visible. Las tablas GDT e IDT propias
 entregan #UD y #GP controlados. #PF usa IST1 y guarda CR2, RIP y el
 codigo de error. #DF usa IST2. Siete tablas propias separan el kernel
@@ -204,7 +204,7 @@ que un token ajeno falle y una revocacion invalida conserve la senal.
 Las tres concesiones ABI ocupan 48 bytes dentro de la pagina de estado.
 La delegacion y la solicitud interactiva de permisos siguen en diseno.
 
-El [servicio USB persistente](Doc/USB-Q35.md) procesa teclado y mouse en
+El [servicio USB persistente](Doc/Dispositivos/USB-Q35.md) procesa teclado y mouse en
 Rust CPL3. Duerme en WAIT hasta recibir IRQ10. Si se retira un dispositivo,
 libera sus entradas y el otro sigue disponible. Las pruebas cubren los dos
 puertos vacios, la reconexion en orden inverso y la recuperacion tras un
@@ -258,7 +258,7 @@ Si Python esta fuera del PATH, pasar `-Python <ruta>` al script.
 
 ## Repetir y evaluar el congelado
 
-Tras [preparar Limine y las herramientas](Doc/ARRANQUE-UEFI.md), ejecutar
+Tras [preparar Limine y las herramientas](Doc/Arquitectura/ARRANQUE-UEFI.md), ejecutar
 desde la raiz del proyecto.
 
 ```powershell
@@ -296,7 +296,7 @@ python -B -m tools wake --efi build/limine/limine-binary/BOOTX64.EFI --usb-servi
 ## Que CPU admite el perfil integrado
 
 El contrato de entrada exige x86-64 y un procesador logico habilitado.
-[CPUID](Doc/ENTRADA-IPC.md#cpu-admitida-y-camino-a-smp) comprueba las
+[CPUID](Doc/Dispositivos/ENTRADA-IPC.md#cpu-admitida-y-camino-a-smp) comprueba las
 funciones usadas por el kernel antes del primer acceso a MSR. QEMU
 probo el mismo ELF con Nehalem y Phenom, un BSP, xAPIC, HPET y AMD-Vi.
 Sin MMX o SYSCALL el kernel para. Dos vCPU tambien provocan rechazo
@@ -307,13 +307,13 @@ El modelo Intel de la prueba usa AMD-Vi virtual. VT-d sigue pendiente.
 
 ## Entrada USB e IPC en Q35
 
-El [banco integrado](Doc/ENTRADA-IPC.md) ejecuta ambos clientes en un
+El [banco integrado](Doc/Dispositivos/ENTRADA-IPC.md) ejecuta ambos clientes en un
 mismo arranque. El driver tiene xHCI, envio y control de cancelacion.
 El lector solo recibe palabras. En el [informe de 63 casos](Reports/input.json)
 se prueban saturacion, accesos denegados, espera con INTx silenciada,
 desconexion y reconexion, cierre y reinicio con una tecla y un boton
 pulsados. Si el driver cae con xHCI activo, el lector en WAIT libera
-ambas entradas. El [reset en Rust](Doc/ENTRADA-IPC.md#retirada-y-recuperacion)
+ambas entradas. El [reset en Rust](Doc/Dispositivos/ENTRADA-IPC.md#retirada-y-recuperacion)
 solo recibe la primera pagina del BAR, sin DMA ni bus master. Ring 0
 comprueba la parada antes de activar otro marco y otros handles.
 Un segundo fallo agota el cupo. Si falla la recuperacion, tampoco se
@@ -325,7 +325,7 @@ nuevo. Rust marca el inicio del diario con 0x40000 para soltar todas
 las entradas anteriores. El contenido del diario perdido no se recupera.
 Si el propio lector cae antes de su primer WAIT se termina el servicio.
 
-Cada cambio de dominio requiere una [confirmacion de AMD-Vi](Doc/ENTRADA-IPC.md#confirmacion-de-amd-vi)
+Cada cambio de dominio requiere una [confirmacion de AMD-Vi](Doc/Dispositivos/ENTRADA-IPC.md#confirmacion-de-amd-vi)
 en memoria supervisora y la posicion esperada de la cola. Se probaron
 la ausencia de escritura al iniciar y tres confirmaciones obsoletas.
 Las cuatro rutas terminan con cero permisos y sin hojas de usuario ni
@@ -335,7 +335,7 @@ de reset si falta la capacidad PCIe o quedan transacciones pendientes.
 Ambas sondas cierran con el recibo 64 sin entregar un segundo marco.
 El drenaje de escrituras en metal sigue pendiente.
 
-Las [esperas de recepcion y espacio](Doc/ENTRADA-IPC.md#dos-esperas-y-cuotas)
+Las [esperas de recepcion y espacio](Doc/Dispositivos/ENTRADA-IPC.md#dos-esperas-y-cuotas)
 tienen plazos HPET independientes de 50 ms. Vencer la espera de espacio
 devuelve -5. El driver vuelve a esperar sin duplicar el envio. Una
 tanda admite 64 palabras aceptadas. La sonda de cuota comprobo dos
@@ -349,7 +349,7 @@ al primer emisor, el descarte con buzon lleno y el regreso desde IRQ.
 
 El ELF de bus raiz arranco sin recompilar al cambiar xHCI de 00:05.0 a
 00:06.0, la linea de IRQ10 a IRQ11, el BAR de 0xc000000000 a 0x800000000
-y AMD-Vi de 00:02.0 a 00:03.0. El [inventario](Doc/INVENTARIO-ACPI.md)
+y AMD-Vi de 00:02.0 a 00:03.0. El [inventario](Doc/Metal/INVENTARIO-ACPI.md)
 exige que IVRS cubra el identificador PCI que usa la tabla de DMA.
 Antes de abrir DMA el perfil exige cabeceras PCI tipo 0 y un solo
 xHCI de la clase y modelo admitidos. Rechaza un segundo fabricante,
@@ -367,16 +367,16 @@ rango hacen falta 512 entradas de 32 B. Se reservan cuatro paginas de
 tabla en este perfil. Una apunta a la PT de E/S y las otras 511 quedan
 sin permisos. El banco coteja la tabla completa con la RAM de QEMU.
 
-El [filtro de grupo](Doc/INVENTARIO-ACPI.md#grupo-exclusivo-en-q35)
+El [filtro de grupo](Doc/Metal/INVENTARIO-ACPI.md#grupo-exclusivo-en-q35)
 detiene la entrega si falta el puerto, hay otro puerto o aparece una
 funcion hermana. Se exige cero actividad de dominio en esos rechazos.
 El recorrido se paga al arrancar. WAIT e INVOKE conservan su contrato.
 El perfil raiz no incorpora el recorrido secundario ni las tres paginas.
 
-En el [inventario del anfitrion](Doc/INVENTARIO-ACPI.md#contraste-con-el-anfitrion-ryzen)
+En el [inventario del anfitrion](Doc/Metal/INVENTARIO-ACPI.md#contraste-con-el-anfitrion-ryzen)
 los dos controladores USB estan tras puentes. Sus indices PCI requieren
 al menos 87 paginas (348 KiB) para una tabla lineal conjunta del formato
-actual. El firmware anuncia ocho segmentos. El [modelo de memoria](Doc/INVENTARIO-ACPI.md#capacidad-de-la-tabla-en-ryzen)
+actual. El firmware anuncia ocho segmentos. El [modelo de memoria](Doc/Metal/INVENTARIO-ACPI.md#capacidad-de-la-tabla-en-ryzen)
 para esos dos indices baja a 144 KiB, 204 KiB menos. En la
 [sonda separada](Reports/ryzen.json) ese coste cubre tambien el resto
 del inventario presente y los origenes especiales. Las imagenes USB de
@@ -406,7 +406,7 @@ En el estado caben el selector y la ventana del puerto con 40 B libres.
 Los clientes Rust conservan las mismas huellas y los mismos 28 KiB.
 
 Frente a c42ab83 el perfil raiz recupero 224 B de NASM. El [desglose por
-modulo](Doc/ENTRADA-IPC.md#coste-de-la-compactacion) incluye el coste
+modulo](Doc/Dispositivos/ENTRADA-IPC.md#coste-de-la-compactacion) incluye el coste
 del filtro PCI. Las paginas reservadas y los dos clientes Rust mantienen
 su tamano. El ahorro de codigo no implica un ahorro medido de CPU.
 
@@ -465,11 +465,11 @@ python -B -m tools input_review --bridge
 **Ring 0 sigue abierto.** El perfil de entrada resuelve el conflicto de
 la pila B con la cola AMD-Vi mediante [tres marcos de usuario adicionales](kernel/memory/CONTRACT.md).
 El planificador xAPIC comparte la segunda pagina RX con el inventario
-y las interrupciones. El [banco de plataforma](Doc/PLATAFORMA.md)
+y las interrupciones. El [banco de plataforma](Doc/Arquitectura/PLATAFORMA.md)
 conserva sus pruebas independientes. Entrada exige un BSP y una unidad
 AMD-Vi. Se prueban el bus raiz y, en otra imagen, un puente concreto.
 
-**Integracion comprobada en QEMU.** La [variante unificada](Doc/UNIFICADO.md)
+**Integracion comprobada en QEMU.** La [variante unificada](Doc/Arquitectura/UNIFICADO.md)
 comparte el reloj, las tablas, el retorno y la retirada. Cada trabajador
 recibe una pagina de lectura y una pila propia. Al cerrar la sesion se
 retiran los prestamos y se borran cuatro marcos. La memoria DMA sigue
@@ -581,13 +581,13 @@ Ring 0    valida tx      [ una palabra de 64 bits ]    valida rx
 Ring 3    consumidor             WAIT(rx, plazo) -> evento
 ```
 
-**[IPC de entrada en Q35](Doc/ENTRADA-IPC.md).** El servicio envia con
+**[IPC de entrada en Q35](Doc/Dispositivos/ENTRADA-IPC.md).** El servicio envia con
 `INVOKE(1)`, comprueba que otro envio no pisa el buzon y usa `WAIT(0)`
 para esperar espacio. Ambos extremos pueden consultar o esperar 50 ms.
 Si se retira el emisor, el lector libera el estado de entrada. Recibir
 el numero de un handle como dato deja intactos los permisos del lector.
 
-El [contrato general de IPC](Doc/IPC.md) conserva las dos llamadas. Los
+El [contrato general de IPC](Doc/Ring3/IPC.md) conserva las dos llamadas. Los
 plazos configurables y la entrega directa siguen como objetivos de diseno.
 
 | Decision | Beneficio | Condicion para mantenerla |
@@ -610,7 +610,7 @@ Todavia no hay medidas de IPC general ni garantia de rendimiento maximo.
 
 ### Sonda PCI para el Ryzen
 
-El [procedimiento de prueba](Doc/PRUEBA-PCI.md) usa un medio FAT32
+El [procedimiento de prueba](Doc/Metal/PRUEBA-PCI.md) usa un medio FAT32
 separado con el cargador en la ruta UEFI extraible. El banco
 `python -B -m tools metal_bench` deja un paquete verificado
 `BMO-X2_R-PCI.zip` en la carpeta que imprime. La fase 09 confirma
@@ -620,7 +620,7 @@ que se termino de leer el inventario. Ninguna fase habilita DMA o IRQ.
 
 Para la nueva sonda ejecutar `python -B -m tools usb_b_bench`. Se crea
 `BMO-X2_R-USB-B.zip` para un medio de prueba separado. Consultar la
-[guia de las mascaras por funcion](Doc/USB-B.md). Los dos diagnosticos
+[guia de las mascaras por funcion](Doc/Metal/USB-B.md). Los dos diagnosticos
 muestran fase 09 al terminar. Solo el nuevo muestra `PAG DTE OFF`.
 
 ### Diagnostico BMO-X2 junto a otra instalacion
@@ -660,7 +660,7 @@ Tras el arranque se cotejaron los tres archivos con `677ffd5`. El alcance
 en metal es visual. El [banco QEMU](Reports/diagnostic.json) verifica
 tambien 16 respuestas y 3584 entradas de paginacion. Sin HHDM se ve una
 marca. Con las 19 escrituras PIC/PIT sustituidas por trampas se ven ocho. Ver
-[interpretacion, costes y limites](Doc/ARRANQUE-UEFI.md#ocho-marcas).
+[interpretacion, costes y limites](Doc/Arquitectura/ARRANQUE-UEFI.md#ocho-marcas).
 
 **Coste del diagnostico**. El ELF ocupa 42128 B. Ring 0 conserva 3900 B
 de codigo y el presupuesto de 56 KiB de datos. La sonda sustituye 1078 B
@@ -680,7 +680,7 @@ el equipo. El mapa fijo de Q35 sigue bloqueado en metal.
 
 Para reproducirlo, pasar al [ensayo](tools/boot/diagnostic.py) el directorio
 de la primera corrida de wake.py que imprime el checkpoint. Ver
-[preparacion y limites](Doc/ARRANQUE-UEFI.md#diagnostico-independiente).
+[preparacion y limites](Doc/Arquitectura/ARRANQUE-UEFI.md#diagnostico-independiente).
 
 ### Perfil de plataforma ACPI y xAPIC
 
@@ -733,7 +733,7 @@ con un bucle sin llamadas y con el mismo bucle sin IRQ local. En los tres
 casos A recupera su estado y recibe un solo evento tras el plazo.
 En este banco separado quedan pendientes otros fallos, varios eventos
 concurrentes y reciclaje general de handles. La cancelacion entre procesos
-tiene evidencia en el [perfil integrado](Doc/ENTRADA-IPC.md).
+tiene evidencia en el [perfil integrado](Doc/Dispositivos/ENTRADA-IPC.md).
 La recuperacion medida cubre el reloj del BSP.
 Las interrupciones de USB requieren pruebas propias.
 
@@ -754,7 +754,7 @@ No sumar reservas de perfiles excluyentes.
 
 Para reproducir y preparar solo la carpeta local, ejecutar
 `python -B -m tools platform_bench --record`. Ver [leyenda, costes,
-controles y limites](Doc/PLATAFORMA.md#perfil-de-arranque-independiente).
+controles y limites](Doc/Arquitectura/PLATAFORMA.md#perfil-de-arranque-independiente).
 
 ### Disposicion del banco habitual
 
@@ -823,7 +823,7 @@ sigue reservado a la preparacion privada de ese diagnostico.
 Ejecutar `python -B tools/review_ring0.py` para cotejar el manifiesto,
 los informes de arranque, plataforma, entrada, servicios y el modelo de
 tablas del Ryzen. La revision reconstruye los ELF de plataforma, entrada
-y servicios sin arrancar QEMU. [Repetir los casos de servicios](Doc/SERVICIOS.md#evidencia-reproducible)
+y servicios sin arrancar QEMU. [Repetir los casos de servicios](Doc/Ring3/SERVICIOS.md#evidencia-reproducible)
 si cambian sus bytes. El resultado del comando solo acredita los datos
 que revisa. La prueba fisica del diagnostico de ocho marcas queda aparte.
 
@@ -840,7 +840,7 @@ que revisa. La prueba fisica del diagnostico de ocho marcas queda aparte.
   Su variante unified conserva el presupuesto y deja 28 B, 6 criticos.
   Servicios ocupa 4773 B de codigo, incluidos 3048 B criticos. Reserva
   48 KiB de datos del kernel y 28 KiB de usuario. Con las dos paginas RX
-  son 84 KiB. [Medicion de CPU y limites](Doc/SERVICIOS.md#coste).
+  son 84 KiB. [Medicion de CPU y limites](Doc/Ring3/SERVICIOS.md#coste).
   Estos margenes no se suman. Medir el nuevo mapa,
   incluyendo alineacion, antes de proponer cambios de presupuesto.
 - Registrar huellas y versiones, resultados de host y QEMU, casos
@@ -866,11 +866,11 @@ de Ring 0 v1.
 
 | Componente futuro | Responsabilidad | Dependencias principales |
 |---|---|---|
-| [HOST](Doc/HOST.md) | Inventariar, validar, enlazar cuando corresponda y empaquetar. Registrar dependencias y permisos solicitados. | Adaptadores de productores, lectores ELF64, COFF y PE32+, perfiles de ABI, verificador independiente. |
+| [HOST](Doc/Ring3/HOST.md) | Inventariar, validar, enlazar cuando corresponda y empaquetar. Registrar dependencias y permisos solicitados. | Adaptadores de productores, lectores ELF64, COFF y PE32+, perfiles de ABI, verificador independiente. |
 | Cargador nativo de Ring 3 | Validar de nuevo el paquete y preparar el inicio del programa o de su runtime. | SDK de Remastered, memoria, contextos y concesiones acotadas. |
-| [PROTON-X](Doc/PROTON-X-CASA.md) | Preparar la imagen PE32+ x86-64 y resolver DLL, simbolos, relocalizaciones, TLS y entrada. | Lector PE, modulos admitidos, exportaciones de CASA y cargador de Ring 3. |
+| [PROTON-X](Doc/Ring3/PROTON-X-CASA.md) | Preparar la imagen PE32+ x86-64 y resolver DLL, simbolos, relocalizaciones, TLS y entrada. | Lector PE, modulos admitidos, exportaciones de CASA y cargador de Ring 3. |
 | CASA | Implementar funciones compatibles con Win64 en Rust, agrupadas por API. | Una interfaz de Plataforma con implementaciones de prueba y de destino. |
-| Plataforma de Remastered | Traducir las operaciones permitidas a servicios de Ring 3. | [IPC](Doc/IPC.md), handles por instancia, plazos y cuotas. |
+| Plataforma de Remastered | Traducir las operaciones permitidas a servicios de Ring 3. | [IPC](Doc/Ring3/IPC.md), handles por instancia, plazos y cuotas. |
 
 ```text
 Desarrollo    Compiladores -> HOST Rust -> paquete e inventario
@@ -898,7 +898,7 @@ identidad ni una puerta especial para Win32.
 
 ### VERRANO y la identidad grafica de BMO-X2_R
 
-En el [diseno de VERRANO](Doc/VERRANO.md), la API nativa, el formato
+En el [diseno de VERRANO](Doc/Ring3/VERRANO.md), la API nativa, el formato
 `.BSF` (BMO Shader Format) y el driver cooperan en Ring 3. El HOST
 prepara las variantes conocidas. En ejecucion la CPU actualiza parametros
 y prepara solo lo que falta mientras la GPU procesa lotes ya listos.
@@ -940,9 +940,9 @@ CPU se presupuestan y miden por separado. Si falta un mecanismo
 privilegiado comun, se mantiene pendiente el perfil que lo requiere y
 se revisa el congelado antes de cambiar el kernel.
 
-Los [resultados anteriores y sus limites](Doc/PROTON-X-CASA.md#evidencia-de-referencia)
+Los [resultados anteriores y sus limites](Doc/Ring3/PROTON-X-CASA.md#evidencia-de-referencia)
 incluyen la introduccion de Cyberpunk en BMO-X y las pruebas de EXE,
 DLL y StarCraft en BMO-X2. Son referencias para elegir pruebas nuevas.
 
-La [revision historica de arranque y HOST](docs/ESTRATEGIA-RING0-HOST.md)
+La [revision historica de arranque y HOST](Doc/Arquitectura/ESTRATEGIA-RING0-HOST.md)
 conserva la evidencia de los cuatro proyectos de referencia.

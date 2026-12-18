@@ -27,6 +27,10 @@ channel:
 .peer:
     test eax, eax
     jz wait_event
+%ifdef AMD_RESIDENT
+    cmp rsi, 4
+    je cancel_self
+%endif
     cmp rsi, 1
     je send_word
     cmp rsi, 2
@@ -36,6 +40,16 @@ channel:
     cmp byte [r9+PHASE], 2
     jne denied
     jmp take_word
+%ifdef AMD_RESIDENT
+; La puerta ya comprobo selector, titular, tipo y generacion del canal.
+cancel_self:
+    test rdx, rdx
+    jnz invalid
+    cmp byte [r9+PHASE], 0
+    jne denied
+    mov eax, CANCEL_CODE
+    jmp retire_bad
+%endif
 wait_event:
     test rdx, rdx
     jnz invalid

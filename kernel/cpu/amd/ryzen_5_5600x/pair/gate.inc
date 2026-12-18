@@ -20,7 +20,11 @@ gate_check:
     jne bad_frame
     check_session rcx, ecx
     inc dword [r9+COST]
+%ifdef AMD_RESIDENT
+    cmp dword [r9+COST], CALL_LIMIT
+%else
     cmp dword [r9+COST], 256
+%endif
     ja expired
     jmp channel
 reply:

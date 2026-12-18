@@ -1,0 +1,38 @@
+{
+  "state": "metal",
+  "profile": "ryzen_rust",
+  "commit": "4e53616fdd5badb073018362ac922ac203f930d0",
+  "outcome": "passed",
+  "scope": "Un arranque de SONDA 04B en Ryzen 5 5600X. Sin DMA ni USB. Sin prueba de persistencia.",
+  "photo": "metal-4e53616.png",
+  "photo_sha256": "04258ceaa09c831a215479988eb9073976f48151573ead14f9fc5e67fbb4d68a",
+  "files_checked_after_boot": {
+    "entry.elf": "1edb932f3c522243f3011fb22ea2630ecae5f5a7c34cdb5fc9323daab175bef8",
+    "BOOTX64.EFI": "fd626947031dda41f0c2f972c17d0efa8d703a4ca8098dbf10b9af55da564c68",
+    "limine.conf": "33e8b891fdee4e26c3d25533688dc93dc8287f955bd6910f925414be07aaf648"
+  },
+  "observed": [
+    "00000009",
+    "00000052",
+    "00000FFF",
+    "0429B17E",
+    "00000FFF",
+    "00000FFF",
+    "85C06080",
+    "85C06080",
+    "C4C06080",
+    "C4C06080",
+    "000000C1",
+    "000000C1",
+    "00000007",
+    "00000007",
+    "00000000",
+    "00000001",
+    "10228201",
+    "10228201",
+    "00000006",
+    "00000007"
+  ],
+  "final": "FIN / RUST 126 LOTES OK",
+  "frozen": false
+}

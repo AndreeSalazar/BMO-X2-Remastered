@@ -46,12 +46,12 @@ y caso negativo.
   relocaciones, permisos y destinos en el binario enlazado. El perfil
   general exige cuatro cargas. RX y RW/NX de Ring 0, una R/NX para Rust
   y otra RW/NX para tablas de E/S y un marco de transferencia.
-  El perfil independiente [ACPI](PLATAFORMA.md) exige siete cargas
+  El perfil independiente [ACPI](Arquitectura/PLATAFORMA.md) exige siete cargas
   verificadas. RX del kernel, estado y tablas RW/NX, cliente R/NX de
   entrega, copia de MADT RW/NX de entrega, IDT R/NX, segunda RX de
   NASM y arena RW/NX para la segunda PT y pila. Tras CR3 solo A obtiene una vista R/NX temporal de la copia. Los perfiles no
   se acumulan. Rechazar identidades, tamanos o permisos distintos.
-  El perfil [input_pair](ENTRADA-IPC.md) exige seis cargas. RX y
+  El perfil [input_pair](Dispositivos/ENTRADA-IPC.md) exige seis cargas. RX y
   RW/NX del kernel, entrega R/NX del driver, dominio RW/NX y entrega
   R/NX del lector y reserva, mas RX auxiliar de inventario, reloj e IRQ.
   Antes de cada IRETQ instalar solo las hojas
@@ -60,12 +60,12 @@ y caso negativo.
   tiene su propia huella y permisos de usuario tras el cambio de CR3.
 - Cada peticion de un driver debe expresarse primero con un recurso
   compartido por clase de privilegio. El codigo de control del dispositivo
-  vive en CPL3. La [frontera de drivers](DRIVERS-RING3.md) fija las
+  vive en CPL3. La [frontera de drivers](Dispositivos/DRIVERS-RING3.md) fija las
   condiciones para MMIO, IRQ, DMA y retirada.
 
 ### Sonda del BSP para el Ryzen
 
-- La [sonda visual](SONDA-BSP.md) usa el perfil AMD del Ryzen 5 5600X.
+- La [sonda visual](Metal/SONDA-BSP.md) usa el perfil AMD del Ryzen 5 5600X.
   El ABI sigue independiente del fabricante. Ninguna firma de CPU
   concede acceso a un recurso. No agregar rutas Intel a este perfil.
 - Solo el BSP, sin peticion MP, IPI, PCI ni cambios de CR o MSR. Verificar
@@ -81,7 +81,7 @@ y caso negativo.
 
 ### Sonda MASTER y APIC 02
 
-- El perfil independiente [ryzen_ap](SONDA-AP.md) solicita MP xAPIC.
+- El perfil independiente [ryzen_ap](Metal/SONDA-AP.md) solicita MP xAPIC.
   La sonda BSP 01 conserva su contrato sin MP. Cargar dos segmentos,
   RX critico hasta 4096 B y RW/NX de tres paginas. Una para estado y una
   por pila de BSP y AP 02. No reutilizar el estado tras un vencimiento.
@@ -99,7 +99,7 @@ y caso negativo.
 
 ### Sonda 03 de doce hilos
 
-- Solo [ryzen_ipi](SONDA-IPI.md) tiene autorizados 65536 B de datos en
+- Solo [ryzen_ipi](Metal/SONDA-IPI.md) tiene autorizados 65536 B de datos en
   QEMU y en la placa Ryzen de referencia. Usar doce paginas privadas
   incluyendo resultados, pilas y tablas locales y cuatro de paginacion.
   Cargar RX y RW/NX. Cobrar todo RX como critico dentro de 4096 B.
@@ -121,7 +121,7 @@ y caso negativo.
 
 ### Inventario PCI para prueba fisica
 
-- El [diagnostico metal_probe](PRUEBA-PCI.md) consume 32 KiB de datos
+- El [diagnostico metal_probe](Metal/PRUEBA-PCI.md) consume 32 KiB de datos
   dentro del limite ordinario. Las dos cargas RX y RW/NX son privadas.
   Cobrar todo RX como critico y verificar cada salto, llamada, escritura
   y referencia, incluidas las implicitas y el mapa de parada.
@@ -140,7 +140,7 @@ y caso negativo.
 
 ### Tablas privadas de USB B
 
-- Solo [usb_b](USB-B.md) dispone de 176 KiB de datos. Conservar los
+- Solo [usb_b](Metal/USB-B.md) dispone de 176 KiB de datos. Conservar los
   32 KiB de la sonda y dedicar los otros 144 KiB a ocho segmentos
   independientes. No transferir la excepcion al kernel integrado.
 - Aplicar las restricciones de metal_probe. La tercera carga RX contiene
@@ -158,7 +158,7 @@ y caso negativo.
 
 ### Cuarentena del grupo sintetico en Q35
 
-- [quarantine](CUARENTENA-PCI.md) solo en Q35 desechable con marca de
+- [quarantine](Dispositivos/CUARENTENA-PCI.md) solo en Q35 desechable con marca de
   laboratorio, cinco miembros sinteticos, sin passthrough ni hotplug.
   Prohibida su instalacion. Mantener separada la compilacion FENCE y
   comprobar que los ELF fisicos siguen sin escrituras de configuracion.
@@ -177,7 +177,7 @@ y caso negativo.
 
 ### Sonda Ryzen en QEMU
 
-- Ensayo historico de [ryzen_probe](RYZEN.md) limitado al banco anterior. Dos cargas
+- Ensayo historico de [ryzen_probe](CPU/RYZEN.md) limitado al banco anterior. Dos cargas
   ELF, una RX y otra RW/NX. Todo el codigo cuenta como critico. Los
   148 KiB incluyen el inventario, la pila y la BSS. No acumular con
   servicios ni transferir el limite al perfil unificado o a metal.
@@ -195,7 +195,7 @@ y caso negativo.
 
 ### Perfil de servicios Q35
 
-- El [perfil services](SERVICIOS.md) exige cinco cargas ELF. Verificar
+- El [perfil services](Ring3/SERVICIOS.md) exige cinco cargas ELF. Verificar
   critico RX, datos RW/NX, entrega Rust R/NX, IDT R/NX y auxiliar RX.
   Reproducir las dos compilaciones y cotejar las 256 puertas, sitios,
   destinos, permisos, clientes y variantes con el manifiesto.
@@ -213,7 +213,7 @@ y caso negativo.
 
 ### Variante unified de input_bridge
 
-- Aplicar el [contrato unificado](UNIFICADO.md). Solo en Q35 con el
+- Aplicar el [contrato unificado](Arquitectura/UNIFICADO.md). Solo en Q35 con el
   mismo puente y las mismas cuatro paginas de DTE. El limite de datos
   de 68 KiB incluye las tres paginas extra de DTE. Ninguna otra funcion
   puede usarlas. La reserva de 30 paginas incluye 11 de usuario.
@@ -237,9 +237,9 @@ y caso negativo.
 
 ### Perfil AMD MP experimental
 
-- Solo [amd_mp](AMD-MP.md), [amd_master](MASTER-SMP.md),
-  [amd_local](SMP-LOCAL.md), [amd_pair](SMP-RUST.md) y las sondas
-  [02](SONDA-AP.md) y [03](SONDA-IPI.md) usan MP.
+- Solo [amd_mp](CPU/AMD-MP.md), [amd_master](CPU/MASTER-SMP.md),
+  [amd_local](CPU/SMP-LOCAL.md), [amd_pair](Ring3/SMP-RUST.md) y las sondas
+  [02](Metal/SONDA-AP.md) y [03](Metal/SONDA-IPI.md) usan MP.
   Prohibirlo en el perfil v1. Mantener los limites de USB y los
   presupuestos de cada perfil. Solo amd_pair admite dos instancias
   Rust simultaneas en CPL3 dentro del banco SMP.
@@ -373,16 +373,40 @@ y caso negativo.
   EOI con acuse de recarga 1, servicio inactivo y contador local vivo.
   Conservar ARMED, inicio y plazo. Rechazar cualquier otro pulso local
   prematuro. Probar la entrega pendiente durante la baja con IF cerrado.
-- En [amd_dispatch](MASTER-RUST.md) usar las mismas paginas y cuotas
+- En [amd_dispatch](Ring3/MASTER-RUST.md) usar las mismas paginas y cuotas
   de amd_pair. En la entrada a Rust, RDX indica apertura 2 o 3 y RCX
   indica LAPIC 2 o 4. Ninguno autoriza operaciones. Conservar los dos
   handles en RDI y RSI y validar en cada uso. Prohibir interpretar
   un lote en NASM. Rust valida rol, orden, resultado y fin. Un fallo
   impide aceptar la pareja incluso si su vecino ya termino.
 
+### Persistencia acotada en la variante amd_resident de amd_dispatch
+
+- Solo Q35 TCG y dos procesos. Mismos 94208 B, paginas, relojes y dos
+  puertas que amd_dispatch. El [contrato de guardianes](GUARDIANES.md)
+  rige las escrituras y los presupuestos. En esta variante se sustituyen
+  solo las cuotas de sesion y la politica de recuperacion siguientes.
+- 256 intercambios por apertura y 800 entradas por servicio, 500 ms en
+  total. Nunca prorrogar el plazo. El ultimo token es 0x1ff00 mas el
+  puesto y la epoca. El cierre empieza en 0x20000 mas puesto y epoca.
+  Exigir rechazo del canal y del cierre de la apertura anterior.
+- INVOKE 4 sobre el canal, con RDX cero, solo cancela al titular en
+  fase de envio. No recibe identificador ajeno. Cancelar es terminal
+  para el solicitante. El par recibe baja, pierde el canal y conserva
+  solo cierre. Su trabajo parcial no se contabiliza como lote completo.
+- Una segunda concesion exige doce recargas completas y corte de ambos
+  dominios. Aceptar dos cierres normales o una retirada por cancelacion
+  o #PF de CPL3 y un cierre del par en fase 4. El BSP coteja acuses,
+  contador del emisor, eventos, ausencia de permisos y tipo de retirada.
+  Dos fallos, cuota vencida, #UD o protocolo incompleto impiden recuperar.
+- No borrar ante un acuse ausente o viejo. No reanudar el RIP que fallo.
+  Tras limpiar las dos pilas, las celdas y el estado privado, comprobar
+  las hojas ausentes y expedir nuevos handles. Prohibir tercera apertura.
+  La imagen de la [prueba](Ring3/RESIDENTE.md) no se entrega a metal.
+
 ### SONDA 04 de servicios Rust en el Ryzen
 
-- [ryzen_rust](SONDA-RUST.md) tiene autorizados 94208 B de datos
+- [ryzen_rust](Metal/SONDA-RUST.md) tiene autorizados 94208 B de datos
   exclusivamente en QEMU y la placa Ryzen de referencia. Contar aparte
   una pagina RX de Rust y dos pilas privadas. La autorizacion no se
   extiende al binario amd_pair ni a amd_dispatch ni a la imagen unificada.
@@ -460,9 +484,9 @@ Capstone por si solos no prueban esos invariantes.
   fallos instaladas. Las instrucciones privilegiadas y las trampas
   deliberadas se declaran por sitio y bytes. `out 0xe9` pertenece al
   diagnostico del banco de arranque.
-- En entrada Q35 exigir las [dos mascaras CPUID](ENTRADA-IPC.md#cpu-admitida-y-camino-a-smp)
+- En entrada Q35 exigir las [dos mascaras CPUID](Dispositivos/ENTRADA-IPC.md#cpu-admitida-y-camino-a-smp)
   antes del primer MSR. El perfil ordinario rechaza una segunda CPU en MADT.
-  Solo la variante [parked](AMD-MP.md#perfil-integrado-parked) del puente
+  Solo la variante [parked](CPU/AMD-MP.md#perfil-integrado-parked) del puente
   Q35 admite doce LAPIC con firma 00A20F12h y fabricante AuthenticAMD.
   Exigir identificadores habilitados 0..11 sin repeticion, BSP 0, sin
   peticion MP, envio a los AP ni pilas de servicio adicionales. Rechazar
@@ -481,7 +505,7 @@ Capstone por si solos no prueban esos invariantes.
 |---|---:|
 | Codigo total Ring 0 | 8,192 B |
 | Datos mapeados de Ring 0, incluidas pilas, tablas y BSS | 57,344 B |
-| Datos solo en amd_pair o su variante amd_dispatch con dos dominios Rust en QEMU | 94,208 B |
+| Datos de amd_pair y variantes amd_dispatch y amd_resident con dos dominios Rust en QEMU | 94,208 B |
 | Datos solo en amd_local para temporizador, excepciones y TLB en QEMU | 65,536 B |
 | Datos solo en ryzen_ipi para SONDA 03 en QEMU y Ryzen de referencia | 65,536 B |
 | Datos solo en ryzen_rust para SONDA 04 en QEMU y Ryzen de referencia | 94,208 B |
@@ -534,12 +558,12 @@ antes de autorizar mas instrucciones. El contrato actual verifica forma,
 identidad y efectos declarados de esta imagen. La prueba de inicio no
 acredita todos los estados de memoria, aliasing, concurrencia ni metal.
 
-[Mapa del kernel](../kernel/README.md) y [orden de construccion](../docs/RING0.md).
+[Mapa del kernel](../kernel/README.md) y [orden de construccion](Arquitectura/RING0.md).
 
 ### Admision de servicios independientes
 
 Aplicar el [orden de maduracion](../REFERENCE.es.md#camino-al-congelado)
-y el [contrato propuesto de IPC](IPC.md) cuando se incorpore un canal.
+y el [contrato propuesto de IPC](Ring3/IPC.md) cuando se incorpore un canal.
 Estas condiciones se verifican por perfil antes de ampliar la ABI.
 
 - Declarar extremos, escritor de cada dato, capacidad, plazo, cuota,
@@ -578,13 +602,13 @@ Estas condiciones se verifican por perfil antes de ampliar la ABI.
 - Exigir selector del puerto y rango 256..511 en ambos IVHD. Inicializar
   las 512 DTE sin permisos. Abrir solo el RID completo autorizado. Verificar
   la tabla entera, la longitud publicada, los marcos y la invalidacion con
-  QMP y trazas, tambien al sustituir el driver. Ver [inventario](INVENTARIO-ACPI.md).
+  QMP y trazas, tambien al sustituir el driver. Ver [inventario](Metal/INVENTARIO-ACPI.md).
 - Una limpieza agrupada exige en el ELF base, direccion de avance,
   ancho, cuenta y limite exactos. Comprobar que retirar el canal deja
   fuera sus contadores y retirar las hojas USB conserva la pila del
   lector. Al compactar ramas de fallo verificar su destino final.
 - Repetir el mismo ELF con xHCI y AMD-Vi reubicados. Contrastar mapa
-  y traza con el [inventario](INVENTARIO-ACPI.md). Ante rechazo del
+  y traza con el [inventario](Metal/INVENTARIO-ACPI.md). Ante rechazo del
   inventario exigir cero activaciones y traducciones de dominio.
 
 - El buzon distingue ocupacion y valor. Validar selector, contexto,
@@ -637,7 +661,7 @@ Estas condiciones se verifican por perfil antes de ampliar la ABI.
   frente a esperas armadas. Contar por separado un cierre terminal
   sin instancia a la que devolver el resultado. Rechazar saldo residual
   tras la retirada. Repetir `python -B -m tools input_review` con el ELF.
-- Para el [reset del perfil de entrada](ENTRADA-IPC.md#retirada-y-recuperacion)
+- Para el [reset del perfil de entrada](Dispositivos/ENTRADA-IPC.md#retirada-y-recuperacion)
   conceder solo BAR[0] con PCI Command 0x402, pila y texto limpios
   de estado anterior. Prohibir DMA, envio, cancelacion y cesion de
   autoridad. Limitar el reset a 16 turnos observados. Exigir INVOKE
@@ -739,7 +763,7 @@ de prueba y se contabiliza aunque su ruta nunca se ejecute.
    en el diagnostico terminal. Antes de reutilizar el mapa en un servicio
    persistente se exigira retirada verificable. No entregar la franja a
    CPL3 ni publicar direcciones de firmware como handles.
-4. La [prueba visual](ARRANQUE-UEFI.md#ocho-marcas) requiere un control
+4. La [prueba visual](Arquitectura/ARRANQUE-UEFI.md#ocho-marcas) requiere un control
    negativo. Una marca indica que se alcanzo un punto concreto. No
    acredita IRQ, DMA, aislamiento general ni tiempos de hardware.
    Conservar el perfil Q35 fuera del equipo fisico.
@@ -752,7 +776,7 @@ de prueba y se contabiliza aunque su ruta nunca se ejecute.
 ## Regla de reloj para el perfil de plataforma
 
 - Las unidades de referencia, el divisor, el ancho del contador y la
-  ventana admitida se declaran en el [contrato de plataforma](PLATAFORMA.md#temporizador-local).
+  ventana admitida se declaran en el [contrato de plataforma](Arquitectura/PLATAFORMA.md#temporizador-local).
   No deducir ciclos de CPU, vatios ni tiempo de hardware fisico del
   proceso de QEMU. Rechazar muestras fuera de rango antes de dividir.
 - Una IRQ comunica un despertar. Solo el reloj de referencia acredita

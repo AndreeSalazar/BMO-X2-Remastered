@@ -6,12 +6,16 @@ reopen:
     lea rbx, [slots+2*PAGE]
     lea rdi, [slots+HISTORY_A]
 .worker:
+%ifdef AMD_RESIDENT
+    ; check_retired valido ambos extremos antes del borrado.
+%else
     cmp dword [rbx+PHASE], 3
     jne unexpected
     cmp dword [rbx+GENERATION], MESSAGES
     jne unexpected
     cmp dword [rbx+EVENT], MESSAGES*8
     jne unexpected
+%endif
     mov rax, [rbx+TOKEN]
     or rax, [rbx+FINISH]
     or rax, [rbx+ACTIVE]
@@ -26,6 +30,21 @@ reopen:
     stosq
     mov rdx, rdi
     xor eax, eax
+%ifdef AMD_RESIDENT
+    clear_worker ACK, 4
+    clear_worker EVENT, 8
+    clear_worker WAIT_END, 8
+    clear_worker IPIS, 4
+    clear_worker SENT, 4
+    clear_lease GENERATION, RELOADED
+    clear_worker ENTERED, 8
+    clear_worker EXITED, 8
+    clear_worker WAIT_TICKS, 8
+    clear_worker WAIT_START, 8
+    clear_worker USER_IP, 8
+    clear_worker USER_SP, 8
+    clear_worker CR2_LOG, 8
+%else
     mov [rbx+ACK], eax
     mov [rbx+EVENT], rax
     mov [rbx+WAIT_END], rax
@@ -43,6 +62,7 @@ reopen:
     mov [rbx+WAIT_START], rax
     mov [rbx+USER_IP], rax
     mov [rbx+USER_SP], rax
+%endif
     mov rdi, rdx
     add rbx, 2*PAGE
     lea rcx, [slots+4*PAGE]
@@ -57,3 +77,6 @@ release_second:
     mov byte [stage], 8
 %endif
     jmp await_pair
+%ifdef AMD_RESIDENT
+%include "cpu/amd/ryzen_5_5600x/pair/recover.inc"
+%endif

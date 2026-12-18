@@ -5,6 +5,7 @@
     "master_bench": "tools.amd.master_bench",
     "pair_bench": "tools.amd.pair_bench",
     "parked_bench": "tools.amd.parked_bench",
+    "resident_bench": "tools.amd.resident_bench",
     "rust_probe": "tools.amd.rust_probe",
     "ryzen_bench": "tools.amd.ryzen_bench",
     "ryzen_inventory": "tools.amd.ryzen_inventory",
@@ -86,6 +87,7 @@
     ],
     "tools.amd.pair_contract": [
       "tools.amd.amd_contract",
+      "tools.amd.resident_guard",
       "tools.platform.platform_contract"
     ],
     "tools.amd.parked_bench": [
@@ -95,6 +97,18 @@
       "tools.platform.platform_contract",
       "tools.services.unified_bench",
       "tools.services.unified_contract"
+    ],
+    "tools.amd.resident_bench": [
+      "tools.amd.pair_bench",
+      "tools.amd.pair_contract",
+      "tools.amd.resident_guard",
+      "tools.amd.rust_probe",
+      "tools.core.resources",
+      "tools.input.input_bench",
+      "tools.platform.platform_contract"
+    ],
+    "tools.amd.resident_guard": [
+      "tools.platform.platform_contract"
     ],
     "tools.amd.rust_probe": [
       "tools.amd.pair_bench",
@@ -380,6 +394,7 @@
     "tools.amd.amd_contract",
     "tools.amd.ap_controls",
     "tools.amd.ipi_controls",
+    "tools.amd.resident_guard",
     "tools.input.bridge_contract",
     "tools.input.input_dma",
     "tools.input.input_inventory",
@@ -416,7 +431,8 @@
     "tools.amd.survey_bench",
     "tools.metal.quarantine_bench",
     "tools.metal.usb_b_bench",
-    "tools.amd.rust_probe"
+    "tools.amd.rust_probe",
+    "tools.amd.resident_bench"
   ],
   "profiles": {
     "platform": {
@@ -891,6 +907,38 @@
         "Reports/ryzen-rust.json"
       ]
     },
+    "amd_resident": {
+      "sources": [
+        "kernel/boot/limine.conf",
+        "kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.asm",
+        "kernel/cpu/amd/ryzen_5_5600x/identity/profile.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/local/layout.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/local/map.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/local/tables.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/local/timer.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/pair/barrier.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/pair/boot.ld",
+        "kernel/cpu/amd/ryzen_5_5600x/pair/channel.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/pair/context.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/pair/entry.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/pair/gate.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/pair/mailbox.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/pair/memory.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/pair/recover.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/pair/reopen.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/pair/wake.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/topology/topology.inc",
+        "kernel/guards/resident.inc",
+        "ring3/input/call.rs",
+        "ring3/input/client.ld",
+        "ring3/services/master.rs"
+      ],
+      "sites": "kernel/cpu/amd/ryzen_5_5600x/contracts/resident-sites.json",
+      "elf_sha256": "520192d08d138ddc23b487a963ca19246564e2286856243f9717aa58ae57a1ae",
+      "reports": [
+        "Reports/amd-resident.json"
+      ]
+    },
     "amd_dispatch": {
       "sources": [
         "kernel/boot/limine.conf",
@@ -1038,6 +1086,10 @@
     ],
     [
       "rust_probe",
+      "--review"
+    ],
+    [
+      "resident_bench",
       "--review"
     ],
     [

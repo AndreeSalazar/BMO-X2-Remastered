@@ -6,7 +6,7 @@ clientes deben declarar el ABI de Remastered antes de cargar un binario.
 El ABI 1 del BMO-X2 original usa INVOKE = 0 y WAIT = 1. La admision debe
 rechazar esa ABI hasta que exista una adaptacion explicita y comprobada.
 
-El ensayo [amd_pair](SMP-RUST.md) mantiene los dos selectores en
+El ensayo [amd_pair](Ring3/SMP-RUST.md) mantiene los dos selectores en
 dos CPU distintas. Ambos extremos usan una unica continuacion SYSCALL.
 Los tokens del ensayo son locales y caducan dentro de la misma sesion.
 En ese perfil RSI en WAIT admite de 0 a 25000000 ticks del HPET Q35
@@ -20,8 +20,16 @@ pertenece al banco. Conocerla no concede permisos. En la segunda pareja
 el BSP suma 40000h a las bases de canal y cierre. Solo la primera pareja
 puede dar paso a una segunda y debe terminar sin fallos.
 
-El [perfil de servicios](SERVICIOS.md#puerta) agrega objetos locales
+El [perfil de servicios](Ring3/SERVICIOS.md#puerta) agrega objetos locales
 a las mismas dos llamadas. Solo permite instanciar la plantilla medida.
+
+### Variante residente en QEMU
+
+[Contrato de recuperacion](Ring3/RESIDENTE.md). WAIT=0 e INVOKE=1 se
+conservan. En este banco la operacion 4 de INVOKE sobre un canal vigente
+permite cancelar la instancia local solo en fase de envio y con dato cero.
+No es un selector de syscall adicional ni una orden general de proceso.
+No trasladar esta operacion ni sus cuotas a la 04B o al ABI congelado.
 
 ## Carga y autoridad
 
@@ -132,7 +140,7 @@ usan sus propios adaptadores al ABI de la puerta.
 
 ## Canales propuestos
 
-El [diseno de IPC](IPC.md) propone dos extremos, una palabra por envio
+El [diseno de IPC](Ring3/IPC.md) propone dos extremos, una palabra por envio
 y un WAIT que consume un dato solo en el extremo receptor. Requiere
 versionar el contrato de objeto, fijar la operacion y el error de
 saturacion y verificar la imagen antes de admitirlo. Los eventos

@@ -19,7 +19,11 @@
 %define SENT 92
 %define GENERATION 112
 %define AHEAD 116
+%ifdef AMD_RESIDENT
+%define MESSAGES 256
+%else
 %define MESSAGES 64
+%endif
 %define MAIL 480
 %if MAIL < IDTR+10 || MAIL+32 > IDT || MESSAGES > 256
     %error "buzones o generaciones fuera de limites"
@@ -36,6 +40,9 @@
     %error "historial sobre pila supervisora"
 %endif
 ; Entrada en pila supervisora por LAPIC. Inicializar FX sin datos heredados.
+%ifdef AMD_RESIDENT
+%include "guards/resident.inc"
+%endif
 local_tests:
     mov r10, APIC
     mov word [r9+FX_B], 0x37f

@@ -11,6 +11,7 @@ An independent x86-64 operating system for the AMD Ryzen 5 5600X.</p>
   <a href="#how-a-keystroke-reaches-an-application">Architecture</a> &middot;
   <a href="#what-the-tests-prove">Evidence</a> &middot;
   <a href="#reproduce-the-results">Build and test</a> &middot;
+  <a href="Doc/README.md">Documentation</a> &middot;
   <a href="REFERENCE.es.md">Referencia en castellano</a>
 </p>
 
@@ -22,10 +23,12 @@ to take those resources back while other programs keep running.
 The project puts that responsibility in a small NASM kernel. Rust services
 handle input and recovery in user space. The current QEMU build runs the USB
 driver, its reader and two isolated workers in one image. A separate
-[SMP experiment](Doc/SMP-RUST.md) runs two Rust service instances on
+[SMP experiment](Doc/Ring3/SMP-RUST.md) runs two Rust service instances on
 different virtual cores with private stacks. On the reference Ryzen,
 [probe 03](Reports/metal-ff64e32.json) brought all twelve threads online
-and confirmed 88 targeted interrupts in one boot.
+and confirmed 88 targeted interrupts in one boot. [Probe 04B](Reports/metal-4e53616.json)
+then completed 126 batches across two sessions on the same board.
+[Recovery after cancellation](Doc/Ring3/RESIDENTE.md) has passed in QEMU.
 **Ring 0 remains open for development.**
 
 ## The BMO family
@@ -45,7 +48,7 @@ The long-term goal is a common foundation for a personal desktop, a game
 console and a server. A desktop can change its graphics stack without
 changing the rules for who owns a page of memory. Earlier projects guide
 the tests. Their results belong to their own binaries.
-[Project history](docs/ESTRATEGIA-RING0-HOST.md) &middot; [Earlier compatibility work](Doc/PROTON-X-CASA.md#evidencia-de-referencia)
+[Project history](Doc/Arquitectura/ESTRATEGIA-RING0-HOST.md) &middot; [Earlier compatibility work](Doc/Ring3/PROTON-X-CASA.md#evidencia-de-referencia)
 
 ## First boot on Ryzen
 
@@ -57,7 +60,7 @@ The CPU signature alone cannot identify a unique retail model.
 
 Select **BMO-X2_R** in the firmware boot menu. Limine shows
 `BMO-X2_R - Ryzen 5 5600X - MASTER + RUST 04B` for two seconds.
-[Probe 04B](Doc/SONDA-RUST.md) starts two isolated Rust services twice,
+[Probe 04B](Doc/Metal/SONDA-RUST.md) starts two isolated Rust services twice,
 with fresh handles and reversed roles. It checks both sums, wakeups
 inside WAIT and all twelve acknowledgements before reporting success.
 
@@ -69,16 +72,15 @@ input, automatic upload, disk log or DMA grant in this diagnostic.
 [The original probe 04 photo](Reports/metal-d23af90.png) shows a stop
 at phase `06`, status `58`, before either service registered a call.
 The [board inventory](Reports/metal-d23af90.json) advertises a 32-bit
-HPET. Probe 04 required a 64-bit counter. That mismatch is the leading
-explanation, pending a direct register reading. Probe 04B measures elapsed
-time with the low 32 bits on both types of counter. Include `ACPI MMIO`
-and `PASO DATO` in the photo to show the firmware ID, hardware ID,
-last clock check and sample.
+HPET. Probe 04 required a 64-bit counter. On the Ryzen, 04B read the
+same ID from ACPI and hardware (`10228201`). Using the low 32 bits
+let both sessions finish. Each worker recorded 193 calls in the last
+session and seven local ticks over the run. Worker B woke inside WAIT.
 
-![Probe 04B in QEMU, physical confirmation pending](Reports/ryzen-rust.png)
+![Probe 04B on the Ryzen 5 5600X](Reports/metal-4e53616.png)
 
-The screenshot is from QEMU. On the Ryzen the HPET period, local ticks
-and interrupt counts can differ. Run
+[QEMU reference](Reports/ryzen-rust.png) and [physical record](Reports/metal-4e53616.json).
+The physical record covers one boot. Run
 `python -B -m tools rust_probe --review --media A:/` for a read-only
 comparison of the three files under `EFI/BMO-X2`.
 
@@ -113,11 +115,11 @@ a fixed limit during the experiment and halts after drawing the result.
 Look for `FIN / 12 HILOS + 88 IPI OK`. If validation fails early, some
 processors may still be waiting in the loader. Photograph the panel and
 reset the machine promptly. The probe grants no DMA permissions.
-[Phase guide](Doc/SONDA-IPI.md) &middot; [Assembly](kernel/cpu/amd/ryzen_5_5600x/ipi) &middot; [Test report](Reports/ryzen-ipi.json)
+[Phase guide](Doc/Metal/SONDA-IPI.md) &middot; [Assembly](kernel/cpu/amd/ryzen_5_5600x/ipi) &middot; [Test report](Reports/ryzen-ipi.json)
 
 ## One MASTER, eleven workers
 
-The [MASTER experiment](Doc/MASTER-SMP.md) boots one NASM kernel on
+The [MASTER experiment](Doc/CPU/MASTER-SMP.md) boots one NASM kernel on
 twelve virtual processors. Core 0, thread 0 checks the topology and
 coordinates the work. Each of the other eleven processors validates its
 own assignment and executes a batch locally. A worker never has to call
@@ -143,7 +145,7 @@ The physical BSP probe and the USB service image remain separate.
 
 ### What each CPU can verify
 
-The [local SMP test](Doc/SMP-LOCAL.md) calibrates each virtual processor's
+The [local SMP test](Doc/CPU/SMP-LOCAL.md) calibrates each virtual processor's
 timer against the HPET. On all twelve CPUs an interrupt preempts task A,
 starts B and then returns to A on the next expiration. The test checks
 both saved frames, general registers and separate x87/SSE state. All
@@ -166,7 +168,7 @@ the external monitor. The local test exercises trusted Ring 0 tasks.
 
 ### Two Rust services in Ring 3
 
-The [SMP service experiment](Doc/SMP-RUST.md) boots twelve virtual CPUs
+The [SMP service experiment](Doc/Ring3/SMP-RUST.md) boots twelve virtual CPUs
 and runs two successive pairs of [one Rust program](ring3/services/pair.rs)
 on LAPICs 2 and 4. Each has a separate page table root, a private stack,
 a channel handle and an independent right to finish. They exchange
@@ -199,7 +201,7 @@ USB, DMA and physical boot remain outside this profile.
 
 ### MASTER dispatches work to Rust
 
-The [dispatch test](Doc/MASTER-RUST.md) uses the same two isolated address
+The [dispatch test](Doc/Ring3/MASTER-RUST.md) uses the same two isolated address
 spaces. After all twelve CPUs report ready, the NASM supervisor supplies
 the launch number and local APIC ID alongside two restricted handles.
 The [Rust coordinator](ring3/services/master.rs) sends 63 ranges to a worker
@@ -210,7 +212,7 @@ Run `python -B -m tools pair_bench --dispatch` to reproduce the experiment.
 
 ### Sustained performance without overclocking
 
-The [MASTER performance plan](Doc/MASTER-RENDIMIENTO.md) lets a game use
+The [MASTER performance plan](Doc/CPU/MASTER-RENDIMIENTO.md) lets a game use
 all six cores and twelve threads when that helps it meet a deadline.
 A busy thread can also be waiting for another thread. Measure completed
 work, late frames and input latency alongside CPU utilization.
@@ -231,7 +233,7 @@ or thermal headroom. The physical tests must record those separately.
 
 ### CPU and GPU cooperation
 
-The proposed [CPU and GPU design](Doc/CPU-GPU.md) keeps CPU scheduling
+The proposed [CPU and GPU design](Doc/CPU/CPU-GPU.md) keeps CPU scheduling
 and device permissions in Ring 0. A Rust service selects workload policy
 in Ring 3. VERRANO prepares GPU work for graphics, compute and copy queues
 where the device supports them. The GPU executes batches independently.
@@ -266,7 +268,7 @@ the caller, object, rights, generation and operation. There is no root
 identity or universal handle. The original BMO-X2 used the reverse call
 numbers and requires an explicit ABI adapter.
 
-[ABI](Doc/ABI.md) &middot; [Handle rules](Doc/INVOKE.md) &middot; [IPC](Doc/IPC.md) &middot; [Driver boundary](Doc/DRIVERS-RING3.md) &middot; [Unified services](Doc/UNIFICADO.md)
+[ABI](Doc/ABI.md) &middot; [Handle rules](Doc/INVOKE.md) &middot; [IPC](Doc/Ring3/IPC.md) &middot; [Driver boundary](Doc/Dispositivos/DRIVERS-RING3.md) &middot; [Unified services](Doc/Arquitectura/UNIFICADO.md)
 
 ## What the tests prove
 
@@ -279,7 +281,8 @@ virtual hardware.
 | [Ryzen BSP diagnostic](Reports/metal-5d0b3ae.json) | 1,741 B | 8 KiB | Physical BSP and ACPI inventory. |
 | [MASTER + AP 02](Reports/metal-dd39524.json) | 2,547 B | 12 KiB | APIC 02 replied on the Ryzen. |
 | [MASTER + IPI 03](Reports/metal-ff64e32.json) | 3,791 B | 64 KiB | 26 QEMU cases and one physical boot with 88 replies and zero errors. |
-| [MASTER + RUST 04B](Reports/ryzen-rust.json) | 7,326 B | 92 KiB | 32 QEMU boots and 56 binary mutations. Physical confirmation pending. |
+| [MASTER + RUST 04B](Reports/ryzen-rust.json) | 7,326 B | 92 KiB | 32 QEMU boots, 56 binary mutations and [one physical boot](Reports/metal-4e53616.json). |
+| [Resident service test](Reports/amd-resident.json) | 5,613 B | 92 KiB | QEMU only. 25 boots, 48 mutations and 10 rejected NASM inputs. |
 | [USB B inventory](Reports/metal-e007276.json) | 4,516 B | 176 KiB | Physical inventory. Tables prepared privately, zero DMA grants. |
 | [AMD multiprocessing experiment](Reports/amd-mp.json) | 725 B | 56 KiB | Twelve virtual processors computed separate sums. |
 | [MASTER and SMP](Reports/amd-master.json) | 1,076 B | 56 KiB | Eight rounds, 440 blocks, 16 QEMU cases and 16 binary mutations. |
@@ -334,7 +337,7 @@ The [freeze report](Reports/closure.json) keeps those decisions separate.
 
 The current development scripts target Windows with PowerShell, Python,
 Capstone 5.0.7, NASM 3.02, LLVM LLD, Rust with the `x86_64-unknown-none`
-target, and QEMU with EDK2. Follow the [UEFI setup](Doc/ARRANQUE-UEFI.md#repetir)
+target, and QEMU with EDK2. Follow the [UEFI setup](Doc/Arquitectura/ARRANQUE-UEFI.md#repetir)
 to prepare the pinned Limine binary. The target boots from UEFI and has
 no host operating system dependency after handoff.
 
@@ -345,11 +348,13 @@ python -B -m tools dependencies
 python -B -m tools review_ring0
 python -B -m tools survey_bench --ipi
 python -B -m tools rust_probe
+python -B -m tools resident_bench
 python -B -m tools closure --require-frozen
 ```
 
 The first two commands check the dependency graph, linked images and
 recorded evidence. The next two boot probes 03 and 04B in virtual FAT volumes.
+The resident test exercises cancellation, a user page fault and one clean restart in QEMU.
 The last command returns **2** while physical requirements remain open.
 Use `python -B -m tools checkpoint` for the general boot and USB regressions.
 Run `python -B -m tools` for the complete command list.
@@ -359,12 +364,13 @@ Run `python -B -m tools` for the complete command list.
 | [Kernel](kernel/README.md) and [Ring 0 rules](Doc/Rule-RING0.md) | Assembly contracts, writes, memory ownership and byte limits |
 | [Manifest](kernel/manifest.json) and [resources](Reports/resources.json) | Module hashes, instruction sets, negative tests and source sizes |
 | [Tools](tools/README.md) and [dependency map](Reports/toolchain.json) | Build inputs, verification order and evidence files |
-| [AMD profile](Doc/AMD-MP.md) and [USB B](Doc/USB-B.md) | CPU topology, PCI groups and device table costs |
+| [AMD profile](Doc/CPU/AMD-MP.md) and [USB B](Doc/Metal/USB-B.md) | CPU topology, PCI groups and device table costs |
 
 ## From the board to the desktop
 
-1. **Validate the Rust pair on the Ryzen.** Collect the probe 04B panel,
-   then test cancellation and repeatability on the board.
+1. **Repeat the Rust test on the board.** Validate recovery in a dedicated
+   physical probe before handing a revocable display surface to Rust.
+   The resident Q35 image is restricted to QEMU.
 2. **Resolve the shared USB group.** The physical controller shares its
    branch with four other functions. Establish isolation, cover all device
    IDs and prove protected DMA activation, revocation and drain.
@@ -376,9 +382,9 @@ Run `python -B -m tools` for the complete command list.
 
 | Ring 3 project | Intended role |
 |---|---|
-| [HOST](Doc/HOST.md) | Extend the existing Rust build tool to package native Rust, C and C++ applications with explicit compiler, ABI and dependency contracts. |
-| [PROTON-X and CASA](Doc/PROTON-X-CASA.md) | Load supported Win64 binaries and implement selected application APIs through permitted services. |
-| [VERRANO](Doc/VERRANO.md) | Develop the native graphics API, BMO Shader Format (`.BSF`) and GPU service. Keep games and Steam in user space. |
+| [HOST](Doc/Ring3/HOST.md) | Extend the existing Rust build tool to package native Rust, C and C++ applications with explicit compiler, ABI and dependency contracts. |
+| [PROTON-X and CASA](Doc/Ring3/PROTON-X-CASA.md) | Load supported Win64 binaries and implement selected application APIs through permitted services. |
+| [VERRANO](Doc/Ring3/VERRANO.md) | Develop the native graphics API, BMO Shader Format (`.BSF`) and GPU service. Keep games and Steam in user space. |
 
 The desktop and these compatibility paths are design goals. The next
 hardware milestone is a board-specific service test with DMA still disabled.

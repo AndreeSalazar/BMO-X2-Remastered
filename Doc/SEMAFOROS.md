@@ -19,6 +19,16 @@ prevalece sobre las demas pruebas y bloquea la integracion de ese uso.
 Un dato ausente sigue amarillo. No asignar probabilidades sin muestras.
 El verde de un banco nunca promueve una imagen a metal o congelado.
 
+## Riesgo de tocar codigo y coste del fallo
+
+Los [guardianes de Ring 0](GUARDIANES.md) distinguen tres preguntas
+inspiradas por L6g de BMO-X. Que arrastra el cambio, que se pierde si
+falla y que recurso consume. Un cambio de carril rojo en la puerta de
+llamadas sigue siendo critico aunque un control concreto resulte verde.
+La [ficha del banco residente](Ring3/RESIDENTE.md) relaciona consumidor,
+dependencias, bytes, pruebas adversas, limites y medidas de ejecucion.
+Los casos de QEMU y las fotos de metal se conservan por separado.
+
 ## Excepciones y carriles de revision
 
 1000 lineas es el umbral ordinario. Si una unidad pesada necesita seguir

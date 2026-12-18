@@ -5,7 +5,7 @@ mod call;
 use call::{expect, request};
 
 // Cada apertura intercambia los papeles sin mover procesos ni sus handles.
-// El coordinador envia 63 bases y FIN. El trabajador responde LISTO y 63 sumas.
+// Se envian 63 bases y FIN en la sonda, o hasta 255 bases y FIN en Q35 residente.
 #[unsafe(no_mangle)]
 #[unsafe(link_section = ".entry")]
 pub extern "C" fn start(mut token: u64, finish: u64, launch: u64, cpu: u64) -> ! {
@@ -16,10 +16,25 @@ pub extern "C" fn start(mut token: u64, finish: u64, launch: u64, cpu: u64) -> !
     };
     let mut proof = (coordinator as u64) << 32;
     let mut first = launch << 16;
+    #[cfg(not(resident))]
     let end = first + 63 * 256;
+    #[cfg(resident)]
+    let end = first + 255 * 256;
+    #[cfg(resident)]
+    if launch == 3 {
+        // El canal y el cierre de la apertura anterior ya no tienen autoridad.
+        expect(request(token - 0x40000, 4, 0, 1), -2);
+        expect(request(finish - 0x40000, 3, 0, 1), -2);
+    }
     if coordinator {
         let mut expected = 0;
         loop {
+            #[cfg(resident)]
+            if first == 0x22000 {
+                // Cancelar el canal propio tras 32 intercambios. No hay retorno.
+                request(token, 4, 0, 1);
+                fail()
+            }
             let job = if first == end { u64::MAX } else { first };
             let Some(sum) = exchange(token, job) else { break };
             if sum != expected { fail() }

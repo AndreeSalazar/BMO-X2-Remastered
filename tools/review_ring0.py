@@ -66,6 +66,18 @@ def physical_bsp():
             and stopped["host_hpet"]["sha256"]==report("ryzen-host")["firmware"]["tables"]["HPET"]
             and stopped["host_hpet"]["event_timer_block_id"]=="10228201","rechazo de la sonda 04")
 
+    success = report("metal-4e53616")
+    require(success["state"]=="metal" and success["profile"]=="ryzen_rust" and not success["frozen"]
+            and success["outcome"]=="passed" and success["final"]=="FIN / RUST 126 LOTES OK"
+            and success["commit"]=="4e53616fdd5badb073018362ac922ac203f930d0"
+            and success["photo"]=="metal-4e53616.png"
+            and sha256((ROOT/"Reports"/success["photo"]).read_bytes())==success["photo_sha256"]
+            and success["photo_sha256"]=="04258ceaa09c831a215479988eb9073976f48151573ead14f9fc5e67fbb4d68a"
+            and success["files_checked_after_boot"]==report("ryzen-rust")["files"]
+            and [int(v,16) for v in success["observed"]]==[
+                9,82,4095,69841278,4095,4095,0x85c06080,0x85c06080,0xc4c06080,0xc4c06080,
+                193,193,7,7,0,1,0x10228201,0x10228201,6,7],"foto o transcripcion de 04B")
+
 
 def general(manifest):
     boot = report("ring0-entry")
@@ -163,11 +175,12 @@ def main():
     run("survey_bench", "--ap", "--review")
     run("survey_bench", "--ipi", "--review")
     run("rust_probe", "--review")
+    run("resident_bench", "--review")
     run("closure")
     require(manifest["unified"]["clients"]["driver"] == manifest["input_bridge"]["clients"]["driver"],
             "driver de servicios distinto del autorizado")
-    print("Fotos cotejadas. Sonda 03 en metal, 12 hilos y 88 IPI en un arranque sin servicios.")
-    print("Servicios y entrada en un solo ELF de QEMU. Pendiente validar el perfil en metal.")
+    print("Fotos cotejadas en metal. 03 con 88 IPI y 04B con dos parejas y 126 lotes sin DMA.")
+    print("Recuperacion y perfil con entrada solo en QEMU. Pendiente integracion en metal.")
 
 
 if __name__ == "__main__":
