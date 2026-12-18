@@ -30,6 +30,9 @@ reopen:
     mov [rbx+EVENT], rax
     mov [rbx+WAIT_END], rax
     mov [rbx+IPIS], eax
+%ifdef AMD_BOARD
+    mov [rbx+RETRIES], eax
+%endif
     mov [rbx+SENT], eax
     lea rdi, [rbx+GENERATION]
     mov ecx, (RELOADED-GENERATION)/4
@@ -50,4 +53,7 @@ reopen:
 release_second:
     mov dword [slots+EPOCH], SECOND
     mov byte [slots+LAUNCH], 3
+%ifdef AMD_BOARD
+    mov byte [stage], 8
+%endif
     jmp await_pair

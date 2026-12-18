@@ -7,6 +7,9 @@ timer_open:
     jne unexpected
     cmp dword [r10+0x80], 0
     jne unexpected
+%ifdef AMD_BOARD
+%include "cpu/amd/ryzen_5_5600x/services/clock.inc"
+%else
     mov ecx, 0x100
 .scan:
     mov eax, [r10+rcx]
@@ -91,6 +94,7 @@ calibrate:
     jmp unexpected
 
 ; IF=0. Solo RAX volatil. En calibracion el contador sigue hasta la lectura.
+%endif
 sleep_once:
 %ifdef AMD_PAIR
     push rax
@@ -209,6 +213,32 @@ local_irq:
     mov eax, [r10+0x110]
     mov rcx, [abs REF]
     sub rcx, [r9+START]
+%ifdef AMD_BOARD
+    test rcx, rcx
+    jz .bad
+    js .bad
+    cmp eax, 1<<18
+    je .timed
+    cmp eax, 1<<16
+    jne .bad
+    cmp dword [r10+0x390], 0
+    jne .early
+    inc dword [r9+TICKS]
+    jmp .stop
+.timed:
+    cmp byte [r9+ACTIVE], 1
+    je .count_ipi
+    cmp byte [r9+RELOADED], 1
+    jne .bad
+    jmp .early
+.count_ipi:
+    inc dword [r9+IPIS]
+    cmp qword [rbp], H+(wait_woke-_start)
+    jne .early
+    ; RETRIES libre en 04. Contar solo una IPI en el HLT de WAIT.
+    inc dword [r9+RETRIES]
+    jmp .early
+%else
     cmp dword [r9+QUANTUM], BACKUP
     jne .timed
     bt eax, 16
@@ -253,6 +283,7 @@ local_irq:
     jb .bad
 %endif
     inc dword [r9+TICKS]
+%endif
 .stop:
     mov dword [r10+0x380], 0
 .done:
@@ -274,6 +305,7 @@ local_irq:
     ja restore_gpr
 %endif
     jmp switch_out
+%ifndef AMD_BOARD
 %ifdef AMD_PAIR
 .late:
     ; Un vector 48 pendiente al retirar la primera pareja puede llegar
@@ -286,4 +318,5 @@ local_irq:
     jne .early
 .reject:
     jmp .bad
+%endif
 %endif

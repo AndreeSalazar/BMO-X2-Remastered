@@ -1,8 +1,10 @@
 ; Q35 TCG. R8D LAPIC y R9 registro propio permanecen fijos. IF=DF=0.
 ; Antes de publicar, BSP construye las cuatro tablas privadas en BSS cero.
 check_local:
+%ifndef AMD_BOARD
     bt r10d, 31
     jnc .bad
+%endif
     mov rax, cr0
     bt eax, 16
     jnc .bad
@@ -19,7 +21,12 @@ check_local:
     jnc .bad
     mov ecx, 0x277
     rdmsr
+%ifdef AMD_BOARD
+    and eax, 0xff0000ff
+    cmp eax, 6
+%else
     shr eax, 24
+%endif
     jnz .bad
     mov ecx, 0x1b
     rdmsr
@@ -54,7 +61,12 @@ check_local:
     cmp rbx, 0x100000
     jb .bad
 %ifdef AMD_PAIR
+%ifdef AMD_BOARD
+    mov eax, 0xfed00000-28*PAGE
+    cmp rbx, rax
+%else
     cmp rbx, 128*1024*1024-28*PAGE
+%endif
 %else
     cmp rbx, 128*1024*1024-17*PAGE
 %endif

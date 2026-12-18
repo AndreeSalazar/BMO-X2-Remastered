@@ -65,12 +65,27 @@ unexpected:
     jmp publish
 publish:
     ; Solo el primer resultado terminal puede llegar al banco.
+%ifdef AMD_BOARD
+    ; Solo el BSP dibuja. Un fallo en un AP nunca acredita exito.
+    cld
+    mov dl, al
+    xor eax, eax
+    lock cmpxchg byte [status], dl
+    mov eax, 1
+    cpuid
+    shr ebx, 24
+    jnz park
+    mov rax, [old_root]
+    mov cr3, rax
+    jmp report
+%else
     mov dl, al
     xor eax, eax
     lock cmpxchg byte [status], dl
     jne park
     mov al, dl
     out 0xe9, al
+%endif
 park:
     hlt
     jmp park

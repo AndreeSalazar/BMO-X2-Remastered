@@ -14,7 +14,22 @@ rendezvous:
     jmp unexpected
 .ready:
     cmp r8d, 2
+%ifdef AMD_BOARD
+    jne .other
+    ; Dejar al LAPIC 4 bloquearse antes del primer envio del 2.
+.delay:
+    cmp dword [slots+4*PAGE+BLOCKS], 0
+    jne start_service
+    cmp dword [slots+4*PAGE+ACK], 0
+    jne start_service
+    call sleep_once
+    dec edi
+    jnz .delay
+    jmp timeout
+.other:
+%else
     je start_service
+%endif
     cmp r8d, 4
     je start_service
     mov edi, 2048
@@ -79,8 +94,12 @@ master:
 .next:
     add rsi, PAGE
     loop .ready
+%ifdef AMD_BOARD
+    mov byte [stage], 7
+%else
     mov al, 'P'
     out 0xe9, al
+%endif
     mov byte [slots+LAUNCH], 2
 await_pair:
     mov edi, 1024
@@ -133,7 +152,9 @@ flush_all:
     rep stosq
     cmp dl, 1
     je reopen
+%ifndef AMD_BOARD
     mov dword [abs HPET+0x140], 0
+%endif
     mov al, 'D'
     cmp dword [slots+2*PAGE+ACK], 1
     jne .finish

@@ -1,5 +1,9 @@
 ; Solo banco Q35, una pagina por ejecutor. Direcciones relativas a R9.
+%ifdef AMD_BOARD
+%define SLOT_BASE 480
+%else
 %define SLOT_BASE 320
+%endif
 %define TOP (PAGE-SLOT_BASE)
 %define TAG 192
 %define SEEN 196
@@ -76,6 +80,11 @@
 %define STACK_ALIAS (H+32*PAGE)
 %define LIMIT 512
 %define BACKUP 6250000
-%if HISTORY+ROUNDS*8 > TAG || IDT+64*16 > FX || CTX_B+160+2*96 > TOP || IRQ_TOP-NMI_TOP < 176
+%ifdef AMD_BOARD
+    ; Solo CTX_A. El BSP guarda dos registros de 128 B en su lugar.
+    %if CTX_A+256+96 > TOP || IRQ_TOP-NMI_TOP < 176 || IDT+64*16 > FX
+        %error "historial o IST sin margen"
+    %endif
+%elif HISTORY+ROUNDS*8 > TAG || IDT+64*16 > FX || CTX_B+160+2*96 > TOP || IRQ_TOP-NMI_TOP < 176
     %error "estado SMP solapado"
 %endif

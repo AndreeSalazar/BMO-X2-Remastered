@@ -148,6 +148,7 @@ def main():
     physical_bsp()
     run("survey_bench", "--ap", "--review")
     run("survey_bench", "--ipi", "--review")
+    run("rust_probe", "--review")
     run("closure")
     require(manifest["unified"]["clients"]["driver"] == manifest["input_bridge"]["clients"]["driver"],
             "driver de servicios distinto del autorizado")

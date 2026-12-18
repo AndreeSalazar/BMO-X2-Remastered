@@ -27,21 +27,31 @@ def rust(folder,dispatch=False):
     return raw.read_bytes(),names|{CLIENT}
 
 
-def assemble(folder,dispatch=False):
+def assemble(folder,dispatch=False,board=False):
+    require(not board or dispatch,"sonda sin servicio")
     folder.mkdir(parents=True)
     client,files = rust(folder,dispatch)
     obj = folder/"pair-asm.o"
     run("nasm","-Wall","-Werror","-w-reloc-rel-dword","-DAMD_MASTER=1","-DAMD_LOCAL=1","-DAMD_PAIR=1",
         *(["-DAMD_DISPATCH=1"] if dispatch else []),
+        *(["-DAMD_BOARD=1"] if board else []),
         "-I","kernel/","-I",folder.as_posix()+"/","-f","elf64","-MD",folder/"asm.d",
         "-MT","amd.o",DIR+"bootstrap/boot.asm","-o",obj)
     names = (folder/"asm.d").read_text().replace("\\\n"," ").replace("\\ "," ").split()[2:]
     sources = [DIR+n for n in ("bootstrap/boot.asm","identity/profile.inc","local/layout.inc",
                "topology/topology.inc","local/map.inc","local/tables.inc","pair/entry.inc",
                "local/timer.inc","pair/context.inc","pair/gate.inc","pair/wake.inc","pair/memory.inc")]
-    require(names==sources+[(folder/"pair.bin").as_posix(),PAIR+"channel.inc",PAIR+"mailbox.inc",PAIR+"barrier.inc",PAIR+"reopen.inc"],
-            "dependencias NASM "+str(names))
-    files.update(sources+[PAIR+"channel.inc",PAIR+"mailbox.inc",PAIR+"barrier.inc",PAIR+"reopen.inc",PAIR+"boot.ld","kernel/boot/limine.conf"])
+    tail = [PAIR+n+".inc" for n in ("channel","mailbox","barrier","reopen")]
+    config = "kernel/boot/limine.conf"
+    if board:
+        sources[1:1] = [DIR+"services/entry.inc","kernel/entry/limine.inc","kernel/entry/requests.inc"]
+        sources.insert(sources.index(PAIR+"context.inc"),DIR+"services/clock.inc")
+        sources.extend([DIR+"services/state.inc","kernel/metal/font.inc"])
+        tail.extend(["kernel/metal/acpi.inc",DIR+"services/board.inc","kernel/metal/display.inc",
+                     DIR+"diagnostics/master_ap.inc"])
+        config = "kernel/boot/ryzen_rust.conf"
+    require(names==sources+[(folder/"pair.bin").as_posix()]+tail,"dependencias NASM "+str(names))
+    files.update(sources+tail+[PAIR+"boot.ld",config])
     args = [LLVM/"ld.lld.exe","-T",PAIR+"boot.ld","-z","max-page-size=4096","--build-id=none",obj]
     run(*args,"-o",folder/"symbols.elf")
     run(*args,"--strip-all","-o",folder/"entry.elf")
@@ -116,7 +126,9 @@ def check_stack(user):
             todo.append((ip+i.size,depth))
 
 
-def analyze(image,l,h,client,dispatch=False):
+def analyze(image,l,h,client,dispatch=False,board=False):
+    require(not board or dispatch,"perfil")
+    digest = sha256(image)
     critical,aux = l["code_end"],l["policy_end"]-A
     require(0<critical<=PAGE and 0<aux<=PAGE and l["_start"]==0 and l["channel"]==A
             and image[:7]==bytes.fromhex("7f454c46020101")
@@ -125,12 +137,24 @@ def analyze(image,l,h,client,dispatch=False):
             and struct.unpack_from("<Q",image,40)[0]+576==len(image),"ELF")
     segments = [(5,1,0,critical,critical),(6,2,1,320,23*PAGE),(4,3,24,len(client),len(client)),
                 (6,4,25,0,2*PAGE),(5,4,27,aux,aux)]
+    if board:
+        segments[1] = (6,2,1,12608,23*PAGE)
+        segments[2:] = [(flags,file+3,p,n,m) for flags,file,p,n,m in segments[2:]]
     for i,(flags,file,page,n,m) in enumerate(segments):
         va = H+page*PAGE
         require(struct.unpack_from("<II6Q",image,64+i*56)==(1,flags,file*PAGE,va,va,n,m,PAGE),"permisos")
-    require(sha256(image[2*PAGE:2*PAGE+320])=="e2246be9d0f8c19de00f539c8e845fe71fd73350c6c0dc9d09ae20c993664af7"
+    if board:
+        require(sha256(image[2*PAGE:6*PAGE])==
+                "54ab12e8abda1b7ed4b022001707ffdb798c1df5dbf7fb5b1dde597f6da45ed5"
+                and [l[k] for k in ("root_pa","slots","old_root","panel","glyphs","state_end")]==
+                [4568,4576,8192,12288,16384,16704],"estado GOP, MP y Limine")
+        # Tras comprobar los cinco segmentos y los prefijos, usar el mismo
+        # desplazamiento de archivo de amd_pair para las dos RX y el cliente.
+        image = image[:3*PAGE]+image[6*PAGE:]
+    require((board or sha256(image[2*PAGE:2*PAGE+320])=="e2246be9d0f8c19de00f539c8e845fe71fd73350c6c0dc9d09ae20c993664af7")
             and [l[k] for k in ("root_pa","slots","root","pt","low_a","root_b","low_b",
-                "user_image","stack_a","stack_b")]==[4368,4416,53248,65536,69632,81920,86016,98304,102400,106496],
+                "user_image","stack_a","stack_b")]==
+            ([4568,4576] if board else [4368,4416])+[53248,65536,69632,81920,86016,98304,102400,106496],
             "posiciones")
     require(client[:16]==bytes.fromhex("4889c80f05c3")+bytes(10) and len(client)<=PAGE
             and image[3*PAGE:4*PAGE]==client.ljust(PAGE,b"\0"),"plantilla Rust")
@@ -142,7 +166,13 @@ def analyze(image,l,h,client,dispatch=False):
         require(sum(i.size for i in ops)==len(buf) and all(i.mnemonic in allowed for i in ops),"decodificacion")
         return ops
 
-    kernel = decode(0,image[PAGE:PAGE+critical],CORE)+decode(A,image[4*PAGE:4*PAGE+aux],AUX)
+    core,aux_ops = CORE,AUX
+    calls = {U,l["reload_space"],l["arm_timer"],l["sleep_once"],l["notify_peer"]}
+    if board:
+        core = CORE|{"js","pause"}
+        aux_ops = AUX|set("lodsd rol bt movabs movzx btr div ret jbe cmovb imul stosd bts".split())|{"rep movsb"}
+        calls.update(l[n] for n in ("draw","span","checksum","mp_span"))
+    kernel = decode(0,image[PAGE:PAGE+critical],core)+decode(A,image[4*PAGE:4*PAGE+aux],aux_ops)
     allowed = USER|{"shl","cmove"} if dispatch else USER
     user = decode(U,client[:6],USER)+decode(U+16,client[16:],allowed)
     check_stack(user)
@@ -169,9 +199,9 @@ def analyze(image,l,h,client,dispatch=False):
             x = i.operands[0]
             require(x.type==cs.CS_OP_IMM and x.imm in starts and (x.imm>=U)==(i.address>=U),label)
             if op=="call":
-                require(i.address+i.size in starts and x.imm in (U,l["reload_space"],l["arm_timer"],l["sleep_once"],l["notify_peer"]),label)
+                require(i.address+i.size in starts and x.imm in calls,label)
             edges.append(f"{i.address}>{x.imm}")
-        if op in ("call","push","ltr","fxsave64","stosq","rep stosq","rep stosd","rep movsq") or op.startswith("lock "):
+        if (board and op in ("rep movsb","stosd")) or op in ("call","push","ltr","fxsave64","stosq","rep stosq","rep stosd","rep movsq") or op.startswith("lock "):
             writes.append(label)
         for x in i.operands:
             if x.type!=cs.CS_OP_MEM:
@@ -180,8 +210,8 @@ def analyze(image,l,h,client,dispatch=False):
                 dst = i.address+i.size+x.mem.disp
                 require(dst in starts or PAGE<=dst<=27*PAGE-x.size,label)
                 refs.append(f"{i.address}>{dst}")
-            if x.access&cs.CS_AC_WRITE and op not in ("fxsave64","stosq","rep stosq","rep stosd","rep movsq") and not op.startswith("lock "):
-                require(op in ("mov","and","inc","lock cmpxchg"),label)
+            if x.access&cs.CS_AC_WRITE and not (board and op in ("rep movsb","stosd")) and op not in ("fxsave64","stosq","rep stosq","rep stosd","rep movsq") and not op.startswith("lock "):
+                require(op in ("mov","and","inc","lock cmpxchg") or (board and op=="bts"),label)
                 if i.address>=U:
                     require(not x.mem.index and x.size==8 and (
                             (not x.mem.base and x.mem.disp==0x402000) or
@@ -190,16 +220,22 @@ def analyze(image,l,h,client,dispatch=False):
         if op in ("cli","cld","cpuid","out","hlt","sti","iretq","lgdt","lidt","ltr","ud2","syscall",
                   "fxsave64","fxrstor64","retfq","ret","call","rdmsr","wrmsr","div") or "cr" in i.op_str or i.op_str.startswith("ss,"):
             special.append(label)
+    control = ["rax, cr0","rax, cr4","cr4, rax","cr3, rax","rdx, cr2","cr3, rax",
+               "rcx, cr3","cr3, rcx","rax, cr3","cr3, rax"]
+    ports = ["0xe9, al","0xa1, al","0x21, al","0xe9, al"]
+    if board:
+        control.insert(5,"cr3, rax")
+        control.insert(0,"rax, cr3")
+        ports.pop()
     require([i.address for i in user if i.mnemonic in ("ret","syscall")]==[U+3,U+5]
-            and [i.op_str for i in kernel if "cr" in i.op_str]==["rax, cr0","rax, cr4","cr4, rax",
-                 "cr3, rax","rdx, cr2","cr3, rax","rcx, cr3","cr3, rcx","rax, cr3","cr3, rax"]
+            and [i.op_str for i in kernel if "cr" in i.op_str]==control
             and [i.mnemonic for i in kernel if i.mnemonic in ("wrmsr","rdmsr")]==
                 ["rdmsr"]*3+["wrmsr"]*3+["rdmsr","wrmsr"],"control")
     resume = [l["sleep_once.woke"],l["wait_woke"]]
     require([i.address+2 for i in kernel if i.mnemonic=="sti"]==resume
-            and [i.address+1 for i in kernel if i.mnemonic=="hlt"]==[l["park"]+1,*resume]
+            and [i.address+1 for i in kernel if i.mnemonic=="hlt"]==([l["halt.idle"]+1] if board else [])+[l["park"]+1,*resume]
             and all(image[PAGE+a-2:PAGE+a+1]==bytes.fromhex("fbf4fa") for a in resume)
-            and [i.op_str for i in kernel if i.mnemonic=="out"]==["0xe9, al","0xa1, al","0x21, al","0xe9, al"],
+            and [i.op_str for i in kernel if i.mnemonic=="out"]==ports,
             "IF o E/S")
     # STAR, LSTAR, FMASK y EFER. Comprobar tambien los tres MSR previos.
     pos = offset(l["start_service.root"])
@@ -215,12 +251,25 @@ def analyze(image,l,h,client,dispatch=False):
             ["410f0191c8010000","0f00d8","410f0199d2010000","8ed0","48cb","490fae8900080000",
              "48cf","490fae8100060000","490fae8900080000","f348a5","8ed0","490fae8900060000",
              "48cf","48cf","490fae8900080000","f348ab","f348ab","8ed0","f348ab","f348ab","f348ab","f348ab","f348ab","f348a5","f3ab"],"estado y limpieza")
-    require([i.bytes.hex() for i in kernel if i.mnemonic=="mov" and i.op_str.startswith("dword ptr [r10")]==
+    lapic = (
             ["41c7825003000000000100","41c7826003000000000100","41c782f00000003f010000",
              "41c782e003000003000000","41c7828003000000000000","41c7822003000030000000",
              "41898280030000","41c7828003000000000000","41c7822003000030000100",
-             "41c782b000000000000000","41c7822003000030000100","41898280030000"],"LAPIC")
+             "41c782b000000000000000","41c7822003000030000100","41898280030000"])
+    if board:
+        lapic[:5] = ["418982"+struct.pack("<I",i).hex() for i in range(0x320,0x380,16)]+lapic[2:4]
+        pos = offset(l["timer_open.reference"])
+        require(image[pos+7:pos+14].hex()=="48c7c700d00180" and
+                [i.bytes.hex() for i in kernel if pos<=offset(i.address)<offset(l["timer_open.pulse"])
+                 and i.mnemonic=="mov" and i.op_str.startswith("dword ptr [rdi")]==["c7471001000000"],
+                "HPET solo contador")
+    require([i.bytes.hex() for i in kernel if i.mnemonic=="mov" and
+             i.op_str.startswith("dword ptr [r10")]==lapic,"LAPIC")
     locked = [i for i in kernel if i.mnemonic.startswith("lock ")]
+    if board:
+        publication = locked.pop(3)
+        require(publication.address==l["release.send"]+14 and publication.bytes.hex()=="f0480fb17710",
+                "publicacion AP unica")
     # El indice solo selecciona 0 o 16. Cada celda termina antes de IDT.
     index = "418b497083e101c1e104"
     require(image[offset(l["send_word"])+14:offset(l["send_word.publish"])].hex()==
@@ -252,24 +301,34 @@ def analyze(image,l,h,client,dispatch=False):
                        frames=dict(ist1=[40,48],ist2=[48],ist3=[160],ist4=[40],service=[40],wait=[8,24],
                                    rust=[80])),indent=2)+"\n"
     modules = {}
-    for idx,(name,source,purpose,negative) in enumerate(MODULES):
+    parts = MODULES
+    if board:
+        parts = [("_start","services/entry.inc","Validar el framebuffer y salvar CR3","no_fb"),*MODULES[1:],
+                 ("inventory","kernel/metal/acpi.inc","Validar mapa y XSDT","no_rsdp"),
+                 ("survey","services/board.inc","Validar MADT, HPET y reserva","bad_hpet"),
+                 ("report","services/board.inc","Cotejar sumas y acuses","bad_proof"),
+                 ("finish","kernel/metal/display.inc","Dibujar el resultado","single"),
+                 ("master_ap","diagnostics/master_ap.inc","Validar los doce descriptores","duplicate")]
+    for idx,(name,source,purpose,negative) in enumerate(parts):
         a = l[name]
-        b = l[MODULES[idx+1][0]] if idx+1<len(MODULES) else A+aux
+        b = l[parts[idx+1][0]] if idx+1<len(parts) else A+aux
         if b==A:
             b = critical
         require(a in starts and 0<b-a<=(512 if not a else 2048),name)
         if dispatch:
             negative = {"spin":"bad_launch","mid_fault":"bad_sum"}.get(negative,negative)
-        modules[name] = dict(source=DIR+source,binary="entry.elf",offset=a,bytes=b-a,
+        if board:
+            negative = {"no_guest":"bad_wp","missing":"lost_ipi"}.get(negative,negative)
+        modules[name] = dict(source=source if source.startswith("kernel/") else DIR+source,binary="entry.elf",offset=a,bytes=b-a,
                             sha256=sha256(image[offset(a):offset(a)+b-a]),purpose=purpose,
-                            negative=negative,evidence=DISPATCH_REPORT if dispatch else REPORT,
+                            negative=negative,evidence="Reports/ryzen-rust.json" if board else DISPATCH_REPORT if dispatch else REPORT,
                             allowed=sorted({i.mnemonic for i in kernel if a<=i.address<b}))
     require(sum(m["bytes"] for m in modules.values())==critical+aux,"cobertura")
     clients = dict(pair=dict(source=SRC,bytes=len(client),sha256=sha256(client),instances=2,
                              allowed=sorted({i.mnemonic for i in user})))
     if dispatch:
         clients = {"master":dict(clients["pair"],source=MASTER)}
-    file = "dispatch-sites.json" if dispatch else "pair-sites.json"
-    return dict(bytes=critical+aux,critical_bytes=critical,data_bytes=23*PAGE,sha256=sha256(image),
+    file = "rust-sites.json" if board else "dispatch-sites.json" if dispatch else "pair-sites.json"
+    return dict(bytes=critical+aux,critical_bytes=critical,data_bytes=23*PAGE,sha256=digest,
                 clients=clients,dependencies=h,modules=modules,sites=DIR+"contracts/"+file,
                 sites_sha256=sha256(sites.encode())),sites

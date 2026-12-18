@@ -5,6 +5,9 @@ default rel
 %define PAGE 4096
 %define THREADS 12
 %define H 0xffffffff80000000
+%ifdef AMD_BOARD
+%include "cpu/amd/ryzen_5_5600x/services/entry.inc"
+%else
 section .limine_requests progbits alloc write align=8
     dq 0xf6b8f4b39de7d1ae, 0xfab91a6940fcb9cf
     dq 0x785c6ed015d3e316, 0x181e920a7852b9d9
@@ -92,6 +95,7 @@ _start:
 reject:
     mov al, 'N'
     jmp publish
+%endif
 
 %ifdef AMD_MASTER
 %include "cpu/amd/ryzen_5_5600x/identity/profile.inc"
@@ -132,10 +136,14 @@ directory: times THREADS dq 0
 %ifdef AMD_LOCAL
 global root_pa
 root_pa: dq 0
+%ifdef AMD_BOARD
+%include "cpu/amd/ryzen_5_5600x/services/state.inc"
+%else
 times SLOT_BASE-168-($-$$) db 0
 slots:
 section .bss align=4096
 second_slot: resb 11*PAGE
+%endif
 root: resb PAGE
 pdpt: resb PAGE
 pd: resb PAGE
@@ -146,7 +154,11 @@ root_b: resb PAGE
 low_b: resb 3*PAGE
 %endif
 end_slots:
+%ifdef AMD_BOARD
+stack_top equ slots+TOP
+%else
 stack_top equ second_slot
+%endif
 %else
 section .bss align=4096
 boot_stack: resb PAGE
@@ -165,5 +177,16 @@ stack_b: resb PAGE
 section .policy progbits alloc exec nowrite align=4096
 %include "cpu/amd/ryzen_5_5600x/pair/channel.inc"
 %include "cpu/amd/ryzen_5_5600x/pair/barrier.inc"
+%ifdef AMD_BOARD
+%include "metal/acpi.inc"
+%include "cpu/amd/ryzen_5_5600x/services/board.inc"
+%include "metal/display.inc"
+%define CPU_IPI 1
+%undef TARGET
+%include "cpu/amd/ryzen_5_5600x/diagnostics/master_ap.inc"
+prepare_map:
+    mov rdi, [directory]
+    jmp sample
+%endif
 policy_end:
 %endif

@@ -116,6 +116,11 @@ inventory:
     call span
     mov eax, [rsi]
 %ifdef CPU_SURVEY
+%ifdef AMD_BOARD
+    lea r12, [hpet_table]
+    cmp eax, 'HPET'
+    je .keep
+%endif
     lea r12, [madt]
     cmp eax, 'APIC'
     jne .skip

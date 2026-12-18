@@ -44,7 +44,17 @@ release:
 .next:
     mov rdi, [rdx+rcx*8]
 .send:
+%ifdef AMD_BOARD
+    cmp [rdi+4], ecx
+    jne unexpected
+    mov rsi, rax
+    xor eax, eax
+    lock cmpxchg [rdi+16], rsi
+    jne unexpected
+    mov rax, rsi
+%else
     mov [rdi+16], rax
+%endif
     inc ecx
     cmp ecx, THREADS
     jb .next

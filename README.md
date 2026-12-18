@@ -55,15 +55,25 @@ keeps the amount of privileged code and the hardware test matrix manageable
 for an independent project. There is no Intel support path in this profile.
 The CPU signature alone cannot identify a unique retail model.
 
-Select **BMO-X2_R** in the firmware boot menu. The CPU diagnostic shows
-`BMO-X2_R - Ryzen 5 5600X - MASTER + IPI 03` in Limine for two seconds. It then
-displays a hexadecimal report and halts. **Photograph the entire panel**,
-including the last line. A partial result is useful too. There is no
-keyboard input, automatic upload or on-disk log in this probe.
+Select **BMO-X2_R** in the firmware boot menu. Limine shows
+`BMO-X2_R - Ryzen 5 5600X - MASTER + RUST 04` for two seconds.
+[Probe 04](Doc/SONDA-RUST.md) starts two isolated Rust services twice,
+with fresh handles and reversed roles. It checks both sums, wakeups
+inside WAIT and all twelve acknowledgements before reporting success.
 
-Run `python -B -m tools survey_bench --ipi --review --media A:/` to compare
-the three files under `EFI/BMO-X2` with the verified MASTER + IPI build. This
-check only reads the volume. The SMP service experiment stays in QEMU.
+**Photograph the entire panel**, including the last line, then reset
+the machine. The expected footer is `FIN / RUST 126 LOTES OK`.
+An incomplete panel helps locate a failed check. There is no keyboard
+input, automatic upload, disk log or DMA grant in this diagnostic.
+
+![Probe 04 in QEMU, physical confirmation pending](Reports/ryzen-rust.png)
+
+The screenshot is from QEMU. On the Ryzen the HPET period, local ticks
+and interrupt counts can differ. Run
+`python -B -m tools rust_probe --review --media A:/` for a read-only
+comparison of the three files under `EFI/BMO-X2`.
+
+### Previous physical result from probe 03
 
 | Panel row | Observed on the reference board | What it measures |
 |---|---|---|
@@ -260,6 +270,7 @@ virtual hardware.
 | [Ryzen BSP diagnostic](Reports/metal-5d0b3ae.json) | 1,741 B | 8 KiB | Physical BSP and ACPI inventory. |
 | [MASTER + AP 02](Reports/metal-dd39524.json) | 2,547 B | 12 KiB | APIC 02 replied on the Ryzen. |
 | [MASTER + IPI 03](Reports/metal-ff64e32.json) | 3,791 B | 64 KiB | 26 QEMU cases and one physical boot with 88 replies and zero errors. |
+| [MASTER + RUST 04](Reports/ryzen-rust.json) | 7,222 B | 92 KiB | 25 QEMU boots and 50 binary mutations. Physical confirmation pending. |
 | [USB B inventory](Reports/metal-e007276.json) | 4,516 B | 176 KiB | Physical inventory. Tables prepared privately, zero DMA grants. |
 | [AMD multiprocessing experiment](Reports/amd-mp.json) | 725 B | 56 KiB | Twelve virtual processors computed separate sums. |
 | [MASTER and SMP](Reports/amd-master.json) | 1,076 B | 56 KiB | Eight rounds, 440 blocks, 16 QEMU cases and 16 binary mutations. |
@@ -294,6 +305,11 @@ second. With IPI and local timer delivery suppressed, HPET kept both
 sessions moving. They recorded 224.6812 and 214.9445 ms of overlap.
 These intervals include suspended time and describe the emulator.
 
+Probe 04 also reserves 112 KiB. Its 3,796 critical bytes leave 300 bytes
+free. The shared Rust program occupies 606 bytes of its 4 KiB page.
+Two normal QEMU boots consumed 10.4844 and 10.3125 seconds of process CPU
+time including firmware. Power draw and temperature remain unmeasured.
+
 The unified profile with twelve LAPICs has **3 bytes of code space left** and uses its full
 4,096-byte critical budget. Its total ELF reservation is 120 KiB, including
 user space and page alignment. In 1,024 input cycles, QEMU accumulated
@@ -319,11 +335,12 @@ Run these commands from the repository root.
 python -B -m tools dependencies
 python -B -m tools review_ring0
 python -B -m tools survey_bench --ipi
+python -B -m tools rust_probe
 python -B -m tools closure --require-frozen
 ```
 
 The first two commands check the dependency graph, linked images and
-recorded evidence. The third boots the CPU probe in a virtual FAT volume.
+recorded evidence. The next two boot probes 03 and 04 in virtual FAT volumes.
 The last command returns **2** while physical requirements remain open.
 Use `python -B -m tools checkpoint` for the general boot and USB regressions.
 Run `python -B -m tools` for the complete command list.
@@ -337,9 +354,8 @@ Run `python -B -m tools` for the complete command list.
 
 ## From the board to the desktop
 
-1. **Validate the Rust pair on the Ryzen.** Discover and validate the board's
-   clock and interrupt resources before enabling user mode. Check both
-   address spaces, wakeups, cancellation and all twelve invalidation replies.
+1. **Validate the Rust pair on the Ryzen.** Collect the probe 04 panel,
+   then test cancellation and repeatability on the board.
 2. **Resolve the shared USB group.** The physical controller shares its
    branch with four other functions. Establish isolation, cover all device
    IDs and prove protected DMA activation, revocation and drain.

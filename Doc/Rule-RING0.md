@@ -380,6 +380,30 @@ y caso negativo.
   un lote en NASM. Rust valida rol, orden, resultado y fin. Un fallo
   impide aceptar la pareja incluso si su vecino ya termino.
 
+### SONDA 04 de servicios Rust en el Ryzen
+
+- [ryzen_rust](SONDA-RUST.md) tiene autorizados 94208 B de datos
+  exclusivamente en QEMU y la placa Ryzen de referencia. Contar aparte
+  una pagina RX de Rust y dos pilas privadas. La autorizacion no se
+  extiende al binario amd_pair ni a amd_dispatch ni a la imagen unificada.
+- Reutilizar el contrato de amd_dispatch para dos parejas sucesivas.
+  Preservar directorio MP validado, doce puestos, dos CR3 y dos puertas.
+  Exigir MADT coherente, GAS de HPET en la ventana admitida, imagen
+  completa en memoria de tipo 6 y ventanas UC sin RAM solapada.
+  Solo el BSP puede restaurar el mapa prestado para el panel final.
+- Sin comparadores HPET activos ni modo legado. Permitir solo habilitar
+  el contador general y medir su avance. Verificar periodo entre 1 y
+  100 ns y capacidad de 64 bits. En esta sonda los limites son 25000000
+  y 50000000 cuentas de referencia, sin suponer la frecuencia Q35.
+  No habilitar MSI del HPET. Un pulso local antes del alta de cada CPU.
+- Demorar el LAPIC 2 hasta el bloqueo del 4 o baja de este. Solo sumar
+  recibos si el vector 50 llega al HLT de WAIT con registro vigente.
+  Sin recibo del 4 en ambas aperturas prohibir exito aunque el reloj
+  haya permitido consumir todos los mensajes. Cotejar cuatro resultados,
+  papeles, llamadas y doce acuses finales. Sin PCI, USB ni concesiones DMA.
+- La prueba es terminal. Conservar el perfil de metal como pendiente
+  hasta cotejar foto y medio. No extrapolar la prueba de la SONDA 03.
+
 ## 2. Escrituras y prestamos
 
 Estas reglas usan ideas de ownership, prestamos y lifetimes de Rust.
@@ -453,6 +477,7 @@ Capstone por si solos no prueban esos invariantes.
 | Datos solo en amd_pair o su variante amd_dispatch con dos dominios Rust en QEMU | 94,208 B |
 | Datos solo en amd_local para temporizador, excepciones y TLB en QEMU | 65,536 B |
 | Datos solo en ryzen_ipi para SONDA 03 en QEMU y Ryzen de referencia | 65,536 B |
+| Datos solo en ryzen_rust para SONDA 04 en QEMU y Ryzen de referencia | 94,208 B |
 | Datos solo en input_bridge Q35 y variantes unified y parked con un puerto, incluidas cuatro paginas DTE | 69,632 B |
 | Datos solo en usb_b para preparar DTE privadas sin publicarlas | 180,224 B |
 | Referencia historica ryzen_probe, sin autorizacion para nuevos perfiles | 151,552 B |
