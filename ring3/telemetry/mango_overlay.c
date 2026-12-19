@@ -1,5 +1,8 @@
 /* Render XRGB de BMO; paleta FPS de MangoHud.conf, sin Vulkan ni ImGui. */
 #include "mango_contract.h"
+#ifdef BMO_CABINA_AUDIO_OVERLAY
+#include "cabina_doom_audio.h"
+#endif
 enum { HUD_WIDTH=576, HUD_HEIGHT=42, PIXEL=2 };
 struct glyph { char c; uint8_t bits[5]; };
 static const struct glyph glyphs[]={
@@ -14,6 +17,16 @@ static const struct glyph glyphs[]={
     {'8',{7,5,7,5,7}},
     {'9',{7,5,7,1,7}},
     {'A',{2,5,7,5,5}},
+    #ifdef BMO_CABINA_AUDIO_OVERLAY
+    {'B',{6,5,6,5,6}},
+    {'C',{7,4,4,4,7}},
+    {'E',{7,4,6,4,7}},
+    {'I',{7,2,2,2,7}},
+    {'L',{4,4,4,4,7}},
+    {'R',{6,5,6,5,5}},
+    {'T',{7,2,2,2,2}},
+    {'Z',{7,1,2,4,7}},
+    #endif
     {'M',{5,7,7,5,5}},
     {'N',{5,7,7,7,5}},
     {'G',{7,4,5,5,7}},
@@ -77,3 +90,36 @@ void bmo_mango_paint(unsigned y,volatile uint32_t *line,struct bmo_mango_view v)
         number(line,row,450,v.p99_us/100,0xf0f3f5);
     }
 }
+
+#ifdef BMO_CABINA_AUDIO_OVERLAY
+void bmo_cabina_audio_paint(unsigned y,volatile uint32_t *line)
+{
+    if (y<CABINA_AUDIO_Y || y>=CABINA_AUDIO_BOTTOM) return;
+    const unsigned row=y-CABINA_AUDIO_Y;
+    for (unsigned x=CABINA_AUDIO_X;x<CABINA_AUDIO_END;++x)
+        line[x]=row==0?0x65edf2:0x1a112a;
+    if (row>=3 && row<13)
+        text(line,(row-3)/2,136,"CABINA AUDIO  EN VIVO",0x65edf2);
+    if ((row>=17 && row<27) || (row>=30 && row<40)) {
+        const unsigned idx=row>=30;
+        const uint64_t a=bmo_audio_events[0].id,b=bmo_audio_events[1].id;
+        const volatile struct bmo_audio_event *e=&bmo_audio_events[(a<b)^idx];
+        const unsigned slice=(row-(idx?30:17))/2;
+        if (!e->id) return;
+        char id[21];
+        unsigned at=20;
+        uint64_t n=e->id;
+        id[at]=0;
+        do { id[--at]=(char)('0'+n%10); n/=10; } while (n);
+        // Un identificador puede ocupar 20 digitos sin invadir el estado.
+        text(line,slice,136,id+at,0xd5cde4);
+        const unsigned state=e->state;
+        text(line,slice,304,state==CABINA_FIN?"PEDIDO ACEPTADO PCM FIN":
+             state==CABINA_PCM?"ACEPTADO PCM":
+             state==CABINA_VOICE?"ACEPTADO":
+             state==CABINA_REQUEST?"SOLICITADO":
+             state==CABINA_STOP?"CORTADO":"RECHAZADO",
+             state==CABINA_STOP || state==CABINA_REJECT?0xe9b86e:0xd5cde4);
+    }
+}
+#endif

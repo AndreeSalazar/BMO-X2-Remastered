@@ -2,6 +2,9 @@
  * WAIT acotado cede al driver; el perfil reloj usa HPET del supervisor. */
 #include "doom_port.h"
 #include "doom_input.h"
+#ifdef BMO_DOOM_AUDIO
+#include "../../ring3/telemetry/cabina_doom_audio.h"
+#endif
 #ifdef BMO_DOOM_COMPOSITOR
 #include "../../ring3/desktop/surface_pair.h"
 #endif
@@ -312,6 +315,9 @@ static void focus_badge(unsigned y,volatile uint32_t *line)
 volatile uint64_t bmo_scanout_witness[4]; /* cuadros, filas totales, ultima cuenta, cuadros completos */
 #ifndef BMO_DOOM_FULL_ROWS
 static uint64_t cached_rx;
+#ifdef BMO_DOOM_AUDIO
+static uint64_t cached_audio_revision;
+#endif
 #ifdef BMO_DOOM_AUTOFOCUS
 static unsigned cached_focus;
 #endif
@@ -384,6 +390,10 @@ static uint64_t scanout(const uint32_t *pixels,unsigned frame
 #ifdef BMO_DOOM_AUTOFOCUS
             else if (y>=556 && y<580 && cached_focus!=input.focused) { }
 #endif
+#ifdef BMO_DOOM_AUDIO
+            else if (y>=CABINA_AUDIO_Y && y<CABINA_AUDIO_BOTTOM &&
+                     cached_audio_revision!=bmo_audio_event_revision) { }
+#endif
             else continue;
         }
 #endif
@@ -398,6 +408,9 @@ static uint64_t scanout(const uint32_t *pixels,unsigned frame
 #endif
 #ifdef BMO_DOOM_AUTOFOCUS
         focus_badge(y,line);
+#endif
+#ifdef BMO_DOOM_AUDIO
+        bmo_cabina_audio_paint(y,line);
 #endif
 #ifdef BMO_DOOM_COMPOSITOR
         bmo_panel_paint(line,y,panel_position);
@@ -418,6 +431,9 @@ static uint64_t scanout(const uint32_t *pixels,unsigned frame
     }
 #ifndef BMO_DOOM_FULL_ROWS
     cached_rx=rx;
+#ifdef BMO_DOOM_AUDIO
+    cached_audio_revision=bmo_audio_event_revision;
+#endif
 #ifdef BMO_DOOM_AUTOFOCUS
     cached_focus=input.focused;
 #endif

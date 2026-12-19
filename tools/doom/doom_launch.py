@@ -138,9 +138,12 @@ def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud
                                          "-ffunction-sections","-fdata-sections"))
     if hud:
         fixture_flags.append("-DBMO_DOOM_HUD")
-        for source in ("mango_contract.c","mango_overlay.c"):
-            hud_objects.append(compile_guest(folder,"ring3/telemetry/"+source,
-                                             "-ffunction-sections","-fdata-sections"))
+        hud_objects.append(compile_guest(folder,"ring3/telemetry/mango_contract.c",
+                                         "-ffunction-sections","-fdata-sections"))
+    if hud or (audio and video):
+        overlay_flags=("-DBMO_CABINA_AUDIO_OVERLAY",) if audio and video else ()
+        hud_objects.append(compile_guest(folder,"ring3/telemetry/mango_overlay.c",
+                                         "-ffunction-sections","-fdata-sections",*overlay_flags))
     if usb_report is not None:
         replay=usb_replay(json.loads(usb_report.read_bytes()))
         fixture_flags=[f"-DBMO_REPLAY_{name}={value}" for name,value in replay.items()]
@@ -198,6 +201,8 @@ def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud
         info["audio"]="pcm-probe"
         info["audio_block_ms"]=audio
         info["audio_stream_version"]=4
+        info["audio_events_version"]=1
+        evidence["bmo_audio_events"]=syms["bmo_audio_events"]
         evidence["bmo_audio_first_order"]=syms["bmo_audio_first_order"]
         info["audio_limit"]=audio_limit
         info["audio_gain"]=audio_gain

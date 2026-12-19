@@ -973,6 +973,7 @@
       "ring3/telemetry/mango_contract.h",
       "ring3/telemetry/mango_contract.c",
       "ring3/telemetry/mango_overlay.c",
+      "ring3/telemetry/cabina_doom_audio.h",
       "ring3/desktop/surface_pair.h",
       "ring3/desktop/surface_pair.c"
     ],

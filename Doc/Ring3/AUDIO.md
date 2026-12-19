@@ -421,3 +421,25 @@ devueltos por Windows" (solo `--listen`). No infiere latencia acustica
 ni presenta las lecturas de QMP como un registro continuo del kernel
 o una partida con teclado/ventana. El banco sigue siendo de una sola
 orden real en una sesion; el recibo no es un ID global entre arranques.
+
+
+## Cabina Audio durante la partida
+
+```powershell
+python -B -m tools doom_usb_live --show --clock --hud --compositor --listen
+python -B -m tools doom_usb_live --clock --audio --hud --compositor
+```
+
+Cabina Audio aparece debajo de Freedoom. Ctrl dispara; F4 devuelve
+el foco si se libero. Las dos voces de pistola recientes tienen IDs
+distintos. PEDIDO ACEPTADO PCM FIN significa que Rust admitio la voz,
+publico PCM que incluyo esa voz y termino de mezclarla. CORTADO y
+RECHAZADO no cuentan como FIN. No se registra una entrada por bloque.
+La region de Cabina solo se vuelve a enviar al cambiar un recibo
+o cuando el compositor repinta todo.
+
+El banco hace dos pulsaciones USB y verifica IDs, bloques distintos,
+dos filas en VGA y un giro posterior del jugador. El recibo es de
+la mezcla del invitado, no de la llegada al altavoz ni de un mezclador
+en otro espacio de memoria. El banco aislado y el recibo historico
+de Eventos de Cabina siguen siendo pruebas separadas.

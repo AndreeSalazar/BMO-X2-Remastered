@@ -73,6 +73,10 @@ def observe(m,case,l,entries,plan,proc=None,stall_negative=False):
     dirty_rows=plan.get("dirty_rows",False)
     compositor=plan.get("compositor",False)
     audio=plan.get("audio")=="pcm-probe"
+    live_events=plan.get("audio_events_version")==1
+    def audio_events():
+        addr=base+l["doom_data"]+marks["bmo_audio_events"]-segment["va"]
+        return tuple(struct.iter_unpack("<5Q",ram(addr,80)))
     if audio:
         block_ms=plan["audio_block_ms"]
         blocks=FRAMES//(48*block_ms)
@@ -222,6 +226,16 @@ def observe(m,case,l,entries,plan,proc=None,stall_negative=False):
                     checked-=118*24
                 else:
                     visible=rgb
+                if live_events:
+                    edited=bytearray(visible)
+                    for y in range(550,594):
+                        start=(800*y+128)*3
+                        end=(800*y+576)*3
+                        require(rgb[start:start+3]==bytes.fromhex("65edf2" if y==550 else "1a112a"),
+                                "borde de Cabina Audio ausente")
+                        edited[start:end]=expected[start:end]
+                    visible=bytes(edited)
+                    checked-=448*44
                 if hud:
                     panel=[]
                     for y in range(42):
@@ -347,6 +361,8 @@ def observe(m,case,l,entries,plan,proc=None,stall_negative=False):
             send(key(name,False))
             states.append(expected)
         require(not audio_fields()[0],"disparo antes de la entrada USB")
+        if live_events:
+            require(audio_events()==((0,)*5,)*2,"Cabina invento una voz antes de la entrada")
         send(key("ctrl",True))
         if stall_negative:
             marker=base+l["doom_data"]+marks["bmo_audio_pause_witness"]-segment["va"]
@@ -423,6 +439,37 @@ def observe(m,case,l,entries,plan,proc=None,stall_negative=False):
         stream=Stream(m,case,base,l,plan)
         audio_proof["stream_blocks"]=stream.verify_capture(raw[:stream.chunk*stream.block_bytes])
         audio_proof["bridge_chunk_ms"]=stream.chunk*block_ms
+        if live_events and not (plan.get("audio_pause") or plan.get("audio_stall")):
+            first=wait("fin de voz 1",lambda s:audio_events()[0][2]==4)
+            one,empty=audio_events()
+            require(one[0:2]==(1,int.from_bytes(order,"little")) and empty==(0,)*5
+                    and 0<one[3]<one[4] and audio_fields()[0]==1,
+                    "primer recibo no corresponde al disparo")
+            wait("listo para disparar otra vez",lambda s:s["frames"]>=first["frames"]+20)
+            send(key("ctrl",True))
+            wait("segundo disparo por USB",lambda s:audio_fields()[0]>=2)
+            send(key("ctrl",False))
+            done=wait("fin de voz 2",lambda s:audio_events()[1][2]==4)
+            found,two=audio_events()
+            require(found==one and two[:3]==(2,one[1],4) and one[4]<two[3]<two[4]
+                    and audio_fields()[0]==2,"voces confundidas, duplicadas o no completadas")
+            ready=wait("cuadro tras mezclar la segunda voz",lambda s:s["ready"]>=done["frames"]+3)
+            shot=frame("cabina-audio-dos-voces",ready)
+            rgb=(case/"cabina-audio-dos-voces.ppm").read_bytes().split(b"\n",3)[3]
+            for y in (567,580):
+                start=(y*800+304)*3
+                require(rgb[start:start+6]==bytes.fromhex("d5cde4")*2,
+                        "la fila no muestra el estado de la voz terminada")
+            # La escucha no cambia el estado del motor. Despues de las dos voces,
+            # la misma VM sigue aceptando movimiento y presentando cuadros.
+            send(move(20,0))
+            advanced=wait("giro despues del audio",lambda s:s["pose"][2]!=ready["pose"][2]
+                          and s["ready"]>ready["ready"])
+            require(audio_events()==(one,two) and audio_fields()[0]==2,"recibo duplicado tras el giro")
+            audio_proof["cabina_live"]=dict(events=[dict(id=e[0],order=f"{e[1]:016x}",
+                state="completed",first_pcm_block=e[3],last_pcm_block=e[4]) for e in (one,two)],
+                screen=shot["rgb_sha256"],game_kept_running=advanced["ready"]>ready["ready"],
+                scope="same_guest_mixer_not_isolated")
     if plan.get("scanout"):
         send(key("f5",True))
         wait("F5 devuelve foco",lambda s:s["focus"]==0 and s["last_word"]==0x1013e)
@@ -573,6 +620,8 @@ def main():
     print("RX",rx,flush=True)
     if args.show:
         print("Entrada activa al inicio. F5 o Super liberan; F4 reactiva. Cierra QEMU para salir.",flush=True)
+        if plan.get("audio_events_version")==1:
+            print("Cabina Audio: las dos ultimas voces de pistola aparecen debajo del juego.",flush=True)
         if args.listen:
             print(f"Audio: bloque fijo de {args.audio} ms, ganancia {args.gain}%. F9 pistola, F10 otros.",flush=True)
             if args.limit:

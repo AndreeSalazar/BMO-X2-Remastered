@@ -99,7 +99,7 @@ EXTERNAL = {
                               "tools/doom/diag.h","tools/doom/heap.h","tools/doom/wad_bridge.h",
                               "tools/doom/doom_port.h","tools/doom/doom_input.c","tools/doom/doom_input.h",
                               "ring3/telemetry/mango_contract.h","ring3/telemetry/mango_contract.c",
-                              "ring3/telemetry/mango_overlay.c","ring3/desktop/surface_pair.h",
+                              "ring3/telemetry/mango_overlay.c","ring3/telemetry/cabina_doom_audio.h","ring3/desktop/surface_pair.h",
                               "ring3/desktop/surface_pair.c"],
     "tools.doom.doom_runtime":["tools/doom/boot_number.c","tools/doom/boot_storage.c",
                                "tools/doom/runtime_probe.c","tools/doom/wad_stdio.h"],

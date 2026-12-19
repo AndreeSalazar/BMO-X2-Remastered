@@ -4,6 +4,44 @@
 #include "doomtype.h"
 #include "i_sound.h"
 #include "../../ring3/audio/mixer_ffi.h"
+static struct bmo_rust_mixer mixer;
+#ifndef BMO_PAIRED_DOOM
+#include "../../ring3/telemetry/cabina_doom_audio.h"
+volatile struct bmo_audio_event bmo_audio_events[2];
+uint64_t bmo_audio_event_revision;
+static uint64_t audio_event_id;
+
+static void event_state(volatile struct bmo_audio_event *event,unsigned state)
+{
+    event->state=state;
+    ++bmo_audio_event_revision;
+}
+
+static void event_stop(unsigned channel)
+{
+    for (unsigned i=0;i<2;++i) {
+        volatile struct bmo_audio_event *e=&bmo_audio_events[i];
+        if ((e->state==CABINA_VOICE || e->state==CABINA_PCM) &&
+            ((e->order>>32)&255)==channel) event_state(e,CABINA_STOP);
+    }
+}
+
+static inline void event_published(uint64_t block)
+{
+    for (unsigned i=0;i<2;++i) {
+        volatile struct bmo_audio_event *e=&bmo_audio_events[i];
+        if (e->state!=CABINA_VOICE && e->state!=CABINA_PCM) continue;
+        if (!e->first_block) {
+            e->first_block=block;
+            event_state(e,CABINA_PCM);
+        }
+        if (!mixer.voices[(e->order>>32)&255].count) {
+            e->last_block=block;
+            event_state(e,CABINA_FIN);
+        }
+    }
+}
+#endif
 
 #ifndef BMO_AUDIO_GAIN
 #define BMO_AUDIO_GAIN 100
@@ -18,7 +56,6 @@ _Static_assert(BMO_AUDIO_FRAMES>=48 && BMO_AUDIO_FRAMES<=240 &&
 struct bmo_audio_clock { uint64_t next,max_late_ticks,over_budget_calls,period; };
 extern uint32_t bmo_audio_clock_due(struct bmo_audio_clock *,uint64_t,uint32_t);
 static struct bmo_audio_clock audio_clock;
-static struct bmo_rust_mixer mixer;
 static struct bmo_pcm_pipe pipe;
 static const uint8_t *wad;
 static size_t wad_size;
@@ -96,12 +133,16 @@ static boolean init(boolean use_prefix)
 
 static void stop(int i)
 {
-    if (i>=0) bmo_mix_stop(&mixer,(unsigned)i);
+    if (i<0) return;
+#ifndef BMO_PAIRED_DOOM
+    event_stop((unsigned)i);
+#endif
+    bmo_mix_stop(&mixer,(unsigned)i);
 }
 
 static void shutdown(void)
 {
-    for (unsigned i=0;i<BMO_AUDIO_VOICES;++i) bmo_mix_stop(&mixer,i);
+    for (unsigned i=0;i<BMO_AUDIO_VOICES;++i) stop((int)i);
 }
 
 static unsigned upper(unsigned c)
@@ -145,7 +186,22 @@ static int start(sfxinfo_t *sfx,int channel,int vol,int pan)
     if (j==8 && order) bmo_doom_pair_publish(order);
     return -1;
 #else
-    if (!order || !bmo_mix_submit(&mixer,wad,wad_size,order)) return -1;
+    if (!order) return -1;
+    uint64_t id=0;
+    if (j==8 && audio_event_id<UINT64_MAX) id=++audio_event_id;
+    /* Registrar la solicitud antes de someterla. Un nuevo pedido no cancela
+       la voz anterior si Rust lo rechaza. */
+    volatile struct bmo_audio_event *event=id ? &bmo_audio_events[(id-1)&1] : 0;
+    if (event) {
+        *event=(struct bmo_audio_event){id,order,CABINA_REQUEST,0,0};
+        ++bmo_audio_event_revision;
+    }
+    if (!bmo_mix_submit(&mixer,wad,wad_size,order)) {
+        if (event) event_state(event,CABINA_REJECT);
+        return -1;
+    }
+    event_stop((unsigned)channel);
+    if (event) event_state(event,CABINA_VOICE);
     if (j==8) {
         if (!bmo_audio_witness[0]) {
             bmo_audio_first_order=order;
@@ -207,6 +263,9 @@ void bmo_doom_audio_service(uint64_t now)
         volatile int16_t *slot=bmo_audio_stream[bmo_audio_stream_head%STREAM_BLOCKS];
         for (unsigned j=0;j<BMO_AUDIO_SAMPLES;++j) slot[j]=pcm[j];
         ++bmo_audio_stream_head;
+#ifndef BMO_PAIRED_DOOM
+        if (out && read.generation) event_published(bmo_audio_stream_head);
+#endif
         if (capture_armed && bmo_audio_witness[1]<CAPTURE_BLOCKS) {
             const size_t off=(size_t)bmo_audio_witness[1]*BMO_AUDIO_SAMPLES;
             if (!off) {
