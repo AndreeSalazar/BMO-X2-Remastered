@@ -1,7 +1,7 @@
 //! Dos extremos sin superficie compartida. El receptor solo confirma al final.
 #![no_std]
 #[allow(dead_code)]
-#[path = "../input/call.rs"]
+#[path = "../../input/call.rs"]
 mod call;
 mod tile;
 use call::{expect, request};

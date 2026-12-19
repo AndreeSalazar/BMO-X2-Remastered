@@ -64,8 +64,8 @@
     "buffers_bytes": 3840000,
     "guest_bytes": 0,
     "sources": {
-      "ring3/desktop/swap.rs": "89bcc5e02c8e24c24f1e9058edb793be8965421c9763fd7218575d4abdb0fa90",
-      "ring3/desktop/damage.rs": "9fbe191408fe0e1cd7c6d2d0570aaa3c107847a92dfc1f84b2d55f8cc493c44b",
+      "ring3/desktop/surface/swap.rs": "89bcc5e02c8e24c24f1e9058edb793be8965421c9763fd7218575d4abdb0fa90",
+      "ring3/desktop/surface/damage.rs": "9fbe191408fe0e1cd7c6d2d0570aaa3c107847a92dfc1f84b2d55f8cc493c44b",
       "tools/desktop/swap_test.rs": "c321aa60edca35916947bbc9168ee5212bb5d99fe27957ca12bffbb7b49d133f"
     }
   },

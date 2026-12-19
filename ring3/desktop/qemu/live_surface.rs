@@ -1,10 +1,12 @@
 //! Variante de prueba de live. Mismo scanline e IPC que el escritorio normal.
 #![no_std]
-#[path="../input/call.rs"]
+#[path="../../input/call.rs"]
 #[allow(dead_code)]
 mod call;
+#[path = "../render/compositor.rs"]
 mod compositor;
 #[allow(dead_code)]
+#[path = "../surface/present_contract.rs"]
 mod present_contract;
 
 use call::{request, expect, Reply};

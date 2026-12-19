@@ -10,9 +10,9 @@ el perfil AMD de prueba. No se instala en disco fisico.
 1. [NASM](../../kernel/display/boot.asm) valida CPU, formato XRGB de
    800 por 600, paso de 3200 B y rango de video informado por Limine.
    Instala tablas propias, pilas con guarda, excepciones y plazo xAPIC.
-2. [Rust](../../ring3/desktop/display.rs) se ejecuta en CPL3. El mismo
+2. [Rust](../../ring3/desktop/qemu/display.rs) se ejecuta en CPL3. El mismo
    programa tiene dos roles sucesivos. El productor dibuja con
-   [render_block](../../ring3/desktop/region.rs) en una pagina RW NX.
+   [render_block](../../ring3/desktop/render/region.rs) en una pagina RW NX.
    El receptor obtiene esa misma pagina R NX y el borrador privado RW NX.
    Copia 32 filas por bloque salvo en la ultima banda, donde copia 24
    y comprueba que las ocho restantes esten a cero.
@@ -24,7 +24,7 @@ el perfil AMD de prueba. No se instala en disco fisico.
    Limpia la pila por turno y la pagina antes de cada nuevo dibujo.
 4. Tras 25 por 19 bloques y 950 turnos, el mismo binario recibe hasta
    64 invocaciones privadas con operacion 8, una por cuadro. Solo aqui
-   coinciden pagina de trabajo y cuadro RW NX. La [intro Rust](../../ring3/desktop/intro.rs)
+   coinciden pagina de trabajo y cuadro RW NX. La [intro Rust](../../ring3/desktop/render/intro.rs)
    usa aritmetica entera. En los primeros 44 cuadros abre el monitor sobre
    la ciudad. Los 20 restantes descubren el escritorio desde el centro.
    La prueba conserva el ensamblado inicial de 475 bloques como ejercicio

@@ -33,6 +33,14 @@ successful cancellation and restart on the reference Ryzen, without USB or DMA.
 **The integrated Ring 0 v0.1 is a QEMU milestone.** The [v1.0 release criteria](Doc/Arquitectura/CIERRE-V1.md)
 require six more checks on the same Ryzen image before a freeze.
 
+## Repository map
+
+- [kernel/](kernel/) contains Ring 0 and the Ryzen profiles.
+- [ring3/](ring3/) contains clients and services; the [desktop map](ring3/desktop/README.md)
+  points to Cabina, rendering, workspaces, surfaces and the QEMU/Doom clients.
+- [tools/](tools/) contains host builds and test commands;
+  [Reports/](Reports/) contains their evidence and [Doc/](Doc/) the design notes.
+
 ## Start here: Ring 3 on QEMU
 
 ```powershell
@@ -141,7 +149,7 @@ A Pixel edit sends 20 rows. Repeating an unchanged bar height sends zero.
 
 Rust marks a frame complete only after every row succeeds. Rejecting
 row 300 leaves the frame pending. QEMU still displays rows as they
-arrive. The [two-buffer implementation](ring3/desktop/swap.rs) passed
+arrive. The [two-buffer implementation](ring3/desktop/surface/swap.rs) passed
 host tests for cancellation, failed drawing and stale acknowledgements.
 Its 3,840,000 bytes of pixel storage are outside the guest.
 
@@ -602,7 +610,7 @@ The next session rejects both stale handles per service and completes all
 The [page loan test](Doc/Ring3/SUPERFICIE.md) transfers a 32 by 32 icon in
 two IPC exchanges. The writer gives up its mapping before the reader gets
 read-only access. QEMU caught late writes and refused to recycle the page
-when a CPU failed to acknowledge invalidation. The [host compositor](ring3/desktop/region.rs)
+when a CPU failed to acknowledge invalidation. The [host compositor](ring3/desktop/render/region.rs)
 also reproduced five complete 800 by 600 frames one block at a time.
 All 2.4 million visible pixels matched the original frames.
 

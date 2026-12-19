@@ -14,7 +14,7 @@ from tools.input.input_bench import boot
 from tools.doom.native_c import compile_guest
 from tools.platform.platform_contract import ROOT, require, run
 
-SOURCE = "ring3/desktop/surface_abc.rs"
+SOURCE = "ring3/desktop/surface/surface_abc.rs"
 
 
 def main():
@@ -24,7 +24,7 @@ def main():
     stage = Path(tempfile.mkdtemp(prefix="surface-abc-",dir=ROOT/"build/host")).relative_to(ROOT)
     print(stage,flush=True)
     # El mismo codigo que corre en CPL3 tambien prueba reusar el origen en host.
-    run("rustc","--edition=2024","-Dwarnings","--test","ring3/desktop/present_contract.rs",
+    run("rustc","--edition=2024","-Dwarnings","--test","ring3/desktop/surface/present_contract.rs",
         "-o",stage/"surface-test.exe")
     run(stage/"surface-test.exe")
     base,base_l,deps,raw = assemble(stage/"base")

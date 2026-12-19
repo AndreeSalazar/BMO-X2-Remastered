@@ -55,7 +55,7 @@ evidencia, no se reserva selector, slot ni bytes del kernel.
   Reutilizar el bufer origen tras la confirmacion y comprobar que C sigue
   intacto. Tras reabrir, rechazar una confirmacion de la generacion anterior.
 - **Evidencia actual:** `python -B -m tools doom_surface` ejecuta en CPL3
-  [el contrato Rust](../../ring3/desktop/present_contract.rs). Compone A,
+  [el contrato Rust](../../ring3/desktop/surface/present_contract.rs). Compone A,
   rechaza B por destino ocupado, verifica A entero antes de aceptar C y
   rechaza generacion anterior, dimensiones incompatibles y secuencia
   repetida. QEMU captura los 480000 pixeles al final de cada uno de tres

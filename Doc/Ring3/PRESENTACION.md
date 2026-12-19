@@ -7,7 +7,7 @@ version de Ring 0. No son etiquetas de Git ni autorizaciones de memoria.
 | --- | --- | --- |
 | Desktop v0.1 | Compositor, teclado, raton y nueve espacios | [QEMU](../../Reports/live.json) |
 | Desktop v0.2 | Aplicaciones integradas, prestamo revocable y repintado por regiones | [QEMU](../../Reports/apps.json) |
-| Desktop v0.3 | Dos superficies y cambio de frente confirmado por una salida virtual | [Intercambio local en host](../../ring3/desktop/swap.rs), pendiente en el dispositivo |
+| Desktop v0.3 | Dos superficies y cambio de frente confirmado por una salida virtual | [Intercambio local en host](../../ring3/desktop/surface/swap.rs), pendiente en el dispositivo |
 | Desktop v0.4 | Presentacion sin copia final, ritmo de cuadros y control de latencia | Diseno |
 | Desktop v0.5 | [Primer juego por CPU](PRIMER-JUEGO.md) con entrada, tiempo y foco | Diseno |
 

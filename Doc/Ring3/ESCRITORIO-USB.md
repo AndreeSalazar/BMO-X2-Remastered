@@ -1,7 +1,7 @@
 # Escritorio persistente con teclado y raton USB
 
 El perfil live usa un solo ELF y dos procesos CPL3 en Q35 TCG. La
-primera vista es un espacio de trabajo vacio. El [lector](../../ring3/desktop/live.rs)
+primera vista es un espacio de trabajo vacio. El [lector](../../ring3/desktop/qemu/live.rs)
 compone un paisaje y los indicadores. La ventana de QEMU muestra los
 pixeles generados dentro del invitado.
 
@@ -53,10 +53,10 @@ mensajes (+0), la generacion visual y seleccion (+16), la posicion
 
 1. El driver xHCI Rust de input_pair recibe IRQ y escribe una palabra
    por evento en el canal acotado. Su dominio AMD-Vi solo tiene una hoja.
-2. El compositor hace WAIT sobre RX. [Spaces](../../ring3/desktop/spaces.rs)
+2. El compositor hace WAIT sobre RX. [Spaces](../../ring3/desktop/workspace/spaces.rs)
    selecciona pagina, panel y cursor. Si no hay cambio visual vuelve a esperar.
    El plazo de WAIT puede vencer sin provocar un dibujo.
-3. [Canvas](../../ring3/desktop/compositor.rs) y [Horizon](../../ring3/desktop/horizon.rs)
+3. [Canvas](../../ring3/desktop/render/compositor.rs) y [Horizon](../../ring3/desktop/render/horizon.rs)
    producen cada fila XRGB en la misma pagina privada. La fuente se
    comparte como codigo con el perfil de animacion. No hay heap.
 4. [La puerta](../../kernel/live/scanline.inc) acepta solo INVOKE 8,

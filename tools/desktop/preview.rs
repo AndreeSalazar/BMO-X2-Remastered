@@ -1,5 +1,5 @@
 //! Banco del anfitrion. La biblioteca carece de E/S y de asignador.
-#[path = "../../ring3/desktop/tile.rs"]
+#[path = "../../ring3/desktop/surface/tile.rs"]
 mod tile;
 mod regions;
 use desktop::{Desktop, Error, HEIGHT, WIDTH};

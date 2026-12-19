@@ -1,6 +1,6 @@
 //! Referencia de RGB sin ejecutar codigo privilegiado ni acceder al invitado.
 #![forbid(unsafe_code)]
-#[path = "../../ring3/desktop/compositor.rs"]
+#[path = "../../ring3/desktop/render/compositor.rs"]
 mod compositor;
 use compositor::{Canvas, spaces::Spaces};
 use std::io::{self, Write};

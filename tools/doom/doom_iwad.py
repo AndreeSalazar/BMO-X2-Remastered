@@ -18,7 +18,7 @@ from tools.input.input_bench import boot
 from tools.platform.platform_contract import H, LLVM, PAGE, ROOT, require, run, sha256
 
 PH = struct.Struct("<II6Q")
-SOURCE = "ring3/desktop/doom_iwad.rs"
+SOURCE = "ring3/desktop/doom/doom_iwad.rs"
 WAD = LAB/"freedoom-0.13.0/freedoom-0.13.0/freedoom2.wad"
 NX = 1<<63
 FIRST = 4

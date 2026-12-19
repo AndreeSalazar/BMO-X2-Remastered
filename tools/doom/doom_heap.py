@@ -12,7 +12,7 @@ from tools.doom.native_c import DIAG, DIAG_UNITS, DOOM_PORT, LIBC, PORTABLE, com
 from tools.input.input_bench import boot
 from tools.platform.platform_contract import LLVM, PAGE, ROOT, require, run, sha256
 
-ENTRY = "ring3/desktop/doom_heap_entry.asm"
+ENTRY = "ring3/desktop/doom/doom_heap_entry.asm"
 GATE = "57524889f74889d64889cae85e5f89c2b8010000000f050f0b"
 WRAPPERS = {"malloc","calloc","realloc","free"}
 

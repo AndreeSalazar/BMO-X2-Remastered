@@ -11,7 +11,7 @@
   "user_bytes": 1945600,
   "exposures": 64,
   "rust": {
-    "source": "ring3/desktop/display.rs",
+    "source": "ring3/desktop/qemu/display.rs",
     "binary": "user.bin",
     "bytes": 12904,
     "text": 10517,

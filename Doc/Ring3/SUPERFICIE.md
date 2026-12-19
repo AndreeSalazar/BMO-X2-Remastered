@@ -8,7 +8,7 @@ el ELF, la version de las herramientas y los 16 arranques.
 
 ## De escritor a lector
 
-El [cliente](../../ring3/desktop/surface.rs) recibe la sesion del MASTER.
+El [cliente](../../ring3/desktop/surface/surface.rs) recibe la sesion del MASTER.
 Cada proceso tiene un handle de superficie distinto del canal y del cierre.
 El identificador se obtiene sumando 0x10000 al cierre. El nucleo coteja los
 64 bits con su concesion privada de 32 bits extendida con ceros, el estado
@@ -75,7 +75,7 @@ perfil al Ryzen.
 
 ## Cuadro completo
 
-El [compositor](../../ring3/desktop/region.rs) ya puede dibujar una region
+El [compositor](../../ring3/desktop/render/region.rs) ya puede dibujar una region
 por pagina en el anfitrion. Son 25 columnas por 19 filas. Las ultimas
 25 paginas usan 24 filas visibles y ocho de ceros. Se cotejan 2375 bloques
 con los cinco cuadros completos. El [perfil de pantalla](ESCRITORIO-QEMU.md)

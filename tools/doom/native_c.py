@@ -18,7 +18,7 @@ WAD_STDIO = {"fopen","fread","fseek","ftell","fclose","__errno_location"}
 
 def display_client_script(folder):
     script = folder/"client.ld"
-    layout = (ROOT/"ring3/desktop/display.ld").read_text("ascii")
+    layout = (ROOT/"ring3/desktop/qemu/display.ld").read_text("ascii")
     needle = "    . = ALIGN(4096);"
     require(layout.count(needle)==1,"layout de display distinto")
     script.write_text(layout.replace(needle,"    . = 0x403000;"),"ascii",newline="\n")

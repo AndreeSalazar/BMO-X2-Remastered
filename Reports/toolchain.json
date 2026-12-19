@@ -732,19 +732,19 @@
       "Reports/live.json"
     ],
     "tools.desktop.cabina_bench": [
-      "ring3/desktop/live_cabina.rs",
-      "ring3/desktop/cabina.rs",
-      "ring3/desktop/live_cabina_hw.rs",
-      "ring3/desktop/cabina_theme.rs",
-      "ring3/desktop/cabina_journal.rs",
-      "ring3/desktop/spaces.rs",
-      "ring3/desktop/typeface.rs"
+      "ring3/desktop/cabina/live_cabina.rs",
+      "ring3/desktop/cabina/cabina.rs",
+      "ring3/desktop/cabina/live_cabina_hw.rs",
+      "ring3/desktop/cabina/cabina_theme.rs",
+      "ring3/desktop/cabina/cabina_journal.rs",
+      "ring3/desktop/workspace/spaces.rs",
+      "ring3/desktop/render/typeface.rs"
     ],
     "tools.desktop.refresh": [
       "Reports/apps-baseline.json",
       "tools/desktop/swap_test.rs",
-      "ring3/desktop/damage.rs",
-      "ring3/desktop/swap.rs"
+      "ring3/desktop/surface/damage.rs",
+      "ring3/desktop/surface/swap.rs"
     ],
     "tools.desktop.apps_bench": [
       "kernel/manifest.json",
@@ -763,25 +763,25 @@
       "Reports/live-pointer.png"
     ],
     "tools.desktop.surface_pair_check": [
-      "ring3/desktop/surface_pair.h",
-      "ring3/desktop/surface_pair.c",
+      "ring3/desktop/surface/surface_pair.h",
+      "ring3/desktop/surface/surface_pair.c",
       "tools/desktop/surface_pair_probe.c"
     ],
     "tools.desktop.surface_rows": [
-      "ring3/desktop/live_surface_ipc.rs",
-      "ring3/desktop/surface_rows.rs",
-      "ring3/desktop/present_contract.rs",
+      "ring3/desktop/qemu/live_surface_ipc.rs",
+      "ring3/desktop/surface/surface_rows.rs",
+      "ring3/desktop/surface/present_contract.rs",
       "Reports/apps-baseline.json"
     ],
     "tools.desktop.surface_ipc": [
-      "ring3/desktop/live_surface_ipc.rs",
-      "ring3/desktop/surface_ipc.rs",
-      "ring3/desktop/present_contract.rs",
+      "ring3/desktop/qemu/live_surface_ipc.rs",
+      "ring3/desktop/surface/surface_ipc.rs",
+      "ring3/desktop/surface/present_contract.rs",
       "Reports/apps-baseline.json"
     ],
     "tools.desktop.live_surface": [
-      "ring3/desktop/live_surface.rs",
-      "ring3/desktop/present_contract.rs",
+      "ring3/desktop/qemu/live_surface.rs",
+      "ring3/desktop/surface/present_contract.rs",
       "tools/desktop/live_preview.rs"
     ],
     "tools.desktop.live_qemu": [
@@ -820,7 +820,7 @@
     ],
     "tools.desktop.intro_preview": [
       "tools/desktop/intro_preview.rs",
-      "ring3/desktop/intro.rs",
+      "ring3/desktop/render/intro.rs",
       "ring3/desktop/lib.rs",
       "Reports/desktop-intro.png"
     ],
@@ -830,23 +830,23 @@
     ],
     "tools.desktop.surface_bench": [
       "Reports/desktop-0.png",
-      "ring3/desktop/surface.rs",
-      "ring3/desktop/tile.rs"
+      "ring3/desktop/surface/surface.rs",
+      "ring3/desktop/surface/tile.rs"
     ],
     "tools.desktop.tile_bench": [
       "Reports/desktop-0.png",
-      "ring3/desktop/tile.rs",
-      "ring3/desktop/transfer.rs"
+      "ring3/desktop/surface/tile.rs",
+      "ring3/desktop/surface/transfer.rs"
     ],
     "tools.desktop.desktop_preview": [
       "tools/desktop/regions.rs",
-      "ring3/desktop/region.rs",
+      "ring3/desktop/render/region.rs",
       "tools/desktop/preview.rs",
-      "ring3/desktop/frame.rs",
-      "ring3/desktop/tile.rs",
+      "ring3/desktop/render/frame.rs",
+      "ring3/desktop/surface/tile.rs",
       "ring3/desktop/lib.rs",
-      "ring3/desktop/skyline.rs",
-      "ring3/desktop/typeface.rs"
+      "ring3/desktop/render/skyline.rs",
+      "ring3/desktop/render/typeface.rs"
     ],
     "tools.amd.amd_bench": [
       "tools/amd/amd_threads.ps1"
@@ -876,8 +876,8 @@
       "tools/doom/wad_span.h"
     ],
     "tools.doom.doom_heap": [
-      "ring3/desktop/doom_heap_entry.asm",
-      "ring3/desktop/display.ld",
+      "ring3/desktop/doom/doom_heap_entry.asm",
+      "ring3/desktop/qemu/display.ld",
       "tools/doom/heap.h",
       "tools/doom/heap.c",
       "tools/doom/heap_runtime.c",
@@ -943,13 +943,14 @@
       "kernel/live/scanline.inc"
     ],
     "tools.doom.doom_usb_input": [
-      "ring3/desktop/live_doom_input.rs",
+      "ring3/desktop/doom/live_doom_input.rs",
       "tools/doom/doom_input.c",
       "tools/doom/doom_input.h"
     ],
     "tools.doom.doom_guest": [
       "kernel/doom_guest/boot.asm",
       "kernel/doom_guest/boot.ld",
+      "kernel/doom_guest/contract.json",
       "kernel/entry/limine.inc",
       "kernel/entry/requests.inc",
       "kernel/memory/paging_root.inc",
@@ -979,8 +980,8 @@
       "ring3/telemetry/mango_contract.c",
       "ring3/telemetry/mango_overlay.c",
       "ring3/telemetry/cabina_doom_audio.h",
-      "ring3/desktop/surface_pair.h",
-      "ring3/desktop/surface_pair.c"
+      "ring3/desktop/surface/surface_pair.h",
+      "ring3/desktop/surface/surface_pair.c"
     ],
     "tools.doom.doom_runtime": [
       "tools/doom/boot_number.c",
@@ -1026,21 +1027,21 @@
       "kernel/display/read_asset.inc",
       "kernel/display/display.ld",
       "kernel/manifest.json",
-      "ring3/desktop/doom_iwad.rs",
+      "ring3/desktop/doom/doom_iwad.rs",
       "tools/doom/wad_stdio.c",
       "tools/doom/wad_stdio.h",
       "tools/doom/wad_stdio_probe.c"
     ],
     "tools.doom.doom_surface": [
-      "ring3/desktop/surface_abc.rs",
-      "ring3/desktop/surface_abc_c.rs",
-      "ring3/desktop/present_contract.rs",
+      "ring3/desktop/surface/surface_abc.rs",
+      "ring3/desktop/surface/surface_abc_c.rs",
+      "ring3/desktop/surface/present_contract.rs",
       "tools/doom/doom_port.c",
       "tools/doom/doom_port.h"
     ],
     "tools.doom.doom_color": [
-      "ring3/desktop/doom_color.rs",
-      "ring3/desktop/display.ld"
+      "ring3/desktop/doom/doom_color.rs",
+      "ring3/desktop/qemu/display.ld"
     ],
     "tools.doom.doom_abi": [
       "tools/doom/wad_bridge.c",
@@ -1868,8 +1869,8 @@
         "kernel/cpu/amd/ryzen_5_5600x/pair/wake.inc",
         "kernel/cpu/amd/ryzen_5_5600x/topology/topology.inc",
         "kernel/guards/resident.inc",
-        "ring3/desktop/tile.rs",
-        "ring3/desktop/transfer.rs",
+        "ring3/desktop/surface/tile.rs",
+        "ring3/desktop/surface/transfer.rs",
         "ring3/input/call.rs",
         "ring3/input/client.ld"
       ],
@@ -1903,8 +1904,8 @@
         "kernel/cpu/amd/ryzen_5_5600x/pair/wake.inc",
         "kernel/cpu/amd/ryzen_5_5600x/topology/topology.inc",
         "kernel/guards/resident.inc",
-        "ring3/desktop/surface.rs",
-        "ring3/desktop/tile.rs",
+        "ring3/desktop/surface/surface.rs",
+        "ring3/desktop/surface/tile.rs",
         "ring3/input/call.rs",
         "ring3/input/client.ld"
       ],
@@ -1985,13 +1986,13 @@
         "kernel/memory/domain.inc",
         "kernel/memory/paging_root.inc",
         "kernel/time/device_irq.inc",
-        "ring3/desktop/compositor.rs",
-        "ring3/desktop/damage.rs",
-        "ring3/desktop/horizon.rs",
-        "ring3/desktop/instances.rs",
-        "ring3/desktop/live.rs",
-        "ring3/desktop/spaces.rs",
-        "ring3/desktop/typeface.rs",
+        "ring3/desktop/qemu/live.rs",
+        "ring3/desktop/render/compositor.rs",
+        "ring3/desktop/render/horizon.rs",
+        "ring3/desktop/render/typeface.rs",
+        "ring3/desktop/surface/damage.rs",
+        "ring3/desktop/workspace/instances.rs",
+        "ring3/desktop/workspace/spaces.rs",
         "ring3/drivers/contract.rs",
         "ring3/drivers/usb-hid-boot/src/lib.rs",
         "ring3/drivers/xhci/rings.rs",
@@ -2032,11 +2033,11 @@
         "kernel/memory/domain.inc",
         "kernel/memory/paging_root.inc",
         "kernel/time/device_irq.inc",
-        "ring3/desktop/compositor.rs",
-        "ring3/desktop/horizon.rs",
-        "ring3/desktop/live.rs",
-        "ring3/desktop/spaces.rs",
-        "ring3/desktop/typeface.rs",
+        "ring3/desktop/qemu/live.rs",
+        "ring3/desktop/render/compositor.rs",
+        "ring3/desktop/render/horizon.rs",
+        "ring3/desktop/render/typeface.rs",
+        "ring3/desktop/workspace/spaces.rs",
         "ring3/drivers/contract.rs",
         "ring3/drivers/usb-hid-boot/src/lib.rs",
         "ring3/drivers/xhci/rings.rs",
@@ -2065,14 +2066,14 @@
         "kernel/display/turn.inc",
         "kernel/entry/limine.inc",
         "kernel/entry/requests.inc",
-        "ring3/desktop/display.ld",
-        "ring3/desktop/display.rs",
-        "ring3/desktop/frame.rs",
-        "ring3/desktop/intro.rs",
         "ring3/desktop/lib.rs",
-        "ring3/desktop/region.rs",
-        "ring3/desktop/skyline.rs",
-        "ring3/desktop/typeface.rs"
+        "ring3/desktop/qemu/display.ld",
+        "ring3/desktop/qemu/display.rs",
+        "ring3/desktop/render/frame.rs",
+        "ring3/desktop/render/intro.rs",
+        "ring3/desktop/render/region.rs",
+        "ring3/desktop/render/skyline.rs",
+        "ring3/desktop/render/typeface.rs"
       ],
       "sites": "kernel/display/sites.json",
       "elf_sha256": "d67a3c8413afbb50c3720dd2cc405237f8d17b6c4342099f8abd8fc1bcbf4c34",

@@ -6,7 +6,7 @@
 #include "../../ring3/telemetry/cabina_doom_audio.h"
 #endif
 #ifdef BMO_DOOM_COMPOSITOR
-#include "../../ring3/desktop/surface_pair.h"
+#include "../../ring3/desktop/surface/surface_pair.h"
 #endif
 #ifdef BMO_DOOM_HUD
 #include "../../ring3/telemetry/mango_contract.h"

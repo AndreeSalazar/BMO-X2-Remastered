@@ -11,8 +11,8 @@ pantalla fisica, raton, teclado, aplicaciones ni gestor de ventanas.
 
 [Cabina](../../Reports/desktop-1.png) y [Sistema](../../Reports/desktop-2.png)
 son superficies de prueba. No muestran telemetria de la maquina.
-El [paisaje](../../ring3/desktop/skyline.rs) se dibuja con aritmetica entera
-y el [alfabeto](../../ring3/desktop/typeface.rs) usa una matriz propia.
+El [paisaje](../../ring3/desktop/render/skyline.rs) se dibuja con aritmetica entera
+y el [alfabeto](../../ring3/desktop/render/typeface.rs) usa una matriz propia.
 La barra permanece fija al desplazar los espacios horizontalmente.
 
 ## Contrato del compositor
@@ -30,7 +30,7 @@ La barra permanece fija al desplazar los espacios horizontalmente.
 
 ## Borrador y publicacion local
 
-El [borrador](../../ring3/desktop/frame.rs) toma dos prestamos mutables
+El [borrador](../../ring3/desktop/render/frame.rs) toma dos prestamos mutables
 disjuntos. Comprueba ambos tamanos antes de dibujar. Publicar consume el
 borrador y copia solo 800 pixeles por fila. Descartar antes de publicar
 deja intacto el cuadro anterior. Ambas salidas limpian la zona de trabajo
@@ -44,7 +44,7 @@ las huellas y tres PNG previos. Se mantienen los testigos y el relleno.
 
 ## Dibujo por regiones en el anfitrion
 
-[render_block](../../ring3/desktop/region.rs) recibe el indice de bloque
+[render_block](../../ring3/desktop/render/region.rs) recibe el indice de bloque
 y una sola pagina de 4096 B. Antes de tocarla exige exactamente 1024
 pixeles y un indice de 0 a 474. El [control](../../tools/desktop/regions.rs)
 contrasta cada fila visible con el cuadro completo, verifica los ceros
@@ -54,8 +54,8 @@ Dibujar una region no garantiza por si solo publicacion atomica.
 
 ## Canal de muestra en QEMU
 
-El [cliente Rust](../../ring3/desktop/transfer.rs) usa dos instancias
-aisladas de amd_resident. La [muestra](../../ring3/desktop/tile.rs)
+El [cliente Rust](../../ring3/desktop/surface/transfer.rs) usa dos instancias
+aisladas de amd_resident. La [muestra](../../ring3/desktop/surface/tile.rs)
 toma un pixel de cada dos en ambos ejes del recuadro de 32 por 32 en
 (18,8). Cada palabra lleva apertura en los 32 bits altos, indice de 8 bits
 y color RGB de 24 bits. El receptor comprueba el valor esperado de cada

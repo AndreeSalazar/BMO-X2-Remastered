@@ -40,14 +40,15 @@ def assemble(folder):
     run("rustc",*flags,"--crate-name","desktop","--crate-type=rlib",RUST+"lib.rs",
         f"--emit=link={library},dep-info={folder/'lib.d'}")
     run("rustc",*flags,"--extern","desktop="+str(library),"--crate-type=staticlib","-Clto=fat",
-        RUST+"display.rs",f"--emit=link={folder/'display.a'},dep-info={folder/'display.d'}")
+        RUST+"qemu/display.rs",f"--emit=link={folder/'display.a'},dep-info={folder/'display.d'}")
     sources = set()
     for f in ("lib.d","display.d"):
         names = (folder/f).read_text().splitlines()[0].split(": ",1)[1].split()
         sources.update((ROOT/n).resolve().relative_to(ROOT).as_posix() for n in names)
-    require(sources=={RUST+n+".rs" for n in ("lib","region","frame","typeface","skyline","display","intro")},
+    require(sources=={RUST+n for n in ("lib.rs","render/region.rs","render/frame.rs",
+            "render/typeface.rs","render/skyline.rs","qemu/display.rs","render/intro.rs")},
             "dependencias Rust "+str(sources))
-    run(LLVM/"ld.lld.exe","-m","elf_x86_64","-T",RUST+"display.ld","--gc-sections",
+    run(LLVM/"ld.lld.exe","-m","elf_x86_64","-T",RUST+"qemu/display.ld","--gc-sections",
         "--build-id=none",folder/"display.a","-o",folder/"user.elf")
     sizes = {parts[0]:list(map(int,parts[1:])) for line in run(LLVM/"llvm-size.exe","-A",
              folder/"user.elf").splitlines() if (parts:=line.split()) and parts[0].startswith(".")}
@@ -61,7 +62,7 @@ def assemble(folder):
     asm = [DIR+"boot.asm","kernel/entry/limine.inc","kernel/entry/requests.inc"]+[
         DIR+n+".inc" for n in ("layout","loan","map","cpu","turn","present","state")]
     require(names==asm+[(folder/"user.bin").as_posix()],"grafo NASM")
-    sources.update(asm+[DIR+"display.ld",RUST+"display.ld","kernel/boot/limine.conf"])
+    sources.update(asm+[DIR+"display.ld",RUST+"qemu/display.ld","kernel/boot/limine.conf"])
     args = [LLVM/"ld.lld.exe","-T",DIR+"display.ld","-z","max-page-size=4096",
             "--build-id=none",folder/"kernel.o"]
     run(*args,"-o",folder/"symbols.elf")
@@ -257,7 +258,7 @@ def analyze(image,l,deps,client):
         modules[name] = dict(source=DIR+src,binary="entry.elf",offset=a,bytes=end-a,
             sha256=sha256(raw[a:end]),purpose=why,negative=bad,evidence=REPORT,
             allowed=sorted({i.mnemonic for i in kernel if a<=i.address<end}))
-    rust = dict(source=RUST+"display.rs",binary="user.bin",bytes=len(client),text=TEXT,rodata=RO,
+    rust = dict(source=RUST+"qemu/display.rs",binary="user.bin",bytes=len(client),text=TEXT,rodata=RO,
                 sha256=sha256(client),stack_bytes=high,purpose="Componer 475 bloques y animar 64 cuadros",
                 evidence=REPORT,negative="guard",allowed=sorted({i.mnemonic for i in user}))
     return dict(bytes=size,critical_bytes=size,data_bytes=13*PAGE,sha256=sha256(image),

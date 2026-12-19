@@ -13,10 +13,10 @@ CLIENT = "ring3/input/client.ld"
 REPORT = "Reports/amd-pair.json"
 DISPATCH_REPORT = "Reports/amd-dispatch.json"
 MASTER = "ring3/services/master.rs"
-SURFACE = "ring3/desktop/surface.rs"
+SURFACE = "ring3/desktop/surface/surface.rs"
 SURFACE_LOCALS = {(8,8),(16,8),(28,4),(32,8)}
-TILE = "ring3/desktop/transfer.rs"
-PIXELS = "ring3/desktop/tile.rs"
+TILE = "ring3/desktop/surface/transfer.rs"
+PIXELS = "ring3/desktop/surface/tile.rs"
 TILE_LOCALS = {(7,1),(8,8),(16,8)}
 
 

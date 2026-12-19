@@ -63,7 +63,7 @@ def fixture(folder,image,normal_labels,preview):
     current = os.environ.get("BMO_DOOM_PREVIEW")
     pairs = []
     try:
-        os.environ["BMO_DOOM_PREVIEW"] = Path(os.path.relpath(preview,ROOT/"ring3/desktop")).as_posix()
+        os.environ["BMO_DOOM_PREVIEW"] = Path(os.path.relpath(preview,ROOT/"ring3/desktop/workspace")).as_posix()
         for name in ("guest-first","guest-repeat"):
             stage = folder/name
             stage.mkdir()

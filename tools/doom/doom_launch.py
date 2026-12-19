@@ -134,7 +134,7 @@ def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud
     hud_objects=[]
     if compositor:
         fixture_flags.append("-DBMO_DOOM_COMPOSITOR")
-        hud_objects.append(compile_guest(folder,"ring3/desktop/surface_pair.c",
+        hud_objects.append(compile_guest(folder,"ring3/desktop/surface/surface_pair.c",
                                          "-ffunction-sections","-fdata-sections"))
     if hud:
         fixture_flags.append("-DBMO_DOOM_HUD")

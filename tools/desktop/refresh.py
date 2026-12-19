@@ -6,7 +6,7 @@ from tools.platform.platform_contract import ROOT, PAGE, run, require, sha256
 
 def swap_test(folder):
     flags = ["--edition=2024","-Dwarnings","-Coverflow-checks=yes","-Copt-level=s"]
-    lib = ["rustc",*flags,"--crate-type=rlib","ring3/desktop/swap.rs"]
+    lib = ["rustc",*flags,"--crate-type=rlib","ring3/desktop/surface/swap.rs"]
     run(*lib,"--target=x86_64-unknown-none","-o",folder/"target.rlib")
     run(*lib,"-o",folder/"libswap.rlib")
     run("rustc",*flags,"--test","tools/desktop/swap_test.rs","--extern","swap="+str(folder/"libswap.rlib"),
@@ -14,7 +14,7 @@ def swap_test(folder):
     run(folder/"swap-test.exe")
     return dict(state="host",buffers_bytes=2*800*600*4,guest_bytes=0,
                 sources={p:sha256((ROOT/p).read_bytes().replace(b"\r\n",b"\n"))
-                         for p in ("ring3/desktop/swap.rs","ring3/desktop/damage.rs","tools/desktop/swap_test.rs")})
+                         for p in ("ring3/desktop/surface/swap.rs","ring3/desktop/surface/damage.rs","tools/desktop/swap_test.rs")})
 
 
 def unchanged_kernel(image,baseline):

@@ -67,7 +67,10 @@ def images(folder,app,plan,wad):
     header=PH.unpack_from(kernel,64)
     require(header[:2]==(1,5) and header[2]==PAGE and header[3]==H and header[5]<=PAGE,
             "RX supervisor")
-    contract=json.loads((ROOT/"kernel/manifest.json").read_bytes())["doom_guest"]
+    spec=json.loads((ROOT/"kernel/manifest.json").read_bytes())["doom_guest"]
+    raw_contract=(ROOT/spec["contract"]).read_bytes()
+    require(sha256(raw_contract)==spec["sha256"],"contrato Doom guest")
+    contract=json.loads(raw_contract)
     require(header[5]==contract["critical_rx_bytes"]<=contract["max_critical_rx_bytes"]
             and labels["guest_code"]-labels["guest_pts"]==contract["guest_page_table_pages"]*PAGE,
             "presupuesto del banco")

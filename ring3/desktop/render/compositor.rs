@@ -1,6 +1,6 @@
 //! Compositor comun del invitado y su referencia RGB.
 #![forbid(unsafe_code)]
-#[path = "spaces.rs"]
+#[path = "../workspace/spaces.rs"]
 pub mod spaces;
 #[path = "typeface.rs"]
 mod typeface;

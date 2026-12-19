@@ -1,7 +1,7 @@
 //! Dos intercambios de control por una pagina. Ningun puntero por IPC.
 #![no_std]
 #[allow(dead_code)]
-#[path = "../input/call.rs"]
+#[path = "../../input/call.rs"]
 mod call;
 mod tile;
 use call::{expect, request};

@@ -1,12 +1,15 @@
 //! Lector y compositor Q35. Un unico escritor, una linea por prestamo.
 #![no_std]
-#[path = "../input/call.rs"]
+#[path = "../../input/call.rs"]
 #[allow(dead_code)]
 mod call;
+#[path = "../render/compositor.rs"]
 mod compositor;
 #[cfg(apps)]
+#[path = "../workspace/instances.rs"]
 mod instances;
 #[cfg(apps)]
+#[path = "../surface/damage.rs"]
 mod damage;
 use call::{request, expect, Reply};
 use compositor::{Canvas, spaces::Spaces};

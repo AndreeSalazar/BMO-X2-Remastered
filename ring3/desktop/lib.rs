@@ -1,13 +1,18 @@
 //! Compositor de prueba. Recibe solo el prestamo de una superficie XRGB.
 #![no_std]
 #![forbid(unsafe_code)]
+#[path = "render/frame.rs"]
 mod frame;
 #[cfg(intro)]
+#[path = "render/intro.rs"]
 pub mod intro;
+#[path = "render/region.rs"]
 mod region;
 pub use region::{BLOCK, BLOCKS};
+#[path = "render/skyline.rs"]
 mod skyline;
 pub use frame::Draft;
+#[path = "render/typeface.rs"]
 mod typeface;
 
 pub const WIDTH: usize = 800;

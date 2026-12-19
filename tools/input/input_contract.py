@@ -74,9 +74,9 @@ def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False
         env=None
         if live and role=="reader":
             require(not (bridge or unified or parked or workspaces),"perfil de escritorio directo")
-            source = "ring3/desktop/live_surface.rs" if live_surface else "ring3/desktop/live.rs"
+            source = "ring3/desktop/qemu/live_surface.rs" if live_surface else "ring3/desktop/qemu/live.rs"
             if live_cabina:
-                source = "ring3/desktop/live_cabina_hw.rs" if cabina_hardware else "ring3/desktop/live_cabina.rs"
+                source = "ring3/desktop/cabina/live_cabina_hw.rs" if cabina_hardware else "ring3/desktop/cabina/live_cabina.rs"
                 if cabina_tabs:
                     flags += ["--cfg","cabina_tabs"]
                     if cabina_audio is not None:
@@ -87,7 +87,7 @@ def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False
                     flags += ["--cfg","cabina_"+cabina_theme]
             if live_doom_input:
                 from tools.doom.native_c import compile_guest
-                source = "ring3/desktop/live_doom_input.rs"
+                source = "ring3/desktop/doom/live_doom_input.rs"
                 extra.append(compile_guest(folder,"tools/doom/doom_input.c","-fno-jump-tables"))
             limits.append("-DINPUT_DESK=1")
         if apps and role=="reader":
@@ -97,7 +97,7 @@ def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False
                 flags += ["--cfg","app_recovery_demo"]
             if apps_doom_preview:
                 flags += ["--cfg","app_doom_preview"]
-            source = "ring3/desktop/live_surface_ipc.rs" if (apps_surface_ipc or apps_surface_rows) else "ring3/desktop/live.rs"
+            source = "ring3/desktop/qemu/live_surface_ipc.rs" if (apps_surface_ipc or apps_surface_rows) else "ring3/desktop/qemu/live.rs"
             if apps_surface_rows:
                 flags += ["--cfg","app_surface_rows"]
             limits.append("-DINPUT_APPS=1")

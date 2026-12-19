@@ -1,14 +1,16 @@
 //! Variante apps para medir el recibo de consumo en una sola sesion.
 #![no_std]
-#[path="../input/call.rs"]
+#[path="../../input/call.rs"]
 #[allow(dead_code)]
 mod call;
 #[allow(dead_code)]
+#[path = "../render/compositor.rs"]
 mod compositor;
 #[allow(dead_code)]
+#[path = "../surface/damage.rs"]
 mod damage;
-#[cfg_attr(app_surface_rows,path="surface_rows.rs")]
-#[cfg_attr(not(app_surface_rows),path="surface_ipc.rs")]
+#[cfg_attr(app_surface_rows,path="../surface/surface_rows.rs")]
+#[cfg_attr(not(app_surface_rows),path="../surface/surface_ipc.rs")]
 mod instances;
 
 use call::{Reply, request, expect};

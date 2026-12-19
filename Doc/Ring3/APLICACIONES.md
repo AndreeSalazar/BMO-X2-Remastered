@@ -40,8 +40,8 @@ binarios externos ni prueba de que dos aplicaciones ejecuten en paralelo.
 ## Autoridad
 
 El driver original de [live](ESCRITORIO-USB.md) alimenta al compositor
-mediante el buzon existente. [Spaces](../../ring3/desktop/spaces.rs)
-mantiene el foco y los handles. [El compositor](../../ring3/desktop/instances.rs)
+mediante el buzon existente. [Spaces](../../ring3/desktop/workspace/spaces.rs)
+mantiene el foco y los handles. [El compositor](../../ring3/desktop/workspace/instances.rs)
 acepta clics en el rectangulo semiabierto de (320,184) a (480,344),
 convierte la posicion local a una celda y envia un entero. Solo la
 aplicacion escribe su hoja XRGB de 32 por 32. Tras la respuesta el gestor
@@ -77,7 +77,7 @@ paginas antes de regresar. El cierre del canal retira todo el conjunto.
 
 ## Repintado por regiones
 
-El [plan en Rust](../../ring3/desktop/damage.rs) toma como unidad una
+El [plan en Rust](../../ring3/desktop/surface/damage.rs) toma como unidad una
 fila de 800 pixeles. El contrato de salida de NASM admite una fila por
 INVOKE. Cada plan emite hasta dos bandas ordenadas sin repetir filas.
 El trabajador comunica un bit por fila local modificada. El gestor escala
@@ -119,7 +119,7 @@ en reposo. La sonda que rechaza la fila 300 observa la mitad superior
 dibujada, el resto sin escribir y la marca pendiente incluso tras el
 reintento. Los pixeles ya enviados pueden ser visibles.
 
-La [pareja de buffers Rust](../../ring3/desktop/swap.rs) se compila
+La [pareja de buffers Rust](../../ring3/desktop/surface/swap.rs) se compila
 tambien para x86_64-unknown-none y se ejecuta solo en el anfitrion.
 Prepara el reverso sin modificar el frente y confirma por serial local
 con un intercambio de referencias bajo prestamo exclusivo. El nuevo

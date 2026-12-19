@@ -1,4 +1,4 @@
-#include "../../ring3/desktop/surface_pair.h"
+#include "../../ring3/desktop/surface/surface_pair.h"
 #include <assert.h>
 
 int main(void)

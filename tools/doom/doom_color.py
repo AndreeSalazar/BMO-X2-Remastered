@@ -14,7 +14,7 @@ from tools.input.usb_bench import controller_args
 from tools.platform.platform_contract import H, LLVM, PAGE, ROOT, require, run, sha256
 import capstone as cs
 
-CLIENT_SOURCE = "ring3/desktop/doom_color.rs"
+CLIENT_SOURCE = "ring3/desktop/doom/doom_color.rs"
 SOURCE_HEADER = b"P6\n640 400\n255\n"
 TAG = 0x46524d31
 LOAD = struct.Struct("<II6Q")
@@ -25,7 +25,7 @@ def compile_client(folder):
     run("rustc","--target=x86_64-unknown-none","--edition=2024","-Dwarnings",
         "--crate-type=staticlib","-Copt-level=s","-Cpanic=abort","-Crelocation-model=static",
         "-Cno-redzone=yes","-Cjump-tables=no","-Clto=fat",CLIENT_SOURCE,"-o",archive)
-    run(LLVM/"ld.lld.exe","-m","elf_x86_64","-T","ring3/desktop/display.ld","--gc-sections",
+    run(LLVM/"ld.lld.exe","-m","elf_x86_64","-T","ring3/desktop/qemu/display.ld","--gc-sections",
         "--build-id=none",archive,"-o",elf)
     sizes = {p[0]:list(map(int,p[1:])) for line in run(LLVM/"llvm-size.exe","-A",elf).splitlines()
              if (p:=line.split()) and p[0].startswith(".") and not p[0].startswith(".debug")}

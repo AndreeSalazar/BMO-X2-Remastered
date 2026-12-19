@@ -1,9 +1,10 @@
 //! Inventario visible del perfil Q35. Solo salida por la puerta conocida.
 #![no_std]
-#[path="../input/call.rs"]
+#[path="../../input/call.rs"]
 #[allow(dead_code)]
 mod call;
 mod cabina_theme;
+#[path = "../render/typeface.rs"]
 mod typeface;
 use call::{request, expect, Reply};
 use cabina_theme::{BG,CARD,DIM,INK,LIVE,PANEL,WAIT};

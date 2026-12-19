@@ -1,10 +1,12 @@
 //! Variante Q35, tablero acotado en Rust y scanline existente.
 #![no_std]
-#[path="../input/call.rs"]
+#[path="../../input/call.rs"]
 #[allow(dead_code)]
 mod call;
 mod cabina;
+#[path = "../workspace/spaces.rs"]
 mod spaces;
+#[path = "../render/typeface.rs"]
 mod typeface;
 use call::{request, expect, Reply};
 use spaces::Spaces;

@@ -1,6 +1,6 @@
 //! Variante Q35: el lector entrega HID real al adaptador C de Doom.
 #![no_std]
-#[path="../input/call.rs"]
+#[path="../../input/call.rs"]
 #[allow(dead_code)]
 mod call;
 use call::{Reply,request};
