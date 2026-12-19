@@ -71,8 +71,8 @@ the desktop and the game together. Run
 the driver receives live virtual USB input while the Ring 3 engine runs.
 It records the game's output from RAM. Use `python -B -m tools doom_usb_live --video`
 to verify the VGA output pixel by pixel and `python -B -m tools doom_usb_live --show`
-to open the playable QEMU window. F4 focuses the game; F5 or Super releases
-game input. The engine still uses a simulated clock, and this profile
+to open the playable QEMU window. The game starts with input enabled.
+`INPUT ON/OFF` shows game focus; F5 or Super releases it, and F4 restores it. The engine still uses a simulated clock, and this profile
 does not replace the regular desktop. Add `--hud` to show the BMO port of
 MangoHud FPS and frame-time metrics. It uses the Q35 HPET after the last
 scanline copy, not the engine's simulated time; it does not measure the

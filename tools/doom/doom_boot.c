@@ -45,7 +45,11 @@ _Noreturn void bmo_doom_boot(const void *wad,size_t bytes)
     bmo_doom_boot_phase=2;
     doomgeneric_Create((int)(sizeof(args)/sizeof(*args)-1),args);
     bmo_doom_boot_phase=3;
+#ifdef BMO_DOOM_INTERACTIVE
+    for (;;) {
+#else
     for (unsigned i=0;i<MAX_TICKS;++i) {
+#endif
 #ifdef BMO_DOOM_LIVE
         bmo_doom_pump();
 #endif

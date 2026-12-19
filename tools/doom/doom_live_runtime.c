@@ -46,14 +46,36 @@ _Noreturn void bmo_doom_retire(int status)
     __builtin_unreachable();
 }
 
+#ifdef BMO_DOOM_AUTOFOCUS
+static unsigned first_usb_session,autofocus_pending=1;
+static void maybe_focus(void)
+{
+    if (autofocus_pending && first_usb_session && bmo_doom_frames_after_create) {
+        autofocus_pending=0;
+        bmo_input_focus(&input,1);
+        bmo_doom_input_pose[3]=1;
+    }
+}
+#endif
+
 static void pump(unsigned wait)
 {
     const struct reply r=bmo_live_call(rx,wait,0,0);
     uint64_t word=r.word;
     if (r.status==0) {
+#ifdef BMO_DOOM_AUTOFOCUS
+        if (word==0x10003 && autofocus_pending && !first_usb_session) {
+            first_usb_session=1;
+            maybe_focus();
+        } else
+#endif
         if (word==0x1013d && !input.focused) bmo_input_focus(&input,1);
-        else if (word==0x10003 || word==0x20003 || word==0x101e3 || word==0x101e7 || word==0x1013e)
+        else if (word==0x10003 || word==0x20003 || word==0x101e3 || word==0x101e7 || word==0x1013e) {
+#ifdef BMO_DOOM_AUTOFOCUS
+            autofocus_pending=0;
+#endif
             bmo_input_focus(&input,0);
+        }
         else if ((word>>16)!=1 || ((word&255)!=0x3d && (word&255)!=0xe3 && (word&255)!=0xe7))
             bmo_input_word(&input,word);
     } else if (r.status==-2 && rx==0x10005) {
@@ -162,6 +184,32 @@ static void hud_receipt(unsigned frame,uint64_t timestamp)
 }
 #endif
 
+#ifdef BMO_DOOM_AUTOFOCUS
+static void focus_badge(unsigned y,volatile uint32_t *line)
+{
+    if (y<556 || y>=580) return;
+    const uint32_t background=input.focused?0x19543a:0x782b28;
+    for (unsigned x=0;x<118;++x) line[x]=background;
+    if (y<563 || y>=573) return;
+    static const uint8_t glyph[9][5]={
+        {7,2,2,2,7}, {5,7,7,7,5}, {6,5,6,4,4}, {5,5,5,5,7},
+        {7,2,2,2,2}, {7,5,5,5,7}, {5,5,7,5,5}, {7,4,6,4,4}, {0,0,0,0,0}
+    };
+    static const uint8_t active[]={0,1,2,3,4,8,5,1};
+    static const uint8_t released[]={0,1,2,3,4,8,5,7,7};
+    const uint8_t *text=input.focused?active:released;
+    const unsigned count=input.focused?sizeof(active):sizeof(released);
+    for (unsigned i=0;i<count;++i) {
+        const uint8_t bits=glyph[text[i]][(y-563)/2];
+        for (unsigned b=0;b<3;++b)
+            if (bits&(4U>>b)) {
+                unsigned x=10+8*i+2*b;
+                line[x]=line[x+1]=0xffffff;
+            }
+    }
+}
+#endif
+
 #ifdef BMO_DOOM_VIDEO
 static void scanout(const uint32_t *pixels,unsigned frame)
 {
@@ -184,6 +232,9 @@ static void scanout(const uint32_t *pixels,unsigned frame)
 #ifdef BMO_DOOM_HUD
         bmo_mango_paint(y,line,hud_view);
 #endif
+#ifdef BMO_DOOM_AUTOFOCUS
+        focus_badge(y,line);
+#endif
         const struct reply r=bmo_live_call(rx+4,8,y,1);
         if (r.status) bmo_doom_retire(15);
 #ifdef BMO_DOOM_HUD
@@ -205,6 +256,9 @@ int bmo_doom_present(const uint32_t *pixels)
     uint32_t angle;
     if (!bmo_doom_pose(&x,&y,&angle)) return 1;
     unsigned frame=++bmo_doom_frames_after_create;
+#ifdef BMO_DOOM_AUTOFOCUS
+    if (frame==1) maybe_focus();
+#endif
     bmo_doom_input_pose[0]=(uint32_t)x;
     bmo_doom_input_pose[1]=(uint32_t)y;
     bmo_doom_input_pose[2]=angle;

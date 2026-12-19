@@ -64,6 +64,7 @@ def observe(m,case,l,entries,plan):
     segment=plan["segments"][2]
     hud=plan.get("mango_hud")=="hpet10ns"
     clock=plan.get("game_clock")=="hpet10ns"
+    autofocus=plan.get("autofocus",False)
     def pointer(name):
         return base+l["doom_data"]+marks["bmo_doom_"+name]-segment["va"]
     probe=("boot_phase","frames_after_create","frame_ready","input_pose","input_events","exit_probe")
@@ -142,7 +143,7 @@ def observe(m,case,l,entries,plan):
         return dict(elapsed_hpet_ticks=elapsed,game_tics=tics,game_tics_per_second=round(hz,2),
                     usb_received=received,usb_injected=pulses)
 
-    def frame(name,snap):
+    def frame(name,snap,focused=None):
         if not plan.get("scanout"):
             color=pixels()
             (case/(name+".png")).write_bytes(png(color))
@@ -162,6 +163,23 @@ def observe(m,case,l,entries,plan):
                 expected=scale(color)
                 stats=None
                 checked=480000
+                badge=None
+                if autofocus:
+                    rows=[556*2400+i*2400 for i in range(24)]
+                    badge_color=rgb[rows[0]:rows[0]+3]
+                    colors={bytes.fromhex("19543a"):"on",bytes.fromhex("782b28"):"off"}
+                    require(badge_color in colors,"falta el testigo de foco")
+                    badge=colors[badge_color]
+                    if focused is not None:
+                        require(badge==("on" if focused else "off"),"testigo de foco incorrecto")
+                    edited=bytearray(rgb)
+                    for offset in rows:
+                        require(rgb[offset:offset+3]==badge_color,"borde del testigo de foco")
+                        edited[offset:offset+354]=expected[offset:offset+354]
+                    visible=bytes(edited)
+                    checked-=118*24
+                else:
+                    visible=rgb
                 if hud:
                     panel=[]
                     for y in range(42):
@@ -169,7 +187,7 @@ def observe(m,case,l,entries,plan):
                         cut=start+576*3
                         panel.append(rgb[start:cut])
                         require(rgb[cut:start+2400]==expected[cut:start+2400],"HUD sale de su recorte")
-                    require(rgb[42*2400:]==expected[42*2400:],"HUD cambia pixeles del juego")
+                    require(visible[42*2400:]==expected[42*2400:],"HUD cambia pixeles del juego")
                     panel=b"".join(panel)
                     colors=set(panel[i:i+3] for i in range(0,len(panel),3))
                     require({bytes.fromhex("10181f"),bytes.fromhex("f0f3f5")}<=colors
@@ -177,9 +195,9 @@ def observe(m,case,l,entries,plan):
                     stats=hud_probe(receipt)
                     checked-=576*42
                 else:
-                    require(rgb==expected,"VGA no coincide con el cuadro completo del motor")
+                    require(visible==expected,"VGA no coincide con el cuadro completo del motor")
                 (case/(name+"-vga.png")).write_bytes(png(rgb,800,600))
-                return dict(ready=receipt,rgb_sha256=sha256(rgb),pixels_verified=checked,hud=stats)
+                return dict(ready=receipt,rgb_sha256=sha256(rgb),pixels_verified=checked,hud=stats,badge=badge)
             finally:
                 m.command("cont")
                 time.sleep(.035)
@@ -202,7 +220,25 @@ def observe(m,case,l,entries,plan):
         time.sleep(.003)
     else:
         raise ValueError("sin ventana estable para verificar la PD del driver")
-    before=frame("map01-inicio",initial)
+    before=frame("map01-inicio",initial,True if autofocus else None)
+    keys_at_start=0
+    focus_proof=None
+    if autofocus:
+        require(initial["focus"]==1,"falta el foco inicial interactivo")
+        # La primera tecla de juego es W. No se manda F4 ni un clic al invitado.
+        send(key("w",True))
+        moved=wait("W inicial",lambda s:s["events"][0]==1 and s["pose"][:2]!=initial["pose"][:2])
+        send(key("f5",True))
+        off=wait("F5 suelta W",lambda s:s["focus"]==0 and s["events"]==[2,0]
+                 and s["ready"]>moved["ready"])
+        released=frame("foco-suelto",off,False)
+        send(key("w",False))
+        wait("W arriba sin foco",lambda s:s["last_word"]==0x1001a)
+        send(key("f5",False))
+        wait("F5 arriba",lambda s:s["last_word"]==0x1003e)
+        initial=wait("reposo inicial",lambda s:s["frames"]>=off["frames"]+64)
+        keys_at_start=2
+        focus_proof=dict(first_key="W",no_f4=True,active=before["badge"],released=released["badge"])
     clock_proof=None
     if clock:
         quiet=sample_rate()
@@ -217,10 +253,10 @@ def observe(m,case,l,entries,plan):
     send(key("f4",False))
     wait("f4 arriba",lambda s:s["last_word"]==0x1003d)
     send(key("w",True))
-    walking=wait("avance",lambda s:s["events"][0]==1 and s["pose"][:2]!=initial["pose"][:2])
+    walking=wait("avance",lambda s:s["events"][0]==keys_at_start+1 and s["pose"][:2]!=initial["pose"][:2])
     wait("avance sostenido",lambda s:s["frames"]>=walking["frames"]+8)
     send(key("meta_l",True))
-    blur=wait("liberacion",lambda s:s["focus"]==0 and s["events"]==[2,0])
+    blur=wait("liberacion",lambda s:s["focus"]==0 and s["events"]==[keys_at_start+2,0])
     stopped=wait("inercia",lambda s:s["frames"]>=blur["frames"]+47)
     if clock:
         # Cuadros y tics ya no son equivalentes: exigir reposo observado.
@@ -234,7 +270,7 @@ def observe(m,case,l,entries,plan):
             raise ValueError("el jugador no quedo en reposo: "+str(stopped))
     send(move(43,0))
     silent=wait("raton sin foco",lambda s:s["last_word"]==0x3002b and s["frames"]>=stopped["frames"]+3)
-    require(silent["pose"]==stopped["pose"] and silent["events"]==[2,0],
+    require(silent["pose"]==stopped["pose"] and silent["events"]==[keys_at_start+2,0],
             f"recibio datos sin foco: {silent} frente a {stopped}")
     send(key("w",False))
     wait("w arriba",lambda s:s["last_word"]==0x1001a)
@@ -245,7 +281,7 @@ def observe(m,case,l,entries,plan):
     send(key("f4",False))
     wait("f4 arriba de nuevo",lambda s:s["last_word"]==0x1003d)
     send(move(-19,0))
-    turned=wait("giro",lambda s:s["events"]==[2,1] and s["pose"][2]!=silent["pose"][2])
+    turned=wait("giro",lambda s:s["events"]==[keys_at_start+2,1] and s["pose"][2]!=silent["pose"][2])
     require(turned["pose"][:2]==stopped["pose"][:2],"giro horizontal traslado al jugador")
     end=wait("cuadro final",lambda s:s["ready"]>=turned["frames"]+3)
     after=frame("map01-giro",end)
@@ -262,7 +298,7 @@ def observe(m,case,l,entries,plan):
     require(total==m.memory(H+l["received"]) and total>=13
             and m.memory(H+l["last_fault"])==0,"balance USB")
     return dict(initial=initial,focus=focus,walking=walking,blur=blur,stopped=stopped,
-        silent=silent,turned=turned,frames=[before,after],sent=total,received=total,pte_count=mapped,clock=clock_proof)
+        silent=silent,turned=turned,frames=[before,after],sent=total,received=total,pte_count=mapped,clock=clock_proof,autofocus=focus_proof)
 
 
 def scale(rgb):
@@ -283,24 +319,28 @@ def main():
     mode.add_argument("--show",action="store_true",help="Jugar en la ventana QEMU (F4 enfoca, F5 suelta)")
     p.add_argument("--hud",action="store_true",help="Telemetria MangoHud por recibos HPET")
     p.add_argument("--clock",action="store_true",help="Reloj monotonico HPET y prueba de ritmo USB")
+    p.add_argument("--autofocus",action="store_true",help="Verificar el foco inicial de la ventana de juego")
     args=p.parse_args()
-    video=args.video or args.show or args.hud or args.clock
+    autofocus=args.autofocus or args.show
+    video=args.video or args.show or args.hud or args.clock or autofocus
     folder=Path(tempfile.mkdtemp(prefix="doom-usb-live-",dir=ROOT/"build/host")).relative_to(ROOT)
     print(folder,flush=True)
     app=args.elf
     if app is None:
         out=folder/"app"
         out.mkdir()
-        launch(out.resolve(),usb_live=True,video=video,hud=args.hud,clock=args.clock)
+        launch(out.resolve(),usb_live=True,video=video,hud=args.hud,clock=args.clock,
+               autofocus=autofocus)
         app=out/"doom.elf"
     plan=json.loads(app.with_name("loader.json").read_bytes())
     require(plan["keys"]=="usb" and bool(plan.get("scanout"))==video
             and bool(plan.get("mango_hud"))==args.hud and bool(plan.get("game_clock"))==args.clock,
             "ELF de otro modo")
+    require(bool(plan.get("autofocus"))==autofocus,"ELF de otro modo de foco")
     blob,l,entries,rx=image(folder/"kernel",app,plan,video=video,hud=args.hud,clock=args.clock)
     print("RX",rx,flush=True)
     if args.show:
-        print("F4 da foco; F5 o Super liberan la entrada. Cierra QEMU para salir.",flush=True)
+        print("Entrada activa al inicio. F5 o Super liberan; F4 reactiva. Cierra QEMU para salir.",flush=True)
         boot((folder/"live").resolve(),blob,None,configure_machine=machine,
              interactive=True,interactive_title="BMO-X2_R / Freedoom Q35")
         return
@@ -310,6 +350,8 @@ def main():
         simulated_clock=not args.clock,game_clock=plan.get("game_clock"),mango_hud=plan.get("mango_hud"),rx_critical=rx[0],rx_aux=rx[1],elf_sha256=sha256(blob),result=result)
     (folder/"report.json").write_text(json.dumps(report,indent=2)+"\n","ascii")
     print("GREEN Q35: Doom en CPL3 avanza, para y gira con USB vivo en el mismo arranque.")
+    if autofocus:
+        print("GREEN INPUT ON/OFF: W inicial funciona sin F4.",result["autofocus"])
     if args.clock:
         print("GREEN reloj: Doom mantiene el ritmo con y sin USB.",result["clock"])
     if args.hud:

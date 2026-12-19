@@ -403,8 +403,11 @@ normal. El ELF no se instala. No se agregaron syscalls.
 ### Primera partida visible en la ventana Q35
 
 `python -B -m tools doom_usb_live --show` abre la variante de juego en
-QEMU. F4 enfoca el juego; F5 o Super liberan la entrada. WASD o flechas
-mueven al jugador; el raton gira la vista. Cerrar QEMU termina la prueba.
+QEMU. La entrada se activa al estar listos el USB y el primer cuadro.
+`INPUT ON/OFF` indica el foco del juego. F5 o Super lo sueltan y F4
+lo recupera. WASD o flechas mueven al jugador; el raton gira la vista.
+`--autofocus` verifica el arranque de la ventana: la primera tecla W
+mueve al jugador sin F4; F5 suelta W aun presionada y cambia el indicador. La ventana ya no corta tras 4096 iteraciones; cerrar QEMU termina la partida.
 No se instala nada ni se modifica la imagen del escritorio normal.
 
 La imagen 640x400 se escala por vecino mas cercano a 800x500, centrada

@@ -34,7 +34,7 @@ potencia se omiten: no hay una fuente valida para esas metricas.
 - `python -B -m tools doom_usb_live --hud`: comprobacion QEMU de
   monitor, USB y testigos de HPET, reporte JSON y capturas VGA.
 - `python -B -m tools doom_usb_live --show --hud`: ventana de prueba.
-  F4 enfoca el juego, F5 suelta la entrada. Sin cambios de arranque.
+  El juego abre enfocado; F5 suelta la entrada y F4 la recupera. Sin cambios de arranque.
 
 Siguiente: mover este consumidor al compositor persistente cuando
 publique recibos de cuadro. Primero comparar coste del panel
