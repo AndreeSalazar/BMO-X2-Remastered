@@ -109,8 +109,17 @@ _start:
     mov al, NUM_PERIODS-1
     out dx, al
     lea edx, [r13+0x1b]
+%ifdef DELEGATE_IRQ
+    call irq_setup
+    lea edx, [r13+0x1b]
+%endif
 %ifdef SEND
     mov al, 1
+%ifdef DELEGATE_IRQ
+%ifndef SUPPRESS_IRQ
+    mov al, 5 ; RUN + LVBIE, solo avisa al terminar el lote.
+%endif
+%endif
 %else
     xor eax, eax
 %endif
@@ -128,7 +137,9 @@ _start:
     mov [r14+8], rax
     call position
     mov [r14+4], eax
-%ifdef SEND
+%ifdef DELEGATE_IRQ
+    call irq_wait
+%elifdef SEND
     mov ecx, 0x1000000
 .wait:
     lea edx, [r13+0x16]
@@ -225,7 +236,14 @@ section .bss nobits alloc noexec write align=4096
 bdl: resb 32*8
 alignb 16
 witness: resb 32
+%ifdef DELEGATE_IRQ
+    resb 8
+%endif
 alignb 16
 stack: resb 2048
 stack_top:
 image_end:
+
+%ifdef DELEGATE_IRQ
+%include "audio_delegate_irq.inc"
+%endif

@@ -797,6 +797,7 @@
     "tools.amd.audio_delegate": [
       "tools/amd/audio_delegate.asm",
       "tools/amd/audio_delegate.ld",
+      "tools/amd/audio_delegate_irq.inc",
       "kernel/entry/limine.inc"
     ],
     "tools.amd.frame_bands_smp": [

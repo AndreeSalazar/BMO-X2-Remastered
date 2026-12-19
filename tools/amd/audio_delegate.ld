@@ -11,6 +11,8 @@ SECTIONS {
     ASSERT(SIZEOF(.text) <= 512, "entrada fixture AC97")
     .text.device : { *(.text.device) } :code
     ASSERT(SIZEOF(.text.device) <= 512, "acceso AC97")
+    .text.irq : { *(.text.irq) } :code
+    ASSERT(SIZEOF(.text.irq) <= 512, "aviso de dispositivo")
     .limine_requests ALIGN(4096) : { KEEP(*(.limine_requests)) } :control
     .pcm ALIGN(4096) : { *(.pcm) } :pcm
     .bss ALIGN(4096) (NOLOAD) : { *(.bss) } :state

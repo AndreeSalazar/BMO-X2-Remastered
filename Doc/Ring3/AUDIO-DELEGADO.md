@@ -54,3 +54,28 @@ La siguiente prueba es mover la preparacion a un servicio Ring 3,
 entregar un prestamo DMA acotado, esperar el acuse del dispositivo y,
 solo entonces, reciclar el bufer. Separar siempre avance de la DMA,
 consumo del bufer y reproduccion fisica.
+
+## Esperar el aviso en vez de sondear AC97
+
+    python -B -m tools audio_delegate --irq --report build/host/audio-pair-rxuilpl9/report.json
+
+Modo experimental separado del banco anterior. En Q35 TCG el firmware
+entrego AC97 por INTx, linea 10. La prueba espera con STI/HLT. El handler
+solo acepta DCH/LVBCI del dispositivo, reconoce el estado y enmascara la
+linea; el PIT proporciona el limite de espera por una puerta distinta.
+Durante la espera, el bucle no lee AC97. El PIT sigue siendo periodico;
+no confundir ausencia de sondeo del dispositivo con ausencia de
+despertares de reloj.
+
+| Caso | IRQ AC97 | Fin de la espera | WAV |
+| --- | ---: | --- | --- |
+| RUN con aviso | 1 | Dispositivo | PCM exacto |
+| RUN sin aviso | 0 | Plazo del reloj | PCM exacto |
+| Sin RUN | 0 | Plazo del reloj | Sin muestras |
+
+El control intermedio prueba que salida PCM correcta no basta para
+atribuir el despertar a la IRQ. Ver [recibo](../../Reports/amd-audio-delegate-irq.json).
+Sigue siendo una sonda privilegiada de laboratorio: no verifica WAIT de
+un servicio CPL3, prestamo/revocacion IOMMU ni IRQ en metal. Lo siguiente
+es un plazo de un solo disparo y entregar ese recibo a un servicio de
+Ring 3 antes de considerar un controlador de produccion.
