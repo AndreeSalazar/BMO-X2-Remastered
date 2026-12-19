@@ -16,7 +16,10 @@ HEADER=b"P6\n800 600\n255\n"
 
 
 def check(m,c,labels,theme):
-    accent,card=map(bytes.fromhex,("5ef6dc","1a2740") if theme=="menta" else ("c4b6e8","24242b"))
+    colors={"neon":("65edf2","261936","344065","1a112a"),
+            "menta":("5ef6dc","1a2740","5ef6dc","0b1020"),
+            "grafito":("c4b6e8","24242b","c4b6e8","16161a")}
+    accent,card,edge,panel=map(bytes.fromhex,colors[theme])
     warning=bytes.fromhex("e9b86e")
     def regs():
         return m.command("human-monitor-command",**{"command-line":"info registers"})
@@ -57,7 +60,7 @@ def check(m,c,labels,theme):
     key("f2",True)
     waiting(4,2<<32|256,3<<16|2)
     cabin,cabin_hash=shot("cabina")
-    require(cabin(166,151)==accent and
+    require(cabin(166,151)==accent and cabin(166,153)==edge and cabin(167,154)==panel and
             cabin(186,222)==card and
             cabin(399,222)==card and home(166,151)!=cabin(166,151),
             "no se dibujaron los elementos de Cabina")
@@ -128,7 +131,7 @@ def check(m,c,labels,theme):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--show",action="store_true",help="Abrir la vista previa interactiva en QEMU")
-    p.add_argument("--theme",choices=("grafito","menta"),default="grafito")
+    p.add_argument("--theme",choices=("neon","grafito","menta"),default="neon")
     args=p.parse_args()
     folder=Path(tempfile.mkdtemp(prefix="cabina-",dir=ROOT/"build/host")).relative_to(ROOT)
     baseline=folder/"baseline"
@@ -136,7 +139,7 @@ def main():
     orig,base,original=build(baseline)
     stage=folder/"variant"
     stage.mkdir()
-    image,clients,labels=assemble(stage,live=True,live_cabina=True,cabina_menta=args.theme=="menta")
+    image,clients,labels=assemble(stage,live=True,live_cabina=True,cabina_theme=args.theme)
     pin,_=analyze(image,clients,labels,dependencies(stage))
     require(pin["clients"]["driver"]==orig["clients"]["driver"],"driver cambiado")
     at=0x1e0e

@@ -74,10 +74,11 @@ celdas. `--source qemu` no consulta Windows ni eleva sus casos a metal.
 
 ## Apariencia y severidad
 
-Grafito es el tema por defecto del banco (carbon, plata y lavanda).
-`python -B -m tools cabina_bench --show --theme menta` conserva la
-variante Azul Menta. La seleccion se aplica al construir la VM, sin
-agregar estado, puertas ni preferencias al kernel.
+Neon es el tema por defecto: fondo morado oscuro, seleccion cian y un
+borde de dos tonos fijo, sin animar ni repintar por el tema. Grafito y
+Azul Menta siguen disponibles con `--theme grafito` o `--theme menta`
+al ejecutar `python -B -m tools cabina_bench --show`. La paleta se fija
+al construir la VM, sin estado ni puertas nuevas en el kernel.
 
 El acento solo indica seleccion. El ambar identifica pendientes,
 ventana incompleta y el rechazo deliberado `INVOKE -2`; no es un fallo

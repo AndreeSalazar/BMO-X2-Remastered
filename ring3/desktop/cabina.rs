@@ -2,17 +2,21 @@
 #![forbid(unsafe_code)]
 use super::Canvas;
 
-// Grafito por defecto. Azul Menta selecciona la misma vista al compilar.
-#[cfg(not(cabina_menta))]
-const PALETTE:[u32;5]=[0x16161a,0x24242b,0xd3d0d8,0xadaab4,0xc4b6e8];
+// Neon por defecto. Alternativas eligen el mismo layout al compilar.
+#[cfg(not(any(cabina_grafito,cabina_menta)))]
+const PALETTE:[u32;7]=[0x100c1b,0x261936,0xd5cde4,0xae9ebf,0x65edf2,0x1a112a,0x344065];
+#[cfg(cabina_grafito)]
+const PALETTE:[u32;7]=[0x16161a,0x24242b,0xd3d0d8,0xadaab4,0xc4b6e8,0x16161a,0xc4b6e8];
 #[cfg(cabina_menta)]
-const PALETTE:[u32;5]=[0x0b1020,0x1a2740,0xe9f1ff,0x9aaecb,0x5ef6dc];
+const PALETTE:[u32;7]=[0x0b1020,0x1a2740,0xe9f1ff,0x9aaecb,0x5ef6dc,0x0b1020,0x5ef6dc];
 
 pub(super) const BG:u32=PALETTE[0];
 const CARD:u32=PALETTE[1];
 const INK:u32=PALETTE[2];
 const DIM:u32=PALETTE[3];
 pub(super) const LIVE:u32=PALETTE[4];
+const PANEL:u32=PALETTE[5];
+const EDGE:u32=PALETTE[6];
 const WAIT:u32=0xe9b86e;
 
 // Un codigo por hecho admitido. No se guardan teclas ni coordenadas.
@@ -58,8 +62,8 @@ impl Canvas<'_> {
 
     #[inline(never)]
     pub(super) fn cabin(&mut self,j:&Journal) {
-        self.rect(166,151,468,224,BG);
-        self.rect(166,151,468,3,LIVE);
+        self.rect(166,151,468,224,PANEL);
+        self.rect(166,151,468,3,if self.y==153 {EDGE} else {LIVE});
         self.label(186,167,3,"CABINA",INK);
         self.label(186,201,1,"RESUMEN",if j.events {DIM} else {LIVE});
         self.label(260,201,1,"EVENTOS",if j.events {LIVE} else {DIM});
