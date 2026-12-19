@@ -53,7 +53,7 @@ def verify_maps(ram,base,l,entries,video=False):
     return len(expected)
 
 
-def observe(m,case,l,entries,plan,proc=None):
+def observe(m,case,l,entries,plan,proc=None,stall_negative=False):
     def regs():
         return m.command("human-monitor-command",**{"command-line":"info registers"})
     state=regs()
@@ -346,6 +346,30 @@ def observe(m,case,l,entries,plan,proc=None):
             states.append(expected)
         require(not audio_fields()[0],"disparo antes de la entrada USB")
         send(key("ctrl",True))
+        if stall_negative:
+            marker=base+l["doom_data"]+marks["bmo_audio_pause_witness"]-segment["va"]
+            def armed():
+                return struct.unpack("<Q",ram(marker,8))[0]==1
+            limit=time.monotonic()+3
+            while not armed():
+                require(time.monotonic()<limit,"control: el disparo nunca entro al atasco")
+                time.sleep(.005)
+            regs_a=regs()
+            require("RIP=0000000000800010" in regs_a and "CPL=3" in regs_a,
+                    "control: el motor no esta en el JMP fijo")
+            frame_a=ram(pointer("frames_after_create"),4)
+            ticks_a=m.memory(H+l["ticks"])
+            count_a=audio_fields()[2]
+            limit=time.monotonic()+2
+            while m.memory(H+l["ticks"])-ticks_a<12:
+                require(time.monotonic()<limit,"control: no avanzan las interrupciones")
+                time.sleep(.004)
+            ticks_observed=m.memory(H+l["ticks"])-ticks_a
+            require(armed() and audio_fields()[1:3]==(0,count_a)
+                    and ram(pointer("frames_after_create"),4)==frame_a,
+                    "control negativo: el audio o el video avanzaron sin desvio")
+            return dict(clock_interrupts=ticks_observed,pcm_blocks=0,video_advanced=False,
+                        cpu_loop=True,dispatch=False)
         wait("disparo Doom",lambda state:audio_fields()[0]>=1)
         send(key("ctrl",False))
         meter_addr=base+l["doom_data"]+marks["bmo_audio_meter"]-segment["va"]
@@ -358,7 +382,7 @@ def observe(m,case,l,entries,plan,proc=None):
         wait("PCM del disparo",capture_ready)
         require(meter_seen>0,"el medidor de pistola no detecto el disparo")
         pause_proof=None
-        if plan.get("audio_pause"):
+        if plan.get("audio_pause") or plan.get("audio_stall"):
             pause_addr=base+l["doom_data"]+marks["bmo_audio_pause_witness"]-segment["va"]
             def pause_words():
                 return struct.unpack("<10Q",ram(pause_addr,80))
@@ -369,7 +393,14 @@ def observe(m,case,l,entries,plan,proc=None):
                     "la pausa no congelo el juego o no proceso todo el audio")
             wait("video reanudado",lambda state:state["frames"]>frame_b)
             pause_proof=dict(game_ms=(end-start)/100000,tic=tic_a,video_frame=frame_a,
-                             blocks_during_pause=after_pcm-before_pcm,resumed=True,separate_context=False)
+                             blocks_during_pause=after_pcm-before_pcm,resumed=True,separate_address_space=False)
+            if plan.get("audio_stall"):
+                spa=base+l["doom_data"]+marks["bmo_audio_stall_stacks"]-segment["va"]
+                old_stack,new_stack=struct.unpack("<2Q",ram(spa,16))
+                lo=plan["segments"][3]["va"]
+                require(lo+0x4000==new_stack<old_stack<plan["stack_top"],
+                        "pilas del motor y trabajador no separadas")
+                pause_proof.update(cpu_loop=True,clock_preempted=True,private_stack=True)
         words=audio_fields()
         address=base+l["doom_data"]+marks["bmo_audio_capture"]-segment["va"]
         raw=ram(address,BYTES)
@@ -466,7 +497,10 @@ def main():
                       help="Capturar PCM con reloj Rust y bloques de 5 ms; requiere --clock")
     mode.add_argument("--audio-1ms",dest="audio",action="store_const",const=1,
                       help="Capturar PCM con reloj Rust y bloques de 1 ms; requiere --clock")
-    p.add_argument("--pause-audio-test",action="store_true",
+    pause=p.add_mutually_exclusive_group()
+    pause.add_argument("--stall-audio-test",action="store_true",
+                       help="Atasco sin cesion: el temporizador entra al mezclador en otra pila")
+    pause.add_argument("--pause-audio-test",action="store_true",
                    help="Pausar el motor 500 ms tras el primer disparo; requiere --audio --clock")
     p.add_argument("--meter",action="store_true",help="Medidores por pista y recortes en la consola; requiere --listen")
     p.add_argument("--limit",action="store_true",help="Limitar picos stereo; requiere audio")
@@ -491,8 +525,10 @@ def main():
         p.error("--meter requiere --listen")
     if args.limit and not args.audio:
         p.error("--limit requiere --listen o --audio")
-    if args.pause_audio_test and (not args.audio or args.show or args.autofocus):
-        p.error("--pause-audio-test requiere --audio, sin --show ni --autofocus")
+    if (args.pause_audio_test or args.stall_audio_test) and (not args.audio or args.show or args.autofocus):
+        p.error("las pruebas de pausa/atasco requieren --audio, sin --show ni --autofocus")
+    if args.stall_audio_test and args.hud:
+        p.error("--stall-audio-test usa el perfil sin --hud")
     autofocus=args.autofocus or args.show
     video=args.video or args.show or args.hud or args.clock or autofocus or args.compositor
     require(video or not args.full_rows,"--full-rows requiere salida de video")
@@ -504,7 +540,7 @@ def main():
         out.mkdir()
         launch(out.resolve(),usb_live=True,video=video,hud=args.hud,clock=args.clock,
                autofocus=autofocus,full_rows=args.full_rows,compositor=args.compositor,audio=args.audio,audio_gain=args.gain,
-               audio_pause=args.pause_audio_test,audio_limit=args.limit)
+               audio_pause=args.pause_audio_test,audio_limit=args.limit,audio_stall=args.stall_audio_test)
         app=out/"doom.elf"
     plan=json.loads(app.with_name("loader.json").read_bytes())
     require(plan["keys"]=="usb" and bool(plan.get("scanout"))==video
@@ -512,7 +548,8 @@ def main():
             "ELF de otro modo")
     require(plan.get("audio_block_ms",0)==args.audio and plan.get("audio_gain",100)==args.gain,
             "ELF de otro modo de audio o ganancia")
-    require(bool(plan.get("audio_pause"))==args.pause_audio_test,"ELF de otro modo de pausa")
+    require(bool(plan.get("audio_pause"))==args.pause_audio_test and
+            bool(plan.get("audio_stall"))==args.stall_audio_test,"ELF de otro modo de pausa o atasco")
     require(bool(plan.get("audio_limit"))==args.limit,"ELF de otro modo de limitador")
     require(not args.audio or plan.get("audio_stream_version")==3,
             "ELF de audio anterior al flujo 1..5 ms; reconstruir sin --elf")
@@ -539,6 +576,12 @@ def main():
                 configure_machine=machine)
     report=dict(state="qemu",same_boot=True,real_usb_model=True,engine_cpl=3,scanout=video,
         dirty_rows=plan.get("dirty_rows",False),simulated_clock=not args.clock,game_clock=plan.get("game_clock"),mango_hud=plan.get("mango_hud"),rx_critical=rx[0],rx_aux=rx[1],elf_sha256=sha256(blob),result=result)
+    if args.stall_audio_test:
+        negative,nl,ne,_=image(folder/"kernel-negative",app,plan,video=video,hud=args.hud,
+                               clock=args.clock,stall_redirect=False)
+        report["stall_negative"]=boot((folder/"run-negative").resolve(),negative,
+            lambda m,c,p:observe(m,c,nl,ne,plan,p,stall_negative=True),configure_machine=machine)
+        print("GREEN control sin desvio:",report["stall_negative"],flush=True)
     (folder/"report.json").write_text(json.dumps(report,indent=2)+"\n","ascii")
     print("GREEN Q35: Doom en CPL3 avanza, para y gira con USB vivo en el mismo arranque.")
     if video:

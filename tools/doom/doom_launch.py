@@ -98,7 +98,7 @@ def usb_replay(report):
     return dict(WALK=walk["usb_word"],BLURRED=blur["usb_word"],TURN=turn["usb_word"])
 
 
-def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud=False,clock=False,autofocus=False,full_rows=False,compositor=False,audio=0,audio_gain=100,audio_pause=False,audio_limit=False):
+def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud=False,clock=False,autofocus=False,full_rows=False,compositor=False,audio=0,audio_gain=100,audio_pause=False,audio_limit=False,audio_stall=False):
     print(folder,flush=True)
     require(not audio or (usb_live and clock),"el audio necesita reloj HPET del invitado")
     build(folder,headers,audio,audio_gain,audio_limit)
@@ -118,9 +118,13 @@ def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud
         fixture_flags.append("-DBMO_DOOM_FULL_ROWS")
     if audio:
         fixture_flags.append("-DBMO_DOOM_AUDIO")
-    if audio_pause:
-        require(audio and not autofocus,"pausa de audio solo en el banco sin ventana")
+    if audio_pause or audio_stall:
+        require(audio and not autofocus and not (audio_pause and audio_stall),
+                "pausa o atasco solo en el banco de audio sin ventana")
         fixture_flags.append("-DBMO_DOOM_AUDIO_PAUSE")
+    if audio_stall:
+        require(not hud,"la sonda de atasco necesita el perfil sin HUD")
+        fixture_flags.append("-DBMO_DOOM_AUDIO_STALL")
     if clock:
         fixture_flags.append("-DBMO_DOOM_CLOCK")
     if autofocus:
@@ -142,7 +146,7 @@ def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud
     fixture=compile_guest(folder,provider,"-ffunction-sections","-fdata-sections",*fixture_flags)
     input_adapter=compile_guest(folder,"tools/doom/doom_input.c","-ffunction-sections","-fdata-sections")
     entry=folder/"entry.o"
-    run("nasm","-f","elf64","-Wall","-w-reloc-rel-dword","-Werror","tools/doom/doom_start.asm","-o",entry)
+    run("nasm","-f","elf64","-Wall","-w-reloc-rel-dword","-Werror",*((["-DBMO_DOOM_AUDIO_STALL=1"]) if audio_stall else []),"tools/doom/doom_start.asm","-o",entry)
     app=folder/"doom.elf"
     ring3=0x00800000 if usb_live else RING3
     command=(LLVM/"ld.lld.exe","-m","elf_x86_64","-static","--no-undefined","--gc-sections",
@@ -189,8 +193,15 @@ def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud
         info["audio_limit"]=audio_limit
         info["audio_gain"]=audio_gain
         info["audio_pause"]=audio_pause
-        if audio_pause:
+        info["audio_stall"]=audio_stall
+        if audio_pause or audio_stall:
             evidence["bmo_audio_pause_witness"]=syms["bmo_audio_pause_witness"]
+        if audio_stall:
+            require(syms["bmo_doom_stall_enter"]==ring3+0x10
+                    and syms["bmo_doom_stall_dispatch"]==ring3+0x30
+                    and raw[spec["segments"][0]["offset"]+0x10:spec["segments"][0]["offset"]+0x12]
+                    ==b"\xeb\xfe","entradas fijas de atasco y retorno")
+            evidence["bmo_audio_stall_stacks"]=syms["bmo_audio_stall_stacks"]
         for key in ("stream","stream_head","stream_trigger"):
             name="bmo_audio_"+key
             evidence[name]=syms[name]

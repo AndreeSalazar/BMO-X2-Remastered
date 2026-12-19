@@ -21,7 +21,7 @@ def put(path,data):
     path.write_text(data,"ascii",newline="\n")
 
 
-def overlay(folder,video=False,hud=False,clock=False):
+def overlay(folder,video=False,hud=False,clock=False,stall=False):
     def patch(name,*pairs):
         raw=(ROOT/"kernel"/name).read_text("ascii")
         for a,b in pairs:
@@ -106,6 +106,14 @@ def overlay(folder,video=False,hud=False,clock=False):
             "reader_loss:\n    jmp domain_fault\n"))
     else:
         patch("input/rebuild.inc",("    mov byte [closed], 4\n    jmp domain_fault","    jmp domain_fault"))
+    if stall:
+        require(clock and not hud,"perfil Q35 de atasco solo con reloj y sin HUD")
+        # La ruta normal solo cambia el PC de un JMP fijo a su delegado.
+        map_code=(ROOT/"kernel/doom_usb/doom_usb_map.inc").read_text("ascii")
+        anchor="    jmp schedule.doom_ip_ok"
+        require(map_code.count(anchor)==1,"desvio de reloj no localizado")
+        put(folder/"doom_usb_map.inc",map_code.replace(anchor,
+            "    cmp eax, 0x10\n    jne .other\n    or byte [rsp+8], 0x20\n.other:\n"+anchor))
     layout=(ROOT/"kernel/input/boot.ld").read_text("ascii")
     for a,b in (
         ("    aux PT_LOAD FLAGS(5);","""    aux PT_LOAD FLAGS(5);
@@ -175,7 +183,7 @@ def create_payload(folder,app,plan,clock=False):
     return entries,len(stub)
 
 
-def image(folder,app,plan,video=False,hud=False,clock=False):
+def image(folder,app,plan,video=False,hud=False,clock=False,stall_redirect=True):
     folder.mkdir()
     base=folder/"baseline"
     base.mkdir()
@@ -185,7 +193,8 @@ def image(folder,app,plan,video=False,hud=False,clock=False):
     driver=(folder/"driver.bin").read_bytes()
     entries,stub=create_payload(folder,app,plan,clock)
     require(not (hud or clock) or video,"perfil requiere scanout")
-    overlay(folder,video,hud,clock)
+    stall=bool(plan.get("audio_stall")) and stall_redirect
+    overlay(folder,video,hud,clock,stall)
     dbits=struct.unpack_from("<I",(folder/"driver.bits").read_bytes())[0]
     obj=folder/"boot.o"
     clock_flags=["-DDOOM_REAL_CLOCK=1"] if clock else []
@@ -218,6 +227,8 @@ def image(folder,app,plan,video=False,hud=False,clock=False):
     contract=json.loads((ROOT/"kernel/doom_usb/manifest.json").read_bytes())
     key=("clock_hud_rx_bytes" if hud else "clock_rx_bytes") if clock else (
         "hud_rx_bytes" if hud else "video_rx_bytes" if video else "rx_bytes")
+    if stall:
+        key="stall_rx_bytes"
     expected=contract.get(key)
     if expected is None:
         raise ValueError(f"falta fijar {key}: {lengths}")

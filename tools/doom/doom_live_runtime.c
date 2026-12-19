@@ -34,6 +34,10 @@ extern void bmo_doom_audio_toggle(unsigned);
 #ifdef BMO_DOOM_AUDIO_PAUSE
 extern volatile uint64_t bmo_audio_witness[18];
 volatile uint64_t bmo_audio_pause_witness[10];
+#ifdef BMO_DOOM_AUDIO_STALL
+volatile uint64_t bmo_audio_stall_stacks[2];
+extern void bmo_doom_stall_enter(void);
+#endif
 #endif
 #endif
 #else
@@ -144,6 +148,33 @@ static uint64_t clock_ticks(void)
 #ifdef BMO_DOOM_AUDIO
 uint64_t bmo_doom_audio_stamp(void) { return clock_ticks(); }
 
+#ifdef BMO_DOOM_AUDIO_PAUSE
+static void paused_audio(uint64_t start)
+{
+    uint64_t tick=clock_ticks();
+    do {
+        bmo_doom_audio_service(tick);
+        pump(1);
+        tick=clock_ticks();
+    } while (tick-start<500*HPET_TICKS_PER_MS);
+    game_paused_ticks+=tick-start;
+    bmo_audio_pause_witness[2]=tick;
+    bmo_audio_pause_witness[4]=bmo_doom_game_tic();
+    bmo_audio_pause_witness[6]=bmo_doom_frames_after_create;
+    bmo_audio_pause_witness[8]=bmo_audio_witness[1];
+    bmo_audio_pause_witness[9]=game_paused_ticks;
+}
+#ifdef BMO_DOOM_AUDIO_STALL
+void bmo_doom_stall_worker(uint64_t old_stack,uint64_t new_stack)
+{
+    if (bmo_audio_pause_witness[0]!=1 || new_stack>=old_stack) bmo_doom_retire(23);
+    bmo_audio_stall_stacks[0]=old_stack;
+    bmo_audio_stall_stacks[1]=new_stack;
+    paused_audio(bmo_audio_pause_witness[1]);
+}
+#endif
+#endif
+
 static void service_audio(uint64_t now)
 {
 #ifdef BMO_DOOM_AUDIO_PAUSE
@@ -155,18 +186,11 @@ static void service_audio(uint64_t now)
         bmo_audio_pause_witness[3]=bmo_doom_game_tic();
         bmo_audio_pause_witness[5]=bmo_doom_frames_after_create;
         bmo_audio_pause_witness[7]=bmo_audio_witness[1];
-        uint64_t tick=now;
-        do {
-            bmo_doom_audio_service(tick);
-            pump(1);
-            tick=clock_ticks();
-        } while (tick-now<500*HPET_TICKS_PER_MS);
-        game_paused_ticks+=tick-now;
-        bmo_audio_pause_witness[2]=tick;
-        bmo_audio_pause_witness[4]=bmo_doom_game_tic();
-        bmo_audio_pause_witness[6]=bmo_doom_frames_after_create;
-        bmo_audio_pause_witness[8]=bmo_audio_witness[1];
-        bmo_audio_pause_witness[9]=game_paused_ticks;
+#ifdef BMO_DOOM_AUDIO_STALL
+        bmo_doom_stall_enter();
+#else
+        paused_audio(now);
+#endif
         bmo_audio_pause_witness[0]=2;
         return;
     }

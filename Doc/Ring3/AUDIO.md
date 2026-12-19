@@ -244,3 +244,29 @@ limitador. `--limit` reduce ambos canales juntos al superar el techo S16
 de magnitud 32760 y recupera ganancia de forma gradual. No modifica el
 volumen de Windows. Es un techo de muestras sin anticipacion, no un
 limitador de pico verdadero ni normalizacion de sonoridad.
+
+## Sonda de atasco sin ceder el turno
+
+```powershell
+python -B -m tools doom_usb_live --clock --audio --stall-audio-test --compositor
+```
+
+La sonda admite el primer disparo real, guarda el tic y el cuadro de Doom
+y entra en un `JMP` sobre si mismo. No hay llamadas de Doom ni espera
+cooperativa dentro de ese bucle. Solo el temporizador del perfil Q35
+experimental puede cambiar ese PC especifico a una entrada conocida de
+Ring 3. El trabajador toma otra region de pila, conserva la del motor
+y completa los 84 bloques de 5 ms antes de devolver el control. El banco
+verifica que no avanzo un tic ni cuadro durante el atasco, que el video
+reaparece y que el PCM sigue igual a la referencia.
+
+El control reconstruye la misma imagen sin ese desvio. Debe observar
+el JMP en CPL3 y por lo menos doce interrupciones de reloj, sin nuevo
+PCM ni video. Asi no basta con mover la pausa a otra funcion de Doom.
+
+El desvio vive en la imagen generada en `build/`, no en los perfiles
+normales ni en el binario instalable. No agrega syscalls, mantiene
+los limites RX y no acepta destinos elegidos por la aplicacion.
+Este banco prueba una instruccion fija y una pila aparte en el mismo
+espacio de direcciones. No demuestra recuperacion ante cualquier
+cuelgue, aislamiento entre procesos ni continuidad del altavoz fisico.

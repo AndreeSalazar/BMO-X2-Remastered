@@ -46,6 +46,8 @@
     4090,
     4093
   ],
+  "stall_rx_bytes": [4090, 4095],
+  "stall_evidence": "python -B -m tools doom_usb_live --clock --audio --stall-audio-test --compositor",
   "clock_evidence": "python -B -m tools doom_usb_live --clock --hud",
   "clock_controls": [
     "consulta HPET no consume USB",
