@@ -125,3 +125,22 @@ python -B -m tools cabina_hw ram --run build/host/cabina-<id>/report.json
 
 El comando vuelve a cotejar reserva, huella del ELF y tabla guardada
 del mismo ensayo, no ejecuta un test destructivo de memoria.
+
+
+## Tres pestanas en el mismo arranque
+
+```powershell
+python -B -m tools cabina_bench --tabs
+python -B -m tools cabina_bench --tabs --show
+```
+
+F2 abre, F7 recorre Resumen, Hardware y Eventos, F8 recorre los
+dispositivos en Hardware y Esc cierra. El banco abre RAM y PCI, pasa
+a Eventos, coteja el retorno real `INVOKE -2` y vuelve al mismo
+Resumen. Mantiene el recuento de RAM del mismo ELF y la apertura VGA
+por separado. No agrega una puerta ni un prestamo de supervisor.
+
+Este cliente compacto usa entrada por teclado. Eventos muestra el
+recibo de prueba de la sesion, no el historial general con puntero
+del banco anterior. `--hardware` y el modo habitual quedan como
+bancos separados para cotejar sus contratos existentes.

@@ -47,7 +47,8 @@ def resume_map(role,blob,end):
 
 def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False, live=False, apps=False,
              apps_recovery=False, apps_doom_preview=False, live_surface=False, apps_surface_ipc=False,
-             apps_surface_rows=False, live_doom_input=False, live_cabina=False, cabina_theme="neon", cabina_hardware=False):
+             apps_surface_rows=False, live_doom_input=False, live_cabina=False, cabina_theme="neon", cabina_hardware=False, cabina_tabs=False):
+    require(not cabina_tabs or cabina_hardware,"pestanas requieren el perfil Hardware")
     require(not cabina_hardware or live_cabina,"hardware exclusivo de Cabina")
     require(cabina_theme in ("neon","grafito","menta") and
             (cabina_theme=="neon" or live_cabina),"paleta exclusiva de Cabina")
@@ -73,6 +74,8 @@ def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False
             source = "ring3/desktop/live_surface.rs" if live_surface else "ring3/desktop/live.rs"
             if live_cabina:
                 source = "ring3/desktop/live_cabina_hw.rs" if cabina_hardware else "ring3/desktop/live_cabina.rs"
+                if cabina_tabs:
+                    flags += ["--cfg","cabina_tabs"]
                 if cabina_theme!="neon":
                     flags += ["--cfg","cabina_"+cabina_theme]
             if live_doom_input:

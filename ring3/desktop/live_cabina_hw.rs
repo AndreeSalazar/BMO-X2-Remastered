@@ -25,15 +25,27 @@ impl Canvas<'_>{
     }
 
     #[inline(never)]
-    fn paint(&mut self,open:bool,page:u8){
+    fn paint(&mut self,open:bool,page:u8,#[cfg(cabina_tabs)] tab:u8){
         self.line.fill(BG);
         self.label(24,20,2,"BMO-X2_R / CABINA",INK);
+        #[cfg(not(cabina_tabs))]
         self.label(358,20,2,"HARDWARE",LIVE);
         self.label(635,20,1,"FUENTE / QEMU",DIM);
         self.rect(24,53,752,2,LIVE);
         if !open{
-            self.label(64,185,3,"F2 / HARDWARE",INK);
+            self.label(64,185,3,"F2 ABRIR CABINA",INK);
             return;
+        }
+        #[cfg(cabina_tabs)]
+        {
+            for (i,name) in ["RESUMEN","HARDWARE","EVENTOS"].iter().enumerate(){
+                self.label(356+80*i as i32,24,1,name,if i==usize::from(tab){LIVE}else{DIM});
+            }
+            self.label(32,556,1,"F7 VISTA / F8 DISPOSITIVO / ESC VOLVER",DIM);
+            if tab!=1 {
+                self.overview(tab);
+                return;
+            }
         }
         self.rect(24,76,178,448,PANEL);
         self.rect(218,76,558,448,PANEL);
@@ -70,7 +82,20 @@ impl Canvas<'_>{
             self.label(244,410,1,"APERTURA VGA / FUERA DE LA RAM BMO",DIM);
         }
         self.label(244,470,1,"INVENTARIO DEL INVITADO / NO ES METAL",DIM);
+        #[cfg(not(cabina_tabs))]
         self.label(32,556,1,"F2 ABRIR / F7 SIGUIENTE / F8 ANTERIOR / ESC VOLVER",DIM);
+    }
+
+    #[cfg(cabina_tabs)]
+    #[inline(never)]
+    fn overview(&mut self,tab:u8){
+        self.rect(24,76,752,448,PANEL);
+        let details=if tab==0 {["RESUMEN","BMO EN QEMU","USB Y VGA EN ESTA SESION","HARDWARE FISICO / NO MEDIDO"]}
+            else {["EVENTOS","INVOKE -2","RECHAZO DE PRUEBA","PERMISO DE OTRA GENERACION"]};
+        self.label(48,112,2,details[0],DIM);
+        self.label(48,177,4,details[1],if tab==0{INK}else{WAIT});
+        self.label(48,258,2,details[2],LIVE);
+        self.label(48,318,2,details[3],INK);
     }
 }
 
@@ -83,11 +108,19 @@ fn note(n:usize,value:u64){
 pub extern "C" fn start()->! {
     let (mut seen,mut frame,mut page,mut held,mut open)=(0u64,0u64,1u8,0u8,false);
     let mut rx=0x10005;
+    #[cfg(cabina_tabs)]
+    let mut tab=0u8;
     loop {
         match request(rx,1,0,0) {
             Reply(0,word)=>{
                 let change=if word==0x10003 || word==0x20003 {
                     held=0;
+                    #[cfg(cabina_tabs)]
+                    {
+                        let reply=request((rx+4)^0x30000,8,0,1);
+                        note(1,reply.0 as u64);
+                        expect(reply,-2);
+                    }
                     true
                 } else if word>>9==0x80 {
                     let code=word as u8;
@@ -104,18 +137,33 @@ pub extern "C" fn start()->! {
                         if bit==1 {open=!open;true}
                         else if !open {false}
                         else if bit==8 {open=false;true}
-                        else if bit==2 {page=if page==5 {0}else{page+1};true}
-                        else {page=if page==0 {5}else{page-1};true}
+                        else {
+                            #[cfg(not(cabina_tabs))]
+                            {
+                                if bit==2 {page=if page==5 {0}else{page+1};}
+                                else {page=if page==0 {5}else{page-1};}
+                                true
+                            }
+                            #[cfg(cabina_tabs)]
+                            {
+                                if bit==2 {tab=if tab==2 {0}else{tab+1};true}
+                                else if tab==1 {page=if page==5 {0}else{page+1};true}
+                                else {false}
+                            }
+                        }
                     }
                 } else {false};
                 if change {
                     for y in 0..600{
                         let line=unsafe{&mut *(0x402040 as *mut [u32;800])};
-                        Canvas{line,y}.paint(open,page);
+                        Canvas{line,y}.paint(open,page,#[cfg(cabina_tabs)] tab);
                         expect(request(rx+4,8,y as u64,1),0);
                     }
                     frame+=1;
-                    note(2,frame<<32|u64::from(open)<<8|u64::from(page));
+                    let stamp=frame<<32|u64::from(open)<<8|u64::from(page);
+                    #[cfg(cabina_tabs)]
+                    let stamp=stamp|u64::from(tab)<<16;
+                    note(2,stamp);
                 }
                 seen+=1;
                 note(0,seen);
