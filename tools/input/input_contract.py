@@ -47,7 +47,8 @@ def resume_map(role,blob,end):
 
 def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False, live=False, apps=False,
              apps_recovery=False, apps_doom_preview=False, live_surface=False, apps_surface_ipc=False,
-             apps_surface_rows=False, live_doom_input=False, live_cabina=False):
+             apps_surface_rows=False, live_doom_input=False, live_cabina=False, cabina_menta=False):
+    require(not cabina_menta or live_cabina,"paleta exclusiva de Cabina")
     require(not (live_surface or live_doom_input or live_cabina) or live,"fixture requiere escritorio directo")
     require(sum((live_surface,live_doom_input,live_cabina))<=1,"fixtures live incompatibles")
     require(not (apps_recovery or apps_doom_preview) or apps,"fixture requiere el perfil apps")
@@ -70,6 +71,8 @@ def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False
             source = "ring3/desktop/live_surface.rs" if live_surface else "ring3/desktop/live.rs"
             if live_cabina:
                 source = "ring3/desktop/live_cabina.rs"
+                if cabina_menta:
+                    flags += ["--cfg","cabina_menta"]
             if live_doom_input:
                 from tools.doom.native_c import compile_guest
                 source = "ring3/desktop/live_doom_input.rs"

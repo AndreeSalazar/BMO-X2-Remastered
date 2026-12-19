@@ -71,3 +71,17 @@ del nodo ni numero de serie. Un nodo USB no equivale necesariamente a
 un dispositivo fisico distinto (puede ser una interfaz). RAM instalada,
 visible y libre son cifras distintas; su coherencia no prueba las
 celdas. `--source qemu` no consulta Windows ni eleva sus casos a metal.
+
+## Apariencia y severidad
+
+Grafito es el tema por defecto del banco (carbon, plata y lavanda).
+`python -B -m tools cabina_bench --show --theme menta` conserva la
+variante Azul Menta. La seleccion se aplica al construir la VM, sin
+agregar estado, puertas ni preferencias al kernel.
+
+El acento solo indica seleccion. El ambar identifica pendientes,
+ventana incompleta y el rechazo deliberado `INVOKE -2`; no es un fallo
+del sistema. El rojo se reserva para un fallo real observado; este
+banco no pinta una alarma roja inventada. La pantalla actual conserva
+su tipografia de framebuffer y las vistas Resumen/Eventos. La vista
+Hardware completa de los mockups todavia no esta en este cliente.

@@ -15,7 +15,9 @@ from tools.platform.platform_contract import H, PAGE, ROOT, require, sha256
 HEADER=b"P6\n800 600\n255\n"
 
 
-def check(m,c,labels):
+def check(m,c,labels,theme):
+    accent,card=map(bytes.fromhex,("5ef6dc","1a2740") if theme=="menta" else ("c4b6e8","24242b"))
+    warning=bytes.fromhex("e9b86e")
     def regs():
         return m.command("human-monitor-command",**{"command-line":"info registers"})
     def key(code,down):
@@ -55,9 +57,9 @@ def check(m,c,labels):
     key("f2",True)
     waiting(4,2<<32|256,3<<16|2)
     cabin,cabin_hash=shot("cabina")
-    require(cabin(166,151)==bytes.fromhex("5ef6dc") and
-            cabin(186,222)==bytes.fromhex("1a2740") and
-            cabin(399,222)==bytes.fromhex("1a2740") and home(166,151)!=cabin(166,151),
+    require(cabin(166,151)==accent and
+            cabin(186,222)==card and
+            cabin(399,222)==card and home(166,151)!=cabin(166,151),
             "no se dibujaron los elementos de Cabina")
     key("f2",False)
     waiting(5,2<<32|256,3<<16|2)
@@ -70,18 +72,18 @@ def check(m,c,labels):
     key("f7",True)
     waiting(7,4<<32|256,1<<16|3,mode=events_flag,history=[1,3,4,0])
     events,events_hash=shot("cabina-eventos")
-    require(events(260,212)==bytes.fromhex("5ef6dc") and
-            events(186,212)!=bytes.fromhex("5ef6dc") and events_hash!=move_hash,"no cambio de vista")
+    require(events(260,212)==accent and
+            events(186,212)!=accent and events_hash!=move_hash,"no cambio de vista")
     # Primera letra de INVOKE en la fila original y tras filtrar el puntero.
-    require(all(events(x,286)==bytes.fromhex("e9f1ff") for x in range(252,257)),
+    require(all(events(x,286)==warning for x in range(252,257)),
             "el rechazo no aparecio en la vista")
     key("f7",False)
     waiting(8,4<<32|256,1<<16|3,mode=events_flag)
     key("f8",True)
     waiting(9,5<<32|256,1<<16|3,mode=events_flag|filter_flag,history=[1,3,4,0])
     filtered,filtered_hash=shot("cabina-filtro")
-    require(all(filtered(x,266)==bytes.fromhex("e9f1ff") for x in range(252,257)) and
-            filtered(252,286)!=bytes.fromhex("e9f1ff"),"el filtro oculto el retorno")
+    require(all(filtered(x,266)==warning for x in range(252,257)) and
+            filtered(252,286)!=warning,"el filtro oculto el retorno")
     require(filtered_hash!=events_hash,"no cambio el filtro")
     key("f8",False)
     waiting(10,5<<32|256,1<<16|3,mode=events_flag|filter_flag)
@@ -95,7 +97,7 @@ def check(m,c,labels):
     waiting(27,22<<32|256,1<<16|3,mode=events_flag,history=[1,3,4,0])
     unfiltered,burst_hash=shot("cabina-rafaga")
     require(burst_hash==events_hash and
-            all(unfiltered(x,286)==bytes.fromhex("e9f1ff") for x in range(252,257)),
+            all(unfiltered(x,286)==warning for x in range(252,257)),
             "los movimientos cambiaron la lista o desplazaron INVOKE -2")
     key("f8",False)
     waiting(28,22<<32|256,1<<16|3,mode=events_flag)
@@ -126,6 +128,7 @@ def check(m,c,labels):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--show",action="store_true",help="Abrir la vista previa interactiva en QEMU")
+    p.add_argument("--theme",choices=("grafito","menta"),default="grafito")
     args=p.parse_args()
     folder=Path(tempfile.mkdtemp(prefix="cabina-",dir=ROOT/"build/host")).relative_to(ROOT)
     baseline=folder/"baseline"
@@ -133,7 +136,7 @@ def main():
     orig,base,original=build(baseline)
     stage=folder/"variant"
     stage.mkdir()
-    image,clients,labels=assemble(stage,live=True,live_cabina=True)
+    image,clients,labels=assemble(stage,live=True,live_cabina=True,cabina_menta=args.theme=="menta")
     pin,_=analyze(image,clients,labels,dependencies(stage))
     require(pin["clients"]["driver"]==orig["clients"]["driver"],"driver cambiado")
     at=0x1e0e
@@ -146,10 +149,10 @@ def main():
     print(folder,flush=True)
     if args.show:
         boot((folder/"live").resolve(),image,None,interactive=True,
-             interactive_title="BMO-X2_R / Cabina")
+             interactive_title="BMO-X2_R / Cabina "+args.theme)
         return
-    result=boot((folder/"run").resolve(),image,lambda m,c,p:check(m,c,labels))
-    row=dict(state="qemu",ring3=True,kernel_feed=False,receipt_source="invoke_return",baseline_sha256=sha256(base),
+    result=boot((folder/"run").resolve(),image,lambda m,c,p:check(m,c,labels,args.theme))
+    row=dict(state="qemu",theme=args.theme,ring3=True,kernel_feed=False,receipt_source="invoke_return",baseline_sha256=sha256(base),
              variant_sha256=sha256(image),reader_bytes=len(clients["reader"]),**result)
     (folder/"report.json").write_text(json.dumps(row,indent=2)+"\n","ascii")
     print("GREEN Cabina Rust Q35",row)

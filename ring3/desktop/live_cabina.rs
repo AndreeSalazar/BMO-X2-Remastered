@@ -8,7 +8,7 @@ mod spaces;
 mod typeface;
 use call::{request, expect, Reply};
 use spaces::Spaces;
-use cabina::Journal;
+use cabina::{Journal, BG, LIVE};
 
 pub struct Canvas<'a> { line:&'a mut [u32;800], y:i32 }
 
@@ -27,12 +27,12 @@ impl Canvas<'_> {
     #[inline(never)]
     fn draw(&mut self,view:&Spaces,journal:&Journal) {
         let seat=view.seat();
-        self.line.fill(0x0b1020);
-        self.label(522,17,2,"F2 CABINA",0x5ef6dc);
+        self.line.fill(BG);
+        self.label(522,17,2,"F2 CABINA",LIVE);
         if seat.panel==1 {
             self.cabin(journal);
         }
-        self.rect(i32::from(seat.x),i32::from(seat.y),4,8,0x5ef6dc);
+        self.rect(i32::from(seat.x),i32::from(seat.y),4,8,LIVE);
     }
 }
 

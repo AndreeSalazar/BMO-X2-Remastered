@@ -2,11 +2,18 @@
 #![forbid(unsafe_code)]
 use super::Canvas;
 
-const CARD:u32=0x1a2740;
-const INK:u32=0xe9f1ff;
-const DIM:u32=0x9aaecb;
-const LIVE:u32=0x5ef6dc;
-const WAIT:u32=0xffc580;
+// Grafito por defecto. Azul Menta selecciona la misma vista al compilar.
+#[cfg(not(cabina_menta))]
+const PALETTE:[u32;5]=[0x16161a,0x24242b,0xd3d0d8,0xadaab4,0xc4b6e8];
+#[cfg(cabina_menta)]
+const PALETTE:[u32;5]=[0x0b1020,0x1a2740,0xe9f1ff,0x9aaecb,0x5ef6dc];
+
+pub(super) const BG:u32=PALETTE[0];
+const CARD:u32=PALETTE[1];
+const INK:u32=PALETTE[2];
+const DIM:u32=PALETTE[3];
+pub(super) const LIVE:u32=PALETTE[4];
+const WAIT:u32=0xe9b86e;
 
 // Un codigo por hecho admitido. No se guardan teclas ni coordenadas.
 #[derive(Default)]
@@ -51,7 +58,7 @@ impl Canvas<'_> {
 
     #[inline(never)]
     pub(super) fn cabin(&mut self,j:&Journal) {
-        self.rect(166,151,468,224,0x101729);
+        self.rect(166,151,468,224,BG);
         self.rect(166,151,468,3,LIVE);
         self.label(186,167,3,"CABINA",INK);
         self.label(186,201,1,"RESUMEN",if j.events {DIM} else {LIVE});
@@ -68,7 +75,7 @@ impl Canvas<'_> {
                 if j.visible(kind) {
 
                     self.value(198,y+5,1,seq);
-                    self.label(252,y+5,1,caption(kind),INK);
+                    self.label(252,y+5,1,caption(kind),if kind==4 {WAIT} else {INK});
                     y+=20;
                 }
                 seq=seq.saturating_sub(1);
@@ -78,7 +85,7 @@ impl Canvas<'_> {
             self.label(198,232,1,"CAMBIOS OBSERVADOS",DIM);
             self.label(410,232,1,"ULTIMO CAMBIO",DIM);
             self.value(198,250,2,j.total);
-            self.label(410,250,2,caption(j.recent[0]),INK);
+            self.label(410,250,2,caption(j.recent[0]),if j.recent[0]==4 {WAIT} else {INK});
             self.label(186,298,1,"RING 0 / RECIBO DE PRUEBA",WAIT);
 
         }
