@@ -11,6 +11,7 @@ Desde la raiz, con Visual Studio 2022 y su carga de trabajo C++:
 
 ```powershell
 python -B -m tools doom_host
+python -B -m tools doom_host --memory-wad
 python -B -m tools doom_host --play
 ```
 
@@ -27,6 +28,25 @@ en `freedoom-0.13.0`. El archivo esperado es
 `a8772e088847032510d97ba2312406a6998f21cbab44d4ff10696faa9c0ecd4b`.
 Conservar los avisos de licencia de ambos proyectos. El comando rechaza
 otro commit, cambios en el upstream y un IWAD distinto.
+
+## IWAD prestado en RAM
+
+`--memory-wad` carga el IWAD una vez en un bufer acotado de anfitrion
+y cierra el archivo antes de llamar a `doomgeneric_Create`. El proveedor
+esperado por DoomGeneric solo lee ese prestamo. `wad_span.c` valida la
+cabecera y la extension del directorio y acota cada copia al final del
+archivo, sin abrir archivos ni usar un asignador. La variante rechaza
+otros archivos WAD y no devuelve un alias escribible al motor.
+
+La partida Freedoom de referencia hizo 2693 lecturas del prestamo y
+consumo 15366675 bytes. Los 110 tics, 152 cuadros y el RGB final coincidieron
+con el proveedor stdio. Los controles cubren fin de archivo, desplazamiento
+extremo, directorio fuera de rango y firma equivocada.
+
+Esto prueba el proveedor en Windows, no un mapeo protegido en el invitado.
+El siguiente paso es prestar al cliente de Ring 3 una vista R/NX del
+IWAD desde el cargador, sin publicar direcciones supervisoras. La copia
+inicial de Windows no forma parte del adaptador invitado.
 
 ## Orden para QEMU
 

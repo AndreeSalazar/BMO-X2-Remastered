@@ -571,7 +571,13 @@
       "tools/amd/amd_threads.ps1"
     ],
     "tools.doom.doom_host": [
-      "tools/doom/host_smoke.c"
+      "tools/doom/host_smoke.c",
+      "tools/doom/wad_span.c",
+      "tools/doom/wad_span.h",
+      "tools/doom/wad_bridge.c",
+      "tools/doom/wad_bridge.h",
+      "tools/doom/wad_host.c",
+      "tools/doom/wad_host.h"
     ],
     "tools.amd.master_scaling_plan": [
       "Reports/amd-mp.json"

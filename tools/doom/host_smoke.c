@@ -5,6 +5,11 @@
 #include "doomgeneric.h"
 #include "doomkeys.h"
 #include "doomstat.h"
+#ifdef BMO_MEMORY_WAD
+#include "wad_bridge.h"
+#include "wad_host.h"
+#include "wad_span.h"
+#endif
 
 static uint32_t virtual_ms;
 static unsigned frames, changes, sent;
@@ -71,8 +76,35 @@ static int write_frame(void)
     return fclose(out) == 0;
 }
 
+#ifdef BMO_MEMORY_WAD
+static int check_wad_bounds(void)
+{
+    unsigned char bytes[32] = {'I','W','A','D',1,0,0,0,12};
+    struct bmo_wad_span span;
+    unsigned char out[4] = {0,0x55,0x55,0x55};
+    bytes[31] = 42;
+    if (!bmo_wad_bind(&span,bytes,sizeof(bytes))
+        || bmo_wad_read(&span,31,out,sizeof(out)) != 1 || out[0] != 42 || out[1] != 0x55
+        || bmo_wad_read(&span,32,out,sizeof(out)) || bmo_wad_read(&span,SIZE_MAX,out,sizeof(out))
+        || bmo_wad_read(&span,0,NULL,sizeof(out)) || bmo_wad_read(&span,0,out,0))
+        return 0;
+    bytes[4] = 2;
+    if (bmo_wad_bind(&span,bytes,sizeof(bytes)) || bmo_wad_read(&span,0,out,1))
+        return 0;
+    bytes[4] = 1;
+    bytes[0] = 'X';
+    return !bmo_wad_bind(&span,bytes,sizeof(bytes)) && !bmo_wad_bind(&span,bytes,11);
+}
+#endif
+
 int main(int argc, char **argv)
 {
+#ifdef BMO_MEMORY_WAD
+    if (!check_wad_bounds() || !bmo_host_load_iwad(argc,argv)) {
+        fprintf(stderr,"Fallo de contrato o prestamo IWAD\n");
+        return 2;
+    }
+#endif
     doomgeneric_Create(argc, argv);
     for (unsigned i = 0; i < 512; ++i) {
         virtual_ms += 29;
@@ -93,8 +125,18 @@ int main(int argc, char **argv)
             || !write_frame()) {
         fprintf(stderr, "Smoke fallo: tics=%d, cuadros=%u, cambios=%u, teclas=%u\n",
                 gametic - start_tic, frames, changes, sent);
+#ifdef BMO_MEMORY_WAD
+        bmo_host_release_iwad();
+#endif
         return 1;
     }
+#ifdef BMO_MEMORY_WAD
+    size_t reads = bmo_wad_reads(), bytes = bmo_wad_bytes_read();
+    bmo_host_release_iwad();
+    if (reads < 10 || bytes == 0)
+        return 3;
+    printf("BMO_DOOM_RAM_WAD %zu %zu\n",reads,bytes);
+#endif
     printf("BMO_DOOM_SMOKE %d %u %u %u %d %d\n", gametic - start_tic, frames,
            changes, sent, DOOMGENERIC_RESX, DOOMGENERIC_RESY);
     return 0;
