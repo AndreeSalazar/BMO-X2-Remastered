@@ -15,10 +15,47 @@ from tools.services.unified_bench import build, verify_cases
 from tools.platform.platform_contract import ROOT, PAGE, require, sha256
 
 OUT = ROOT/"Reports/closure.json"
+# Son requisitos de metal, no inferencias de los diagnosticos auxiliares.
+METAL_GATES = ("madt_single_bsp","pci_group","rid_and_dte","dma_and_drain",
+               "irq_delivery","integrated_metal_cases")
 
 
 def read(name):
     return json.loads((ROOT/"Reports"/(name+".json")).read_bytes())
+
+
+def check_qemu_scope(run,image):
+    # El informe unified v0.1 anterior no declara "profile". La huella
+    # se compara contra el manifiesto, nunca contra otro campo del informe.
+    require(run.get("state")=="qemu" and run.get("profile","unified")=="unified"
+            and run.get("frozen",False) is False and run.get("repeat") is True,
+            "cierre: alcance unified QEMU requerido")
+    row = run.get("cases",{}).get("persistent",{})
+    require(row.get("image_sha256")==image,"cierre: ELF no es el candidato unified")
+
+
+def check_scope_controls(manifest,run):
+    image = manifest["unified"]["image_sha256"]
+    check_qemu_scope(run,image)
+    wrong_image = manifest["parked"]["image_sha256"]
+    require(wrong_image!=image,"control: los ELF deben ser distintos")
+    controls = {
+        "parked": (read("parked"),"ELF"),
+        "sonda05": (read("ryzen-recovery"),"alcance"),
+        "perfil_rotulado": (dict(run,profile="parked"),"alcance"),
+        "metal_rotulado": (dict(run,state="metal"),"alcance"),
+        "freeze_manual": (dict(run,frozen=True),"alcance"),
+        "elf_distinto": (dict(run,cases={"persistent":{"image_sha256":wrong_image}}),"ELF"),
+        "sin_elf": (dict(run,cases={}),"ELF"),
+    }
+    for name,(sample,reason) in controls.items():
+        try:
+            check_qemu_scope(sample,image)
+        except ValueError as exc:
+            require(reason in str(exc),"control "+name+": causa distinta")
+        else:
+            raise ValueError("cierre: se acepto "+name)
+    return len(controls)
 
 
 def check_twelve(folder,image):
@@ -71,8 +108,8 @@ def assess(control,manifest,run):
     cpu = read("acpi-host")["madt"]
     v = b["observed"]
     controls = read("usb-b")["controls"]
-    require(run["state"]=="qemu" and run["repeat"] and cases["persistent"]["image_sha256"]==image
-            and controls["usb_b"]["sha256"]==image and controls["usb_b"]["debug"]=="KP!"
+    check_qemu_scope(run,image)
+    require(controls["usb_b"]["sha256"]==image and controls["usb_b"]["debug"]=="KP!"
             and not controls["usb_b"]["amdvi_writes"],"rechazo de grupo")
     require(all(k in cases for k in ("dual","preempt","cancel_equal","cancel_after","stale_reopen",
                                     "worker_bar","worker_usb","wrong_reply","no_receipt","restart"))
@@ -90,21 +127,8 @@ def assess(control,manifest,run):
     table = bridge["dte_pages"]*PAGE
     # Escenario contable. Sustituir las DTE de Q35 por la reserva de la sonda
     # deja fuera las necesidades futuras de cobertura, colas y remapeo.
-    reasons = []
-    if cpu["enabled"]!=1:
-        reasons.append("madt_single_bsp")
-    if any(len(r["members"])!=2 or not r["private"] or not r["acs_verified"]
-           for r in ryzen["branches"]):
-        reasons.append("pci_group")
-    if any(not bridge["first"]<=r<=bridge["last"] for r in v["rid"]) or table<plan["bytes"]:
-        reasons.append("rid_and_dte")
-    if not b["permissions"] or not int(v["control"][0],16)&1:
-        reasons.append("dma_and_drain")
-    if all(int(x,16)&0x10000 for x in v["rte"]) and all(not int(x,16)&3 for x in v["irq_flags"]):
-        reasons.append("irq_delivery")
-    # Estos informes solo observan diagnosticos. Nunca conceder un cierre
-    # por presencia de una captura o por cambiar el nombre de un perfil.
-    reasons.append("integrated_metal_cases")
+    # Los diagnosticos permiten orientar el trabajo. No pueden levantar
+    # ningun requisito hasta que exista un verificador del perfil en metal.
     return dict(version="0.1",target="1.0",unified_rx_lock=RX,driver_contract=qualify(pin,run),
                 twelve_cpu_control=control,twelve_cpu_variant=alternate,profile="unified",state="qemu",frozen=False,image_sha256=image,
                 contracts={n:sha256((ROOT/"Doc"/n).read_bytes().replace(b"\r\n",b"\n"))
@@ -114,18 +138,26 @@ def assess(control,manifest,run):
                 code_free=8192-pin["bytes"],data_bytes=pin["data_bytes"],q35_dte_bytes=table,
                 q35_rids=[bridge["first"],bridge["last"]],metal_rids=v["rid"],metal_enabled=cpu["enabled"],
                 observed_dte_bytes=plan["bytes"],projected_data_bytes=pin["data_bytes"]-table+plan["bytes"],
-                blockers=reasons)
+                blockers=list(METAL_GATES))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--record",action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--record",action="store_true")
+    mode.add_argument("--self-test",action="store_true",help="controles de alcance sin enlazar ni arrancar QEMU")
     parser.add_argument("--require-frozen",action="store_true",help="fallar si falta evidencia de cierre")
     args = parser.parse_args()
-    host = ROOT/"build/host"
-    host.mkdir(parents=True,exist_ok=True)
+    if args.self_test and args.require_frozen:
+        parser.error("--self-test no es una prueba de congelacion")
     manifest = json.loads((ROOT/"kernel/manifest.json").read_bytes())
     report = read("unified")
+    checked = check_scope_controls(manifest,report)
+    if args.self_test:
+        print("GREEN cierre: 1 informe admitido y",checked,"controles rechazados; sin evidencia de metal.")
+        return
+    host = ROOT/"build/host"
+    host.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="closure-",dir=host) as directory:
         folder = Path(directory)
         header,image,labels,controls = build(folder,manifest)

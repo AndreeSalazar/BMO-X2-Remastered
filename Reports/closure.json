@@ -60,7 +60,7 @@
     "INVOKE.md": "1f3c16a55946a5b96b794a9f9ff98a1fd94ef77f2beed5d3bf6840fbb3dc9f28",
     "Rule-RING0.md": "c9c29f9b55437bf80b48ef43443076438f057434998d6a28f4fedfa50179df7b",
     "Rule-RING3.md": "6e99f3238eab6b65c6a0673ca4d2a72d8610accb36c86618a1fd05f6fe773c64",
-    "Arquitectura/CIERRE-V1.md": "cc9571e6be29622f6003aac9755bfb25e5aaa485f215ae6b8a0799b755a94c97",
+    "Arquitectura/CIERRE-V1.md": "b7490551d1e1971eb9dcce9648dcd83da9f19b011d5f08ba7c6e502144f6b49d",
     "Dispositivos/DRIVERS-RING3.md": "f9a13633ff9fd229896a5557c2797b423158da0c4f8d2e96150b1a6003389aaa"
   },
   "qemu_cases": 73,

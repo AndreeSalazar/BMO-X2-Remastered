@@ -67,6 +67,19 @@ de supervisor, antes de otros costes. Esa cuenta no autoriza reservarlos.
 La [sonda 05](../Metal/SONDA-05.md) debe verificarse aparte y no cierra
 por si misma ningun requisito de DMA.
 
+## Meta-Kernel: identidad de la evidencia
+
+El juez vive en `tools/closure.py` y cuesta 0 B al kernel. Un resultado QEMU
+solo cubre el perfil y el ELF del manifiesto. El control auxiliar parked
+y la Sonda 05 siguen siendo utiles, pero no sustituyen al candidato.
+Cambiar a mano la marca de estado o de congelacion tampoco aporta evidencia.
+Hasta disponer del verificador de metal, el cierre conserva los seis
+requisitos abiertos, aunque un diagnostico auxiliar mejore.
+
+`python -B -m tools closure --self-test` ejecuta los controles de alcance
+sin enlazar ni arrancar QEMU. No sustituye la revision completa ni
+`python -B -m tools closure --require-frozen`.
+
 ## Decision y mantenimiento
 
 1. Antes de modificar un mecanismo, registrar consumidor, operacion,
