@@ -128,9 +128,68 @@ def check(m,c,labels,theme):
                 rgb=dict(home=home_hash,cabin=cabin_hash,pointer=move_hash,events=events_hash,
                          filtered=filtered_hash,burst=burst_hash,window=lost_hash,closed=closed_hash))
 
+def check_hardware(m,c,l,theme):
+    memory=m.command("query-memory-size-summary")["base-memory"]
+    cpus=len(m.command("query-cpus-fast"))
+    require((memory,cpus)==(128*1024**2,1),"el rotulo no coincide con la VM")
+    def regs():
+        return m.command("human-monitor-command",**{"command-line":"info registers"})
+    base=int(re.search(r"CR3=([0-9a-fA-F]+)",regs())[1],16)-5*PAGE
+    require(base%PAGE==0 and 0<base<=128*1024*1024-23*PAGE,"base Cabina Hardware")
+    rgb={}
+    def wait(events,stamp):
+        end=time.monotonic()+8
+        while time.monotonic()<end:
+            st=regs()
+            if "HLT=1" in st and f'RIP={H+l["device_resume"]:016x}' in st:
+                m.command("pmemsave",val=base+20*PAGE,size=24,filename="hardware-receipt.bin")
+                seen,_,mark=struct.unpack("<3Q",(c/"hardware-receipt.bin").read_bytes())
+                if seen==events:
+                    require(mark==stamp,f"vista {mark:x} != {stamp:x}")
+                    return
+            time.sleep(.01)
+        raise ValueError(f"no llego la entrada {events}")
+    def shot(name,page):
+        m.command("screendump",filename=name+".ppm")
+        raw=(c/(name+".ppm")).read_bytes()
+        require(raw.startswith(HEADER) and len(raw)==len(HEADER)+800*600*3,"captura VGA")
+        off=len(HEADER)+3*(32+(128+page*51)*800)
+        accent=bytes.fromhex({"neon":"65edf2","grafito":"c4b6e8","menta":"5ef6dc"}[theme])
+        require(raw[off:off+3]==accent,"seleccion distinta: "+name)
+        rgb[name]=sha256(raw[len(HEADER):])
+        m.command("screendump",filename=name+".png",format="png")
+    def press(code,seen,stamp):
+        for pos,down in enumerate((True,False)):
+            m.command("input-send-event",events=[dict(type="key",data=dict(
+                down=down,key=dict(type="qcode",data=code)))])
+            wait(seen+pos,stamp)
+    wait(3,1<<32|1)
+    order=[("f2","ram",1),("f8","cpu",0),("f8","desconocido",5),
+           ("f8","gpu",4),("f8","usb",3),("f8","pci",2)]
+    for i,(key,name,page) in enumerate(order,2):
+        press(key,2*i,i<<32|256|page)
+        shot(name,page)
+    press("esc",16,8<<32|2)
+    require(len(set(rgb.values()))==6,"paginas de hardware repetidas")
+    require(m.memory(H+l["sent"])==m.memory(H+l["received"])==17 and
+            m.memory(H+l["last_fault"])==0 and (c/"debug.log").read_text("ascii")=="K",
+            "entrada USB o reposo de Hardware")
+    return dict(vm_ram_bytes=memory,vm_vcpus=cpus,source="qemu_configuration",
+                keyboard_proof="17 guest messages matched",memory_test=False,
+                physical_devices_verified=False,idle_wait=True,rgb=rgb)
+
+
+def hardware_machine(args,name,bridge):
+    require(args[args.index("-m")+1]=="128M" and args[args.index("-smp")+1]=="1" and
+            args[args.index("-machine")+1]=="q35,accel=tcg","perfil distinto al rotulo Hardware")
+    require(not bridge,"Cabina Hardware espera el perfil directo")
+    return args
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--show",action="store_true",help="Abrir la vista previa interactiva en QEMU")
+    p.add_argument("--hardware",action="store_true",help="Abrir el perfil de detalle Hardware")
     p.add_argument("--theme",choices=("neon","grafito","menta"),default="neon")
     args=p.parse_args()
     folder=Path(tempfile.mkdtemp(prefix="cabina-",dir=ROOT/"build/host")).relative_to(ROOT)
@@ -139,7 +198,8 @@ def main():
     orig,base,original=build(baseline)
     stage=folder/"variant"
     stage.mkdir()
-    image,clients,labels=assemble(stage,live=True,live_cabina=True,cabina_theme=args.theme)
+    image,clients,labels=assemble(stage,live=True,live_cabina=True,cabina_theme=args.theme,
+                                  cabina_hardware=args.hardware)
     pin,_=analyze(image,clients,labels,dependencies(stage))
     require(pin["clients"]["driver"]==orig["clients"]["driver"],"driver cambiado")
     at=0x1e0e
@@ -150,12 +210,16 @@ def main():
             image[PAGE:at]+image[at+4:2*PAGE]==base[PAGE:at]+base[at+4:2*PAGE] and
             image[13*PAGE:14*PAGE]==base[13*PAGE:14*PAGE],"deriva RX supervisor")
     print(folder,flush=True)
+    params={"configure_machine":hardware_machine} if args.hardware else {}
     if args.show:
         boot((folder/"live").resolve(),image,None,interactive=True,
-             interactive_title="BMO-X2_R / Cabina "+args.theme)
+             interactive_title="BMO-X2_R / Cabina "+args.theme,**params)
         return
-    result=boot((folder/"run").resolve(),image,lambda m,c,p:check(m,c,labels,args.theme))
-    row=dict(state="qemu",theme=args.theme,ring3=True,kernel_feed=False,receipt_source="invoke_return",baseline_sha256=sha256(base),
+    observe=(lambda m,c,p:check_hardware(m,c,labels,args.theme)) if args.hardware else (
+            lambda m,c,p:check(m,c,labels,args.theme))
+    result=boot((folder/"run").resolve(),image,observe,**params)
+    row=dict(state="qemu",theme=args.theme,hardware=args.hardware,ring3=True,kernel_feed=False,
+             receipt_source=None if args.hardware else "invoke_return",baseline_sha256=sha256(base),
              variant_sha256=sha256(image),reader_bytes=len(clients["reader"]),**result)
     (folder/"report.json").write_text(json.dumps(row,indent=2)+"\n","ascii")
     print("GREEN Cabina Rust Q35",row)

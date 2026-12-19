@@ -86,3 +86,25 @@ del sistema. El rojo se reserva para un fallo real observado; este
 banco no pinta una alarma roja inventada. La pantalla actual conserva
 su tipografia de framebuffer y las vistas Resumen/Eventos. La vista
 Hardware completa de los mockups todavia no esta en este cliente.
+
+
+## Vista Hardware en el invitado
+
+```powershell
+python -B -m tools cabina_bench --hardware --show
+python -B -m tools cabina_bench --hardware
+```
+
+F2 abre la vista, F7 avanza, F8 retrocede y Esc cierra. Se navega entre
+RAM, CPU, PCI, USB, GPU y Desconocido sin acceso a memoria fisica
+arbitraria ni passthrough. La vista mantiene la paleta seleccionada
+del banco. `--show` sin `--hardware` conserva Resumen/Eventos.
+
+El arg de RAM/vCPU se valida antes de arrancar. El test lee por QMP
+la memoria base y cantidad de CPUs de esa VM, confirma los seis
+estados visuales y verifica el progreso del teclado USB hasta WAIT
+en el invitado. Por eso los 128 MiB y 1 vCPU dicen CONFIGURADO, no
+medido en metal. El detalle VGA no afirma aceleracion. PCI no es un
+censo completo, y la RAM fisica, la GPU fisica y los sensores
+siguen desconocidos. `cabina_hw` conserva las preguntas del host por
+separado; no se presentan los datos de Windows como hechos de BMO.

@@ -718,6 +718,8 @@
     "tools.desktop.cabina_bench": [
       "ring3/desktop/live_cabina.rs",
       "ring3/desktop/cabina.rs",
+      "ring3/desktop/live_cabina_hw.rs",
+      "ring3/desktop/cabina_theme.rs",
       "ring3/desktop/spaces.rs",
       "ring3/desktop/typeface.rs"
     ],
