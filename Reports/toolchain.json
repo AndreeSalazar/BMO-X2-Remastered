@@ -22,6 +22,7 @@
     "test_fault_contract": "tools.core.test_fault_contract",
     "dependencies": "tools.dependencies",
     "apps_bench": "tools.desktop.apps_bench",
+    "cabina_bench": "tools.desktop.cabina_bench",
     "desktop_preview": "tools.desktop.desktop_preview",
     "display_bench": "tools.desktop.display_bench",
     "live_bench": "tools.desktop.live_bench",
@@ -319,6 +320,12 @@
       "tools.input.input_bench",
       "tools.input.input_dma",
       "tools.input.input_inventory",
+      "tools.platform.platform_contract"
+    ],
+    "tools.desktop.cabina_bench": [
+      "tools.desktop.live_bench",
+      "tools.input.input_bench",
+      "tools.input.input_contract",
       "tools.platform.platform_contract"
     ],
     "tools.desktop.desktop_preview": [
@@ -698,6 +705,12 @@
     ]
   },
   "external": {
+    "tools.desktop.cabina_bench": [
+      "ring3/desktop/live_cabina.rs",
+      "ring3/desktop/cabina.rs",
+      "ring3/desktop/spaces.rs",
+      "ring3/desktop/typeface.rs"
+    ],
     "tools.desktop.refresh": [
       "Reports/apps-baseline.json",
       "tools/desktop/swap_test.rs",
@@ -1136,6 +1149,7 @@
     "tools.doom.doom_heap",
     "tools.doom.doom_iwad",
     "tools.desktop.apps_bench",
+    "tools.desktop.cabina_bench",
     "tools.desktop.live_surface",
     "tools.desktop.surface_ipc",
     "tools.desktop.surface_rows",
