@@ -2,11 +2,23 @@
 import os
 from pathlib import Path
 
-from tools.platform.platform_contract import LLVM,require,run
+from tools.platform.platform_contract import LLVM,ROOT,require,run
 
 LIBC = {"memcpy","memmove","memset","memcmp","strlen","strcmp","strncmp","strcasecmp","strncasecmp",
         "strchr","strrchr","strstr","strncpy","strdup","toupper","abs","atoi"}
 PORTABLE = ("tools/doom/libc_memory.c","tools/doom/libc_text.c")
+
+
+WAD_STDIO = {"fopen","fread","fseek","ftell","fclose","__errno_location"}
+
+
+def display_client_script(folder):
+    script = folder/"client.ld"
+    layout = (ROOT/"ring3/desktop/display.ld").read_text("ascii")
+    needle = "    . = ALIGN(4096);"
+    require(layout.count(needle)==1,"layout de display distinto")
+    script.write_text(layout.replace(needle,"    . = 0x403000;"),"ascii",newline="\n")
+    return script
 
 
 def compiler():

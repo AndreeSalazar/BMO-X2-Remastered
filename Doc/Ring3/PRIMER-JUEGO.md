@@ -176,11 +176,24 @@ la libc de Windows ni musl: las cabeceras externas solo sirven para
 las declaraciones del motor. `doom_elf` excluye estos simbolos de
 su lista de pendientes y no permite invocar una shell.
 
-Esto no provee aun la E/S del motor: faltan las llamadas de archivo
-y consola, formatos de salida y decimales, y los callbacks de reloj,
-teclado y video. El proximo puente de archivo debe abrir solo el WAD
-prestado; no debe simular permisos de escritura de configuracion
-o guardado que el invitado aun no ha recibido.
+### Apertura C del WAD, sin acceso general a archivos
+
+`python -B -m tools doom_iwad --stdio` ejecuta `fopen`, `fread`,
+`fseek`, `ftell` y `fclose` dentro del invitado. El adaptador acepta
+solo el nombre prestado en modo `r` o `rb`, mantiene un cursor de
+uso exclusivo y da errores por ruta distinta, escritura, doble
+apertura o posicion fuera del activo. Una lectura parcial devuelve
+solo los objetos completos que llegaron y deja intacto lo demas.
+
+El banco confirma que el invitado obtiene el mismo MAP01 y rechaza
+los tres archivos invalidos sin publicar. La sonda prueba tambien
+un cursor cerrado, EOF, desbordamiento de conteo y offsets extremos.
+Las paginas del IWAD siguen siendo R/NX y Ring 0 no cambia.
+`doom_elf` enlaza el adaptador C con el objeto del motor. El cargador
+futuro debe entregar el mismo IWAD al selector del motor y a stdio.
+No hay acceso al disco ni almacenamiento de configuracion o partidas.
+Aun faltan la salida de diagnostico, formatos, decimales y los
+callbacks de reloj, teclado y video antes de arrancar el motor.
 
 ## Orden para QEMU
 

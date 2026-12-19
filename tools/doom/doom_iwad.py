@@ -13,7 +13,7 @@ from tools.desktop.display_bench import machine, observe
 from tools.desktop.display_contract import (CLIENT, KERNEL, USER, assemble, analyze, decode,
                                             inspect_ops, stack_depth)
 from tools.doom.doom_host import LAB, IWAD
-from tools.doom.native_c import compile_wad
+from tools.doom.native_c import (WAD_STDIO,compile_guest,compile_wad,display_client_script)
 from tools.input.input_bench import boot
 from tools.platform.platform_contract import H, LLVM, PAGE, ROOT, require, run, sha256
 
@@ -33,9 +33,12 @@ def asset_machine(args,name,bridge):
     return args
 
 
-def rust_client(folder, length, use_c=False):
-    c_mode = ["--cfg","bmo_c_reader"] if use_c else []
-    objects = [compile_wad(folder)] if use_c else []
+def rust_client(folder, length, reader="rust"):
+    c_mode = [] if reader=="rust" else ["--cfg",{"c":"bmo_c_reader","stdio":"bmo_c_stdio"}[reader]]
+    objects = [compile_wad(folder)] if c_mode else []
+    if reader=="stdio":
+        objects.extend(compile_guest(folder,f"tools/doom/{name}.c","-DBMO_STDIO_FIXTURE")
+                       for name in ("wad_stdio","wad_stdio_probe"))
     old = os.environ.get("BMO_ASSET_BYTES")
     try:
         os.environ["BMO_ASSET_BYTES"] = str(length)
@@ -47,23 +50,33 @@ def rust_client(folder, length, use_c=False):
             os.environ.pop("BMO_ASSET_BYTES",None)
         else:
             os.environ["BMO_ASSET_BYTES"] = old
-    run(LLVM/"ld.lld.exe","-m","elf_x86_64","-T","ring3/desktop/display.ld","--gc-sections",
-        "--build-id=none",folder/"user.a",*objects,"-o",folder/"user.elf")
-    run(LLVM/"llvm-objcopy.exe","-O","binary",folder/"user.elf",folder/"user.bin")
+    elf = folder/"user.elf"
+    run(LLVM/"ld.lld.exe","-m","elf_x86_64","-T",display_client_script(folder),"--gc-sections",
+        "--build-id=none",folder/"user.a",*objects,"-o",elf)
+    run(LLVM/"llvm-objcopy.exe","-O","binary",elf,folder/"user.bin")
     raw = (folder/"user.bin").read_bytes()
+    sizes = {p[0]:list(map(int,p[1:])) for line in run(LLVM/"llvm-size.exe","-A",elf).splitlines()
+             if (p:=line.split()) and p[0].startswith(".") and not p[0].startswith(".debug")}
+    text_n = sizes.get(".text",[0,0])[0]
+    layout = {".text":[text_n,USER]}
+    if ".rodata" in sizes:
+        layout[".rodata"]=[len(raw)-3*PAGE,USER+3*PAGE]
+    require(29<=text_n<=3*PAGE and len(raw)<=4*PAGE and sizes==layout and
+            not any(raw[text_n:3*PAGE]) and (raw[:12]+raw[16:29]).hex()==
+            "57524889f74889d64889cae85e5f89c2b8010000000f050f0b","cliente RX y constantes R/NX")
     cpu = cs.Cs(cs.CS_ARCH_X86,cs.CS_MODE_64)
     cpu.detail = True
-    require(29<len(raw)<=PAGE and (raw[:12]+raw[16:29]).hex()==
-            "57524889f74889d64889cae85e5f89c2b8010000000f050f0b","cliente RX")
-    ops = decode(cpu,raw,USER,CLIENT|{"setb","adc","setl"})
-    if use_c:
-        symbols = run(LLVM/"llvm-nm.exe","--defined-only",folder/"user.elf")
-        require(all(any(line.endswith(" T "+name) for line in symbols.splitlines())
-                    for name in ("bmo_wad_bind","bmo_wad_read")),"proveedor C no enlazado")
+    ops = decode(cpu,raw[:text_n],USER,CLIENT|{"setb","adc","setl","jno"})
+    if c_mode:
+        symbols = run(LLVM/"llvm-nm.exe","--defined-only",elf)
+        names = {"bmo_wad_bind","bmo_wad_read"}
+        if reader=="stdio":
+            names |= WAD_STDIO
+        require(names<={line.split()[-1] for line in symbols.splitlines() if " T " in line},
+                "proveedor C no enlazado")
     sites,edges = inspect_ops(ops,True,raw)
     require(stack_depth(ops,edges)<PAGE and
             [i.address for i in ops if i.mnemonic=="syscall"]==[USER+25],"salida de usuario")
-    # El segmento fijo debe ocupar las mismas cuatro hojas que el perfil.
     (folder/"user.bin").write_bytes(raw.ljust(4*PAGE,b"\0"))
     return raw,sites
 
@@ -207,7 +220,12 @@ def pixel_words(raw):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--c-reader",action="store_true",help="usar el lector C del motor en Ring 3")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--c-reader",dest="reader",action="store_const",const="c",
+                       help="usar el lector C del motor en Ring 3")
+    modes.add_argument("--stdio",dest="reader",action="store_const",const="stdio",
+                       help="abrir el WAD prestado con fopen/fread en Ring 3")
+    parser.set_defaults(reader="rust")
     args = parser.parse_args()
     wad = WAD.read_bytes()
     require(sha256(wad)==IWAD,"IWAD no fijado")
@@ -221,7 +239,7 @@ def main():
             (ROOT/pin["sites"]).read_bytes()==sites.encode(),"perfil normal distinto")
     stage = work/"link"
     stage.mkdir()
-    client,client_sites = rust_client(stage,len(wad),args.c_reader)
+    client,client_sites = rust_client(stage,len(wad),args.reader)
     rows = {}
     # Conserva la longitud y el layout para que el rechazo dependa del invitado.
     at = struct.unpack_from("<I",wad,8)[0]
@@ -251,7 +269,7 @@ def main():
         print(name,row["debug"],row["turns"],flush=True)
     (work/"report.json").write_text(json.dumps(dict(state="qemu",motor_in_guest=False,
         logical_bytes=len(wad),asset_sha256=IWAD,words=expected,contract=pin,
-        wad_reader="c" if args.c_reader else "rust",
+        wad_reader=args.reader,
         client_sha256=sha256(client),client_sites=client_sites,results=rows),indent=2)+"\n","ascii",newline="\n")
     print("GREEN QEMU: WAD real R/NX, MAP01 y tres corrupciones rechazadas.",expected)
 

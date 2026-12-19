@@ -651,13 +651,18 @@
       "tools/doom/heap_runtime.c",
       "tools/doom/libc.h",
       "tools/doom/libc_memory.c",
-      "tools/doom/libc_text.c"
+      "tools/doom/libc_text.c",
+      "tools/doom/wad_stdio.c",
+      "tools/doom/wad_stdio.h"
     ],
     "tools.doom.doom_iwad": [
       "kernel/display/read_asset.inc",
       "kernel/display/display.ld",
       "kernel/manifest.json",
-      "ring3/desktop/doom_iwad.rs"
+      "ring3/desktop/doom_iwad.rs",
+      "tools/doom/wad_stdio.c",
+      "tools/doom/wad_stdio.h",
+      "tools/doom/wad_stdio_probe.c"
     ],
     "tools.doom.doom_color": [
       "ring3/desktop/doom_color.rs",

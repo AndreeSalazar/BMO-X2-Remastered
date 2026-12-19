@@ -8,7 +8,7 @@ from pathlib import Path
 import capstone as cs
 from tools.desktop.display_bench import build, machine, observe
 from tools.desktop.display_contract import CLIENT, USER, decode, inspect_ops, stack_depth
-from tools.doom.native_c import LIBC, PORTABLE, compile_guest
+from tools.doom.native_c import LIBC, PORTABLE, compile_guest, display_client_script
 from tools.input.input_bench import boot
 from tools.platform.platform_contract import LLVM, PAGE, ROOT, require, run, sha256
 
@@ -27,11 +27,7 @@ def client(folder, use_libc):
     entry = folder/"entry.o"
     run("nasm","-f","elf64","-Wall","-Werror","-w-reloc-rel-dword",f"-DCLIENT_PROBE={target}",ENTRY,"-o",entry)
     elf = folder/"user.elf"
-    script = folder/"client.ld"
-    layout = (ROOT/"ring3/desktop/display.ld").read_text("ascii")
-    needle = "    . = ALIGN(4096);"
-    require(layout.count(needle)==1,"layout de display distinto")
-    script.write_text(layout.replace(needle,"    . = 0x403000;"),"ascii",newline="\n")
+    script = display_client_script(folder)
     run(LLVM/"ld.lld.exe","-m","elf_x86_64","-T",script,"--gc-sections",
         "--build-id=none",entry,*objects,"-o",elf)
     run(LLVM/"llvm-objcopy.exe","-O","binary",elf,folder/"user.bin")

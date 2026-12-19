@@ -67,7 +67,21 @@ fn c_bind() -> bool {
     }
 }
 
-#[cfg(not(bmo_c_reader))]
+#[cfg(bmo_c_stdio)]
+unsafe extern "C" {
+    fn bmo_stdio_probe_begin(bytes: *const u8, length: usize) -> core::ffi::c_int;
+    fn bmo_stdio_probe_word(offset: usize, out: *mut u8) -> core::ffi::c_int;
+    fn bmo_stdio_probe_end() -> core::ffi::c_int;
+}
+
+#[cfg(bmo_c_stdio)]
+fn word(at: usize) -> Option<u32> {
+    let mut bytes = [0u8;4];
+    let ok = unsafe { bmo_stdio_probe_word(at,bytes.as_mut_ptr()) };
+    if ok == 1 { Some(u32::from_le_bytes(bytes)) } else { None }
+}
+
+#[cfg(not(any(bmo_c_reader,bmo_c_stdio)))]
 fn word(at: usize) -> Option<u32> {
     if at > LEN - 4 { return None; }
     // Lectura R/NX, validada antes de formar la direccion.
@@ -185,8 +199,12 @@ extern "C" fn render(step: usize, operation: u64, _: i32) -> u32 {
     if step == 0 {
         #[cfg(bmo_c_reader)]
         if !c_bind() { return 1; }
+        #[cfg(bmo_c_stdio)]
+        if unsafe { bmo_stdio_probe_begin(ASSET,LEN) } != 1 { return 1; }
         let Some(map) = scan() else { return 1; };
         if plot(&map).is_none() { return 1; }
+        #[cfg(bmo_c_stdio)]
+        if unsafe { bmo_stdio_probe_end() } != 1 { return 1; }
         // Dos pixeles por u32: los 24 bits bajos y los 8 bits altos.
         // El banco lee solo RGB; el supervisor no interpreta el diagnostico.
         for (i,value) in map.words.into_iter().enumerate() {
