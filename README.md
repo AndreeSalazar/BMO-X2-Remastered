@@ -79,7 +79,9 @@ scanline copy, not the engine's simulated time; it does not measure the
 monitor refresh rate. See [the telemetry contract](Doc/Ring3/MANGOHUD.md).
 Add `--clock` to give the engine its own monotonic HPET clock. The test
 compares Doom simulation tics with and without a burst of USB input,
-independently of VGA completion or HUD statistics.
+independently of VGA completion or HUD statistics. Identical game rows
+are now skipped after the first completed frame. Add `--full-rows` to
+retest the original 600-row transfer path.
 
 For a full-color reference, run `python -B -m tools doom_color --show`.
 This separate QEMU display test scales an unquantized 640x400 frame

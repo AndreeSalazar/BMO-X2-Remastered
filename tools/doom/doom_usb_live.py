@@ -65,6 +65,7 @@ def observe(m,case,l,entries,plan):
     hud=plan.get("mango_hud")=="hpet10ns"
     clock=plan.get("game_clock")=="hpet10ns"
     autofocus=plan.get("autofocus",False)
+    dirty_rows=plan.get("dirty_rows",False)
     def pointer(name):
         return base+l["doom_data"]+marks["bmo_doom_"+name]-segment["va"]
     probe=("boot_phase","frames_after_create","frame_ready","input_pose","input_events","exit_probe")
@@ -143,6 +144,20 @@ def observe(m,case,l,entries,plan):
         return dict(elapsed_hpet_ticks=elapsed,game_tics=tics,game_tics_per_second=round(hz,2),
                     usb_received=received,usb_injected=pulses)
 
+    def scanout_probe(receipt):
+        if "bmo_scanout_witness" not in marks:
+            return None
+        addr=base+l["doom_data"]+marks["bmo_scanout_witness"]-segment["va"]
+        frames,rows,last,complete=struct.unpack("<4Q",ram(addr,32))
+        require(frames==receipt and 1<=last<=600 and 1<=complete<=frames
+                and frames<=rows<=frames*600,"contador de filas incoherente")
+        if dirty_rows:
+            require(rows<frames*600,"no se omitieron filas identicas")
+        else:
+            require(rows==frames*600 and last==600 and complete==frames,"referencia incompleta")
+        return dict(frames=frames,rows=rows,last=last,full_frames=complete,
+                    rows_per_frame=round(rows/frames,2),skipped=frames*600-rows)
+
     def frame(name,snap,focused=None):
         if not plan.get("scanout"):
             color=pixels()
@@ -197,7 +212,7 @@ def observe(m,case,l,entries,plan):
                 else:
                     require(visible==expected,"VGA no coincide con el cuadro completo del motor")
                 (case/(name+"-vga.png")).write_bytes(png(rgb,800,600))
-                return dict(ready=receipt,rgb_sha256=sha256(rgb),pixels_verified=checked,hud=stats,badge=badge)
+                return dict(ready=receipt,rgb_sha256=sha256(rgb),pixels_verified=checked,hud=stats,badge=badge,scanout=scanout_probe(receipt))
             finally:
                 m.command("cont")
                 time.sleep(.035)
@@ -320,9 +335,11 @@ def main():
     p.add_argument("--hud",action="store_true",help="Telemetria MangoHud por recibos HPET")
     p.add_argument("--clock",action="store_true",help="Reloj monotonico HPET y prueba de ritmo USB")
     p.add_argument("--autofocus",action="store_true",help="Verificar el foco inicial de la ventana de juego")
+    p.add_argument("--full-rows",action="store_true",help="Referencia: volver a enviar 600 filas por cuadro")
     args=p.parse_args()
     autofocus=args.autofocus or args.show
     video=args.video or args.show or args.hud or args.clock or autofocus
+    require(video or not args.full_rows,"--full-rows requiere salida de video")
     folder=Path(tempfile.mkdtemp(prefix="doom-usb-live-",dir=ROOT/"build/host")).relative_to(ROOT)
     print(folder,flush=True)
     app=args.elf
@@ -330,13 +347,14 @@ def main():
         out=folder/"app"
         out.mkdir()
         launch(out.resolve(),usb_live=True,video=video,hud=args.hud,clock=args.clock,
-               autofocus=autofocus)
+               autofocus=autofocus,full_rows=args.full_rows)
         app=out/"doom.elf"
     plan=json.loads(app.with_name("loader.json").read_bytes())
     require(plan["keys"]=="usb" and bool(plan.get("scanout"))==video
             and bool(plan.get("mango_hud"))==args.hud and bool(plan.get("game_clock"))==args.clock,
             "ELF de otro modo")
     require(bool(plan.get("autofocus"))==autofocus,"ELF de otro modo de foco")
+    require(bool(plan.get("dirty_rows"))==(video and not args.full_rows),"ELF de otro modo de filas")
     blob,l,entries,rx=image(folder/"kernel",app,plan,video=video,hud=args.hud,clock=args.clock)
     print("RX",rx,flush=True)
     if args.show:
@@ -347,9 +365,11 @@ def main():
     result=boot((folder/"run").resolve(),blob,lambda m,c,p:observe(m,c,l,entries,plan),
                 configure_machine=machine)
     report=dict(state="qemu",same_boot=True,real_usb_model=True,engine_cpl=3,scanout=video,
-        simulated_clock=not args.clock,game_clock=plan.get("game_clock"),mango_hud=plan.get("mango_hud"),rx_critical=rx[0],rx_aux=rx[1],elf_sha256=sha256(blob),result=result)
+        dirty_rows=plan.get("dirty_rows",False),simulated_clock=not args.clock,game_clock=plan.get("game_clock"),mango_hud=plan.get("mango_hud"),rx_critical=rx[0],rx_aux=rx[1],elf_sha256=sha256(blob),result=result)
     (folder/"report.json").write_text(json.dumps(report,indent=2)+"\n","ascii")
     print("GREEN Q35: Doom en CPL3 avanza, para y gira con USB vivo en el mismo arranque.")
+    if video:
+        print("GREEN filas VGA:",result["frames"][-1]["scanout"])
     if autofocus:
         print("GREEN INPUT ON/OFF: W inicial funciona sin F4.",result["autofocus"])
     if args.clock:

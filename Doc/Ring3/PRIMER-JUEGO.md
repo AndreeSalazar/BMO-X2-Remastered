@@ -414,8 +414,9 @@ La imagen 640x400 se escala por vecino mas cercano a 800x500, centrada
 en 800x600 con bandas negras. Ring 3 prepara una fila y usa el INVOKE
 de pantalla ya existente. El framebuffer VGA RW/NX sigue siendo
 exclusivo del supervisor: ni Doom ni el driver xHCI mapean VGA.
-El recibo de cuadro solo se publica tras las 600 filas. No hay flip
-atomico ni pretension de medir FPS reales con el reloj simulado.
+El recibo se publica tras enviar las filas necesarias y la fila final
+599. No hay flip atomico. El juego solo usa el reloj monotonico con
+`--clock`.
 
 `python -B -m tools doom_usb_live --video` coteja los 480000 pixeles de
 cada captura VGA con un oraculo independiente derivado del cuadro
@@ -443,6 +444,28 @@ reposo y rafaga USB con el juego sin foco. Exige al menos 20 informes
 recibidos en la rafaga y coteja el ritmo esperado de 35 tics por
 segundo. Esto no equivale a 35 FPS: el recibo VGA de MangoHud mide
 otra cosa. La prueba no usa teclado fisico ni instala el perfil.
+
+### Menos copias VGA, sin ampliar Ring 0
+
+El banco usa el cuadro anterior ya confirmado. Compara cada fila
+fuente de 640 pixeles una vez, antes de decidir si hay que enviar sus
+filas escaladas. La primera imagen y cada cambio de permiso pintan las
+600 filas. El HUD conserva su cadencia, el indicador de foco se actualiza
+al cambiar de estado y la fila 599 se envia aun si no cambia para no
+perder el recibo de HPET. No se usa un hash para decidir igualdad.
+
+`python -B -m tools doom_usb_live --autofocus --clock --hud` compara
+la salida visible con el cuadro del motor. El reporte cuenta las filas
+por imagen y las omitidas. Agregar `--full-rows` ejecuta la referencia
+de 600 filas por cuadro, con el mismo guion de entrada y verificador.
+Los FPS/p95 de estas pruebas no son una comparacion de metal ni una
+medicion de MASTER. La optimizacion presume un unico escritor VGA.
+
+El perfil probado sigue siendo Q35 experimental y no instalable.
+Arrancar el perfil normal en Ryzen no aplica estos cambios ni abre
+Doom. Un futuro perfil fisico necesita confirmar por separado el
+framebuffer de UEFI, el controlador USB real, el reloj, y las rutas
+PCI/IOMMU e IRQ. Esta prueba no modifica el medio de arranque.
 
 ### Ruta despues de la primera partida visible
 

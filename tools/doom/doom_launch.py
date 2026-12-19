@@ -98,7 +98,7 @@ def usb_replay(report):
     return dict(WALK=walk["usb_word"],BLURRED=blur["usb_word"],TURN=turn["usb_word"])
 
 
-def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud=False,clock=False,autofocus=False):
+def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud=False,clock=False,autofocus=False,full_rows=False):
     print(folder,flush=True)
     build(folder,headers)
     core=folder/"doomcore.o"
@@ -111,6 +111,8 @@ def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud
     require((not video or usb_live) and (not (hud or clock or autofocus) or video) and (not usb_report or not usb_live),
             "proveedores incompatibles")
     fixture_flags=["-DBMO_DOOM_VIDEO"] if video else []
+    if full_rows:
+        fixture_flags.append("-DBMO_DOOM_FULL_ROWS")
     if clock:
         fixture_flags.append("-DBMO_DOOM_CLOCK")
     if autofocus:
@@ -159,9 +161,11 @@ def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud
               "bmo_doom_frame_probe","bmo_doom_exit_probe","bmo_doom_frames_after_create",
               "bmo_doom_input_events","bmo_doom_input_pose")}
     info=dict(state="host",format="ELF64 ET_EXEC x86-64",fixture=True,executed_in_bmo=False,
-              autofocus=autofocus,
+              autofocus=autofocus,dirty_rows=video and not full_rows,
               simulated_clock=not clock,keys="usb" if usb_live else "replay",scanout=video,stack_bytes=STACK,heap_bytes=HEAP,needs_sse2=True,
               **spec,negative_controls=rejected,witnesses=evidence,sha256=sha256(raw))
+    if video:
+        evidence["bmo_scanout_witness"]=syms["bmo_scanout_witness"]
     if clock:
         evidence["bmo_doom_clock_witness"]=syms["bmo_doom_clock_witness"]
         info["game_clock"]="hpet10ns"

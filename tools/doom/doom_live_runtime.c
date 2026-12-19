@@ -211,6 +211,21 @@ static void focus_badge(unsigned y,volatile uint32_t *line)
 #endif
 
 #ifdef BMO_DOOM_VIDEO
+volatile uint64_t bmo_scanout_witness[4]; /* cuadros, filas totales, ultima cuenta, cuadros completos */
+#ifndef BMO_DOOM_FULL_ROWS
+static uint64_t cached_rx;
+#ifdef BMO_DOOM_AUTOFOCUS
+static unsigned cached_focus;
+#endif
+
+static int row_changed(const uint32_t *current,unsigned offset)
+{
+    for (unsigned x=0;x<BMO_DOOM_WIDTH;++x)
+        if ((current[x]&0x00ffffff)!=bmo_doom_frame_probe[offset+x]) return 1;
+    return 0;
+}
+#endif
+
 static void scanout(const uint32_t *pixels,unsigned frame)
 {
     static unsigned checked;
@@ -222,7 +237,33 @@ static void scanout(const uint32_t *pixels,unsigned frame)
         checked=1;
     }
     volatile uint32_t *const line=(volatile uint32_t *)UINT64_C(0x402040);
+    unsigned submitted=0;
+#ifndef BMO_DOOM_FULL_ROWS
+    const int full=cached_rx!=rx;
+    unsigned prior_source=BMO_DOOM_HEIGHT;
+    int dirty=1;
+#endif
     for (unsigned y=0;y<600;++y) {
+#ifndef BMO_DOOM_FULL_ROWS
+        if (!full && y!=599) {
+            if (y>=50 && y<550) {
+                const unsigned source=(y-50)*4/5;
+                if (source!=prior_source) {
+                    const unsigned at=source*BMO_DOOM_WIDTH;
+                    dirty=row_changed(pixels+at,at);
+                    prior_source=source;
+                }
+                if (!dirty) continue;
+            }
+#ifdef BMO_DOOM_HUD
+            else if (y<42) { /* El HUD tiene su propia cadencia. */ }
+#endif
+#ifdef BMO_DOOM_AUTOFOCUS
+            else if (y>=556 && y<580 && cached_focus!=input.focused) { }
+#endif
+            else continue;
+        }
+#endif
         if (y<50 || y>=550) {
             for (unsigned x=0;x<800;++x) line[x]=0;
         } else {
@@ -237,6 +278,7 @@ static void scanout(const uint32_t *pixels,unsigned frame)
 #endif
         const struct reply r=bmo_live_call(rx+4,8,y,1);
         if (r.status) bmo_doom_retire(15);
+        ++submitted;
 #ifdef BMO_DOOM_HUD
         if (y==599 && r.word) hud_receipt(frame,r.word);
         else if (y==599 || r.word) bmo_doom_retire(15);
@@ -245,6 +287,16 @@ static void scanout(const uint32_t *pixels,unsigned frame)
         if (r.word) bmo_doom_retire(15);
 #endif
     }
+#ifndef BMO_DOOM_FULL_ROWS
+    cached_rx=rx;
+#ifdef BMO_DOOM_AUTOFOCUS
+    cached_focus=input.focused;
+#endif
+#endif
+    bmo_scanout_witness[0]=frame;
+    bmo_scanout_witness[1]+=submitted;
+    bmo_scanout_witness[2]=submitted;
+    if (submitted==600) ++bmo_scanout_witness[3];
 }
 #endif
 
@@ -267,7 +319,7 @@ int bmo_doom_present(const uint32_t *pixels)
     bmo_doom_clock_witness[3]=bmo_doom_game_tic();
 #endif
 #ifdef BMO_DOOM_VIDEO
-    bmo_doom_frame_ready=0; /* Sin recibo hasta completar las 600 lineas. */
+    bmo_doom_frame_ready=0; /* El cuadro previo sigue disponible para comparar. */
     scanout(pixels,frame);
     {
 #else
