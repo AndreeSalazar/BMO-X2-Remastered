@@ -43,6 +43,7 @@
     "doom_runtime": "tools.doom.doom_runtime",
     "doom_surface": "tools.doom.doom_surface",
     "doom_usb_input": "tools.doom.doom_usb_input",
+    "doom_usb_live": "tools.doom.doom_usb_live",
     "input_bench": "tools.input.input_bench",
     "input_review": "tools.input.input_review",
     "metal_bench": "tools.metal.metal_bench",
@@ -469,6 +470,21 @@
       "tools.input.input_contract",
       "tools.platform.platform_contract"
     ],
+    "tools.doom.doom_usb_layout": [
+      "tools.desktop.live_bench",
+      "tools.doom.doom_iwad",
+      "tools.doom.doom_launch",
+      "tools.input.input_contract",
+      "tools.platform.platform_contract"
+    ],
+    "tools.doom.doom_usb_live": [
+      "tools.doom.doom_guest",
+      "tools.doom.doom_launch",
+      "tools.doom.doom_usb_input",
+      "tools.doom.doom_usb_layout",
+      "tools.input.input_bench",
+      "tools.platform.platform_contract"
+    ],
     "tools.doom.native_c": [
       "tools.platform.platform_contract"
     ],
@@ -755,6 +771,18 @@
       "tools/doom/doom_port.h",
       "tools/doom/doom_port_probe.c"
     ],
+    "tools.doom.doom_usb_layout": [
+      "kernel/doom_usb/manifest.json",
+      "kernel/doom_usb/doom_usb_map.inc",
+      "kernel/doom_usb/doom_usb_payload.inc",
+      "kernel/input/boot.asm",
+      "kernel/input/boot.ld",
+      "kernel/input/gate.inc",
+      "kernel/input/pci.inc",
+      "kernel/input/schedule.inc",
+      "kernel/input/transfer.inc",
+      "kernel/input/rebuild.inc"
+    ],
     "tools.doom.doom_usb_input": [
       "ring3/desktop/live_doom_input.rs",
       "tools/doom/doom_input.c",
@@ -778,6 +806,7 @@
     "tools.doom.doom_launch": [
       "tools/doom/doom_boot.c",
       "tools/doom/doom_boot_fixture.c",
+      "tools/doom/doom_live_runtime.c",
       "tools/doom/doom_start.asm",
       "tools/doom/doom_launch.ld",
       "tools/doom/diag.h",
@@ -975,13 +1004,15 @@
     "tools.amd.resident_bench",
     "tools.doom.doom_guest",
     "tools.doom.doom_surface",
+    "tools.doom.doom_usb_layout",
     "tools.desktop.surface_frame",
     "tools.amd.recovery_checks",
     "tools.desktop.surface_bench",
     "tools.desktop.tile_bench",
     "tools.doom.doom_usb_input",
     "tools.amd.rust_probe",
-    "tools.amd.test_recovery_retirement"
+    "tools.amd.test_recovery_retirement",
+    "tools.doom.doom_usb_live"
   ],
   "profiles": {
     "platform": {

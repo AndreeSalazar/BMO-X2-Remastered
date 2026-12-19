@@ -5,12 +5,18 @@
 #include "wad_bridge.h"
 #include "doom_port.h"
 
-enum { IWAD_BYTES=28787748, MAX_TICKS=224 };
+#ifndef BMO_DOOM_TICKS
+#define BMO_DOOM_TICKS 224
+#endif
+enum { IWAD_BYTES=28787748, MAX_TICKS=BMO_DOOM_TICKS };
 #define IWAD_ADDR UINT64_C(0x04000000)
 
 extern unsigned char __doom_heap_start[], __doom_heap_end[];
 extern void doomgeneric_Create(int argc, char **argv);
 extern void doomgeneric_Tick(void);
+#ifdef BMO_DOOM_LIVE
+extern void bmo_doom_pump(void);
+#endif
 _Noreturn void bmo_doom_retire(int status);
 
 static unsigned char boot_log[BMO_LOG_LIMIT];
@@ -34,6 +40,9 @@ _Noreturn void bmo_doom_boot(const void *wad,size_t bytes)
     doomgeneric_Create((int)(sizeof(args)/sizeof(*args)-1),args);
     bmo_doom_boot_phase=3;
     for (unsigned i=0;i<MAX_TICKS;++i) {
+#ifdef BMO_DOOM_LIVE
+        bmo_doom_pump();
+#endif
         bmo_doom_wait_ms(29);
         doomgeneric_Tick();
     }

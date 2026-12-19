@@ -1,0 +1,185 @@
+"""Carga experimental de Doom sobre el lector USB Q35, solo para bancos."""
+import json
+import struct
+
+import capstone as cs
+
+from tools.doom.doom_iwad import WAD
+from tools.doom.doom_launch import PH, inspect
+from tools.desktop.live_bench import build
+from tools.input.input_contract import resume_map
+from tools.platform.platform_contract import H, LLVM, PAGE, ROOT, require, run, sha256
+
+ORIGIN=0x800000
+BITMAP=0x06000000
+NX=1<<63
+RAM=256*1024*1024
+TAGS=("doom_code","doom_const","doom_data","doom_stack","doom_wad","doom_bits")
+
+
+def put(path,data):
+    path.write_text(data,"ascii",newline="\n")
+
+
+def overlay(folder):
+    def patch(name,*pairs):
+        raw=(ROOT/"kernel"/name).read_text("ascii")
+        for a,b in pairs:
+            require(raw.count(a)==1,"fuente base distinta: "+name)
+            raw=raw.replace(a,b)
+        dst=folder/name
+        dst.parent.mkdir(parents=True,exist_ok=True)
+        put(dst,raw)
+
+    patch("input/boot.asm",
+        ("%ifdef INPUT_DESK\n    %include \"live/video.inc\"","%ifdef INPUT_DESK\n    ; Sin scanout."),
+        ("%ifdef INPUT_DESK\n    %include \"live/scanline.inc\"",
+         "%ifdef INPUT_DESK\n    %include \"doom_usb_map.inc\""),
+        ('%include "input/state.inc"','%include "input/state.inc"\n%include "doom_usb_payload.inc"'))
+    patch("input/pci.inc",("%ifdef INPUT_DESK\n    jmp video_map","%ifdef INPUT_DESK\n    jmp doom_map"))
+    patch("input/gate.inc",("    jne scanline","    jne refuse"))
+    patch("input/transfer.inc",(
+        "    mov rax, cr3\n    lea rdx, [rax+(14+DTE_EXTRA)*PAGE+5]",
+        "    mov rax, cr3\n    lea rdx, [rax+doom_pd_delta+7]\n"
+        "    mov [abs H+23*PAGE], rdx\n    lea rdx, [rax+(14+DTE_EXTRA)*PAGE+5]"),(
+        "to_driver:\n    fxsave64 [reader_fx]\n    mov rax, cr3",
+        "to_driver:\n    fxsave64 [reader_fx]\n    mov rax, cr3\n"
+        "    lea rdx, [rax+5*PAGE+7]\n    mov [abs H+23*PAGE], rdx"))
+    patch("input/schedule.inc",(
+        "    cmp qword [rsp+24], 0x402600\n    jb .bad\n    cmp qword [rsp+24], 0x402ff8\n    ja .bad",
+        """    cmp qword [rsp+24], 0x402600
+    jb .bad
+    cmp qword [rsp+24], 0x402ff8
+    jbe .stack_ok
+    cmp byte [owner], 2
+    jne .bad
+    cmp qword [rsp+24], DOOM_STACK_LOW
+    jb .bad
+    cmp qword [rsp+24], DOOM_STACK_TOP
+    ja .bad
+.stack_ok:"""),(
+        """    sub rax, 0x400000
+    cmp rax, READER_BYTES
+    jae .bad
+    bt dword [reader_bits], eax
+    jnc .bad""",
+        """    cmp rax, DOOM_ENTRY_LO
+    jae doom_validate_ip
+    sub rax, 0x400000
+    cmp rax, READER_BYTES
+    jae .bad
+    bt dword [reader_bits], eax
+    jnc .bad
+.doom_ip_ok:"""),(
+        "    cmp qword [tick(reader_budget)], 16","    cmp qword [tick(reader_budget)], 128"))
+    patch("input/rebuild.inc",("    mov byte [closed], 4\n    jmp domain_fault","    jmp domain_fault"))
+    layout=(ROOT/"kernel/input/boot.ld").read_text("ascii")
+    for a,b in (
+        ("    aux PT_LOAD FLAGS(5);","""    aux PT_LOAD FLAGS(5);
+    doom_tables PT_LOAD FLAGS(6);
+    doom_ro PT_LOAD FLAGS(4);
+    doom_rw PT_LOAD FLAGS(6);
+    doom_asset PT_LOAD FLAGS(4);"""),
+        ("    /DISCARD/",'''    .doom_tables ALIGN(4096) (NOLOAD) : { *(.doom_tables) } :doom_tables
+    doom_pd_delta = doom_pd - (_start + 5*4096);
+    .doom_code ALIGN(4096) : { *(.doom_code) } :doom_ro
+    .doom_const ALIGN(4096) : { *(.doom_const) } :doom_ro
+    .doom_bits ALIGN(4096) : { *(.doom_bits) } :doom_ro
+    .doom_data ALIGN(4096) : { *(.doom_data) } :doom_rw
+    .doom_bss (NOLOAD) : { *(.doom_bss) } :doom_rw
+    .doom_stack ALIGN(4096) (NOLOAD) : { *(.doom_stack) } :doom_rw
+    .doom_wad ALIGN(4096) : { *(.doom_wad) } :doom_asset
+    doom_end = .;
+    /DISCARD/''')):
+        require(layout.count(a)==1,"linker base")
+        layout=layout.replace(a,b)
+    put(folder/"boot.ld",layout)
+
+
+def create_payload(folder,app,plan):
+    raw=app.read_bytes()
+    spec=inspect(raw,ORIGIN)
+    require(sha256(raw)==plan["sha256"],"ELF distinto del enlace")
+    flags=(5,NX|5,NX|7,NX|7)
+    entries=[]
+    for s,tag,flag in zip(spec["segments"],TAGS,flags):
+        entries.append((s["va"],s["pages"],flag))
+        offset,size=s["offset"],s["file_bytes"]
+        if size:
+            (folder/(tag+".bin")).write_bytes(raw[offset:offset+size])
+    text=spec["segments"][0]
+    end=text["file_bytes"]
+    bitmap=bytearray(((end+63)//64)*8)
+    cpu=cs.Cs(cs.CS_ARCH_X86,cs.CS_MODE_64)
+    cpu.skipdata=True
+    for inst in cpu.disasm(raw[text["offset"]:text["offset"]+end],ORIGIN):
+        if inst.id:
+            delta=inst.address-ORIGIN
+            bitmap[delta>>3]|=1<<(delta&7)
+    (folder/"doom_bits.bin").write_bytes(bitmap)
+    asset=WAD.read_bytes()
+    require(len(asset)==spec["iwad"]["bytes"] and sha256(asset)==spec["iwad"]["sha256"],"IWAD")
+    (folder/"doom_wad.bin").write_bytes(asset)
+    page=lambda n:(n+PAGE-1)//PAGE
+    entries.extend(((spec["iwad"]["va"],page(len(asset)),NX|5),(BITMAP,page(len(bitmap)),NX|5)))
+    data,stack=spec["segments"][2:]
+    cfg=dict(DOOM_ENTRY_LO=ORIGIN,DOOM_ENTRY_BYTES=end,DOOM_STACK_LOW=stack["va"],
+        DOOM_STACK_TOP=spec["stack_top"],DOOM_DATA_BSS=data["pages"]*PAGE-data["file_bytes"],
+        DOOM_STACK_BYTES=stack["mem_bytes"])
+    put(folder/"doom_sizes.inc","\n".join(f"%define {k} {v}" for k,v in cfg.items())+"\n")
+    put(folder/"doom_desc.inc","doom_desc:\n"+"\n".join(
+        f"    dq {va//PAGE}, {tag}, {pages}, {access}"
+        for (va,pages,access),tag in zip(entries,TAGS))+"\n")
+    prefix=bytes.fromhex("4889c80f05c3")+bytes(10)
+    stub=prefix+b"".join(bytes([op])+struct.pack("<I",value) for op,value in (
+        (0xbc,spec["stack_top"]),(0xbf,spec["iwad"]["va"]),(0xbe,len(asset)),
+        (0xb8,spec["entry"])))+bytes.fromhex("ffe0")
+    (folder/"reader.bin").write_bytes(stub)
+    (folder/"reader.bits").write_bytes(resume_map("reader",stub,len(stub)))
+    return entries,len(stub)
+
+
+def image(folder,app,plan):
+    folder.mkdir()
+    base=folder/"baseline"
+    base.mkdir()
+    build(base)
+    for name in ("driver.bin","driver.bits"):
+        (folder/name).write_bytes((base/"first"/name).read_bytes())
+    driver=(folder/"driver.bin").read_bytes()
+    entries,stub=create_payload(folder,app,plan)
+    overlay(folder)
+    dbits=struct.unpack_from("<I",(folder/"driver.bits").read_bytes())[0]
+    obj=folder/"boot.o"
+    run("nasm","-f","elf64","-Wall","-Werror","-w-reloc-rel-dword","-w-reloc-abs-dword",
+        "-w-reloc-abs-qword","-DINPUT_DESK=1",f"-DREADER_BYTES={stub}",f"-DDRIVER_BYTES={dbits}",
+        "-I",folder.as_posix()+"/","-I","kernel/","-I","kernel/doom_usb/","-p",
+        folder/"doom_sizes.inc","-o",obj,folder/"input/boot.asm")
+    run(LLVM/"ld.lld.exe","--build-id=none","-z","max-page-size=4096","-T",
+        folder/"boot.ld",obj,"-o",folder/"symbols.elf")
+    elf=folder/"entry.elf"
+    run(LLVM/"llvm-objcopy.exe","--strip-all",folder/"symbols.elf",elf)
+    labels={}
+    for row in run(LLVM/"llvm-nm.exe","-n",folder/"symbols.elf").splitlines():
+        addr,kind,name=row.split()
+        if kind.lower()!="a":
+            labels[name]=int(addr,16)-H
+    raw=elf.read_bytes()
+    lengths=[]
+    cpu=cs.Cs(cs.CS_ARCH_X86,cs.CS_MODE_64)
+    count=struct.unpack_from("<H",raw,56)[0]
+    require(count==10,"segmentos supervisor")
+    for idx in range(count):
+        kind,flags,off,va,pa,files,mem,align=PH.unpack_from(raw,64+idx*PH.size)
+        require(kind==1 and va==pa and flags in (4,5,6) and files<=mem
+                and off+files<=len(raw) and va%align==0,"PT_LOAD supervisor")
+        if flags==5:
+            require(files==mem<=PAGE and sum(op.size for op in cpu.disasm(
+                raw[off:off+files],va))==files,"RX supervisor no verificable")
+            lengths.append(files)
+    contract=json.loads((ROOT/"kernel/doom_usb/manifest.json").read_bytes())
+    require(lengths==contract["rx_bytes"] and sum(lengths)<=8192
+            and labels["doom_code"]-labels["doom_pd"]==contract["table_pages"]*PAGE,"presupuesto de la variante")
+    require(raw[3*PAGE:4*PAGE]+raw[5*PAGE:5*PAGE+len(driver)-PAGE]
+            ==driver,"driver no coincide con Q35")
+    return raw,labels,entries,lengths

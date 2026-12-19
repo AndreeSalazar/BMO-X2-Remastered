@@ -1,0 +1,29 @@
+{
+  "state": "qemu",
+  "experimental": true,
+  "installable": false,
+  "rx_bytes": [
+    4076,
+    3947
+  ],
+  "table_pages": 50,
+  "syscalls_added": 0,
+  "driver": "live Q35 sin cambios",
+  "reader": "Doom CPL3, PD separada del driver",
+  "sources": [
+    "kernel/doom_usb/doom_usb_map.inc",
+    "kernel/doom_usb/doom_usb_payload.inc",
+    "tools/doom/doom_usb_layout.py"
+  ],
+  "evidence": "python -B -m tools doom_usb_live",
+  "controls": [
+    "PDE del lector no visible desde el driver",
+    "guarda de pila ausente",
+    "raton sin foco no llega al motor"
+  ],
+  "limits": [
+    "sin scanout",
+    "tiempo de motor simulado",
+    "fallo del lector no se reabre en esta imagen"
+  ]
+}

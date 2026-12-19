@@ -380,8 +380,54 @@ el avance, la parada tras soltar, el giro sin traslado y dos cuadros
 finales identicos. La huella del primer reporte queda en la prueba del
 motor. Son dos perfiles QEMU: USB y adaptador en el primero, motor y
 reproduccion en el segundo. Aun no hay una partida interactiva, reloj
-real ni prueba de desconexion en el motor. Falta conectar ambos por
-IPC en la misma sesion con el compositor persistente.
+real ni prueba de desconexion en el motor. El banco de la siguiente seccion une motor y USB sin reproduccion; el
+compositor persistente todavia va por separado.
+
+### Doom y USB en el mismo arranque Q35
+
+`python -B -m tools doom_usb_live` arma el ELF con Freedoom y lanza una
+variante experimental. El motor reemplaza al lector del banco, no al
+driver. El xHCI conserva su dominio DMA; Doom tiene sus propias tablas,
+sin MMIO, y usa la puerta existente para recibir un mensaje de entrada.
+El mapa de Doom no existe en la PD activa del driver. Se cotejan las
+hojas RX, R/NX, RW/NX, la guarda ausente y el balance de los mensajes.
+
+El banco inyecta HID por QMP en el xHCI virtual mientras MAP01 ya corre:
+F4 enfoca, W avanza, Super libera W, el raton sin foco no altera la vista
+y F4 restablece el foco. Un delta horizontal gira sin mover al jugador.
+Se guardan cuadros de inicio y final extraidos de RAM con QMP, no de
+VGA. El reloj del motor es simulado aunque WAIT cede al driver en cada
+vuelta. No prueba FPS reales, recuperacion completa ni el escritorio
+normal. El ELF no se instala. No se agregaron syscalls.
+
+### Ruta para la primera partida
+
+1. **Servicio de juego.** Extraer el foco del proveedor experimental y
+   dar a la app un canal del gestor separado del lector USB. Exigir
+   prueba simultanea: el teclado va solo a la app enfocada y una
+   segunda app mantiene su estado mientras Doom corre.
+2. **Video visible.** Integrar XRGB 640x400 en el compositor por
+   superficie prestada, con numero de cuadro y recibo antes de reusar
+   el buffer. Validar al menos dos cuadros de movimiento distintos en
+   la salida visible y el regreso al escritorio con Super. Mantener
+   el escalado sin deformar y F4 como atajo de prueba.
+3. **Reloj y carga.** Sustituir tiempo simulado por tiempo monotonico y
+   espera con plazo. Medir tiempo de cuadro y latencia desde HID hasta
+   presentacion, no contar cuadros simulados como FPS.
+4. **Fallos y ciclo de vida.** Desconectar y reconectar teclado y mouse
+   con entradas presionadas. Cerrar Doom durante un prestamo de video,
+   volverlo a abrir y rechazar el handle viejo. La primera prueba debe
+   comprobar que no quedan movimientos ni teclas pegadas.
+5. **Juego completo.** Validar menus, disparo, cambio de mapa y muerte;
+   despues audio y guardados acotados. IWAD de solo lectura, partidas
+   guardadas en un destino separado. Salir no debe reiniciar el USB.
+6. **MASTER despues de medir.** Mantener serial la simulacion como base.
+   Comparar conversion/composicion por bandas en uno y varios nucleos
+   para el mismo recorrido. Medir p95/p99, espera del coordinador y
+   RAM; si SMT empeora la latencia, no usarlo para ese trabajo.
+7. **Hardware y cierre.** Repetir la matriz en Ryzen solo despues de
+   pasar QEMU. Separar los resultados de juego de las pruebas de
+   aislamiento PCI, IOMMU, DMA e IRQ fisica para cierre de Ring 0.
 
 ## Orden para QEMU
 

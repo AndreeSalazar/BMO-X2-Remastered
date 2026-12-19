@@ -7,7 +7,7 @@ PHDRS {
     stack PT_LOAD FLAGS(6);
 }
 SECTIONS {
-    . = 0x00400000;
+    . = doom_base;
     .text : { KEEP(*(.text.entry)) *(.text .text.*) } :text
     . = ALIGN(4096);
     .rodata : { *(.rodata .rodata.*) *(.eh_frame_hdr) } :constants

@@ -23,13 +23,13 @@ def upper(n):
     return (n+PAGE-1)&-PAGE
 
 
-def inspect(raw):
+def inspect(raw,ring3=RING3):
     require(len(raw)>=64+4*PH.size and raw.startswith(ELF),"cabecera ELF64 LE")
     etype,machine,version,entry,table,_,flags,eh,ph_size,ph_num=struct.unpack_from("<HHIQQQIHHH",raw,16)
     require((etype,machine,version,flags,eh,ph_size,ph_num)==(2,62,1,0,64,PH.size,4)
             and table==64,"solo ET_EXEC x86-64 con cuatro PT_LOAD")
     slots=[]
-    prev=RING3
+    prev=ring3
     last_file=64+ph_num*ph_size
     for i,wanted in enumerate((5,4,6,6)):
         kind,f,off,va,pa,size,mem,align=PH.unpack_from(raw,table+i*ph_size)
@@ -44,7 +44,7 @@ def inspect(raw):
                           file_bytes=size,mem_bytes=mem,pages=upper(mem)//PAGE,zero_bytes=upper(mem)-size))
         prev=stop
     text,ro,data,stack=slots
-    require(text["va"]==RING3 and RING3<=entry<RING3+text["file_bytes"],"RIP fuera del codigo")
+    require(text["va"]==ring3 and ring3<=entry<ring3+text["file_bytes"],"RIP fuera del codigo")
     require(ro["file_bytes"] and data["file_bytes"] and data["zero_bytes"]>=HEAP,
             "ausencia de constantes o heap")
     require(stack["file_bytes"]==0 and stack["mem_bytes"]==STACK
@@ -53,7 +53,7 @@ def inspect(raw):
                 stack_guard=stack["va"]-PAGE,iwad=dict(va=WAD,bytes=WAD_BYTES,flags="R/NX",sha256=IWAD))
 
 
-def rejects(raw):
+def rejects(raw,ring3=RING3):
     def change(at,fmt,value):
         modified=bytearray(raw)
         struct.pack_into(fmt,modified,at,value)
@@ -64,8 +64,8 @@ def rejects(raw):
         "entry_inside_wad":change(24,"<Q",WAD),
         "invalid_file_range":change(64+32,"<Q",len(raw)+PAGE),
     }
-    overlap=change(64+PH.size+16,"<Q",RING3)
-    struct.pack_into("<Q",overlap,64+PH.size+24,RING3)
+    overlap=change(64+PH.size+16,"<Q",ring3)
+    struct.pack_into("<Q",overlap,64+PH.size+24,ring3)
     tests["overlap"]=overlap
     data_va,=struct.unpack_from("<Q",raw,64+2*PH.size+16)
     data_mem,=struct.unpack_from("<Q",raw,64+2*PH.size+40)
@@ -74,7 +74,7 @@ def rejects(raw):
     tests["stack_without_guard"]=bad
     for name,blob in tests.items():
         try:
-            inspect(blob)
+            inspect(blob,ring3)
         except ValueError:
             continue
         raise ValueError("control aceptado: "+name)
@@ -98,31 +98,34 @@ def usb_replay(report):
     return dict(WALK=walk["usb_word"],BLURRED=blur["usb_word"],TURN=turn["usb_word"])
 
 
-def launch(folder,headers=ARCHIVE,usb_report=None):
+def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False):
     print(folder,flush=True)
     build(folder,headers)
     core=folder/"doomcore.o"
-    boot=compile_guest(folder,"tools/doom/doom_boot.c","-ffunction-sections","-fdata-sections")
+    boot_flags=["-DBMO_DOOM_TICKS=4096","-DBMO_DOOM_LIVE"] if usb_live else []
+    boot=compile_guest(folder,"tools/doom/doom_boot.c","-ffunction-sections","-fdata-sections",*boot_flags)
     fixture_flags=[]
     if usb_report is not None:
         replay=usb_replay(json.loads(usb_report.read_bytes()))
         fixture_flags=[f"-DBMO_REPLAY_{name}={value}" for name,value in replay.items()]
-    fixture=compile_guest(folder,"tools/doom/doom_boot_fixture.c","-ffunction-sections","-fdata-sections",*fixture_flags)
+    provider="tools/doom/doom_live_runtime.c" if usb_live else "tools/doom/doom_boot_fixture.c"
+    fixture=compile_guest(folder,provider,"-ffunction-sections","-fdata-sections",*fixture_flags)
     input_adapter=compile_guest(folder,"tools/doom/doom_input.c","-ffunction-sections","-fdata-sections")
     entry=folder/"entry.o"
     run("nasm","-f","elf64","-Wall","-w-reloc-rel-dword","-Werror","tools/doom/doom_start.asm","-o",entry)
     app=folder/"doom.elf"
+    ring3=0x00800000 if usb_live else RING3
     command=(LLVM/"ld.lld.exe","-m","elf_x86_64","-static","--no-undefined","--gc-sections",
              "-z","max-page-size=4096","--build-id=none","-T","tools/doom/doom_launch.ld",
-             entry,boot,fixture,input_adapter,core)
+             f"--defsym=doom_base={ring3}",entry,boot,fixture,input_adapter,core)
     second=folder/"repeat.elf"
     run(*command,"-o",app)
     run(*command,"-o",second)
     require(not symbols([app]),"sin proveedor de enlace")
     raw=app.read_bytes()
     require(raw==second.read_bytes(),"enlace no reproducible")
-    spec=inspect(raw)
-    rejected=rejects(raw)
+    spec=inspect(raw,ring3)
+    rejected=rejects(raw,ring3)
     for area in spec["segments"]:
         addr,off,n=area["va"],area["offset"],area["file_bytes"]
         if n:
@@ -140,13 +143,14 @@ def launch(folder,headers=ARCHIVE,usb_report=None):
               "bmo_doom_frame_probe","bmo_doom_exit_probe","bmo_doom_frames_after_create",
               "bmo_doom_input_events","bmo_doom_input_pose")}
     info=dict(state="host",format="ELF64 ET_EXEC x86-64",fixture=True,executed_in_bmo=False,
-              simulated_clock=True,keys="replay",stack_bytes=STACK,heap_bytes=HEAP,needs_sse2=True,
+              simulated_clock=True,keys="usb" if usb_live else "replay",stack_bytes=STACK,heap_bytes=HEAP,needs_sse2=True,
               **spec,negative_controls=rejected,witnesses=evidence,sha256=sha256(raw))
     if usb_report is not None:
         info["usb_replay"]=dict(receipt_sha256=sha256(usb_report.read_bytes()),words=replay)
     (folder/"loader.json").write_text(json.dumps(info,indent=2)+"\n","ascii",newline="\n")
     print("GREEN ELF ejecutable: RX, R/NX, RW/NX; pila con guarda; 16 MiB heap; 6 rechazos.")
     print("No ejecutado; reloj, teclado, video y salida son proveedores de banco.")
+    return info
 
 
 def main():
