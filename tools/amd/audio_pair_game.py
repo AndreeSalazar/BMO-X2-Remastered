@@ -11,6 +11,11 @@ RAM=256*1024*1024
 NX=1<<63
 PT_FIRST=64
 PT_COUNT=49
+PCM_VA=0x410000
+PCM_BLOCKS=104
+PCM_FRAMES=PCM_BLOCKS*240
+PCM_BYTES=PCM_FRAMES*4
+PCM_PAGES=(PCM_BYTES+PAGE-1)//PAGE
 TAGS=("game_code","game_const","game_data","game_stack","game_wad")
 FLAGS=(5,NX|5,NX|7,NX|7,NX|5)
 
@@ -41,6 +46,8 @@ def payload(work):
                      f'resb {segments[2]["pages"]*PAGE-segments[2]["file_bytes"]}',
                      "section .game_stack nobits alloc noexec write align=4096","global game_stack\ngame_stack:",
                      f'resb {segments[3]["pages"]*PAGE}'))
+    commands.extend(("section .game_pcm nobits alloc noexec write align=4096",
+                     "global game_pcm",f"game_pcm: resb {PCM_PAGES*PAGE}"))
     source=work/"game.asm"
     source.write_text("\n".join(commands)+"\n","ascii",newline="\n")
     obj=work/"game.o"
@@ -83,6 +90,13 @@ def configure(work,script,plan,patch):
            "    jae bad_frame\n.ip_ok:\n    mov rax, [rbp+16]"),
           ("    sub rax, CALL_SP\n    cmp rax, USER_DEPTH",
            f"    cmp rax, {stack:#x}\n    jae verify_game_sp\n    sub rax, CALL_SP\n    cmp rax, USER_DEPTH"))
+    patch(PAIR+"gate.inc",
+          ("    mov [rdi+48], rax\n%ifdef AMD_SURFACE",
+           f"""    mov [rdi+48], rax
+    add rdi, {(PCM_VA-0x400000)//PAGE*8}
+    mov ecx, {PCM_PAGES}
+    rep stosq
+%ifdef AMD_SURFACE"""))
     script_text=script.read_text("ascii")
     script_text=script_text.replace("    voice PT_LOAD FLAGS(4);",
         """    voice PT_LOAD FLAGS(4);
@@ -95,6 +109,7 @@ def configure(work,script,plan,patch):
     .game_data ALIGN(4096) : {{ *(.game_data) }} :game_data
     .game_bss (NOLOAD) : {{ *(.game_bss) }} :game_data
     .game_stack (NOLOAD) : {{ *(.game_stack) }} :game_data
+    .game_pcm (NOLOAD) : {{ *(.game_pcm) }} :game_data
     game_end = .;
     /DISCARD/""")
     new=work/"game.ld"
@@ -102,7 +117,7 @@ def configure(work,script,plan,patch):
     maps=plan["segments"]+[dict(va=plan["iwad"]["va"],pages=(plan["iwad"]["bytes"]+PAGE-1)//PAGE)]
     fills="\n".join(f"    map_game {tag}, {area['va']//PAGE}, {area['pages']}, {flag:#x}"
                     for tag,area,flag in zip(TAGS,maps,FLAGS))
-    mapper=f"""extern game_pts, game_end, {", ".join(TAGS)}
+    mapper=f"""extern game_pts, game_end, game_pcm, {", ".join(TAGS)}
 %macro map_game 4
     lea rdx, [%1]
     sub rdx, H
@@ -128,6 +143,17 @@ game_map:
     loop .alias
     lea r12, [game_pts]
 {fills}
+    lea rax, [game_pcm]
+    sub rax, H
+    add rax, rbx
+    or rax, 7
+    bts rax, 63
+    lea rdi, [low_b+2*PAGE+{(PCM_VA-0x400000)//PAGE*8}]
+    mov ecx, {PCM_PAGES}
+.pcm:
+    stosq
+    add rax, PAGE
+    loop .pcm
     ret
 game_segment:
     lea r11, [low_a+PAGE]
@@ -186,4 +212,18 @@ def verify_tables(raw,base,labels,plan,table):
     require(len(table)==PT_COUNT*PAGE,"extension de tablas")
     for i,(pte,) in enumerate(struct.iter_unpack("<Q",table)):
         require(pte&~0x60==expected.get(i,0),"PTE de Doom distinta del ELF")
+    require(labels["game_pcm"]%PAGE==0 and labels["game_pcm"]+PCM_PAGES*PAGE==labels["game_end"],
+            "reserva PCM privada")
+    require(all(not ((base+labels["game_pcm"]) <= (pte&0x000ffffffffff000) <
+                     (base+labels["game_end"])) for pte in expected.values()),
+            "Doom tiene un alias al PCM")
     return clean
+
+def verify_pcm_leaves(raw,clean,base,labels):
+    index=(PCM_VA-0x400000)//PAGE
+    for i in range(PCM_PAGES):
+        offset=labels["low_b"]+2*PAGE+8*(index+i)
+        leaf,=struct.unpack_from("<Q",raw,offset)
+        require(leaf&~0x60==((base+labels["game_pcm"]+i*PAGE)|NX|7),"PCM no es RW/NX exclusivo")
+        struct.pack_into("<Q",clean,offset,0)
+    return labels["low_b"]+2*PAGE+8*index

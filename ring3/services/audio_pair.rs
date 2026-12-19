@@ -246,10 +246,13 @@ fn live_game(channel:u64)->! {
     for block in 0..104 {
         if call(next,500_000,0,0).0!=-4 { fail(); }
         m.render(bank,&mut out);
-        for &value in &out {
+        // Ventana privada del banco, 104 bloques de 480 muestras S16.
+        let dst=(0x410000 as *mut i16).wrapping_add(block*480);
+        for (i,&value) in out.iter().enumerate() {
+            unsafe { dst.add(i).write_volatile(value); }
             proof=(proof^u64::from(value as u16)).wrapping_mul(0x100000001b3);
         }
-        witness(0,block+1);
+        witness(0,(block+1) as u64);
     }
     witness(1,proof);
     witness(4,received.1);

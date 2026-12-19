@@ -365,3 +365,26 @@ autorizado R/NX. Estas extensiones de mapa se ensamblan solo en
 La sonda es **sin ventana, con entrada de prueba y sin salida a
 altavoces**. Cierra el IPC en vivo dentro de BMO, no la conexion de ese
 proceso a `--listen` ni el soporte USB de la partida SMP.
+
+### PCM verificable y explicacion de Cabina
+
+El mezclador exporta 104 bloques del disparo en una ventana acotada
+de 25 paginas RW/NX, sin mapeo de Doom. El banco detiene QEMU tras
+completar la voz y lee esa memoria fisica; compara los 99 840 bytes
+con el oraculo y coteja el testigo del mezclador. Luego confirma la
+retirada de esas hojas y las tres del banco de sonidos. No se concede
+la ventana a un dispositivo ni se promete limpiar/reusar sus marcos
+en otra sesion con este banco.
+
+El reporte y `run/freedoom-disparo-aislado.wav` quedan juntos con la
+licencia de Freedoom. El WAV contiene PCM generado por Rust en el
+invitado, no una reconstruccion del oraculo. Para explicar la corrida:
+
+```powershell
+python -B -m tools cabina_audio build/host/audio-pair-<id>/report.json
+```
+
+Agrega `--json` para ver los testigos. Cabina lee el reporte en Windows
+y verifica el formato y la huella del WAV. No se presenta como una traza
+continua, un dispositivo de audio o una medicion de latencia. La partida
+interactiva `--listen` conserva su ruta original.

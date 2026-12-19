@@ -1,7 +1,8 @@
-"""Audio Ring 3 en dos contextos SMP, solo QEMU y sin Doom."""
+"""Audio Ring 3 en dos contextos SMP, solo QEMU."""
 import argparse
 import json
 import os
+import shutil
 import struct
 import tempfile
 import time
@@ -259,11 +260,12 @@ def voice_order(index,path):
     return raw
 
 
-def mix_digest(bank,request,frames=104*240):
+def reference_pcm(bank,request,frames=game.PCM_FRAMES):
     _,_,_,volume,pan,_=struct.unpack("<2H4B",request)
     gains=(volume*(254-pan)*256//(127*254),volume*pan*256//(127*254))
     data=bank[24:-16]
-    value=0xcbf29ce484222325
+    samples=bytearray(frames*4)
+    pos=0
     for i in range(frames):
         sample,frac=divmod(i*22050,48000)
         if sample<len(data):
@@ -274,8 +276,20 @@ def mix_digest(bank,request,frames=104*240):
             pcm=0
         for gain in gains:
             scaled=(abs(pcm)*gain//256)*(-1 if pcm<0 else 1)
-            value=((value^(scaled&65535))*0x100000001b3)&((1<<64)-1)
+            struct.pack_into("<h",samples,pos,scaled)
+            pos+=2
+    return bytes(samples)
+
+
+def pcm_digest(pcm):
+    value=0xcbf29ce484222325
+    for (sample,) in struct.iter_unpack("<H",pcm):
+        value=((value^sample)*0x100000001b3)&((1<<64)-1)
     return value
+
+
+def mix_digest(bank,request,frames=game.PCM_FRAMES):
+    return pcm_digest(reference_pcm(bank,request,frames))
 
 
 def captured_digest(path):
@@ -285,10 +299,7 @@ def captured_digest(path):
                 (48000,2,2,20160),"formato oraculo PCM de la partida")
         pcm=source.readframes(20160)
     require(sha256(pcm)==info["pcm_sha256"],"WAV de partida distinto del reporte")
-    value=0xcbf29ce484222325
-    for (sample,) in struct.iter_unpack("<H",pcm):
-        value=((value^sample)*0x100000001b3)&((1<<64)-1)
-    return value
+    return pcm_digest(pcm)
 
 
 def inspect_bank(m,c,p,l,bank,request,captured=None):
@@ -398,6 +409,7 @@ def inspect_live_game(m,c,p,l,bank,plan):
     raw=dump("smp-live.bin",0,33*PAGE)
     table=dump("doom-pts.bin",l["game_pts"],game.PT_COUNT*PAGE)
     clean=game.verify_tables(raw,base,l,plan,table)
+    pcm_leaves=game.verify_pcm_leaves(raw,clean,base,l)
     for i in range(3):
         off=l["low_b"]+2*PAGE+(4+i)*8
         leaf,=struct.unpack_from("<Q",raw,off)
@@ -412,13 +424,35 @@ def inspect_live_game(m,c,p,l,bank,plan):
     require(frame==last and frame>=18 and key==1 and sent==order and stopped==1 and err==0 and calls==1,
             "orden no originada en el motor")
     request=order.to_bytes(8,"little")
-    require(n==104 and done==1 and digest==mix_digest(bank,request),"PCM distinto del oraculo")
+    data=dump("guest-pcm.bin",l["game_pcm"],game.PCM_PAGES*PAGE)
+    pcm=data[:game.PCM_BYTES]
+    require(n==game.PCM_BLOCKS and done==1 and not any(data[game.PCM_BYTES:]),"tamano PCM")
+    require(pcm==reference_pcm(bank,request) and digest==pcm_digest(pcm),
+            "PCM del invitado distinto del oraculo")
     for idx,root in ((2,13),(4,20)):
         require(f"CR3={base+root*PAGE:016x}" in registers(m,idx),"CR3 no independiente")
+    m.command("cont")
+    limit=time.monotonic()+8
+    first=H+pcm_leaves
+    while m.memory(first):
+        require(time.monotonic()<limit,"se mantuvo la concesion PCM tras terminar")
+        time.sleep(.025)
+    m.command("stop")
+    after=dump("audio-post-close.bin",l["low_b"]+2*PAGE,PAGE)
+    index=pcm_leaves-l["low_b"]-2*PAGE
+    require(not any(after[index:index+game.PCM_PAGES*8]) and not any(after[32:56]),
+            "quedaron hojas de PCM o del banco")
+    with wave.open(str(c/"freedoom-disparo-aislado.wav"),"wb") as output:
+        output.setparams((2,2,48000,0,"NONE","not compressed"))
+        output.writeframes(pcm)
+    shutil.copyfile(WAD.with_name("COPYING.txt"),c/"Freedoom-COPYING.txt")
     return dict(state="qemu",same_boot=True,game=True,display=False,scripted_input=True,
                 motor_frames=frame,producer_calls=calls,engine_stalled=True,separate_cr3=True,
-                doom_memory_in_audio=False,pcm_frames=24960,voice_order=request.hex(),
-                pcm_witness=f"{digest:016x}",audio_device=False)
+                doom_memory_in_audio=False,audio_pcm_in_doom=False,pcm_frames=game.PCM_FRAMES,
+                pcm_blocks=n,pcm_block_ms=5,pcm_rate=48000,pcm_pages=game.PCM_PAGES,
+                pcm_sha256=sha256(pcm),pcm_guest_capture=True,pcm_matches_oracle=True,
+                pcm_unmapped=True,pcm_wav="run/freedoom-disparo-aislado.wav",
+                voice_order=request.hex(),pcm_witness=f"{digest:016x}",audio_device=False)
 
 
 def main():

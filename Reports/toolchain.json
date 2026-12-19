@@ -2,6 +2,7 @@
   "commands": {
     "amd_bench": "tools.amd.amd_bench",
     "audio_pair": "tools.amd.audio_pair",
+    "cabina_audio": "tools.amd.cabina_audio",
     "local_bench": "tools.amd.local_bench",
     "master_bench": "tools.amd.master_bench",
     "master_scaling_plan": "tools.amd.master_scaling_plan",
@@ -91,6 +92,10 @@
       "tools.amd.pair_contract",
       "tools.doom.doom_iwad",
       "tools.doom.doom_launch",
+      "tools.platform.platform_contract"
+    ],
+    "tools.amd.cabina_audio": [
+      "tools.amd.audio_pair_game",
       "tools.platform.platform_contract"
     ],
     "tools.amd.ipi_contract": [
@@ -1139,6 +1144,7 @@
     "tools.desktop.surface_bench",
     "tools.desktop.tile_bench",
     "tools.amd.audio_pair",
+    "tools.amd.cabina_audio",
     "tools.doom.doom_usb_input",
     "tools.amd.rust_probe",
     "tools.amd.test_recovery_retirement",
