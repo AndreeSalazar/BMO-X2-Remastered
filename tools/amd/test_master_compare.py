@@ -73,6 +73,42 @@ class MasterCompareTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"BLOQ / SUMA"):
             mc.validate_panel("spin",p)
 
+    def test_combined_menu_verifies_both_elfs_and_config(self):
+        from tools.amd import master_menu
+        with tempfile.TemporaryDirectory() as tmp:
+            base=Path(tmp)
+            packages={}
+            refs={}
+            for mode in mc.LABEL:
+                root=base/mode
+                packages[mode]=root
+                parts={mc.LOADER:b"shared loader",mc.PAYLOAD:mode.encode(), "limine.conf":b"single"}
+                master_menu.write_esp(root,parts)
+                refs[mode]={k:hashlib.sha256(v).hexdigest() for k,v in parts.items()}
+            cooked=master_menu.package_from_sources(packages["spin"],packages["rest"],refs)
+            root=base/"menu"
+            master_menu.write_esp(root,cooked)
+            kind,observed=mc.checked_media(root,refs)
+            self.assertEqual(kind,"menu")
+            self.assertEqual(observed[mc.MENU_ENTRIES["rest"]],refs["rest"][mc.PAYLOAD])
+            shadow=root/"EFI/BOOT/limine.conf"
+            shadow.write_bytes(b"unexpected boot menu")
+            with self.assertRaisesRegex(ValueError,"tiene prioridad"):
+                mc.checked_media(root,refs)
+            shadow.unlink()
+            contract=root/"limine.conf"
+            contract.write_bytes(contract.read_bytes().replace(b"timeout: no",b"timeout: 0"))
+            with self.assertRaisesRegex(ValueError,"no coincide"):
+                mc.checked_media(root,refs)
+
+    def test_menu_legend_blocks_wrong_entry(self):
+        p=panel("rest")
+        p["legend"]=mc.MENU_LEGENDS["spin"]
+        with self.assertRaisesRegex(ValueError,"otra variante"):
+            mc.validate_panel("rest",p)
+        p["legend"]=mc.MENU_LEGENDS["rest"]
+        self.assertEqual(mc.validate_panel("rest",p),p["rows"])
+
     def test_inverted_percentiles_rejected(self):
         p=panel("spin")
         p["rows"]["5 P50 / P99"]=[30,20]

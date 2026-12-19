@@ -31,10 +31,11 @@ RESTART=("restart","relocated_restart","combined","exhaust",*FORCED,*FAILED)
 def stage_esp(case,image,bridge,local,parked,survey,prepared):
     esp=case/"esp"
     if prepared is not None:
-        payload="EFI/BMO-X2/entry.elf"
-        require(survey=="timing" and local and not bridge and not parked and
-                set(prepared)=={payload,"limine.conf","EFI/BOOT/BOOTX64.EFI"} and
-                prepared[payload]==image,"ESP preparado solo para la sonda de tiempos")
+        common={"limine.conf","EFI/BOOT/BOOTX64.EFI"}
+        entries=set(prepared)-common
+        require(survey=="timing" and local and not bridge and not parked and common<=set(prepared) and
+                entries in ({"EFI/BMO-X2/entry.elf"},{"EFI/BMO-TEST/pause.elf","EFI/BMO-TEST/reposo.elf"}) and
+                any(prepared[p]==image for p in entries),"ESP preparado solo para la sonda de tiempos")
         for relative,raw in prepared.items():
             target=esp/relative
             target.parent.mkdir(parents=True,exist_ok=True)
@@ -61,8 +62,10 @@ def stage_esp(case,image,bridge,local,parked,survey,prepared):
 
 
 def boot(case,image,observe,bridge=False,local=False,configure_machine=configure,
-         parked=False,survey=False,interactive=False,interactive_title=None,prepared=None):
+         parked=False,survey=False,interactive=False,interactive_title=None,prepared=None,before_boot=None):
     require(prepared is None or not interactive,"verificacion de ESP sin ventana")
+    require(before_boot is None or (prepared is not None and survey=="timing" and not interactive),
+            "seleccion automatizada solo en menu QEMU de la sonda")
     stage_esp(case,image,bridge,local,parked,survey,prepared)
     q=LLVM.parent.parent/"qemu/qemu-system-x86_64.exe"
     for name,src in [("code","edk2-x86_64-code.fd"),("vars","edk2-i386-vars.fd")]:
@@ -101,6 +104,9 @@ def boot(case,image,observe,bridge=False,local=False,configure_machine=configure
                     time.sleep(.1)
             with conn,conn.makefile("rwb") as stream:
                 m=Monitor(stream)
+                if before_boot is not None:
+                    before_boot(m,case)
+                    until=time.monotonic()+25
                 while not (case/"debug.log").stat().st_size:
                     require(time.monotonic()<until,"sin entrada")
                     time.sleep(.02)

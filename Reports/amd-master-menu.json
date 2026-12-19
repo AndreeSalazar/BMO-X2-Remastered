@@ -1,0 +1,46 @@
+{
+  "state": "qemu",
+  "scope": "manual_dual_esp",
+  "physical_boot_verified": false,
+  "files": {
+    "EFI/BOOT/BOOTX64.EFI": "fd626947031dda41f0c2f972c17d0efa8d703a4ca8098dbf10b9af55da564c68",
+    "limine.conf": "a4aa0b48c0da2dcd0bf1d14a6e1247f72e7ca25d21c343106f2ee9bc0fe67da8",
+    "EFI/BMO-TEST/pause.elf": "d9468d4160a9f850a05ae16655a55d3265141becbf7818e53791b344636bb6c1",
+    "EFI/BMO-TEST/reposo.elf": "b80f40c35b93a3e1b40eb966c01fa67fc8c6ed6fd33a53b89bc3000e9918356a"
+  },
+  "variants": {
+    "spin": {
+      "elf_sha256": "d9468d4160a9f850a05ae16655a55d3265141becbf7818e53791b344636bb6c1",
+      "menu": {
+        "default_sha256": "c1649b6a01f5ac984bf8d5d296ae4260df3063c8072a5467535993da874f2608",
+        "selected_sha256": "c1649b6a01f5ac984bf8d5d296ae4260df3063c8072a5467535993da874f2608",
+        "waited_without_keys_ms": 3200,
+        "keys": [
+          "ret"
+        ]
+      },
+      "screen_sha256": "13ac1cfd6ac15e33cc6ac168698aca78f2c587107ac4b7125e09813b76ae626b",
+      "legend": "RESERVA ACTIVA / SIN IRQ",
+      "fin": "FIN / SIN USB AUDIO DMA",
+      "cpus": 12,
+      "rounds": 324
+    },
+    "rest": {
+      "elf_sha256": "b80f40c35b93a3e1b40eb966c01fa67fc8c6ed6fd33a53b89bc3000e9918356a",
+      "menu": {
+        "default_sha256": "c1649b6a01f5ac984bf8d5d296ae4260df3063c8072a5467535993da874f2608",
+        "selected_sha256": "3c9baed8f23836f98256f196d801900dd7b39ef4113cc5fe6e85da905c762051",
+        "waited_without_keys_ms": 3200,
+        "keys": [
+          "down",
+          "ret"
+        ]
+      },
+      "screen_sha256": "c34b61bc2a25117ca4892863555139a4b38a2a65f70b9de98079b952117e0adf",
+      "legend": "REPOSO ACOTADO / SIN IRQ",
+      "fin": "FIN / SIN USB AUDIO DMA",
+      "cpus": 12,
+      "rounds": 324
+    }
+  }
+}

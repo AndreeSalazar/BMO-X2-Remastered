@@ -161,3 +161,34 @@ falta tres arranques por variante en el orden del comparador.
 
 La [ultima pasada QEMU](../../Reports/amd-master-preflight.json) conserva
 las huellas de las dos carpetas EFI y los recibos de pantalla.
+
+
+## Un medio con menu manual para ambos modos
+
+```powershell
+python -B -m tools master_menu --spin <esp-PAUSE> --rest <esp-REPOSO>
+```
+
+Genera otra carpeta `esp/` bajo `build/host/master-menu-*`, con el
+mismo cargador y los dos ELF verificados. El menu no arranca solo:
+elegir **1 - PAUSE - referencia** o **2 - REPOSO - por buzon** con
+las flechas y Enter. El banco espera sin pulsar nada y luego arranca
+cada opcion en una VM nueva, cotejando su leyenda y el panel final.
+El selector sigue [la configuracion de Limine](https://github.com/limine-bootloader/limine/blob/v12.x/CONFIG.md).
+
+Cuando decidas ir a metal, copia una sola vez el contenido de ese
+`esp/` a un medio de prueba aparte. `master_compare media X:\` debe
+identificar **MENU PAUSE / REPOSO** y las dos huellas. Usa el menu de
+arranque puntual del firmware. En el siguiente arranque en frio,
+elige la otra opcion sin recambiar archivos en el USB. Las carpetas
+individuales siguen siendo validas como plan alternativo.
+
+Al registrar fotos con este medio doble, `master_compare add` pide
+tambien la linea **RESERVA ACTIVA / SIN IRQ** o **REPOSO ACOTADO / SIN IRQ**.
+Se comprueba contra el orden de la sesion: elegir la otra entrada no
+se cuenta como captura correcta. No se escribe en ninguna unidad
+fisica ni se altera UEFI desde la herramienta.
+
+El [informe del selector QEMU](../../Reports/amd-master-menu.json) guarda
+las dos selecciones y las huellas. El verificador tambien rechaza
+un limine.conf con prioridad o un startup.nsh ajeno en el mismo medio.

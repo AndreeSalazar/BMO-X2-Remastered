@@ -19,7 +19,14 @@ ROUNDS=324
 CONTROL_ROWS={"BSP / ALTA":(0,0xfff),"CPU / FUENTE":(0xa20f12,0),
               "SMT / MUESTR":(1,108),"BLOQ / SUMA":(110,396478720)}
 REST_ROWS=("NATIVO / NAP","RACE / VACIO","PAUSE / MOD")
-KNOWN=set(("EFI/BOOT/BOOTX64.EFI","limine.conf",PAYLOAD))
+LOADER="EFI/BOOT/BOOTX64.EFI"
+KNOWN={LOADER,"limine.conf",PAYLOAD}
+MENU_CONFIG=ROOT/"kernel/boot/ryzen_timing_menu.conf"
+MENU_ENTRIES={"spin":"EFI/BMO-TEST/pause.elf","rest":"EFI/BMO-TEST/reposo.elf"}
+MENU_LEGENDS={"spin":"RESERVA ACTIVA / SIN IRQ","rest":"REPOSO ACOTADO / SIN IRQ"}
+# Configuraciones que Limine puede leer antes que /limine.conf en el volumen EFI.
+SHADOW_CONFIGS=("EFI/BOOT/limine.conf","boot/limine/limine.conf",
+                "boot/limine.conf","limine/limine.conf","EFI/limine/limine.conf")
 ROOT_SESSION=ROOT/"build/host"
 
 
@@ -41,16 +48,31 @@ def references():
     return records
 
 
+def menu_reference(refs):
+    require(refs["spin"][LOADER]==refs["rest"][LOADER],"cargadores de prueba distintos")
+    out={LOADER:refs["spin"][LOADER],"limine.conf":hashlib.sha256(MENU_CONFIG.read_bytes()).hexdigest()}
+    out.update({path:refs[mode][PAYLOAD] for mode,path in MENU_ENTRIES.items()})
+    return out
+
+
 def checked_media(root,refs):
     root=root.resolve()
     actual={}
-    for rel in sorted(KNOWN):
+    require(not any((root/p).exists() for p in SHADOW_CONFIGS),
+            "otro limine.conf tiene prioridad; usar un medio limpio")
+    require(not (root/"startup.nsh").exists(),"el medio contiene un arranque alternativo startup.nsh")
+    if (root/"EFI/BMO-TEST").exists():
+        expected={"menu":menu_reference(refs)}
+        require(not (root/PAYLOAD).exists(),"medio mezclado con el ELF de la sonda individual")
+    else:
+        expected=refs
+    for rel in sorted(next(iter(expected.values()))):
         p=(root/rel).resolve()
         require(p.is_relative_to(root) and p.is_file(),"falta archivo de prueba: "+rel)
         require(0<p.stat().st_size<=4*1024**2,"tamano de medio incompatible: "+rel)
         actual[rel]=hashlib.sha256(p.read_bytes()).hexdigest()
-    for mode,expected in refs.items():
-        if actual==expected:
+    for mode,files in expected.items():
+        if actual==files:
             return mode,actual
     raise ValueError("el medio no coincide con PAUSE ni REPOSO aprobados; no usar el modelo QEMU")
 
@@ -73,7 +95,10 @@ def normalized(text):
 
 
 def validate_panel(mode,panel):
-    require(type(panel) is dict and set(panel)=={"title","footer","rows"},"formato de transcripcion")
+    require(type(panel) is dict and set(panel) in ({"title","footer","rows"},
+                {"title","footer","rows","legend"}),"formato de transcripcion")
+    if "legend" in panel:
+        require(normalized(panel["legend"])==MENU_LEGENDS[mode],"la foto muestra la otra variante")
     title=normalized(panel["title"])
     footer=normalized(panel["footer"])
     require(title==TITLE,"no es la pantalla AMD nativa; no admitir QEMU / MODELO")
@@ -130,8 +155,10 @@ def read_session(path,refs):
     panels=set()
     for i,run in enumerate(runs,1):
         mode=ORDER[i-1]
+        menu=PAYLOAD not in run["media"]
         require(run["run"]==i and run["mode"]==mode and run["cold_boot"] is True and
-                run["media"]==refs[mode],"medio, orden o arranque frio no confirmado")
+                run["media"]==(menu_reference(refs) if menu else refs[mode]) and
+                (not menu or "legend" in run["panel"]),"medio, leyenda, orden o arranque frio no confirmado")
         values=validate_panel(mode,run["panel"])
         key=json.dumps(values,sort_keys=True)
         require(key not in panels,"dos lecturas identicas; revisar antes de contarlas como independientes")
@@ -177,7 +204,8 @@ def compare(card):
                 workload="synthetic_110x256",unit="BSP_TSC_ticks",
                 comparison="median_of_per_boot_percentiles_not_pooled",
                 setup=card["setup"],evidence=[dict(run=r["run"],mode=r["mode"],
-                photo=r["photo"],photo_sha256=r["photo_sha256"],elf_sha256=r["media"][PAYLOAD])
+                photo=r["photo"],photo_sha256=r["photo_sha256"],elf_sha256=r["media"].get(
+                    PAYLOAD,r["media"].get(MENU_ENTRIES[r["mode"]])))
                 for r in runs],workers=output)
 
 
@@ -189,17 +217,23 @@ def save(path,data):
     temporary.replace(path)
 
 
-def read_panel(mode):
+def read_panel(mode,menu=False):
     title=input("Titulo debajo de MASTER RYZEN: ")
     require(normalized(title)==TITLE,"no copiar una pantalla de QEMU o del modelo")
     footer=input("Ultima linea (FIN ...): ")
     require(normalized(footer)==FOOTER,"falta FIN")
+    legend=normalized(input("Linea RESERVA o REPOSO: ")) if menu else None
+    if menu:
+        require(legend==MENU_LEGENDS[mode],"la foto muestra la otra variante")
     rows={}
     for name in rows_for(mode):
         rows[name]=list(hex_pair(input(name+" (dos HEX): ")))
         if name in CONTROL_ROWS:
             require(tuple(rows[name])==CONTROL_ROWS[name],"no coincide "+name)
-    return dict(title=normalized(title),footer=normalized(footer),rows=rows)
+    result=dict(title=normalized(title),footer=normalized(footer),rows=rows)
+    if menu:
+        result["legend"]=legend
+    return result
 
 
 def main():
@@ -228,20 +262,28 @@ def main():
             print("Orden:",", ".join(map(LABEL.get,ORDER)))
         elif args.command=="media":
             mode,files=checked_media(args.directory,refs)
-            print(LABEL[mode],files[PAYLOAD],"; solo lectura")
+            if mode=="menu":
+                print("MENU PAUSE / REPOSO; solo lectura")
+                for name,entry in MENU_ENTRIES.items():
+                    print(LABEL[name],files[entry])
+            else:
+                print(LABEL[mode],files[PAYLOAD],"; solo lectura")
         else:
             path=session_root(args.session)
             card=read_session(path,refs)
             if args.command=="add":
                 i=len(card["runs"])+1
                 require(i<=len(ORDER),"la sesion ya tiene seis arranques")
-                mode,files=checked_media(args.media,refs)
-                require(mode==ORDER[i-1],"medio fuera de orden: toca "+LABEL[ORDER[i-1]])
+                detected,files=checked_media(args.media,refs)
+                mode=ORDER[i-1]
+                require(detected in ("menu",mode),"medio fuera de orden: toca "+LABEL[mode])
+                if detected=="menu":
+                    print("Para este arranque debe verse "+MENU_LEGENDS[mode])
                 raw,suffix,digest=photo_bytes(args.photo)
                 require(digest not in {r["photo_sha256"] for r in card["runs"]},"foto ya usada en la sesion")
                 require(normalized(input(f"Confirma arranque {i} en frio de BMO con ese medio, misma configuracion (SI/NO): "))=="SI",
                         "arranque frio sin confirmar")
-                panel=read_panel(mode)
+                panel=read_panel(mode,detected=="menu")
                 values=validate_panel(mode,panel)
                 require(all(values!=r["panel"]["rows"] for r in card["runs"]),"lectura repetida")
                 name=f"boot-{i:02}.{suffix}"

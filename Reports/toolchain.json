@@ -6,6 +6,7 @@
     "local_bench": "tools.amd.local_bench",
     "master_bench": "tools.amd.master_bench",
     "master_compare": "tools.amd.master_compare",
+    "master_menu": "tools.amd.master_menu",
     "master_preflight": "tools.amd.master_preflight",
     "master_scaling_plan": "tools.amd.master_scaling_plan",
     "master_timing": "tools.amd.master_timing",
@@ -145,6 +146,13 @@
     "tools.amd.master_compare": [
       "tools.platform.platform_contract"
     ],
+    "tools.amd.master_menu": [
+      "tools.amd.master_compare",
+      "tools.amd.master_preflight",
+      "tools.amd.master_timing",
+      "tools.input.input_bench",
+      "tools.platform.platform_contract"
+    ],
     "tools.amd.master_preflight": [
       "tools.amd.master_compare",
       "tools.amd.master_timing",
@@ -264,7 +272,8 @@
       "tools.amd.audio_pair_stream"
     ],
     "tools.amd.test_master_compare": [
-      "tools.amd.master_compare"
+      "tools.amd.master_compare",
+      "tools.amd.master_menu"
     ],
     "tools.amd.test_master_scaling_plan": [
       "tools.amd.master_scaling_plan"
@@ -893,7 +902,11 @@
     ],
     "tools.amd.master_compare": [
       "Reports/amd-master-timing.json",
-      "Reports/amd-master-rest.json"
+      "Reports/amd-master-rest.json",
+      "kernel/boot/ryzen_timing_menu.conf"
+    ],
+    "tools.amd.master_menu": [
+      "kernel/boot/ryzen_timing_menu.conf"
     ],
     "tools.amd.amd_bench": [
       "tools/amd/amd_threads.ps1"
@@ -1186,7 +1199,6 @@
     "tools.checkpoint",
     "tools.platform.platform_bench",
     "tools.amd.local_contract",
-    "tools.amd.test_master_compare",
     "tools.services.unified_contract",
     "tools.desktop.test_cabina_ram",
     "tools.platform.cabina_hw",
@@ -1250,11 +1262,13 @@
     "tools.doom.doom_surface",
     "tools.doom.doom_usb_layout",
     "tools.desktop.surface_frame",
+    "tools.amd.master_menu",
     "tools.amd.recovery_checks",
     "tools.desktop.surface_bench",
     "tools.desktop.tile_bench",
     "tools.amd.audio_pair_stream",
     "tools.doom.doom_usb_input",
+    "tools.amd.test_master_compare",
     "tools.amd.rust_probe",
     "tools.amd.test_recovery_retirement",
     "tools.amd.audio_pair",
