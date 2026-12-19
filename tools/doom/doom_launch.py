@@ -98,10 +98,12 @@ def usb_replay(report):
     return dict(WALK=walk["usb_word"],BLURRED=blur["usb_word"],TURN=turn["usb_word"])
 
 
-def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud=False,clock=False,autofocus=False,full_rows=False,compositor=False,audio=0,audio_gain=100,audio_pause=False,audio_limit=False,audio_stall=False):
+def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud=False,clock=False,autofocus=False,full_rows=False,compositor=False,audio=0,audio_gain=100,audio_pause=False,audio_limit=False,audio_stall=False,paired=False):
     print(folder,flush=True)
-    require(not audio or (usb_live and clock),"el audio necesita reloj HPET del invitado")
-    build(folder,headers,audio,audio_gain,audio_limit)
+    require(not audio or (usb_live and clock) or paired,"el audio necesita reloj HPET del invitado")
+    require(not paired or (audio==5 and not (usb_live or video or clock or hud)),
+            "SMP: solo productor sin pantalla ni USB")
+    build(folder,headers,audio,audio_gain,audio_limit,paired)
     core=folder/"doomcore.o"
     boot_flags=["-DBMO_DOOM_TICKS=4096","-DBMO_DOOM_LIVE"] if usb_live else []
     if clock:
@@ -142,13 +144,14 @@ def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud
     if usb_report is not None:
         replay=usb_replay(json.loads(usb_report.read_bytes()))
         fixture_flags=[f"-DBMO_REPLAY_{name}={value}" for name,value in replay.items()]
-    provider="tools/doom/doom_live_runtime.c" if usb_live else "tools/doom/doom_boot_fixture.c"
+    provider=("tools/doom/doom_pair_runtime.c" if paired else
+              "tools/doom/doom_live_runtime.c" if usb_live else "tools/doom/doom_boot_fixture.c")
     fixture=compile_guest(folder,provider,"-ffunction-sections","-fdata-sections",*fixture_flags)
     input_adapter=compile_guest(folder,"tools/doom/doom_input.c","-ffunction-sections","-fdata-sections")
     entry=folder/"entry.o"
     run("nasm","-f","elf64","-Wall","-w-reloc-rel-dword","-Werror",*((["-DBMO_DOOM_AUDIO_STALL=1"]) if audio_stall else []),"tools/doom/doom_start.asm","-o",entry)
     app=folder/"doom.elf"
-    ring3=0x00800000 if usb_live else RING3
+    ring3=0x00800000 if usb_live or paired else RING3
     command=(LLVM/"ld.lld.exe","-m","elf_x86_64","-static","--no-undefined","--gc-sections",
              "-z","max-page-size=4096","--build-id=none","-T","tools/doom/doom_launch.ld",
              f"--defsym=doom_base={ring3}",entry,boot,fixture,input_adapter,*hud_objects,core)
@@ -173,6 +176,11 @@ def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud
     require(syms["__doom_heap_end"]-syms["__doom_heap_start"]==HEAP and
             syms["__doom_stack_top"]==spec["stack_top"] and syms["_start"]==spec["entry"] and
             "doomgeneric_Create" in syms,"simbolos de arranque")
+    if paired:
+        info=dict(**spec,sha256=sha256(raw),witnesses={"bmo_pair_game":syms["bmo_pair_game"],
+                  "bmo_doom_boot_phase":syms["bmo_doom_boot_phase"]})
+        (folder/"loader.json").write_text(json.dumps(info,indent=2)+"\n","ascii",newline="\n")
+        return
     evidence={name:syms[name] for name in ("bmo_doom_boot_phase","bmo_doom_frame_ready",
               "bmo_doom_frame_probe","bmo_doom_exit_probe","bmo_doom_frames_after_create",
               "bmo_doom_input_events","bmo_doom_input_pose")}

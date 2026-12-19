@@ -11,6 +11,7 @@ from pathlib import Path
 import capstone as cs
 
 from tools.amd.pair_bench import machine, pages
+from tools.amd import audio_pair_game as game
 from tools.amd.pair_contract import DIR, PAIR, CLIENT, analyze, assemble
 from tools.core.qmp import registers
 from tools.input.input_bench import boot
@@ -22,7 +23,7 @@ PH=struct.Struct("<II6Q")
 USER=0x400000
 
 
-def build(folder,voice=None,request=None,restart=False):
+def build(folder,voice=None,request=None,restart=False,live_game=False):
     base,labels,deps,normal=assemble(folder/"baseline")
     analyze(base,labels,deps,normal)
     work=folder/"probe"
@@ -83,6 +84,11 @@ def build(folder,voice=None,request=None,restart=False):
         bank_o=work/"bank.o"
         run("nasm","-f","elf64","-I",work.as_posix()+"/","-o",bank_o,bank_source)
         extra_objects.append(bank_o)
+    plan=None
+    if live_game:
+        game_obj,plan=game.payload(work)
+        extra_objects.append(game_obj)
+        scripts=game.configure(work,scripts,plan,lambda name,*pairs:append_overlay(work,name,*pairs))
     o=work/"audio.o"
     previous=os.environ.get("BMO_PAIR_ORDER")
     try:
@@ -94,6 +100,7 @@ def build(folder,voice=None,request=None,restart=False):
             "-Copt-level=2","-Cpanic=abort","-Cno-redzone=yes","-Crelocation-model=static",
             "-Cjump-tables=no","-Dwarnings",*(["--cfg","voice_bank"] if voice is not None else []),
             *(["--cfg","restart_voice"] if restart else []),
+            *(["--cfg","live_doom"] if live_game else []),
             f"--emit=obj={o}",SOURCE)
     finally:
         if previous is None:
@@ -139,11 +146,19 @@ def build(folder,voice=None,request=None,restart=False):
             and after[2][5:7]==(len(client),len(client)) and after[2][1]==4,
             "perfil QEMU altero el mapa de Ring 0")
     if voice is not None:
-        require(struct.unpack_from("<H",image,56)[0]==6,"segmento de banco ausente")
+        require(struct.unpack_from("<H",image,56)[0]==(9 if live_game else 6),"segmento de banco ausente")
         flag=PH.unpack_from(image,64+5*PH.size)
         require(flag[:2]==(1,4) and flag[3:]==(H+30*PAGE,H+30*PAGE,3*PAGE,3*PAGE,PAGE)
                 and image[flag[2]:flag[2]+3*PAGE]==voice.ljust(3*PAGE,b"\0"),
                 "el banco no es un segmento fisico de solo lectura")
+    if live_game:
+        require(struct.unpack_from("<H",image,56)[0]==9,"el productor carece de segmentos privados")
+        extra=[PH.unpack_from(image,64+i*PH.size) for i in range(6,9)]
+        require([p[1] for p in extra]==[6,4,6] and
+                all(p[0]==1 and p[3]==p[4] and p[3]%PAGE==0 and
+                    p[5]<=p[6] and p[7]==PAGE for p in extra) and
+                all(a[3]+a[6]<=b[3] for a,b in zip(extra,extra[1:])),
+                "segmentos extra no tienen permisos o limites del perfil")
     for idx,end in ((0,"code_end"),(4,"policy_end")):
         off,va,span=after[idx][2],after[idx][3],after[idx][5]
         old_off,old_va,old_span=before[idx][2],before[idx][3],before[idx][5]
@@ -154,7 +169,7 @@ def build(folder,voice=None,request=None,restart=False):
                 positions[end]==va-H+span,"politica del supervisor distinta: "+end)
     require(all(positions[name]==labels[name] for name in ("slots","root_pa","stack_a","stack_b")),
             "testigos desplazados")
-    return image,positions,client
+    return image,positions,client,plan
 
 
 def overlay_source(work,name,change):
@@ -166,12 +181,14 @@ def overlay_source(work,name,change):
     path.write_text(raw.replace(old,new),"ascii",newline="\n")
 
 
-def append_overlay(work,name,change):
+def append_overlay(work,name,*changes):
     path=work/name.removeprefix("kernel/")
-    raw=path.read_text("ascii")
-    old,new=change
-    require(raw.count(old)==1,"fuente de reapertura distinta")
-    path.write_text(raw.replace(old,new),"ascii",newline="\n")
+    raw=(path if path.is_file() else ROOT/name).read_text("ascii")
+    for old,new in changes:
+        require(raw.count(old)==1,"fuente de QEMU distinta: "+name)
+        raw=raw.replace(old,new)
+    path.parent.mkdir(parents=True,exist_ok=True)
+    path.write_text(raw,"ascii",newline="\n")
 
 
 def observe(m,c,p,l):
@@ -356,12 +373,65 @@ def inspect_restart(m,c,p,l,bank,first):
                 bank_revoked=True,final_tlb_acks=12,pcm_witness=[f"{v:016x}" for v in proofs])
 
 
+def inspect_live_game(m,c,p,l,bank,plan):
+    limit=time.monotonic()+10
+    read=lambda label:m.memory(H+l[label])
+    while m.memory(H+l["stack_b"]+24)!=1:
+        debug=(c/"debug.log").read_text("ascii")
+        if time.monotonic()>=limit or debug!="P":
+            m.command("stop")
+            base=read("root_pa")-13*PAGE
+            bmo=l["game_data"]+plan["witnesses"]["bmo_pair_game"]-plan["segments"][2]["va"]
+            m.command("pmemsave",val=base+bmo,size=48,filename="game-fail.bin")
+            print("Testigo motor:",struct.unpack("<6Q",(c/"game-fail.bin").read_bytes()),flush=True)
+            for cpu in (2,4):
+                off=l["slots"]+cpu*PAGE
+                print(cpu,{key:hex(m.memory(H+off+key)) for key in (112,136,152,160,168,216,240,248)},flush=True)
+            raise ValueError("el juego no completo su voz: "+debug)
+        time.sleep(.015)
+    m.command("stop")
+    base=read("root_pa")-13*PAGE
+    require(base%PAGE==0 and PAGE<=base<game.RAM-l["game_end"],"base fisica")
+    def dump(label,offset,size):
+        m.command("pmemsave",val=base+offset,size=size,filename=label)
+        return (c/label).read_bytes()
+    raw=dump("smp-live.bin",0,33*PAGE)
+    table=dump("doom-pts.bin",l["game_pts"],game.PT_COUNT*PAGE)
+    clean=game.verify_tables(raw,base,l,plan,table)
+    for i in range(3):
+        off=l["low_b"]+2*PAGE+(4+i)*8
+        leaf,=struct.unpack_from("<Q",raw,off)
+        require(leaf&~0x20==((1<<63)|(base+(30+i)*PAGE)|5),"banco exclusivo del audio")
+        struct.pack_into("<Q",clean,off,0)
+    pages(clean[:28*PAGE],base,True)
+    n,digest,_,done,order=struct.unpack_from("<5Q",raw,l["stack_b"])
+    segment=plan["segments"][2]
+    where=l["game_data"]+plan["witnesses"]["bmo_pair_game"]-segment["va"]
+    frame,key,sent,last,stopped,err=struct.unpack("<6Q",dump("game-witness.bin",where,48))
+    calls=struct.unpack_from("<I",raw,l["slots"]+2*PAGE+152)[0]
+    require(frame==last and frame>=18 and key==1 and sent==order and stopped==1 and err==0 and calls==1,
+            "orden no originada en el motor")
+    request=order.to_bytes(8,"little")
+    require(n==104 and done==1 and digest==mix_digest(bank,request),"PCM distinto del oraculo")
+    for idx,root in ((2,13),(4,20)):
+        require(f"CR3={base+root*PAGE:016x}" in registers(m,idx),"CR3 no independiente")
+    return dict(state="qemu",same_boot=True,game=True,display=False,scripted_input=True,
+                motor_frames=frame,producer_calls=calls,engine_stalled=True,separate_cr3=True,
+                doom_memory_in_audio=False,pcm_frames=24960,voice_order=request.hex(),
+                pcm_witness=f"{digest:016x}",audio_device=False)
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--isolated-voice",action="store_true",help="Banco real R/NX prestado solo al consumidor")
     parser.add_argument("--from-doom",type=Path,help="Reproducir la orden capturada en report.json de Doom Q35")
     parser.add_argument("--restart-voice",action="store_true",help="Dos sesiones CPL3 en un solo arranque")
+    parser.add_argument("--live-game",action="store_true",help="Ejecutar Doom en el productor y mezclar por IPC en el mismo SMP")
     opts=parser.parse_args()
+    if opts.live_game:
+        if opts.restart_voice or opts.from_doom:
+            parser.error("--live-game usa el motor real, sin repeticion externa")
+        opts.isolated_voice=True
     if opts.restart_voice:
         opts.isolated_voice=True
     if opts.from_doom and not opts.isolated_voice:
@@ -370,12 +440,19 @@ def main():
     print(folder,flush=True)
     index,bank=pistol() if opts.isolated_voice else (None,None)
     request=voice_order(index,opts.from_doom) if bank else None
-    image,l,client=build(folder,bank,request,opts.restart_voice)
+    image,l,client,plan=build(folder,bank,request,opts.restart_voice,opts.live_game)
     captured=captured_digest(opts.from_doom) if opts.from_doom else None
     check=(lambda m,c,p:inspect_bank(m,c,p,l,bank,request,captured)) if bank else (lambda m,c,p:observe(m,c,p,l))
     if opts.restart_voice:
         check=lambda m,c,p:inspect_restart(m,c,p,l,bank,request)
-    row=boot((folder/"run").resolve(),image,check,configure_machine=machine)
+    def config(args,name,bridge):
+        args=machine(args,name,bridge)
+        if opts.live_game:
+            args[args.index("-m")+1]="256M"
+        return args
+    if opts.live_game:
+        check=lambda m,c,p:inspect_live_game(m,c,p,l,bank,plan)
+    row=boot((folder/"run").resolve(),image,check,configure_machine=config)
     row.update(game_order_replayed=bool(opts.from_doom),elf_sha256=sha256(image),client_bytes=len(client),client_sha256=sha256(client))
     (folder/"report.json").write_text(json.dumps(row,indent=2)+"\n","ascii")
     print("GREEN audio CPL3 con productor detenido",row)

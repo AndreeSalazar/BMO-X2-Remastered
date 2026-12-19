@@ -319,8 +319,8 @@ iniciales con el PCM del juego y se verifica la voz completa con un
 oraculo independiente. Tambien se rechazan generacion vieja e indice
 no concedido, y se verifica la revocacion. El comando no abre altavoces.
 
-Son **dos arranques de verificacion**, no IPC conectado a la partida en
-el mismo arranque. `--listen` sigue reproduciendo la ruta actual.
+Este comando usa **dos arranques de verificacion**. La sonda SMP de
+abajo comprueba el reenvio directo sin salir del invitado.
 
 ## Cerrar y volver a abrir el proceso de audio
 
@@ -343,3 +343,25 @@ devuelven al cerrar. No cambia fuentes de Ring 0. Mide semantica de
 sesion y PCM, no entrega en tiempo real: la mezcla de esta sonda es
 offline y el productor no es la partida interactiva. Falta integrar
 el canal y la reproduccion en vivo de `--listen`.
+
+## Doom real y el mezclador en el mismo arranque SMP
+
+```powershell
+python -B -m tools audio_pair --live-game
+```
+
+El DoomGeneric real carga MAP01 con su IWAD, heap y pila propios en el
+LAPIC 2. Una entrada Ctrl de prueba provoca el disparo. El productor
+envia una sola orden de voz por INVOKE y queda en un bucle sin ceder.
+En el LAPIC 4, el mezclador Rust toma esa orden, renderiza la voz
+completa en 104 bloques de 5 ms y coteja 24 960 cuadros stereo con un
+oraculo independiente. No se reproducen reportes de un arranque anterior.
+
+Se comprueban las dos raices CR3 y sus tablas completas: el mezclador
+no ve el heap, la pila ni el IWAD de Doom y recibe solo el banco
+autorizado R/NX. Estas extensiones de mapa se ensamblan solo en
+`build/` para QEMU; no agregan syscalls ni cambian el perfil instalable.
+
+La sonda es **sin ventana, con entrada de prueba y sin salida a
+altavoces**. Cierra el IPC en vivo dentro de BMO, no la conexion de ese
+proceso a `--listen` ni el soporte USB de la partida SMP.

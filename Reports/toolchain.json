@@ -79,11 +79,18 @@
       "tools.platform.platform_contract"
     ],
     "tools.amd.audio_pair": [
+      "tools.amd.audio_pair_game",
       "tools.amd.pair_bench",
       "tools.amd.pair_contract",
       "tools.core.qmp",
       "tools.doom.doom_iwad",
       "tools.input.input_bench",
+      "tools.platform.platform_contract"
+    ],
+    "tools.amd.audio_pair_game": [
+      "tools.amd.pair_contract",
+      "tools.doom.doom_iwad",
+      "tools.doom.doom_launch",
       "tools.platform.platform_contract"
     ],
     "tools.amd.ipi_contract": [
@@ -787,6 +794,11 @@
     "tools.amd.amd_bench": [
       "tools/amd/amd_threads.ps1"
     ],
+    "tools.amd.audio_pair_game": [
+      "kernel/cpu/amd/ryzen_5_5600x/pair/context.inc",
+      "kernel/cpu/amd/ryzen_5_5600x/pair/memory.inc",
+      "kernel/cpu/amd/ryzen_5_5600x/local/map.inc"
+    ],
     "tools.amd.audio_pair": [
       "ring3/services/audio_pair.rs",
       "ring3/audio/src/mixer.rs",
@@ -897,6 +909,7 @@
       "tools/doom/doom_boot.c",
       "tools/doom/doom_boot_fixture.c",
       "tools/doom/doom_live_runtime.c",
+      "tools/doom/doom_pair_runtime.c",
       "tools/doom/doom_start.asm",
       "tools/doom/doom_launch.ld",
       "tools/doom/diag.h",
@@ -1116,7 +1129,7 @@
     "tools.metal.quarantine_bench",
     "tools.metal.usb_b_bench",
     "tools.amd.resident_bench",
-    "tools.amd.audio_pair",
+    "tools.amd.audio_pair_game",
     "tools.doom.doom_audio_proof",
     "tools.doom.doom_guest",
     "tools.doom.doom_surface",
@@ -1125,6 +1138,7 @@
     "tools.amd.recovery_checks",
     "tools.desktop.surface_bench",
     "tools.desktop.tile_bench",
+    "tools.amd.audio_pair",
     "tools.doom.doom_usb_input",
     "tools.amd.rust_probe",
     "tools.amd.test_recovery_retirement",

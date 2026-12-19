@@ -76,7 +76,9 @@ fn parked() -> ! {
 pub extern "C" fn start(channel:u64,_finish:u64) -> ! {
     #[cfg(restart_voice)]
     restarted(channel,_finish);
-    #[cfg(all(voice_bank,not(restart_voice)))]
+    #[cfg(live_doom)]
+    live_game(channel);
+    #[cfg(all(voice_bank,not(restart_voice),not(live_doom)))]
     isolated(channel);
     #[cfg(not(voice_bank))]
     two_tracks(channel)
@@ -122,7 +124,7 @@ const BANK_BYTES:usize=11034;
 #[cfg(voice_bank)]
 const VALID:u64=u64::from_le_bytes(*include_bytes!(env!("BMO_PAIR_ORDER")));
 
-#[cfg(voice_bank)]
+#[cfg(all(voice_bank,not(live_doom)))]
 fn exchange(channel:u64, outbound:u64)->u64 {
     if call(channel,1,outbound,1).0!=0 || call(channel,25_000_000,0,0).0!=0 {
         fail();
@@ -139,7 +141,7 @@ fn admit(m:&mut Mixer, bank:&[u8], word:u64,generation:u16)->bool {
     order.play(m,bank,0,BANK_BYTES)
 }
 
-#[cfg(all(voice_bank,not(restart_voice)))]
+#[cfg(all(voice_bank,not(restart_voice),not(live_doom)))]
 fn isolated(channel:u64)->! {
     if channel&0xff==2 {
         if exchange(channel,VALID^(3<<16))!=0 ||
@@ -218,4 +220,39 @@ fn restarted(channel:u64,finish:u64)->! {
     }
     call(finish,3,report,1);
     fail()
+}
+
+#[cfg(live_doom)]
+fn live_game(channel:u64)->! {
+    if channel!=0x10004 || call(channel,1,0,1).0!=0 { fail(); }
+    let mut ready=false;
+    for _ in 0..8 {
+        match call(channel,25_000_000,0,0).0 {
+            0 => { ready=true; break; }
+            -4 => {}
+            _ => fail(),
+        }
+    }
+    if !ready { fail(); }
+    let received=call(channel,2,0,1);
+    if received.0!=0 { fail(); }
+    let bank=unsafe { core::slice::from_raw_parts(0x404000 as *const u8,BANK_BYTES) };
+    let mut m=Mixer::default();
+    if !admit(&mut m,bank,received.1,1) { fail(); }
+    let next=channel+256;
+    if call(next,1,0,1).0!=0 { fail(); }
+    let mut out=[0i16;480];
+    let mut proof=0xcbf29ce484222325u64;
+    for block in 0..104 {
+        if call(next,500_000,0,0).0!=-4 { fail(); }
+        m.render(bank,&mut out);
+        for &value in &out {
+            proof=(proof^u64::from(value as u16)).wrapping_mul(0x100000001b3);
+        }
+        witness(0,block+1);
+    }
+    witness(1,proof);
+    witness(4,received.1);
+    witness(3,m.voice(((received.1>>32)&255) as usize).is_none() as u64);
+    parked()
 }

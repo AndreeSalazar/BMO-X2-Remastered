@@ -128,6 +128,10 @@ static int lump(sfxinfo_t *sfx)
     return -1;
 }
 
+#ifdef BMO_PAIRED_DOOM
+extern _Noreturn void bmo_doom_pair_publish(uint64_t);
+#endif
+
 static int start(sfxinfo_t *sfx,int channel,int vol,int pan)
 {
     if (sfx->lumpnum<0 || (uint32_t)sfx->lumpnum>=count || channel<0) return -1;
@@ -137,6 +141,10 @@ static int start(sfxinfo_t *sfx,int channel,int vol,int pan)
     while (j<8 && upper(entry[8+j])==pistol[j]) ++j;
     const uint64_t order=bmo_mix_order((unsigned)sfx->lumpnum,(unsigned)channel,
                                        (unsigned)vol,(unsigned)pan,j==8?0:1);
+#ifdef BMO_PAIRED_DOOM
+    if (j==8 && order) bmo_doom_pair_publish(order);
+    return -1;
+#else
     if (!order || !bmo_mix_submit(&mixer,wad,wad_size,order)) return -1;
     if (j==8) {
         if (!bmo_audio_witness[0]) {
@@ -155,6 +163,7 @@ static int start(sfxinfo_t *sfx,int channel,int vol,int pan)
         ++bmo_audio_witness[0];
     }
     return channel;
+#endif
 }
 
 static void volume(int channel,int vol,int pan)

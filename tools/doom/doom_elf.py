@@ -26,6 +26,7 @@ PENDING_CONTRACTS = {
     "input": ("bmo_doom_take_key","bmo_doom_take_mouse"),
     "video": ("bmo_doom_present",),
     "process_exit": ("bmo_doom_retire",),
+    "voice_channel": ("bmo_doom_pair_publish",),
 }
 
 
@@ -82,7 +83,7 @@ def headers(folder, archive):
     (folder/"bits/alltypes.h").write_text("\n".join(lines)+"\n","ascii",newline="\n")
 
 
-def build(folder, archive,audio=0,audio_gain=100,audio_limit=False):
+def build(folder, archive,audio=0,audio_gain=100,audio_limit=False,paired=False):
     require(0<=audio<=5 and 0<=audio_gain<=500,"modo de audio o ganancia fuera de rango")
     upstream = LAB/"upstream"
     git = ["git","-C",str(upstream)]
@@ -164,6 +165,8 @@ def build(folder, archive,audio=0,audio_gain=100,audio_limit=False):
              "-DNORMALUNIX","-D_DEFAULT_SOURCE","-DBMO_FREESTANDING","-std=gnu11","-O2",
              "-isystem",str(includes),"-I",str(core),"-Werror=implicit-function-declaration"]
 
+    if paired:
+        flags.append("-DBMO_PAIRED_DOOM")
     if audio:
         flags.extend((f'-DBMO_AUDIO_GAIN={audio_gain}',f'-DBMO_AUDIO_FRAMES={audio*48}',
                       f'-DBMO_AUDIO_LIMIT={int(audio_limit)}'))
@@ -200,7 +203,8 @@ def build(folder, archive,audio=0,audio_gain=100,audio_limit=False):
     out = folder/"doomcore.o"
     run(LLVM/"ld.lld.exe","-m","elf_x86_64","-r",*objects,"-o",out)
     imports = symbols([out])
-    require(DOOM_SERVICES|{"bmo_doom_retire"}=={s for s in imports if s.startswith("bmo_doom_")}
+    pair_services={"bmo_doom_pair_publish"} if paired else set()
+    require(DOOM_SERVICES|{"bmo_doom_retire"}|pair_services=={s for s in imports if s.startswith("bmo_doom_")}
             and not DOOM_PORT & imports.keys() and "doomgeneric_Create" not in imports and
             "bmo_wad_read" not in imports,"ABI incompleta o lector faltante")
     require(not ({"malloc","calloc","realloc","free"}|LIBC|WAD_STDIO|DIAG|{"stdout","stderr","atof","fabs","sscanf","mkdir","remove","rename","exit"}) & imports.keys(),"rutinas C no resueltas")
