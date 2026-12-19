@@ -1,4 +1,5 @@
 """Entrega finita de PCM publicado por el mezclador aislado de QEMU."""
+import struct
 import time
 from contextlib import nullcontext
 
@@ -11,7 +12,7 @@ BLOCK_BYTES=game.PCM_BYTES//game.PCM_BLOCKS
 assert game.PCM_BLOCKS%CHUNK==0
 
 
-def forward(read_head, read_chunk, output, now=time.monotonic, sleep=time.sleep):
+def forward(read_head, read_chunk, output, now=time.monotonic, sleep=time.sleep,on_first=None):
     """Lee solo el prefijo publicado; no vuelve a leer bytes ya enviados."""
     cursor=last=first_head=0
     collected=bytearray()
@@ -32,6 +33,8 @@ def forward(read_head, read_chunk, output, now=time.monotonic, sleep=time.sleep)
             first_head=read_head()
             require(head<=first_head<=game.PCM_BLOCKS,"primer recibo PCM invalido")
             last=first_head
+            if on_first is not None:
+                on_first(first_head)
         collected.extend(pcm)
         cursor+=CHUNK
     return bytes(collected),first_head
@@ -46,7 +49,7 @@ def drain(output):
         time.sleep(.004)
 
 
-def capture(m,case,labels,listen):
+def capture(m,case,labels,listen,game_witness):
     root=m.memory(H+labels["root_pa"])
     base=root-13*PAGE
     require(base%PAGE==0 and PAGE<=base<game.RAM-labels["game_end"],"raiz del flujo aislado")
@@ -58,12 +61,36 @@ def capture(m,case,labels,listen):
         m.command("pmemsave",val=pcm_base+start*BLOCK_BYTES,size=count*BLOCK_BYTES,filename=name)
         return (case/name).read_bytes()
 
+    middle=None
+    def on_first(head):
+        nonlocal middle
+        m.command("pmemsave",val=base+game_witness,size=48,filename="doom-while-mixing.bin")
+        m.command("pmemsave",val=base+labels["stack_b"],size=40,filename="mixer-while-mixing.bin")
+        motor=(case/"doom-while-mixing.bin").read_bytes()
+        mixer=(case/"mixer-while-mixing.bin").read_bytes()
+        _,_,order,_,_,_=struct.unpack("<6Q",motor)
+        middle=validate_middle(motor,mixer,order.to_bytes(8,"little").hex(),head)
+
     with (WaveOut(CHUNK*BLOCK_BYTES) if listen else nullcontext()) as output:
         if listen:
             print("Audio aislado listo: se reproducira un disparo de prueba (sin ventana).",flush=True)
-        pcm,first=forward(lambda:m.memory(H+labels["stack_b"]),read_chunk,output)
+        pcm,first=forward(lambda:m.memory(H+labels["stack_b"]),read_chunk,output,on_first=on_first)
         drain(output)
     require(CHUNK<=first<game.PCM_BLOCKS,"el lector no alcanzo al mezclador durante la produccion")
     return pcm,dict(source="smp_pcm_live",pcm_sha256=sha256(pcm),blocks=game.PCM_BLOCKS,
                     chunks=game.PCM_BLOCKS//CHUNK,chunk_ms=20,first_published_blocks=first,
-                    windows_waveout=listen,windows_drained=listen)
+                    windows_waveout=listen,windows_drained=listen,while_mixing=middle)
+
+
+def validate_middle(motor,mixer,expected_order,first_head):
+    frame,key,sent,last,stopped,err=struct.unpack("<6Q",motor)
+    published,_,_,done,accepted=struct.unpack("<5Q",mixer)
+    order=sent.to_bytes(8,"little").hex()
+    require(frame==last and frame>=18 and key==1 and stopped==1 and err==0,
+            "Doom no estaba detenido durante la mezcla")
+    require(order==expected_order and sent==accepted and sent!=0,
+            "el productor y el mezclador no comparten la orden")
+    require(CHUNK<=first_head<=published<game.PCM_BLOCKS and done==0,
+            "la muestra no fue tomada mientras el mezclador producia")
+    return dict(voice_order=order,motor_frames=frame,pcm_blocks=published,pcm_complete=False,
+                doom_stalled=True,motor_sha256=sha256(motor),mixer_sha256=sha256(mixer))

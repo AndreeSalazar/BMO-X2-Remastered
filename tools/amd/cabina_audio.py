@@ -1,10 +1,12 @@
 """Explica una corrida verificada de audio aislado; Cabina del anfitrion."""
 import argparse
 import json
+import struct
 import wave
 from pathlib import Path
 
 from tools.amd import audio_pair_game as game
+from tools.amd.audio_pair_stream import validate_middle
 from tools.platform.platform_contract import require, sha256
 
 WAV="run/freedoom-disparo-aislado.wav"
@@ -50,6 +52,19 @@ def describe(path):
                 type(windows) is bool and delivery["windows_drained"] is windows,
                 "evidencia de entrega PCM incoherente")
         detail["delivery"]=delivery
+        if "while_mixing" in delivery:
+            motor=(path.parent/"run/doom-while-mixing.bin").read_bytes()
+            mixer=(path.parent/"run/mixer-while-mixing.bin").read_bytes()
+            middle=validate_middle(motor,mixer,row["voice_order"],first)
+            require(middle==delivery["while_mixing"] and middle["motor_frames"]==row["motor_frames"],
+                    "testigos intermedios distintos del reporte")
+            summary=[
+                f"Orden {row['voice_order']}: Doom la envio y Rust la acepto por el canal.",
+                f"Doom seguia en el cuadro {middle['motor_frames']} con "
+                f"{middle['pcm_blocks']} de {game.PCM_BLOCKS} bloques publicados.",
+                f"Rust termino los {game.PCM_BLOCKS} bloques con Doom aun detenido.",
+                "PCM cotejado byte a byte; la ventana de salida fue retirada.",
+            ]
         summary.append("Windows devolvio los 26 buffers de audio." if windows else
                        "El puente leyo las 26 tandas durante el ensayo, sin abrir los altavoces.")
     return dict(resumen=summary, detalle=detail,
@@ -64,7 +79,7 @@ def main():
     args=p.parse_args()
     try:
         result=describe(args.report)
-    except (OSError, ValueError, TypeError, KeyError, EOFError, wave.Error) as e:
+    except (OSError, ValueError, TypeError, KeyError, EOFError, struct.error, wave.Error) as e:
         raise SystemExit(f"CABINA: {e}") from e
     if args.json:
         print(json.dumps(result,indent=2))

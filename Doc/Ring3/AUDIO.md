@@ -405,3 +405,19 @@ verifican los bytes entregados contra la captura final y el oraculo.
 El reporte separa entrega a Windows de salida por un dispositivo BMO.
 No mide lo que llega al altavoz. Sigue siendo el disparo de prueba sin
 ventana: la partida Q35 y su `--listen` conservan la ruta anterior.
+
+### Explicar por que el disparo termina tras detener Doom
+
+Los modos `--stream-check` y `--listen` observan ahora el motor y el
+mezclador al leer la primera tanda. QMP guarda dos testigos acotados:
+Doom ya detuvo su contador justo tras enviar la orden, y Rust acepto
+los mismos ocho bytes y publico bloques, pero aun no termino. Se
+contrasta el cuadro del motor y la orden con la captura final y se
+requiere que no hayan cambiado. Cabina relee ambos testigos y el WAV
+antes de explicar la secuencia por ese identificador de orden.
+
+El relato distingue "orden aceptada", "mezcla completada" y "buffers
+devueltos por Windows" (solo `--listen`). No infiere latencia acustica
+ni presenta las lecturas de QMP como un registro continuo del kernel
+o una partida con teclado/ventana. El banco sigue siendo de una sola
+orden real en una sesion; el recibo no es un ID global entre arranques.

@@ -104,6 +104,7 @@
     ],
     "tools.amd.cabina_audio": [
       "tools.amd.audio_pair_game",
+      "tools.amd.audio_pair_stream",
       "tools.platform.platform_contract"
     ],
     "tools.amd.ipi_contract": [
@@ -1194,11 +1195,11 @@
     "tools.desktop.surface_bench",
     "tools.desktop.tile_bench",
     "tools.amd.audio_pair_stream",
-    "tools.amd.cabina_audio",
     "tools.doom.doom_usb_input",
     "tools.amd.rust_probe",
     "tools.amd.test_recovery_retirement",
     "tools.amd.audio_pair",
+    "tools.amd.cabina_audio",
     "tools.amd.test_audio_pair_stream",
     "tools.doom.doom_usb_live"
   ],

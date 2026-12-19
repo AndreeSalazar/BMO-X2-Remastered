@@ -239,6 +239,7 @@ fn live_game(channel:u64)->! {
     let bank=unsafe { core::slice::from_raw_parts(0x404000 as *const u8,BANK_BYTES) };
     let mut m=Mixer::default();
     if !admit(&mut m,bank,received.1,1) { fail(); }
+    witness(4,received.1);
     let next=channel+256;
     if call(next,1,0,1).0!=0 { fail(); }
     let mut out=[0i16;480];
@@ -255,7 +256,6 @@ fn live_game(channel:u64)->! {
         witness(0,(block+1) as u64);
     }
     witness(1,proof);
-    witness(4,received.1);
     witness(3,m.voice(((received.1>>32)&255) as usize).is_none() as u64);
     parked()
 }

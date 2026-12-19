@@ -1,6 +1,7 @@
 """Controles del lector PCM finito, sin QEMU ni altavoces."""
+import struct
 import unittest
-from tools.amd.audio_pair_stream import BLOCK_BYTES, CHUNK, forward
+from tools.amd.audio_pair_stream import BLOCK_BYTES, CHUNK, forward, validate_middle
 from tools.amd.audio_pair_game import PCM_BLOCKS
 
 class FinitePcm(unittest.TestCase):
@@ -32,3 +33,28 @@ class FinitePcm(unittest.TestCase):
         clock=iter([0,11])
         with self.assertRaisesRegex(ValueError,"plazo"):
             forward(lambda:0,lambda *_:self.fail("sin bloques"),None,now=lambda:next(clock))
+
+class MidpointEvidence(unittest.TestCase):
+    order=0x108040000001016e
+
+    def made(self,frame=22,stopped=1,published=4,done=0,accept=None):
+        motor=struct.pack("<6Q",frame,1,self.order,22,stopped,0)
+        mixer=struct.pack("<5Q",published,0,0,done,self.order if accept is None else accept)
+        return validate_middle(motor,mixer,self.order.to_bytes(8,"little").hex(),4)
+
+    def test_captures_busy_mixer_with_stopped_doom(self):
+        result=self.made()
+        self.assertEqual(result["motor_frames"],22)
+        self.assertEqual(result["pcm_blocks"],4)
+
+    def test_rejects_other_order(self):
+        with self.assertRaisesRegex(ValueError,"comparten la orden"):
+            self.made(accept=self.order+1)
+
+    def test_rejects_late_capture(self):
+        with self.assertRaisesRegex(ValueError,"mientras el mezclador"):
+            self.made(published=PCM_BLOCKS,done=1)
+
+    def test_rejects_doom_still_active(self):
+        with self.assertRaisesRegex(ValueError,"no estaba detenido"):
+            self.made(frame=23,stopped=0)

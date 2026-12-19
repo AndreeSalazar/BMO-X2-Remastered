@@ -386,7 +386,11 @@ def inspect_restart(m,c,p,l,bank,first):
 
 
 def inspect_live_game(m,c,p,l,bank,plan,stream=False,listen=False):
-    forwarded, delivery = audio_pair_stream.capture(m,c,l,listen) if stream else (None,None)
+    segment=plan["segments"][2]
+    where=l["game_data"]+plan["witnesses"]["bmo_pair_game"]-segment["va"]
+    require(l["game_data"]<=where and where+48<=l["game_data"]+segment["pages"]*PAGE,
+            "testigo de Doom fuera de su segmento")
+    forwarded, delivery = audio_pair_stream.capture(m,c,l,listen,where) if stream else (None,None)
     limit=time.monotonic()+10
     read=lambda label:m.memory(H+l[label])
     while m.memory(H+l["stack_b"]+24)!=1:
@@ -419,13 +423,15 @@ def inspect_live_game(m,c,p,l,bank,plan,stream=False,listen=False):
         struct.pack_into("<Q",clean,off,0)
     pages(clean[:28*PAGE],base,True)
     n,digest,_,done,order=struct.unpack_from("<5Q",raw,l["stack_b"])
-    segment=plan["segments"][2]
-    where=l["game_data"]+plan["witnesses"]["bmo_pair_game"]-segment["va"]
     frame,key,sent,last,stopped,err=struct.unpack("<6Q",dump("game-witness.bin",where,48))
     calls=struct.unpack_from("<I",raw,l["slots"]+2*PAGE+152)[0]
     require(frame==last and frame>=18 and key==1 and sent==order and stopped==1 and err==0 and calls==1,
             "orden no originada en el motor")
     request=order.to_bytes(8,"little")
+    if delivery is not None:
+        middle=delivery["while_mixing"]
+        require(middle["motor_frames"]==frame and middle["voice_order"]==request.hex(),
+                "la orden o el avance de Doom no coincide entre observaciones")
     data=dump("guest-pcm.bin",l["game_pcm"],game.PCM_PAGES*PAGE)
     pcm=data[:game.PCM_BYTES]
     require(n==game.PCM_BLOCKS and done==1 and not any(data[game.PCM_BYTES:]),"tamano PCM")
