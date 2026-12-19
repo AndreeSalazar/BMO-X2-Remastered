@@ -6,6 +6,33 @@ recursos conservan reglas comunes para cualquier app. No se proponen
 syscalls nuevas ni cambios al binario de Ring 0. Los nombres de estado
 de esta nota describen resultados; no fijan numeros ni firmas del ABI.
 
+## Punto de entrada: reutilizar la puerta de Ring 0
+
+Decision de diseno: el "hueco" es una concesion acotada para un objeto de
+un perfil, no una puerta nueva ni un permiso general. La frontera sigue
+siendo [WAIT (0) e INVOKE (1)](../ABI.md#una-instruccion-dos-servicios),
+con la [regla de admision](../INVOKE.md). Ring 0 resuelve la concesion
+contra el contexto supervisor, comprueba tipo, generacion, derecho,
+operacion y argumentos, y deniega antes de tocar el estado. Un nombre o
+version de contrato en el paquete no otorga autoridad. Ring 3 interpreta
+el contrato, aplica foco y cuotas de app y controla la politica de uso.
+
+| Contrato | Base que se puede reutilizar | Integracion pendiente |
+| --- | --- | --- |
+| Espera y mensajes | En el [perfil de servicios](SERVICIOS.md#puerta), INVOKE entrega una palabra y WAIT cede al destinatario; otros perfiles ya ensayan espera con plazo. | Conectar un proveedor monotono al runtime. Poder esperar con plazo no prueba que la app pueda consultar la hora monotona. |
+| Teclado | El [escritorio USB](ESCRITORIO-USB.md#del-dispositivo-al-pixel) lee eventos por su canal. | Ring 3 enruta segun foco; Doom no recibe el handle del dispositivo. |
+| Video | El perfil live permite publicar filas solo al lector autorizado. | Componer cuadros completos fuera del frente visible. Si la salida solo copia filas, no contar eso como A/B/C atomico; hace falta confirmar un cambio de frente real. |
+| Archivos | Prestamo R/NX de un objeto identificado, como el WAD. | El permiso de lectura no habilita el SSD ni persistencia. |
+
+**Antes de agregar una operacion a Ring 0:** reproducir en QEMU que el
+mecanismo existente no basta, incluso con el proveedor en Ring 3.
+Especificar un solo objeto y derecho minimo, su retirada y su coste
+sobre el binario enlazado. Probar tanto el uso correcto como token
+ausente, ajeno o retirado, operacion no admitida y argumento fuera de
+rango. En cada rechazo comprobar que el objeto conserva su estado.
+No copiar los numeros de operacion de un perfil a otro. Hasta tener esa
+evidencia, no se reserva selector, slot ni bytes del kernel.
+
 ## Prioridad 1: cuadros completos
 
 - **Quien puede publicar:** el titular de la superficie y su generacion
