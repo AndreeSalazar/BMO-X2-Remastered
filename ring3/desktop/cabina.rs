@@ -83,6 +83,6 @@ impl Canvas<'_> {
 
         }
 
-        self.label(186,349,1,"F7 VISTA / ESC",DIM);
+        self.label(186,349,1,"F7 VISTA / ESC / HOST CABINA_HW",DIM);
     }
 }

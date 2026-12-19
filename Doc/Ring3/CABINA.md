@@ -49,3 +49,25 @@ el mismo arranque. El movimiento probado copia 40 filas en Resumen,
 Esta variante conserva el ELF del escritorio normal y reutiliza el
 supervisor Q35 con el limite RX ajustado al cliente de prueba. El visor para informes de
 audio sigue siendo `cabina_audio`; aun no alimenta este panel en vivo.
+
+## Preguntas de hardware desde Windows
+
+El pie de F2 indica `HOST CABINA_HW`. Esta primera consulta corre en el
+host; el invitado aun no recibe un inventario completo. Sin argumentos
+lee el informe Q35 registrado. Para consultar la PC actual:
+
+```powershell
+python -B -m tools cabina_hw resumen --source windows
+python -B -m tools cabina_hw cpu --source windows
+python -B -m tools cabina_hw ram --source windows
+python -B -m tools cabina_hw pci --source windows
+python -B -m tools cabina_hw usb --source windows
+python -B -m tools cabina_hw desconocidos --source windows
+```
+
+`--json` conserva la fuente y el alcance. La ruta Windows agrupa nodos
+PnP presentes por bus, modelo y clase, sin conservar la identidad unica
+del nodo ni numero de serie. Un nodo USB no equivale necesariamente a
+un dispositivo fisico distinto (puede ser una interfaz). RAM instalada,
+visible y libre son cifras distintas; su coherencia no prueba las
+celdas. `--source qemu` no consulta Windows ni eleva sus casos a metal.

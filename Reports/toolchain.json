@@ -56,6 +56,7 @@
     "metal_host": "tools.metal.metal_host",
     "quarantine_bench": "tools.metal.quarantine_bench",
     "usb_b_bench": "tools.metal.usb_b_bench",
+    "cabina_hw": "tools.platform.cabina_hw",
     "inspect_acpi": "tools.platform.inspect_acpi",
     "pci_review": "tools.platform.pci_review",
     "platform_bench": "tools.platform.platform_bench",
@@ -641,6 +642,9 @@
       "tools.platform.platform_contract",
       "tools.services.unified_bench"
     ],
+    "tools.platform.cabina_hw": [
+      "tools.platform.platform_contract"
+    ],
     "tools.platform.dte_plan": [],
     "tools.platform.inspect_acpi": [],
     "tools.platform.pci_review": [
@@ -654,6 +658,9 @@
     ],
     "tools.platform.platform_contract": [
       "tools.verify"
+    ],
+    "tools.platform.test_cabina_hw": [
+      "tools.platform.cabina_hw"
     ],
     "tools.review_ring0": [
       "tools.core.fault_contract",
@@ -705,6 +712,9 @@
     ]
   },
   "external": {
+    "tools.platform.cabina_hw": [
+      "Reports/live.json"
+    ],
     "tools.desktop.cabina_bench": [
       "ring3/desktop/live_cabina.rs",
       "ring3/desktop/cabina.rs",
@@ -1097,6 +1107,7 @@
     "tools.input.input_inventory",
     "tools.metal.metal_cases",
     "tools.metal.metal_contract",
+    "tools.platform.cabina_hw",
     "tools.services.abi_lock",
     "tools.services.services_contract",
     "tools.amd.ryzen_contract",
@@ -1119,6 +1130,7 @@
     "tools.services.driver_contract",
     "tools.amd.survey_contract",
     "tools.metal.metal_host",
+    "tools.platform.test_cabina_hw",
     "tools.review_ring0",
     "tools.input.input_contract",
     "tools.doom.doom_elf",
