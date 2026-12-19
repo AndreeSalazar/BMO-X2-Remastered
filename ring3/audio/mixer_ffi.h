@@ -9,10 +9,10 @@ struct bmo_rust_mixer {
     struct bmo_rust_voice voices[BMO_AUDIO_VOICES];
     uint32_t clipped;
     struct bmo_track_state tracks[2];
-    uint32_t master_percent;
+    uint32_t master_percent,limiter_enabled,limiter_gain,limited_frames;
 };
-_Static_assert(sizeof(struct bmo_rust_mixer)==672,"contrato Rust de mezcla");
-void bmo_mix_open(struct bmo_rust_mixer *,unsigned);
+_Static_assert(sizeof(struct bmo_rust_mixer)==684,"contrato Rust de mezcla");
+void bmo_mix_open(struct bmo_rust_mixer *,unsigned,unsigned);
 void bmo_mix_route(struct bmo_rust_mixer *,unsigned,unsigned);
 void bmo_mix_track_gain(struct bmo_rust_mixer *,unsigned,unsigned);
 uint64_t bmo_mix_peaks(const struct bmo_rust_mixer *);

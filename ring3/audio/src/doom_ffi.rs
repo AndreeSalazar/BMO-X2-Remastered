@@ -75,9 +75,10 @@ pub unsafe extern "C" fn bmo_mix_render(
 
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub extern "C" fn bmo_mix_open(mixer: &mut Mixer, master_percent: u32) {
+pub extern "C" fn bmo_mix_open(mixer: &mut Mixer, master_percent: u32, limiter: u32) {
     *mixer = Mixer::default();
     mixer.master_gain(master_percent);
+    mixer.limiter(limiter == 1);
 }
 
 #[allow(unsafe_code)]
@@ -106,4 +107,4 @@ pub extern "C" fn bmo_mix_peaks(mixer: &Mixer) -> u64 {
         | u64::from(mixer.track_peak(Track::Effects))
 }
 
-const _: () = assert!(core::mem::size_of::<Mixer>() == 672 && core::mem::align_of::<Mixer>() == 4);
+const _: () = assert!(core::mem::size_of::<Mixer>() == 684 && core::mem::align_of::<Mixer>() == 4);

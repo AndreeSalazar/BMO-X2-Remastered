@@ -8,6 +8,9 @@
 #ifndef BMO_AUDIO_GAIN
 #define BMO_AUDIO_GAIN 100
 #endif
+#ifndef BMO_AUDIO_LIMIT
+#define BMO_AUDIO_LIMIT 0
+#endif
 enum { BLOCK_MS=BMO_AUDIO_FRAMES/48, CAPTURE_BLOCKS=420/BLOCK_MS,
        STREAM_BLOCKS=640/BLOCK_MS };
 _Static_assert(BMO_AUDIO_FRAMES>=48 && BMO_AUDIO_FRAMES<=240 &&
@@ -19,6 +22,7 @@ static struct bmo_rust_mixer mixer;
 static struct bmo_pcm_pipe pipe;
 static const uint8_t *wad;
 static size_t wad_size;
+static uint64_t (*audio_stamp)(void);
 static uint32_t count,table;
 static boolean prefix;
 static unsigned capture_armed;
@@ -26,8 +30,31 @@ static uint64_t last_service;
 volatile int16_t bmo_audio_capture[CAPTURE_BLOCKS*BMO_AUDIO_SAMPLES];
 /* Disparos, bloques capturados, producidos, silencios por falta, clips,
    atraso maximo en ticks HPET, alias DSPISTOL, primera voz admitida. */
-volatile uint64_t bmo_audio_witness[15];
-volatile uint64_t bmo_audio_tracks;
+volatile uint64_t bmo_audio_witness[18];
+/* Picos locales sostenidos. El puente opcional no necesita leer cada bloque. */
+volatile uint64_t bmo_audio_meter[3];
+static uint64_t meter_started,meter_previous,meter_current;
+
+static uint64_t peaks_max(uint64_t a,uint64_t b)
+{
+    const uint32_t x=(uint32_t)a>(uint32_t)b?(uint32_t)a:(uint32_t)b;
+    return ((a>>32)>(b>>32)?a&UINT64_C(0xffffffff00000000):b&UINT64_C(0xffffffff00000000))|x;
+}
+
+static void meter(uint64_t now,uint64_t peaks)
+{
+    const uint64_t window=25000000; /* HPET: 250 ms. */
+    if (!meter_started) meter_started=now;
+    if (now-meter_started>=window) {
+        meter_previous=now-meter_started<2*window?meter_current:0;
+        meter_current=0;
+        meter_started=now;
+    }
+    meter_current=peaks_max(meter_current,peaks);
+    bmo_audio_meter[0]=peaks_max(meter_current,meter_previous);
+    bmo_audio_meter[1]=mixer.clipped;
+    bmo_audio_meter[2]=mixer.limited_frames;
+}
 volatile uint32_t bmo_audio_track_controls;
 
 void bmo_doom_audio_toggle(unsigned track)
@@ -44,14 +71,15 @@ static uint32_t little32(const uint8_t *p)
     return (uint32_t)p[0]|((uint32_t)p[1]<<8)|((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24);
 }
 
-int bmo_doom_audio_bind(const void *bytes,size_t n)
+int bmo_doom_audio_bind(const void *bytes,size_t n,uint64_t (*stamp)(void))
 {
-    if (!bytes || n<12) return 0;
+    if (!bytes || n<12 || !stamp) return 0;
     const uint8_t *p=bytes;
     uint32_t entries=little32(p+4),offset=little32(p+8);
     if (p[0]!='I' || p[1]!='W' || p[2]!='A' || p[3]!='D' ||
         offset>n || !entries || entries>65536 || entries>(n-offset)/16) return 0;
     wad=p;
+    audio_stamp=stamp;
     wad_size=n;
     count=entries;
     table=offset;
@@ -61,7 +89,7 @@ int bmo_doom_audio_bind(const void *bytes,size_t n)
 static boolean init(boolean use_prefix)
 {
     prefix=use_prefix;
-    bmo_mix_open(&mixer,BMO_AUDIO_GAIN);
+    bmo_mix_open(&mixer,BMO_AUDIO_GAIN,BMO_AUDIO_LIMIT);
     return wad!=0 && bmo_pcm_open(&pipe,1);
 }
 
@@ -112,6 +140,7 @@ static int start(sfxinfo_t *sfx,int channel,int vol,int pan)
     if (j==8) {
         if (!bmo_audio_witness[0]) {
             capture_armed=1;
+            bmo_audio_witness[16]=audio_stamp();
             bmo_audio_stream_trigger=bmo_audio_stream_head;
             bmo_audio_witness[6]=(uint64_t)sfx->lumpnum;
             bmo_audio_witness[7]=(uint64_t)channel+1;
@@ -157,7 +186,7 @@ void bmo_doom_audio_service(uint64_t now)
         int16_t *out=bmo_pcm_begin(&pipe,&write);
         if (out) {
             bmo_mix_render(&mixer,wad,wad_size,out,BMO_AUDIO_SAMPLES);
-            bmo_audio_tracks=bmo_mix_peaks(&mixer);
+            meter(now,bmo_mix_peaks(&mixer));
             if (!bmo_pcm_publish(&pipe,write)) return;
             ++bmo_audio_witness[2];
         }
@@ -169,7 +198,10 @@ void bmo_doom_audio_service(uint64_t now)
         ++bmo_audio_stream_head;
         if (capture_armed && bmo_audio_witness[1]<CAPTURE_BLOCKS) {
             const size_t off=(size_t)bmo_audio_witness[1]*BMO_AUDIO_SAMPLES;
-            if (!off) bmo_audio_witness[14]=now;
+            if (!off) {
+                bmo_audio_witness[14]=now;
+                bmo_audio_witness[17]=audio_stamp();
+            }
             for (unsigned j=0;j<BMO_AUDIO_SAMPLES;++j) bmo_audio_capture[off+j]=pcm[j];
             if (++bmo_audio_witness[1]==CAPTURE_BLOCKS)
                 bmo_audio_witness[14]=now-bmo_audio_witness[14];
@@ -177,5 +209,6 @@ void bmo_doom_audio_service(uint64_t now)
         if (read.generation && !bmo_pcm_release(&pipe,read)) return;
         bmo_audio_witness[3]=pipe.starved;
         bmo_audio_witness[4]=mixer.clipped;
+        bmo_audio_witness[15]=mixer.limited_frames;
     }
 }

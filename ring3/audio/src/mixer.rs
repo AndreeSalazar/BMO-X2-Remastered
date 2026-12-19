@@ -45,6 +45,9 @@ pub struct Mixer {
     clipped: u32,
     tracks: [TrackState; 2],
     master_percent: u32,
+    limiter_enabled: u32,
+    limiter_gain: u32,
+    limited_frames: u32,
 }
 
 impl Default for Mixer {
@@ -54,6 +57,9 @@ impl Default for Mixer {
             clipped: 0,
             tracks: [TrackState::default(); 2],
             master_percent: 100,
+            limiter_enabled: 0,
+            limiter_gain: 65_536,
+            limited_frames: 0,
         }
     }
 }
@@ -166,6 +172,17 @@ impl Mixer {
         true
     }
 
+    /// Limitador de muestras enlazado en stereo, sin anticipacion.
+    pub fn limiter(&mut self, enabled: bool) {
+        self.limiter_enabled = enabled as u32;
+        self.limiter_gain = 65_536;
+        self.limited_frames = 0;
+    }
+
+    pub fn limited_frames(&self) -> u32 {
+        self.limited_frames
+    }
+
     /// Pico del bloque mas reciente, con ganancia propia y antes del maestro.
     pub fn track_peak(&self, track: Track) -> u32 {
         self.tracks.get(track.index()).map_or(0, |s| s.peak)
@@ -252,8 +269,27 @@ impl Mixer {
                 r += b;
                 state.gain = approach(state.gain, state.target);
             }
-            *left = self.limit(l * self.master_percent as i32 / 100);
-            *right = self.limit(r * self.master_percent as i32 / 100);
+            let mut l = l * self.master_percent as i32 / 100;
+            let mut r = r * self.master_percent as i32 / 100;
+            if self.limiter_enabled != 0 {
+                let peak = l.unsigned_abs().max(r.unsigned_abs());
+                const UNITY: u32 = 65_536;
+                const CEILING: u32 = 32_760;
+                let wanted = if peak > CEILING {
+                    (CEILING * UNITY) / peak
+                } else {
+                    UNITY
+                };
+                // Ataque instantaneo; soltar a paso fijo sin cambiar el paneo.
+                self.limiter_gain = wanted.min(self.limiter_gain + 64);
+                if peak != 0 && self.limiter_gain < UNITY {
+                    self.limited_frames = self.limited_frames.saturating_add(1);
+                    l = (i64::from(l) * i64::from(self.limiter_gain) / i64::from(UNITY)) as i32;
+                    r = (i64::from(r) * i64::from(self.limiter_gain) / i64::from(UNITY)) as i32;
+                }
+            }
+            *left = self.limit(l);
+            *right = self.limit(r);
         }
     }
 
@@ -324,6 +360,29 @@ mod tests {
         assert!(m.master_gain(0));
         m.render(&bank, &mut out);
         assert_eq!(out, [0; 8]);
+    }
+
+    #[test]
+    fn limiter_holds_the_ceiling_and_releases_without_changing_stereo() {
+        let bank = dmx(255, 48000);
+        let mut m = Mixer::default();
+        m.limiter(true);
+        assert!(m.master_gain(500));
+        assert!(m.play(0, &bank, 0, bank.len(), 127, 0));
+        assert!(m.play(1, &bank, 0, bank.len(), 63, 254));
+        let mut out = [0; 8];
+        m.render(&bank, &mut out);
+        assert!(out[0] > 32000 && out[0] <= 32760);
+        assert!(out[1] > 15000 && out[1] < 17000);
+        assert_eq!(m.clipped(), 0);
+        assert_eq!(m.limited_frames(), 4);
+        let held = m.limiter_gain;
+        m.stop(0);
+        m.stop(1);
+        m.render(&bank, &mut out);
+        assert_eq!(out, [0; 8]);
+        assert_eq!(m.limiter_gain, held + 4 * 64);
+        assert_eq!(m.limited_frames(), 4);
     }
 
     #[test]

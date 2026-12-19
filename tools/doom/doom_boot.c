@@ -23,7 +23,8 @@ extern void bmo_doom_clock_probe(void);
 _Noreturn void bmo_doom_retire(int status);
 
 #ifdef BMO_DOOM_AUDIO
-extern int bmo_doom_audio_bind(const void *,size_t);
+extern uint64_t bmo_doom_audio_stamp(void);
+extern int bmo_doom_audio_bind(const void *,size_t,uint64_t (*)(void));
 #endif
 static unsigned char boot_log[BMO_LOG_LIMIT];
 volatile uint32_t bmo_doom_boot_phase;
@@ -52,7 +53,7 @@ _Noreturn void bmo_doom_boot(const void *wad,size_t bytes)
     bmo_doom_clock_probe();
 #endif
 #ifdef BMO_DOOM_AUDIO
-    if (!bmo_doom_audio_bind(wad,bytes)) bmo_doom_retire(22);
+    if (!bmo_doom_audio_bind(wad,bytes,bmo_doom_audio_stamp)) bmo_doom_retire(22);
 #endif
     bmo_doom_boot_phase=2;
     doomgeneric_Create((int)(sizeof(args)/sizeof(*args)-1),args);

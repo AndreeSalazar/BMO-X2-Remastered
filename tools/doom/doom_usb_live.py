@@ -336,7 +336,7 @@ def observe(m,case,l,entries,plan,proc=None):
     if audio:
         def audio_fields():
             where=base+l["doom_data"]+marks["bmo_audio_witness"]-segment["va"]
-            return struct.unpack("<15Q",ram(where,120))
+            return struct.unpack("<18Q",ram(where,144))
         control=base+l["doom_data"]+marks["bmo_audio_track_controls"]-segment["va"]
         states=[]
         for name,expected in (("f9",1),("f10",3),("f9",2),("f10",0)):
@@ -348,12 +348,36 @@ def observe(m,case,l,entries,plan,proc=None):
         send(key("ctrl",True))
         wait("disparo Doom",lambda state:audio_fields()[0]>=1)
         send(key("ctrl",False))
-        wait("PCM del disparo",lambda state:audio_fields()[1]==blocks)
+        meter_addr=base+l["doom_data"]+marks["bmo_audio_meter"]-segment["va"]
+        meter_seen=0
+        def capture_ready(_):
+            nonlocal meter_seen
+            packed,_,_=struct.unpack("<3Q",ram(meter_addr,24))
+            meter_seen=max(meter_seen,packed&0xffffffff)
+            return audio_fields()[1]==blocks
+        wait("PCM del disparo",capture_ready)
+        require(meter_seen>0,"el medidor de pistola no detecto el disparo")
+        pause_proof=None
+        if plan.get("audio_pause"):
+            pause_addr=base+l["doom_data"]+marks["bmo_audio_pause_witness"]-segment["va"]
+            def pause_words():
+                return struct.unpack("<10Q",ram(pause_addr,80))
+            wait("fin de pausa de audio",lambda state:pause_words()[0]==2)
+            _,start,end,tic_a,tic_b,frame_a,frame_b,before_pcm,after_pcm,excluded=pause_words()
+            require(50_000_000<=end-start==excluded and tic_a==tic_b and frame_a==frame_b
+                    and before_pcm==0 and after_pcm==blocks,
+                    "la pausa no congelo el juego o no proceso todo el audio")
+            wait("video reanudado",lambda state:state["frames"]>frame_b)
+            pause_proof=dict(game_ms=(end-start)/100000,tic=tic_a,video_frame=frame_a,
+                             blocks_during_pause=after_pcm-before_pcm,resumed=True,separate_context=False)
         words=audio_fields()
         address=base+l["doom_data"]+marks["bmo_audio_capture"]-segment["va"]
         raw=ram(address,BYTES)
-        audio_proof=verify_audio(raw,words,case,block_ms,plan.get("audio_gain",100))
+        audio_proof=verify_audio(raw,words,case,block_ms,plan.get("audio_gain",100),plan.get("audio_limit",False))
         audio_proof["track_controls"]=states
+        audio_proof["observed_pistol_peak"]=meter_seen
+        if pause_proof:
+            audio_proof["game_pause"]=pause_proof
         # Tambien cotejar el primer paquete que se puede enviar a Windows.
         stream=Stream(m,case,base,l,plan)
         audio_proof["stream_blocks"]=stream.verify_capture(raw[:stream.chunk*stream.block_bytes])
@@ -442,6 +466,10 @@ def main():
                       help="Capturar PCM con reloj Rust y bloques de 5 ms; requiere --clock")
     mode.add_argument("--audio-1ms",dest="audio",action="store_const",const=1,
                       help="Capturar PCM con reloj Rust y bloques de 1 ms; requiere --clock")
+    p.add_argument("--pause-audio-test",action="store_true",
+                   help="Pausar el motor 500 ms tras el primer disparo; requiere --audio --clock")
+    p.add_argument("--meter",action="store_true",help="Medidores por pista y recortes en la consola; requiere --listen")
+    p.add_argument("--limit",action="store_true",help="Limitar picos stereo; requiere audio")
     p.add_argument("--block-ms",type=int,choices=range(1,6),
                    help="Bloque PCM fijo del invitado; requiere --listen o --audio")
     p.add_argument("--gain",type=int,default=100,help="Ganancia maestra 0..500%%; requiere audio")
@@ -459,6 +487,12 @@ def main():
         if not args.audio or (args.audio==1 and args.block_ms!=1):
             p.error("--block-ms requiere --listen o --audio; --audio-1ms queda fijo")
         args.audio=args.block_ms
+    if args.meter and not args.listen:
+        p.error("--meter requiere --listen")
+    if args.limit and not args.audio:
+        p.error("--limit requiere --listen o --audio")
+    if args.pause_audio_test and (not args.audio or args.show or args.autofocus):
+        p.error("--pause-audio-test requiere --audio, sin --show ni --autofocus")
     autofocus=args.autofocus or args.show
     video=args.video or args.show or args.hud or args.clock or autofocus or args.compositor
     require(video or not args.full_rows,"--full-rows requiere salida de video")
@@ -469,7 +503,8 @@ def main():
         out=folder/"app"
         out.mkdir()
         launch(out.resolve(),usb_live=True,video=video,hud=args.hud,clock=args.clock,
-               autofocus=autofocus,full_rows=args.full_rows,compositor=args.compositor,audio=args.audio,audio_gain=args.gain)
+               autofocus=autofocus,full_rows=args.full_rows,compositor=args.compositor,audio=args.audio,audio_gain=args.gain,
+               audio_pause=args.pause_audio_test,audio_limit=args.limit)
         app=out/"doom.elf"
     plan=json.loads(app.with_name("loader.json").read_bytes())
     require(plan["keys"]=="usb" and bool(plan.get("scanout"))==video
@@ -477,7 +512,9 @@ def main():
             "ELF de otro modo")
     require(plan.get("audio_block_ms",0)==args.audio and plan.get("audio_gain",100)==args.gain,
             "ELF de otro modo de audio o ganancia")
-    require(not args.audio or plan.get("audio_stream_version")==2,
+    require(bool(plan.get("audio_pause"))==args.pause_audio_test,"ELF de otro modo de pausa")
+    require(bool(plan.get("audio_limit"))==args.limit,"ELF de otro modo de limitador")
+    require(not args.audio or plan.get("audio_stream_version")==3,
             "ELF de audio anterior al flujo 1..5 ms; reconstruir sin --elf")
     require(bool(plan.get("compositor"))==args.compositor,"ELF de otro compositor")
     require(bool(plan.get("autofocus"))==autofocus,"ELF de otro modo de foco")
@@ -488,11 +525,13 @@ def main():
         print("Entrada activa al inicio. F5 o Super liberan; F4 reactiva. Cierra QEMU para salir.",flush=True)
         if args.listen:
             print(f"Audio: bloque fijo de {args.audio} ms, ganancia {args.gain}%. F9 pistola, F10 otros.",flush=True)
-            if args.gain>100:
+            if args.limit:
+                print("Limitador stereo activo.",flush=True)
+            elif args.gain>100:
                 print("Ganancia superior a 100%: algunos picos pueden saturar.",flush=True)
         if args.compositor:
             print("F6 mueve el panel; F7 retira Doom; F8 vuelve a mostrarlo.",flush=True)
-        listener=(lambda m,c,p:listen(m,c,p,l,plan,RAM)) if args.listen else None
+        listener=(lambda m,c,p:listen(m,c,p,l,plan,RAM,meter=args.meter)) if args.listen else None
         boot((folder/"live").resolve(),blob,listener,configure_machine=machine,
              interactive=True,interactive_title="BMO-X2_R / Freedoom Q35")
         return

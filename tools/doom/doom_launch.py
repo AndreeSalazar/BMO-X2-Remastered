@@ -98,10 +98,10 @@ def usb_replay(report):
     return dict(WALK=walk["usb_word"],BLURRED=blur["usb_word"],TURN=turn["usb_word"])
 
 
-def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud=False,clock=False,autofocus=False,full_rows=False,compositor=False,audio=0,audio_gain=100):
+def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud=False,clock=False,autofocus=False,full_rows=False,compositor=False,audio=0,audio_gain=100,audio_pause=False,audio_limit=False):
     print(folder,flush=True)
     require(not audio or (usb_live and clock),"el audio necesita reloj HPET del invitado")
-    build(folder,headers,audio,audio_gain)
+    build(folder,headers,audio,audio_gain,audio_limit)
     core=folder/"doomcore.o"
     boot_flags=["-DBMO_DOOM_TICKS=4096","-DBMO_DOOM_LIVE"] if usb_live else []
     if clock:
@@ -118,6 +118,9 @@ def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud
         fixture_flags.append("-DBMO_DOOM_FULL_ROWS")
     if audio:
         fixture_flags.append("-DBMO_DOOM_AUDIO")
+    if audio_pause:
+        require(audio and not autofocus,"pausa de audio solo en el banco sin ventana")
+        fixture_flags.append("-DBMO_DOOM_AUDIO_PAUSE")
     if clock:
         fixture_flags.append("-DBMO_DOOM_CLOCK")
     if autofocus:
@@ -179,11 +182,15 @@ def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud
         evidence["bmo_audio_witness"]=syms["bmo_audio_witness"]
         evidence["bmo_audio_capture"]=syms["bmo_audio_capture"]
         evidence["bmo_audio_track_controls"]=syms["bmo_audio_track_controls"]
-        evidence["bmo_audio_tracks"]=syms["bmo_audio_tracks"]
+        evidence["bmo_audio_meter"]=syms["bmo_audio_meter"]
         info["audio"]="pcm-probe"
         info["audio_block_ms"]=audio
-        info["audio_stream_version"]=2
+        info["audio_stream_version"]=3
+        info["audio_limit"]=audio_limit
         info["audio_gain"]=audio_gain
+        info["audio_pause"]=audio_pause
+        if audio_pause:
+            evidence["bmo_audio_pause_witness"]=syms["bmo_audio_pause_witness"]
         for key in ("stream","stream_head","stream_trigger"):
             name="bmo_audio_"+key
             evidence[name]=syms[name]

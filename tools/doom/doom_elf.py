@@ -82,7 +82,7 @@ def headers(folder, archive):
     (folder/"bits/alltypes.h").write_text("\n".join(lines)+"\n","ascii",newline="\n")
 
 
-def build(folder, archive,audio=0,audio_gain=100):
+def build(folder, archive,audio=0,audio_gain=100,audio_limit=False):
     require(0<=audio<=5 and 0<=audio_gain<=500,"modo de audio o ganancia fuera de rango")
     upstream = LAB/"upstream"
     git = ["git","-C",str(upstream)]
@@ -165,7 +165,8 @@ def build(folder, archive,audio=0,audio_gain=100):
              "-isystem",str(includes),"-I",str(core),"-Werror=implicit-function-declaration"]
 
     if audio:
-        flags.extend((f'-DBMO_AUDIO_GAIN={audio_gain}',f'-DBMO_AUDIO_FRAMES={audio*48}'))
+        flags.extend((f'-DBMO_AUDIO_GAIN={audio_gain}',f'-DBMO_AUDIO_FRAMES={audio*48}',
+                      f'-DBMO_AUDIO_LIMIT={int(audio_limit)}'))
 
     def compile_one(src):
         file = obj/src.with_suffix(".o").name

@@ -30,6 +30,7 @@ class Stream:
         self.buffer = addr("stream",self.ring_blocks*self.block_bytes)
         self.published = addr("stream_head",8)
         self.trigger = addr("stream_trigger",8)
+        self.meter_addr = addr("meter",24)
 
     def read(self, address, size):
         self.monitor.command("pmemsave",val=address,size=size,filename="audio-bridge.bin")
@@ -65,7 +66,16 @@ class Stream:
         return count
 
 
-def listen(monitor, case, proc, layout, plan, ram_limit):
+def format_meter(raw):
+    peaks,clipped,limited=struct.unpack("<3Q",raw)
+    bars=[]
+    for name,peak in (("PISTOLA",peaks&0xffffffff),("EFECTOS",peaks>>32)):
+        n=min(16,(peak*16+32767)//32768)
+        bars.append(f"{name} [{('#'*n).ljust(16,'.')}]")
+    return "  ".join(bars)+f"  RECORTES {clipped}  LIMITADOS {limited}"
+
+
+def listen(monitor, case, proc, layout, plan, ram_limit, meter=False):
     registers = monitor.command("human-monitor-command",**{"command-line":"info registers"})
     match = re.search(r"CR3=([0-9a-fA-F]+)",registers)
     require(match is not None,"CR3 no visible en puente PCM")
@@ -76,6 +86,7 @@ def listen(monitor, case, proc, layout, plan, ram_limit):
     stream = Stream(monitor,case,base,layout,plan)
     cursor, dropped, submitted = stream.head(), 0, 0
     chunk=stream.chunk
+    meter_due=0.0
     with WaveOut(chunk*stream.block_bytes) as output:
         print("Audio Windows listo. WASD para moverse, Ctrl o clic para disparar.",flush=True)
         while proc.poll() is None:
@@ -92,8 +103,14 @@ def listen(monitor, case, proc, layout, plan, ram_limit):
                             output.push(pcm)
                             submitted+=chunk
                             cursor+=chunk
+                if meter and time.monotonic()>=meter_due:
+                    print("\r"+format_meter(stream.read(stream.meter_addr,24)).ljust(108),
+                          end="",flush=True)
+                    meter_due=time.monotonic()+.15
             except (EOFError, ConnectionError, JSONDecodeError):
                 proc.wait(timeout=3)
                 break
             time.sleep(.008)
+    if meter:
+        print()
     print(f"Audio Windows: {submitted} bloques enviados, {dropped} descartados por atraso.")

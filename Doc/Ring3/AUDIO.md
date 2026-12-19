@@ -154,8 +154,8 @@ USB; la de Rust verifica que silenciar una pista deje intacta la otra.
 
 `--gain 500` multiplica por cinco la suma al final, sin tocar Windows.
 Usa valores de 0 a 500. Si hay saturacion S16, el mezclador cuenta las
-muestras recortadas. No hay normalizador ni limitador de picos; subir
-de 100% no garantiza mayor fidelidad. Para medir sin parlantes:
+muestras recortadas. El limitador es opcional y esta apagado por defecto;
+subir de 100% no garantiza mayor fidelidad. Para medir sin parlantes:
 
 ```powershell
 python -B -m tools doom_usb_live --clock --audio --gain 500
@@ -215,3 +215,32 @@ Los cinco PCM son identicos (20 160 cuadros); no se alcanzo el limite de
 recuperacion ni se recortaron muestras en esa pasada. Los huecos se miden
 en el reloj del invitado, no en altavoces. No es una comparacion de FPS
 ni una garantia de plazos de tiempo real.
+
+## Pausa del motor, medidores y limitador
+
+```powershell
+python -B -m tools doom_usb_live --clock --audio --pause-audio-test --hud --compositor
+```
+
+Tras admitir el primer disparo, el banco detiene el avance de Doom
+por al menos 500 ms de HPET. No se admite un solo tic ni cuadro de video
+nuevo durante la pausa. El bucle de Ring 3 usa solo el reloj y la espera
+del lector para atender el audio. Se verifican los 84 bloques de 5 ms
+del disparo y la reanudacion del video. La pausa no se suma al reloj
+del juego. Es una cesion cooperativa en el mismo contexto, no la prueba
+de que una tarea colgada en codigo arbitrario pueda ser desalojada.
+
+`accepted_to_mix_ms` usa dos lecturas HPET: desde que se admite la voz
+hasta que queda listo el primer bloque mezclado. No mide salida por
+Windows ni por los altavoces.
+
+```powershell
+python -B -m tools doom_usb_live --show --clock --hud --compositor --listen --gain 200 --limit --meter
+```
+
+`--meter` muestra en consola los picos sostenidos de pistola y efectos
+antes del maestro, mas recortes de muestras y cuadros atenuados por el
+limitador. `--limit` reduce ambos canales juntos al superar el techo S16
+de magnitud 32760 y recupera ganancia de forma gradual. No modifica el
+volumen de Windows. Es un techo de muestras sin anticipacion, no un
+limitador de pico verdadero ni normalizacion de sonoridad.

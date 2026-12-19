@@ -25,12 +25,16 @@ __asm__(".text\n"
 
 static uint64_t rx=0x10005;
 #ifdef BMO_DOOM_CLOCK
-static uint64_t origin,last_ticks;
+static uint64_t origin,last_ticks,game_paused_ticks;
 volatile uint64_t bmo_doom_clock_witness[8];
 extern uint32_t bmo_doom_game_tic(void);
 #ifdef BMO_DOOM_AUDIO
 extern void bmo_doom_audio_service(uint64_t);
 extern void bmo_doom_audio_toggle(unsigned);
+#ifdef BMO_DOOM_AUDIO_PAUSE
+extern volatile uint64_t bmo_audio_witness[18];
+volatile uint64_t bmo_audio_pause_witness[10];
+#endif
 #endif
 #else
 static uint64_t now;
@@ -137,23 +141,57 @@ static uint64_t clock_ticks(void)
     return last_ticks=r.word;
 }
 
+#ifdef BMO_DOOM_AUDIO
+uint64_t bmo_doom_audio_stamp(void) { return clock_ticks(); }
+
+static void service_audio(uint64_t now)
+{
+#ifdef BMO_DOOM_AUDIO_PAUSE
+    if (bmo_audio_witness[0] && !bmo_audio_pause_witness[0]) {
+        // El motor conserva su pila y no ejecuta tics ni publica video.
+        // Este bucle usa solo HPET y la espera del lector, no el reloj de Doom.
+        bmo_audio_pause_witness[0]=1;
+        bmo_audio_pause_witness[1]=now;
+        bmo_audio_pause_witness[3]=bmo_doom_game_tic();
+        bmo_audio_pause_witness[5]=bmo_doom_frames_after_create;
+        bmo_audio_pause_witness[7]=bmo_audio_witness[1];
+        uint64_t tick=now;
+        do {
+            bmo_doom_audio_service(tick);
+            pump(1);
+            tick=clock_ticks();
+        } while (tick-now<500*HPET_TICKS_PER_MS);
+        game_paused_ticks+=tick-now;
+        bmo_audio_pause_witness[2]=tick;
+        bmo_audio_pause_witness[4]=bmo_doom_game_tic();
+        bmo_audio_pause_witness[6]=bmo_doom_frames_after_create;
+        bmo_audio_pause_witness[8]=bmo_audio_witness[1];
+        bmo_audio_pause_witness[9]=game_paused_ticks;
+        bmo_audio_pause_witness[0]=2;
+        return;
+    }
+#endif
+    bmo_doom_audio_service(now);
+}
+#endif
+
 uint64_t bmo_doom_time_ms(void)
 {
     uint64_t ticks=clock_ticks();
-    return (ticks-origin)/HPET_TICKS_PER_MS;
+    return (ticks-origin-game_paused_ticks)/HPET_TICKS_PER_MS;
 }
 
 void bmo_doom_wait_ms(uint32_t ms)
 {
     if (!ms) return;
-    uint64_t started=clock_ticks();
+    uint64_t started=clock_ticks()-game_paused_ticks;
     const uint64_t duration=(uint64_t)ms*HPET_TICKS_PER_MS;
     do {
         pump(1);
 #ifdef BMO_DOOM_AUDIO
-        bmo_doom_audio_service(clock_ticks());
+        service_audio(clock_ticks());
 #endif
-    } while (clock_ticks()-started<duration);
+    } while (clock_ticks()-game_paused_ticks-started<duration);
     ++bmo_doom_clock_witness[5];
 }
 
@@ -172,7 +210,7 @@ void bmo_doom_pump(void)
 {
     pump(0);
 #ifdef BMO_DOOM_AUDIO
-    bmo_doom_audio_service(clock_ticks());
+    service_audio(clock_ticks());
 #endif
 }
 #else
