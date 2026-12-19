@@ -130,6 +130,15 @@ impl Canvas<'_>{
             }
             entries>>=2;
         }
+        #[cfg(cabina_delegate)]
+        {
+            self.rect(48,372,704,1,LIVE);
+            self.label(48,386,2,"DELEGACION / QEMU ANTERIOR",LIVE);
+            self.label(48,413,1,env!("BMO_CABINA_READY"),INK);
+            self.label(48,436,1,env!("BMO_CABINA_PROGRESS"),INK);
+            self.label(48,459,1,env!("BMO_CABINA_DONE"),INK);
+            self.label(48,488,1,"SIN MEDIR / ESPERA, IRQ, METAL",DIM);
+        }
         #[cfg(cabina_audio)]
         {
             self.rect(48,372,704,1,LIVE);

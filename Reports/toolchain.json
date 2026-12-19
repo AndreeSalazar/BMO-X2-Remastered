@@ -39,6 +39,7 @@
     "surface_ipc": "tools.desktop.surface_ipc",
     "surface_pair_check": "tools.desktop.surface_pair_check",
     "surface_rows": "tools.desktop.surface_rows",
+    "test_cabina_delegate": "tools.desktop.test_cabina_delegate",
     "tile_bench": "tools.desktop.tile_bench",
     "workspace_bench": "tools.desktop.workspace_bench",
     "audio_contract_check": "tools.doom.audio_contract_check",
@@ -379,10 +380,15 @@
     ],
     "tools.desktop.cabina_bench": [
       "tools.amd.cabina_audio",
+      "tools.desktop.cabina_delegate",
       "tools.desktop.cabina_ram",
       "tools.desktop.live_bench",
       "tools.input.input_bench",
       "tools.input.input_contract",
+      "tools.platform.platform_contract"
+    ],
+    "tools.desktop.cabina_delegate": [
+      "tools.amd.audio_delegate",
       "tools.platform.platform_contract"
     ],
     "tools.desktop.cabina_ram": [
@@ -473,6 +479,10 @@
       "tools.desktop.refresh",
       "tools.input.input_bench",
       "tools.input.input_contract",
+      "tools.platform.platform_contract"
+    ],
+    "tools.desktop.test_cabina_delegate": [
+      "tools.desktop.cabina_delegate",
       "tools.platform.platform_contract"
     ],
     "tools.desktop.test_cabina_ram": [
@@ -1282,6 +1292,7 @@
     "tools.amd.master_bench",
     "tools.amd.master_scaling_plan",
     "tools.desktop.display_bench",
+    "tools.desktop.cabina_delegate",
     "tools.desktop.live_bench",
     "tools.amd.parked_bench",
     "tools.closure",
@@ -1293,6 +1304,7 @@
     "tools.doom.doom_color",
     "tools.doom.doom_heap",
     "tools.doom.doom_iwad",
+    "tools.desktop.test_cabina_delegate",
     "tools.desktop.apps_bench",
     "tools.desktop.live_surface",
     "tools.desktop.surface_ipc",

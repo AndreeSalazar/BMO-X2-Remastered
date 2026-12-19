@@ -18,6 +18,19 @@ periodos DMA de 20 ms de este ensayo. El dispositivo recibe 30 periodos:
 26 de PCM y cuatro de silencio como guarda. El descriptor y el audio
 salen de la imagen de prueba, no de un disco fisico.
 
+## Ver el lote en CABINA
+
+    python -B -m tools cabina_bench --tabs --delegate-report Reports/amd-audio-delegate.json --show
+
+F2 abre CABINA; F7 avanza a Hardware y de nuevo a Eventos. El panel
+muestra el orden de los puntos de control, no un cronometro: listo,
+asignado a AC97, CPU y DMA avanzando durante el mismo intervalo, y PCM
+terminado. El color cian no implica metal ni audio en vivo; la fuente
+dice QEMU ANTERIOR. Espera, IRQ y latencia fisica figuran como NO MEDIDO.
+El importador comprueba geometria, suma CPU, avance DMA, identidad del
+PCM y el control sin RUN; una contradiccion no se convierte en recibo
+visible. No cambia el contrato de voz de CABINA v0.1.
+
 ## Que prueba
 
 - Tras armar el motor, una lectura obtiene su posicion inicial. El CPU

@@ -48,8 +48,11 @@ def resume_map(role,blob,end):
 
 def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False, live=False, apps=False,
              apps_recovery=False, apps_doom_preview=False, live_surface=False, apps_surface_ipc=False,
-             apps_surface_rows=False, live_doom_input=False, live_cabina=False, cabina_theme="neon", cabina_hardware=False, cabina_tabs=False, cabina_audio=None):
-    require(cabina_audio is None or cabina_tabs,"audio importado requiere pestanas de Cabina")
+             apps_surface_rows=False, live_doom_input=False, live_cabina=False, cabina_theme="neon", cabina_hardware=False, cabina_tabs=False,
+             cabina_audio=None, cabina_delegate=None):
+    require(cabina_tabs or (cabina_audio is None and cabina_delegate is None),
+            "recibo importado requiere pestanas de Cabina")
+    require(cabina_audio is None or cabina_delegate is None,"un solo recibo por panel")
     require(not cabina_tabs or cabina_hardware,"pestanas requieren el perfil Hardware")
     require(not cabina_hardware or live_cabina,"hardware exclusivo de Cabina")
     require(cabina_theme in ("neon","grafito","menta") and
@@ -83,6 +86,11 @@ def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False
                         flags += ["--cfg","cabina_audio"]
                         env = dict(os.environ,BMO_CABINA_DOOM=cabina_audio[0],
                                    BMO_CABINA_MIXER=cabina_audio[1])
+                    if cabina_delegate is not None:
+                        flags += ["--cfg","cabina_delegate"]
+                        env = dict(os.environ,BMO_CABINA_READY=cabina_delegate[0],
+                                   BMO_CABINA_PROGRESS=cabina_delegate[1],
+                                   BMO_CABINA_DONE=cabina_delegate[2])
                 if cabina_theme!="neon":
                     flags += ["--cfg","cabina_"+cabina_theme]
             if live_doom_input:

@@ -9,6 +9,7 @@ import wave
 from pathlib import Path
 
 from tools.amd.cabina_audio import panel_receipt
+from tools.desktop.cabina_delegate import panel_receipt as delegate_receipt
 from tools.desktop.live_bench import build
 from tools.desktop.cabina_ram import record as record_ram
 from tools.input.input_bench import boot
@@ -131,7 +132,7 @@ def check(m,c,labels,theme):
                 rgb=dict(home=home_hash,cabin=cabin_hash,pointer=move_hash,events=events_hash,
                          filtered=filtered_hash,burst=burst_hash,window=lost_hash,closed=closed_hash))
 
-def check_hardware(m,c,l,theme,image,tabs=False,audio=None):
+def check_hardware(m,c,l,theme,image,tabs=False,audio=None,delegate=None):
     memory=m.command("query-memory-size-summary")["base-memory"]
     cpus=len(m.command("query-cpus-fast"))
     require((memory,cpus)==(128*1024**2,1),"el rotulo no coincide con la VM")
@@ -165,7 +166,7 @@ def check_hardware(m,c,l,theme,image,tabs=False,audio=None):
             warn=bytes.fromhex("e9b86e")
             off=len(HEADER)+3*(48+177*800)
             require(raw[off:off+12]==warn*4,"no se dibujo el recibo INVOKE")
-        if audio is not None:
+        if audio is not None or delegate is not None:
             accent=bytes.fromhex({"neon":"65edf2","grafito":"c4b6e8","menta":"5ef6dc"}[theme])
             off=len(HEADER)+3*(48+372*800)
             require((raw[off:off+12]==accent*4)==name.startswith("eventos"),
@@ -173,7 +174,9 @@ def check_hardware(m,c,l,theme,image,tabs=False,audio=None):
             if name.startswith("eventos"):
                 ink,dim=map(bytes.fromhex,{"neon":("d5cde4","ae9ebf"),
                     "grafito":("d3d0d8","adaab4"),"menta":("e9f1ff","9aaecb")}[theme])
-                for y,color in ((386,accent),(419,ink),(445,ink),(480,dim)):
+                rows=((386,accent),(419,ink),(445,ink),(480,dim)) if delegate is None else (
+                    (386,accent),(413,ink),(436,ink),(459,ink),(488,dim))
+                for y,color in rows:
                     start=len(HEADER)+3*(48+y*800)
                     require(sum(raw[i:i+3]==color for i in range(start,start+600*3,3))>=8,
                             "falta texto de audio importado")
@@ -248,12 +251,15 @@ def main():
     view.add_argument("--hardware",action="store_true",help="Abrir el perfil de detalle Hardware")
     view.add_argument("--tabs",action="store_true",help="Probar Resumen, Hardware y Eventos en una VM")
     p.add_argument("--theme",choices=("neon","grafito","menta"),default="neon")
-    p.add_argument("--audio-report",type=Path,help="Mostrar en Eventos evidencia de un banco de audio anterior")
+    receipt=p.add_mutually_exclusive_group()
+    receipt.add_argument("--audio-report",type=Path,help="Mostrar en Eventos evidencia de un banco de audio anterior")
+    receipt.add_argument("--delegate-report",type=Path,help="Mostrar en Eventos la secuencia AC97 importada")
     args=p.parse_args()
-    if args.audio_report is not None and not args.tabs:
-        p.error("--audio-report requiere --tabs")
+    if (args.audio_report is not None or args.delegate_report is not None) and not args.tabs:
+        p.error("el recibo importado requiere --tabs")
     try:
         audio=panel_receipt(args.audio_report) if args.audio_report is not None else None
+        delegate=delegate_receipt(args.delegate_report) if args.delegate_report is not None else None
     except (OSError,ValueError,TypeError,KeyError,EOFError,struct.error,wave.Error) as error:
         p.error(str(error))
     hardware=args.hardware or args.tabs
@@ -265,9 +271,11 @@ def main():
     stage.mkdir()
     image,clients,labels=assemble(stage,live=True,live_cabina=True,cabina_theme=args.theme,
                                   cabina_hardware=hardware,cabina_tabs=args.tabs,
-                                  cabina_audio=None if audio is None else audio["lines"])
-    if audio is not None:
-        require(all(line.encode("ascii") in clients["reader"] for line in audio["lines"]),
+                                  cabina_audio=None if audio is None else audio["lines"],
+                                  cabina_delegate=None if delegate is None else delegate["lines"])
+    receipt_data=audio or delegate
+    if receipt_data is not None:
+        require(all(line.encode("ascii") in clients["reader"] for line in receipt_data["lines"]),
                 "el cliente no contiene el recibo verificado")
     pin,_=analyze(image,clients,labels,dependencies(stage))
     require(pin["clients"]["driver"]==orig["clients"]["driver"],"driver cambiado")
@@ -284,12 +292,12 @@ def main():
         boot((folder/"live").resolve(),image,None,interactive=True,
              interactive_title="BMO-X2_R / Cabina "+args.theme,**params)
         return
-    observe=(lambda m,c,p:check_hardware(m,c,labels,args.theme,image,args.tabs,audio)) if hardware else (
+    observe=(lambda m,c,p:check_hardware(m,c,labels,args.theme,image,args.tabs,audio,delegate)) if hardware else (
             lambda m,c,p:check(m,c,labels,args.theme))
     result=boot((folder/"run").resolve(),image,observe,**params)
     row=dict(state="qemu",theme=args.theme,hardware=hardware,tabs=args.tabs,ring3=True,kernel_feed=False,
              receipt_source=None if args.hardware else "invoke_return",baseline_sha256=sha256(base),
-             variant_sha256=sha256(image),reader_bytes=len(clients["reader"]),imported_audio=audio,**result)
+             variant_sha256=sha256(image),reader_bytes=len(clients["reader"]),imported_audio=audio,imported_delegate=delegate,**result)
     (folder/"report.json").write_text(json.dumps(row,indent=2)+"\n","ascii")
     print("GREEN Cabina Rust Q35",row)
 
