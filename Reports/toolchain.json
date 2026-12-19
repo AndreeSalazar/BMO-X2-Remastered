@@ -36,6 +36,7 @@
     "doom_heap": "tools.doom.doom_heap",
     "doom_host": "tools.doom.doom_host",
     "doom_iwad": "tools.doom.doom_iwad",
+    "doom_launch": "tools.doom.doom_launch",
     "doom_preview": "tools.doom.doom_preview",
     "doom_runtime": "tools.doom.doom_runtime",
     "doom_surface": "tools.doom.doom_surface",
@@ -417,6 +418,13 @@
       "tools.input.input_bench",
       "tools.platform.platform_contract"
     ],
+    "tools.doom.doom_launch": [
+      "tools.doom.doom_abi",
+      "tools.doom.doom_elf",
+      "tools.doom.doom_host",
+      "tools.doom.native_c",
+      "tools.platform.platform_contract"
+    ],
     "tools.doom.doom_preview": [
       "tools.core.resources",
       "tools.desktop.apps_qemu",
@@ -725,6 +733,16 @@
       "tools/doom/doom_port.h",
       "tools/doom/doom_port_probe.c"
     ],
+    "tools.doom.doom_launch": [
+      "tools/doom/doom_boot.c",
+      "tools/doom/doom_boot_fixture.c",
+      "tools/doom/doom_start.asm",
+      "tools/doom/doom_launch.ld",
+      "tools/doom/diag.h",
+      "tools/doom/heap.h",
+      "tools/doom/wad_bridge.h",
+      "tools/doom/doom_port.h"
+    ],
     "tools.doom.doom_runtime": [
       "tools/doom/boot_number.c",
       "tools/doom/boot_storage.c",
@@ -877,6 +895,7 @@
     "tools.amd.ipi_contract",
     "tools.input.input_bench",
     "tools.input.input_review",
+    "tools.doom.doom_launch",
     "tools.amd.amd_bench",
     "tools.amd.ryzen_bench",
     "tools.desktop.apps_qemu",

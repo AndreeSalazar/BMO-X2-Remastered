@@ -1,0 +1,132 @@
+"""Enlace ELF64 de Doom y plan de carga; no ejecuta el motor."""
+import argparse
+import json
+import struct
+import tempfile
+from pathlib import Path
+
+from tools.doom.doom_abi import symbols
+from tools.doom.doom_elf import ARCHIVE, ELF, build
+from tools.doom.doom_host import IWAD
+from tools.doom.native_c import compile_guest
+from tools.platform.platform_contract import LLVM, PAGE, ROOT, require, run, sha256
+
+PH=struct.Struct("<II6Q")
+WAD=0x04000000
+WAD_BYTES=28787748
+HEAP=16*1024*1024
+STACK=128*1024
+RING3=0x00400000
+
+
+def upper(n):
+    return (n+PAGE-1)&-PAGE
+
+
+def inspect(raw):
+    require(len(raw)>=64+4*PH.size and raw.startswith(ELF),"cabecera ELF64 LE")
+    etype,machine,version,entry,table,_,flags,eh,ph_size,ph_num=struct.unpack_from("<HHIQQQIHHH",raw,16)
+    require((etype,machine,version,flags,eh,ph_size,ph_num)==(2,62,1,0,64,PH.size,4)
+            and table==64,"solo ET_EXEC x86-64 con cuatro PT_LOAD")
+    slots=[]
+    prev=RING3
+    last_file=64+ph_num*ph_size
+    for i,wanted in enumerate((5,4,6,6)):
+        kind,f,off,va,pa,size,mem,align=PH.unpack_from(raw,table+i*ph_size)
+        stop=va+upper(mem)
+        require((kind,f,align)==(1,wanted,PAGE) and pa==va and va%PAGE==off%PAGE==0,
+                "tipo o permiso de segmento")
+        require(prev<=va<stop<WAD and 0<=size<=mem and off+size<=len(raw),"rango de segmento")
+        if size:
+            require(last_file<=off,"rango de archivo solapado")
+            last_file=off+size
+        slots.append(dict(flags={5:"RX",4:"R/NX",6:"RW/NX"}[f],va=va,offset=off,
+                          file_bytes=size,mem_bytes=mem,pages=upper(mem)//PAGE,zero_bytes=upper(mem)-size))
+        prev=stop
+    text,ro,data,stack=slots
+    require(text["va"]==RING3 and RING3<=entry<RING3+text["file_bytes"],"RIP fuera del codigo")
+    require(ro["file_bytes"] and data["file_bytes"] and data["zero_bytes"]>=HEAP,
+            "ausencia de constantes o heap")
+    require(stack["file_bytes"]==0 and stack["mem_bytes"]==STACK
+            and stack["va"]==data["va"]+upper(data["mem_bytes"])+PAGE,"pila o guarda")
+    return dict(entry=entry,segments=slots,stack_top=stack["va"]+STACK,
+                stack_guard=stack["va"]-PAGE,iwad=dict(va=WAD,bytes=WAD_BYTES,flags="R/NX",sha256=IWAD))
+
+
+def rejects(raw):
+    def change(at,fmt,value):
+        modified=bytearray(raw)
+        struct.pack_into(fmt,modified,at,value)
+        return modified
+    tests={
+        "writable_exec":change(64+4,"<I",7),
+        "dynamic":change(64,"<I",2),
+        "entry_inside_wad":change(24,"<Q",WAD),
+        "invalid_file_range":change(64+32,"<Q",len(raw)+PAGE),
+    }
+    overlap=change(64+PH.size+16,"<Q",RING3)
+    struct.pack_into("<Q",overlap,64+PH.size+24,RING3)
+    tests["overlap"]=overlap
+    data_va,=struct.unpack_from("<Q",raw,64+2*PH.size+16)
+    data_mem,=struct.unpack_from("<Q",raw,64+2*PH.size+40)
+    bad=change(64+3*PH.size+16,"<Q",data_va+upper(data_mem))
+    struct.pack_into("<Q",bad,64+3*PH.size+24,data_va+upper(data_mem))
+    tests["stack_without_guard"]=bad
+    for name,blob in tests.items():
+        try:
+            inspect(blob)
+        except ValueError:
+            continue
+        raise ValueError("control aceptado: "+name)
+    return sorted(tests)
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--headers",type=Path,default=ARCHIVE)
+    args=p.parse_args()
+    folder=Path(tempfile.mkdtemp(prefix="doom-launch-",dir=ROOT/"build/host"))
+    print(folder,flush=True)
+    build(folder,args.headers)
+    core=folder/"doomcore.o"
+    boot=compile_guest(folder,"tools/doom/doom_boot.c","-ffunction-sections","-fdata-sections")
+    fixture=compile_guest(folder,"tools/doom/doom_boot_fixture.c","-ffunction-sections","-fdata-sections")
+    entry=folder/"entry.o"
+    run("nasm","-f","elf64","-Wall","-w-reloc-rel-dword","-Werror","tools/doom/doom_start.asm","-o",entry)
+    app=folder/"doom.elf"
+    command=(LLVM/"ld.lld.exe","-m","elf_x86_64","-static","--no-undefined","--gc-sections",
+             "-z","max-page-size=4096","--build-id=none","-T","tools/doom/doom_launch.ld",
+             entry,boot,fixture,core)
+    second=folder/"repeat.elf"
+    run(*command,"-o",app)
+    run(*command,"-o",second)
+    require(not symbols([app]),"sin proveedor de enlace")
+    raw=app.read_bytes()
+    require(raw==second.read_bytes(),"enlace no reproducible")
+    spec=inspect(raw)
+    rejected=rejects(raw)
+    for area in spec["segments"]:
+        addr,off,n=area["va"],area["offset"],area["file_bytes"]
+        if n:
+            name=f"load-{addr:08x}.bin"
+            payload=raw[off:off+n]
+            (folder/name).write_bytes(payload)
+            area["payload"]=name
+            area["payload_sha256"]=sha256(payload)
+    nm=run(LLVM/"llvm-nm.exe","--defined-only","--format=posix",app)
+    syms={parts[0]:int(parts[2],16) for ln in nm.splitlines() if len(parts:=ln.split())>=3}
+    require(syms["__doom_heap_end"]-syms["__doom_heap_start"]==HEAP and
+            syms["__doom_stack_top"]==spec["stack_top"] and syms["_start"]==spec["entry"] and
+            "doomgeneric_Create" in syms,"simbolos de arranque")
+    evidence={name:syms[name] for name in ("bmo_doom_boot_phase","bmo_doom_frame_ready",
+              "bmo_doom_frame_probe","bmo_doom_exit_probe")}
+    info=dict(state="host",format="ELF64 ET_EXEC x86-64",fixture=True,executed_in_bmo=False,
+              simulated_clock=True,keys=False,stack_bytes=STACK,heap_bytes=HEAP,needs_sse2=True,
+              **spec,negative_controls=rejected,witnesses=evidence,sha256=sha256(raw))
+    (folder/"loader.json").write_text(json.dumps(info,indent=2)+"\n","ascii",newline="\n")
+    print("GREEN ELF ejecutable: RX, R/NX, RW/NX; pila con guarda; 16 MiB heap; 6 rechazos.")
+    print("No ejecutado; reloj, teclado, video y salida son proveedores de banco.")
+
+
+if __name__=="__main__":
+    main()

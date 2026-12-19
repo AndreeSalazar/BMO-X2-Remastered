@@ -293,6 +293,28 @@ temporal; no usar esa secuencia como evidencia de reemplazo seguro.
 Adaptar el guardado a un reemplazo confirmado que preserve la version
 anterior si el nuevo dato no llega a publicarse.
 
+### Imagen ejecutable para el cargador
+
+`python -B -m tools doom_launch` enlaza el motor completo como
+ELF64 ET_EXEC sin importaciones pendientes del banco. Guarda
+`doom.elf`, cargas de archivo separadas y `loader.json` con direccion,
+paginas, permiso y longitud que se inicializa en cero por segmento.
+El enlace se repite y los bytes deben coincidir. El punto de entrada
+esta en RX; constantes R/NX; datos, BSS, 16 MiB de heap y 128 KiB de
+pila RW/NX. Una pagina entre datos y pila queda sin mapear. Valida
+los rechazos por W+X, segmento dinamico, entrada fuera del codigo,
+solape, longitud de archivo incorrecta y pila sin guarda.
+
+El cargador aun tiene que **aplicar** ese mapa, preparar SSE2 y poner
+RSP en el tope de la pila. El contrato entrega la vista R/NX del IWAD
+a 0x04000000 en RDI, y su longitud en RSI. El arranque liga el IWAD,
+el heap y el registro, llama a `doomgeneric_Create` y tiene una
+ruta acotada de ticks. El proveedor de prueba tiene reloj simulado,
+no proporciona teclas y reserva una captura XRGB para el primer
+cuadro que entregue el motor. Su salida termina con una marca de
+banco, no con la retirada real de un proceso. **No se ha ejecutado
+esta imagen en BMO**; la memoria del informe es un plan, no uso medido.
+
 ## Orden para QEMU
 
 1. **Superficie persistente.** El [escritorio](ESCRITORIO-QEMU.md)
