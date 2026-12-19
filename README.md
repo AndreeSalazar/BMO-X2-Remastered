@@ -598,3 +598,15 @@ VERRANO and PROTON-X are later work, after the Ring 0 contracts mature.
 An AMD GPU driver will depend on evidence from the actual board. The
 current work is the Ring 3 desktop in QEMU and a separate, staged path
 to the integrated Ryzen image.
+
+## License
+
+The original BMO-X2_R source is licensed under the [Apache License 2.0](LICENSE)
+unless a file states different terms. See [NOTICE](NOTICE) for authorship.
+
+The C and header files marked `GPL-2.0-or-later` in `tools/doom/` keep
+their [GPL terms](tools/doom/COPYING). [DoomGeneric](https://github.com/ozkl/doomgeneric),
+[Freedoom](https://github.com/freedoom/freedoom) and
+[Limine](https://github.com/Limine-Bootloader/Limine) are separate
+third-party projects and keep their own licenses. The root license does
+not change the terms of external code, content, or dependencies.
