@@ -5,7 +5,7 @@
 #include "wad_bridge.h"
 #include "doom_port.h"
 
-enum { IWAD_BYTES=28787748, MAX_TICKS=128 };
+enum { IWAD_BYTES=28787748, MAX_TICKS=224 };
 #define IWAD_ADDR UINT64_C(0x04000000)
 
 extern unsigned char __doom_heap_start[], __doom_heap_end[];

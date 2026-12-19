@@ -247,8 +247,8 @@ en las copias de construccion; no hay un scanf de proposito general.
 Las conversiones flotantes se compilan con el ABI de punto flotante
 del motor; el banco host no prueba el contexto SSE del invitado.
 
-Ahora `doom_elf` deja cinco importaciones: reloj, espera, tecla,
-presentacion y retirada. El informe distingue texto, constantes, datos
+Antes de incorporar raton, `doom_elf` dejaba cinco importaciones. Ahora
+son seis: reloj, espera, tecla, raton, presentacion y retirada. El informe distingue texto, constantes, datos
 y BSS **sin alineacion de carga** y lee del motor la zona minima de
 6 MiB. El banco de heap de 1 MiB no cubre esa zona, y la zona tampoco
 incluye el framebuffer ni otras reservas del motor.
@@ -311,8 +311,8 @@ RSP en el tope de la pila. El contrato entrega la vista R/NX del IWAD
 a 0x04000000 en RDI, y su longitud en RSI. El arranque liga el IWAD,
 el heap y el registro, llama a `doomgeneric_Create` y tiene una
 ruta acotada de ticks. El proveedor de prueba tiene reloj simulado,
-no proporciona teclas y reserva una captura XRGB tras la transicion
-inicial. Su salida termina con una marca de banco, no con la retirada
+reproduce eventos de teclado y raton y reserva una captura XRGB tras
+la secuencia de avance y giro. Su salida termina con una marca de banco, no con la retirada
 real de un proceso. El informe del enlace por si solo no mide memoria
 en uso ni acredita la ejecucion.
 
@@ -322,7 +322,7 @@ en uso ni acredita la ejecucion.
 En QEMU ejecutar `python -B -m tools doom_guest <directorio>/doom.elf`.
 El banco aislado Limine/NASM instala el mapa, habilita SSE2 y presta
 el WAD verificado R/NX. El ejecutable entra en CPL3, termina
-`doomgeneric_Create` y genera 64 cuadros con reloj de prueba. Se
+`doomgeneric_Create` y genera 150 cuadros con reloj de prueba. Se
 ignora la transicion inicial de Create. El cuadro de MAP01 de
 640 x 400 se extrae con QMP desde la RAM del invitado; no se inyecta
 una imagen host ni se dibuja en VGA. Se repiten el arranque y la
@@ -337,6 +337,34 @@ sin cambios. No hay entrada real, cambio de frente, FPS ni prueba en
 metal. Las capturas PNG e informes no se agregan al repositorio.
 El paso siguiente es conectar reloj y teclado reales, presentar cuadros
 en el compositor persistente y comprobar avance y giro.
+
+## Teclado, raton y perdida de foco
+
+El [driver USB](ESCRITORIO-USB.md) existente publica eventos. El nuevo
+adaptador de Doom vive en Ring 3: convierte pulsacion y liberacion HID
+a codigos del motor, traduce desplazamiento relativo del raton y
+conserva transiciones de botones dentro de una cola acotada. Las flechas
+y WASD controlan movimiento, E o espacio permite usar, y el raton
+entrega giro y botones. Super y los atajos siguen en el escritorio.
+Doom no recibe el dispositivo ni un handle USB.
+
+Cuando se pierde foco, se descartan las pulsaciones no entregadas,
+se sueltan las teclas y botones que el motor ya vio y se borra el
+movimiento pendiente. W y flecha arriba pueden compartir la misma
+accion sin soltarla hasta que ambas queden arriba. Las colas tienen
+limite; un desborde fuerza la liberacion ordenada en vez de dejar
+una tecla pegada. `python -B -m tools doom_input_check` verifica
+aliases, repeticion, desborde, limites de movimiento y clic rapido.
+
+En QEMU, el banco de Doom inyecta palabras con el mismo formato USB
+sin usar el dispositivo real. En MAP01, W mueve al jugador; al perder
+foco se entrega su liberacion y la posicion se estabiliza tras la
+inercia. Un movimiento de raton sin foco no cambia la vista. Al
+recuperar foco, un delta horizontal cambia el angulo sin trasladar al
+jugador. Se cotejan las posiciones, los angulos y el cuadro repetido
+y se reciben dos flancos de teclado y un evento de raton.
+Pendiente: conectar este adaptador al enrutamiento y prestamos del
+escritorio persistente, con entrada y tiempo reales.
 
 ## Orden para QEMU
 

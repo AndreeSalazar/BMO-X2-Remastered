@@ -150,14 +150,19 @@ def observe(m,case,labels,entries,plan,bad_wad=False):
     if bad_wad:
         require(debug=="KUT" and cs==0x23 and (phase,status,ready)==(1,10,0),error)
         return dict(stage="reject",phase=phase,status=status,frame=False)
-    require(debug=="KUT" and cs==0x23 and phase==3 and status==0 and ready==1 and frames==64,error)
+    require(debug=="KUT" and cs==0x23 and phase==3 and status==0 and ready==1 and frames==150,error)
+    poses=list(struct.iter_unpack("<iiI",user(mark["bmo_doom_input_pose"],60)))
+    events=struct.unpack("<2I",user(mark["bmo_doom_input_events"],8))
+    require(events==(2,1) and poses[0][:2]!=poses[1][:2] and poses[2]==poses[3]
+            and poses[4][2]!=poses[3][2] and poses[4][:2]==poses[3][:2],
+            f"entrada incorrecta: {events}, {poses}")
     xrgb=user(mark["bmo_doom_frame_probe"],640*400*4)
     colors=len(set(struct.iter_unpack("<I",xrgb)))
     require(colors>16,"cuadro sin contenido")
     rgb=bytearray(640*400*3)
     rgb[0::3],rgb[1::3],rgb[2::3]=xrgb[2::4],xrgb[1::4],xrgb[0::4]
     (case/"doom-primer-cuadro.png").write_bytes(png(rgb))
-    return dict(phase=phase,status=status,frames_after_create=frames,colors=colors,rgb_sha256=sha256(rgb),pte_count=len(expected),
+    return dict(phase=phase,status=status,frames_after_create=frames,poses=poses,events=events,colors=colors,rgb_sha256=sha256(rgb),pte_count=len(expected),
                 terminal_cs=cs,boot=debug)
 
 
@@ -185,7 +190,7 @@ def main():
     result=cases["run"]
     require(result==cases["repeat"],"primer cuadro no reproducible")
     (where/"report.json").write_text(json.dumps(dict(state="qemu",engine_in_guest=True,
-        keyboard=False,clock="fixture",display_device=False,supervisor_rx_bytes=code,
+        keyboard=False,input_replay=True,clock="fixture",display_device=False,supervisor_rx_bytes=code,
         elf_sha256=plan["sha256"],guest_image_sha256=sha256(kernel),result=result,cases=cases),indent=2)+"\n","ascii")
     print("GREEN QEMU: cuadro producido por Doom en CPL3",result)
 

@@ -23,7 +23,7 @@ ELF = b"\x7fELF\x02\x01\x01"
 
 PENDING_CONTRACTS = {
     "clock_and_wait": ("bmo_doom_time_ms","bmo_doom_wait_ms"),
-    "keyboard": ("bmo_doom_take_key",),
+    "input": ("bmo_doom_take_key","bmo_doom_take_mouse"),
     "video": ("bmo_doom_present",),
     "process_exit": ("bmo_doom_retire",),
 }
@@ -125,7 +125,20 @@ def build(folder, archive):
         native=folder/name
         native.write_text(text,"ascii",newline="\n")
         units[units.index(original)]=native
-    units.extend(ROOT/"tools/doom"/n for n in ("wad_span.c","wad_bridge.c","boot_number.c"))
+    original=core/"i_input.c"
+    text=original.read_text("ascii")
+    marker="void I_GetEvent(void)\n{"
+    tail="                */\n}\n\nvoid I_InitInput"
+    require(text.count(marker)==text.count(tail)==1,"entrada Doom ascendente distinta")
+    text=text.replace(marker,"extern int bmo_doom_take_mouse(int *,int *,int *);\n"+marker)
+    text=text.replace(tail,"                */\n"
+        "    if (bmo_doom_take_mouse(&event.data1,&event.data2,&event.data3))\n"
+        "    {\n        event.type=ev_mouse;\n        D_PostEvent(&event);\n    }\n"
+        "}\n\nvoid I_InitInput")
+    native=folder/"i_input.c"
+    native.write_text(text,"ascii",newline="\n")
+    units[units.index(original)]=native
+    units.extend(ROOT/"tools/doom"/n for n in ("wad_span.c","wad_bridge.c","boot_number.c","doom_pose.c"))
     includes = folder/"headers"
     includes.mkdir()
     headers(includes,archive)

@@ -12,7 +12,7 @@ PORTABLE = ("tools/doom/libc_memory.c","tools/doom/libc_text.c")
 DIAG = {"fwrite","fflush","putchar","puts","vfprintf","fprintf","printf","vsnprintf","snprintf"}
 DIAG_UNITS = ("tools/doom/diag_format.c","tools/doom/diag.c")
 DOOM_PORT = {"DG_Init","DG_DrawFrame","DG_SleepMs","DG_GetTicksMs","DG_GetKey","DG_SetWindowTitle"}
-DOOM_SERVICES = {"bmo_doom_time_ms","bmo_doom_wait_ms","bmo_doom_take_key","bmo_doom_present"}
+DOOM_SERVICES = {"bmo_doom_time_ms","bmo_doom_wait_ms","bmo_doom_take_key","bmo_doom_take_mouse","bmo_doom_present"}
 WAD_STDIO = {"fopen","fread","fseek","ftell","fclose","__errno_location"}
 
 

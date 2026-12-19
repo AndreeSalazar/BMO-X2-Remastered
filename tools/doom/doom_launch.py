@@ -91,12 +91,13 @@ def main():
     core=folder/"doomcore.o"
     boot=compile_guest(folder,"tools/doom/doom_boot.c","-ffunction-sections","-fdata-sections")
     fixture=compile_guest(folder,"tools/doom/doom_boot_fixture.c","-ffunction-sections","-fdata-sections")
+    input_adapter=compile_guest(folder,"tools/doom/doom_input.c","-ffunction-sections","-fdata-sections")
     entry=folder/"entry.o"
     run("nasm","-f","elf64","-Wall","-w-reloc-rel-dword","-Werror","tools/doom/doom_start.asm","-o",entry)
     app=folder/"doom.elf"
     command=(LLVM/"ld.lld.exe","-m","elf_x86_64","-static","--no-undefined","--gc-sections",
              "-z","max-page-size=4096","--build-id=none","-T","tools/doom/doom_launch.ld",
-             entry,boot,fixture,core)
+             entry,boot,fixture,input_adapter,core)
     second=folder/"repeat.elf"
     run(*command,"-o",app)
     run(*command,"-o",second)
@@ -119,9 +120,10 @@ def main():
             syms["__doom_stack_top"]==spec["stack_top"] and syms["_start"]==spec["entry"] and
             "doomgeneric_Create" in syms,"simbolos de arranque")
     evidence={name:syms[name] for name in ("bmo_doom_boot_phase","bmo_doom_frame_ready",
-              "bmo_doom_frame_probe","bmo_doom_exit_probe","bmo_doom_frames_after_create")}
+              "bmo_doom_frame_probe","bmo_doom_exit_probe","bmo_doom_frames_after_create",
+              "bmo_doom_input_events","bmo_doom_input_pose")}
     info=dict(state="host",format="ELF64 ET_EXEC x86-64",fixture=True,executed_in_bmo=False,
-              simulated_clock=True,keys=False,stack_bytes=STACK,heap_bytes=HEAP,needs_sse2=True,
+              simulated_clock=True,keys="replay",stack_bytes=STACK,heap_bytes=HEAP,needs_sse2=True,
               **spec,negative_controls=rejected,witnesses=evidence,sha256=sha256(raw))
     (folder/"loader.json").write_text(json.dumps(info,indent=2)+"\n","ascii",newline="\n")
     print("GREEN ELF ejecutable: RX, R/NX, RW/NX; pila con guarda; 16 MiB heap; 6 rechazos.")
