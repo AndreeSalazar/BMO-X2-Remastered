@@ -64,8 +64,9 @@ El reloj vive en el crate `bmo-ring3-audio`; ver [Crates de Ring 3](CRATES.md).
 usa HPET sin truncarlo a milisegundos, mantiene los vencimientos absolutos
 y limita la recuperacion a ocho bloques por llamada. `--audio` conserva
 los bloques de 5 ms, pero usa el mismo reloj Rust: se retiro el reloj C
-duplicado. El mezclador y el anillo PCM siguen en C como referencia. No
-se agregan puertas ni se cambian fuentes de Ring 0.
+duplicado. El mezclador C se conserva solo como referencia de host; el
+invitado mezcla en Rust y aun usa el anillo PCM local en C. No se agregan
+puertas ni se cambian fuentes de Ring 0.
 
 Se compararon los 19 200 cuadros PCM capturados de cada modo, disparados
 por Ctrl del USB virtual. Los SHA-256 del PCM fueron iguales:
@@ -113,3 +114,26 @@ ni garantiza continuidad.
 No es un driver de BMO, no reproduce musica y no es el modo de 1 ms.
 Siguiente prueba: consumidor independiente con el juego detenido, y
 luego un backend de dispositivo virtual propio de BMO.
+
+## Voces en Rust y camino hacia La Mesa
+
+El original separaba voces y flujo PCM en `bmo-amplificador/src/voces.rs`,
+y `PLAN_EL_SONIDO.md` separaba formato, mezcla y dispositivo.
+`PLAN_LA_MESA.md` proponia dos niveles, grupo de app y pista declarada,
+con ganancia, silencio y medidor por separado.
+
+El nuevo mezclador Rust en CPL3 recibe canal, offset y extension del WAD
+inmutable. Conserva hasta 16 voces sin punteros prestados ni asignaciones,
+interpola la entrada a 48 kHz, suma en 32 bits y satura una vez a S16.
+Una voz existente aplica los cambios de paneo y volumen por rampa de
+hasta 128 cuadros (2.67 ms para el cambio completo). El ataque inicial
+se conserva; no es un limitador, filtro 3D ni control maestro.
+Si el banco ofrecido no cubre una voz, la detiene sin leer fuera.
+
+La prueba de Rust cubre banco truncado, interpolacion, dos voces
+saturadas y continuidad de la rampa entre bloques. En Q35 el disparo
+completo de 400 ms conserva el mismo PCM del mezclador C. Rust no
+corrige los huecos de planificacion por si solo: Doom todavia llama al
+mezclador. Antes de agregar musica, 5.1 o 7.1, separar el consumidor
+y demostrar que una voz sigue sonando con Doom pausado. Luego exponer
+dos pistas con volumen y medidor propios para madurar La Mesa.

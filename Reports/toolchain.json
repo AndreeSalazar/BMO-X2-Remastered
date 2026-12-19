@@ -823,6 +823,7 @@
       "ring3/audio/src/lib.rs",
       "ring3/audio/src/clock.rs",
       "ring3/audio/src/doom_ffi.rs",
+      "ring3/audio/src/mixer.rs",
       "tools/doom/audio_contract_probe.c"
     ],
     "tools.doom.doom_audio_stream": [
@@ -923,7 +924,9 @@
       "ring3/audio/Cargo.toml",
       "ring3/audio/src/lib.rs",
       "ring3/audio/src/clock.rs",
-      "ring3/audio/src/doom_ffi.rs"
+      "ring3/audio/src/doom_ffi.rs",
+      "ring3/audio/src/mixer.rs",
+      "ring3/audio/mixer_ffi.h"
     ],
     "tools.doom.doom_iwad": [
       "kernel/display/read_asset.inc",

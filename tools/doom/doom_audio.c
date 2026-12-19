@@ -3,14 +3,14 @@
 #include <stdint.h>
 #include "doomtype.h"
 #include "i_sound.h"
-#include "../../ring3/audio/pcm.h"
+#include "../../ring3/audio/mixer_ffi.h"
 
 enum { CAPTURE_BLOCKS=19200/BMO_AUDIO_FRAMES };
 _Static_assert(BMO_AUDIO_FRAMES==48 || BMO_AUDIO_FRAMES==240,"periodo PCM");
 struct bmo_audio_clock { uint64_t next,max_late_ticks,over_budget_calls,period; };
 extern uint32_t bmo_audio_clock_due(struct bmo_audio_clock *,uint64_t,uint32_t);
 static struct bmo_audio_clock audio_clock;
-static struct bmo_audio_mixer mixer;
+static struct bmo_rust_mixer mixer;
 static struct bmo_pcm_pipe pipe;
 static const uint8_t *wad;
 static size_t wad_size;
@@ -55,12 +55,12 @@ static boolean init(boolean use_prefix)
 
 static void stop(int i)
 {
-    if (i>=0) bmo_audio_stop(&mixer,(unsigned)i);
+    if (i>=0) bmo_mix_stop(&mixer,(unsigned)i);
 }
 
 static void shutdown(void)
 {
-    for (unsigned i=0;i<BMO_AUDIO_VOICES;++i) bmo_audio_stop(&mixer,i);
+    for (unsigned i=0;i<BMO_AUDIO_VOICES;++i) bmo_mix_stop(&mixer,i);
 }
 
 static unsigned upper(unsigned c)
@@ -91,7 +91,7 @@ static int start(sfxinfo_t *sfx,int channel,int vol,int pan)
 {
     if (sfx->lumpnum<0 || (uint32_t)sfx->lumpnum>=count || channel<0) return -1;
     const uint8_t *entry=wad+table+(size_t)sfx->lumpnum*16;
-    if (!bmo_audio_play(&mixer,(unsigned)channel,wad,wad_size,little32(entry),
+    if (!bmo_mix_play(&mixer,(unsigned)channel,wad,wad_size,little32(entry),
                         little32(entry+4),(unsigned)vol,(unsigned)pan)) return -1;
     static const uint8_t pistol[8]={'D','S','P','I','S','T','O','L'};
     unsigned j=0;
@@ -104,7 +104,7 @@ static int start(sfxinfo_t *sfx,int channel,int vol,int pan)
 #endif
             bmo_audio_witness[6]=(uint64_t)sfx->lumpnum;
             bmo_audio_witness[7]=(uint64_t)channel+1;
-            const struct bmo_voice *v=&mixer.voices[channel];
+            const struct bmo_rust_voice *v=&mixer.voices[channel];
             bmo_audio_witness[8]=v->left;
             bmo_audio_witness[9]=v->right;
             bmo_audio_witness[10]=v->count;
@@ -117,12 +117,12 @@ static int start(sfxinfo_t *sfx,int channel,int vol,int pan)
 
 static void volume(int channel,int vol,int pan)
 {
-    if (channel>=0) bmo_audio_gain(&mixer,(unsigned)channel,(unsigned)vol,(unsigned)pan);
+    if (channel>=0) bmo_mix_gain(&mixer,(unsigned)channel,(unsigned)vol,(unsigned)pan);
 }
 
 static boolean playing(int i)
 {
-    return i>=0 && i<BMO_AUDIO_VOICES && mixer.voices[i].pcm!=0;
+    return i>=0 && i<BMO_AUDIO_VOICES && mixer.voices[i].count!=0;
 }
 
 static void update(void) {}
@@ -145,7 +145,7 @@ void bmo_doom_audio_service(uint64_t now)
         struct bmo_pcm_ticket write,read;
         int16_t *out=bmo_pcm_begin(&pipe,&write);
         if (out) {
-            bmo_audio_mix(&mixer,out);
+            bmo_mix_render(&mixer,wad,wad_size,out,BMO_AUDIO_SAMPLES);
             if (!bmo_pcm_publish(&pipe,write)) return;
             ++bmo_audio_witness[2];
         }

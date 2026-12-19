@@ -27,9 +27,9 @@ python -B -m tools doom_usb_live --clock --audio-1ms
 
 La primera orden ejecuta pruebas en host. La segunda compila con Cargo
 para `x86_64-unknown-none`, enlaza el objeto en el Doom de Ring 3 y
-comprueba PCM capturado en QEMU. La funcion del reloj es Rust seguro;
-la caracteristica `doom-ffi` agrega un puente C solo para el banco.
-El mezclador C sigue siendo la referencia. La captura no verifica
+comprueba PCM capturado en QEMU. El reloj y el mezclador usan Rust seguro;
+la caracteristica `doom-ffi` presta vistas de C solo durante la llamada.
+El mezclador C se conserva como referencia de host. La captura no verifica
 altavoces ni una latencia de 1 ms. Para repetir con bloques de 5 ms y
 el mismo reloj Rust, sustituir `--audio-1ms` por `--audio`.
 

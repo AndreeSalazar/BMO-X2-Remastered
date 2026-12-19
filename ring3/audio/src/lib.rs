@@ -3,7 +3,9 @@
 #![deny(unsafe_code)]
 
 mod clock;
+mod mixer;
 pub use clock::{AudioClock, Cadence};
+pub use mixer::{Mixer, VOICES, VoiceMeta};
 
 #[cfg(feature = "doom-ffi")]
 mod doom_ffi;

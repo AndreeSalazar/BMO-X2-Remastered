@@ -180,12 +180,12 @@ def build(folder, archive,audio=0):
     runtime = ("tools/doom/heap.c","tools/doom/heap_runtime.c","tools/doom/wad_stdio.c")+PORTABLE+DIAG_UNITS+("tools/doom/doom_port.c","tools/doom/boot_storage.c")
     if audio:
         runtime+=("ring3/audio/pcm.c",)
-    pcm_flags=("-DBMO_AUDIO_FRAMES=48",) if audio==1 else ()
+    pcm_flags=("-DBMO_AUDIO_RUST_MIX",)+(("-DBMO_AUDIO_FRAMES=48",) if audio==1 else ())
     objects.extend(compile_guest(obj,src,*(pcm_flags if src=="ring3/audio/pcm.c" else ()))
                    for src in runtime)
     rust_sources=[]
     if audio:
-        clock_obj=obj/"audio_clock.o"
+        clock_obj=obj/"audio_ring3.o"
         run("cargo","rustc","--offline","--locked","--release","--lib",
             "--manifest-path",ROOT/"ring3/Cargo.toml","--target-dir",obj/"cargo-target",
             "-p","bmo-ring3-audio","--features","doom-ffi","--target","x86_64-unknown-none",
@@ -205,6 +205,10 @@ def build(folder, archive,audio=0):
     defined = run(LLVM/"llvm-nm.exe","--defined-only",out)
     exports = {"bmo_lend_iwad","bmo_wad_read","bmo_runtime_heap_bind","bmo_stdio_bind",
                "doomgeneric_Create","doomgeneric_Tick"} | DOOM_PORT
+    if audio:
+        exports|={"bmo_mix_render","bmo_mix_play","bmo_mix_gain","bmo_mix_stop"}
+        require(not any(ln.endswith(" T bmo_audio_mix") for ln in defined.splitlines()),
+                "el mezclador C de referencia no debe entrar en el invitado")
     for name in sorted(exports):
         require(any(ln.endswith(" T "+name) for ln in defined.splitlines()),"simbolo "+name)
     require(all(any(ln.endswith(" "+name) for ln in defined.splitlines()) for name in ("stdout","stderr")),

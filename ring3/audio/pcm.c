@@ -55,6 +55,8 @@ int bmo_pcm_release(struct bmo_pcm_pipe *p,struct bmo_pcm_ticket t)
     return 1;
 }
 
+/* Referencia C del banco. El invitado mezcla en Rust. */
+#ifndef BMO_AUDIO_RUST_MIX
 void bmo_audio_gain(struct bmo_audio_mixer *m,unsigned channel,unsigned vol,unsigned pan)
 {
     if (channel>=BMO_AUDIO_VOICES || vol>127 || pan>254) return;
@@ -112,3 +114,4 @@ void bmo_audio_mix(struct bmo_audio_mixer *m,int16_t *out)
         out[i*2+1]=limit(m,right);
     }
 }
+#endif
