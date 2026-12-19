@@ -2,8 +2,12 @@
 
 El tablero de Cabina vive en Rust no_std y observa solo datos que su
 proveedor tiene autoridad para entregar. La vista previa Q35 cuenta
-cambios de panel, espacio y puntero y avisos de inicio de sesion USB.
-No conserva teclas ni muestra audio, GPU o estado general de Ring 0.
+cambios de panel, espacio y puntero. Tambien muestra el retorno real
+`INVOKE -2` del control de generacion al iniciar la sesion USB, tras
+una solicitud de prueba con un handle de otra generacion. Si no vuelve
+`-2`, la prueba falla en vez de inventar el evento. El resultado del
+control no es un registro continuo de Ring 0 ni concede acceso a sus
+datos. No conserva teclas ni muestra audio o GPU.
 
 ## Frontera de Ring 0
 

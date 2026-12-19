@@ -31,7 +31,7 @@ fn caption(kind:u8)->&'static str {
     if kind==1 {"PUNTERO"}
     else if kind==2 {"ESPACIO"}
     else if kind==3 {"PANEL"}
-    else if kind==4 {"SESION USB"}
+    else if kind==4 {"INVOKE -2"}
     else {"SIN CAMBIOS"}
 }
 
@@ -78,7 +78,7 @@ impl Canvas<'_> {
             self.label(410,232,1,"ULTIMO CAMBIO",DIM);
             self.value(198,250,2,j.total);
             self.label(410,250,2,caption(j.recent[0]),INK);
-            self.label(186,298,1,"RING 3 / SIN FUENTE DE RING 0",WAIT);
+            self.label(186,298,1,"RING 0 / RECIBO DE PRUEBA",WAIT);
 
         }
 

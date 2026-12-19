@@ -31,8 +31,6 @@ impl Canvas<'_> {
         self.label(522,17,2,"F2 CABINA",0x5ef6dc);
         if seat.panel==1 {
             self.cabin(journal);
-        } else {
-            self.label(206,225,3,if seat.panel==2 {"SISTEMA / Q35"} else {"BMO-X2_R"},0xe9f1ff);
         }
         self.rect(i32::from(seat.x),i32::from(seat.y),4,8,0x5ef6dc);
     }
@@ -57,6 +55,11 @@ pub extern "C" fn start() -> ! {
                 let change=if word==0x10003 || word==0x20003 {
                     view.release();
                     held=0;
+                    // El mismo control de generacion de la ruta live normal:
+                    // si la solicitud fuese admitida, el banco falla.
+                    let reply=request((rx+4)^0x30000,8,0,1);
+                    note(1,reply.0 as u64);
+                    expect(reply,-2);
                     4
                 } else if matches!(word,0x10040|0x10140|0x10041|0x10141) {
                     let bit=1<<(word&1);

@@ -30,8 +30,9 @@ def check(m,c,labels):
             state=regs()
             if "HLT=1" in state and f'RIP={H+labels["device_resume"]:016x}' in state:
                 m.command("pmemsave",val=base+20*PAGE,size=64,filename="cabina-reply.bin")
-                seen,_,what,_,note,copied,actual_mode,recent=struct.unpack("<8Q",(c/"cabina-reply.bin").read_bytes())
+                seen,gate,what,_,note,copied,actual_mode,recent=struct.unpack("<8Q",(c/"cabina-reply.bin").read_bytes())
                 if seen==events:
+                    require(gate==2**64-2,"INVOKE no devolvio -2")
                     require((what,note,copied,actual_mode)==(stamp,value,rows,mode),f"testigo de Cabina: {what:x}/{note:x}, filas={copied}, modo={actual_mode:x}")
                     require(history is None or recent==int.from_bytes(bytes(history),"little"),"historial o descarte distinto")
                     return
@@ -47,7 +48,9 @@ def check(m,c,labels):
         m.command("screendump",filename=name+".png",format="png")
         return pixel,sha256(rgb)
 
-    waiting(3,1<<32,4<<16|1)
+    waiting(3,1<<32,4<<16|1,history=[4,0,0,0])
+    denied=m.memory(H+labels["denied"])
+    require(denied>0,"el supervisor no conto el rechazo")
     home,home_hash=shot("inicio")
     key("f2",True)
     waiting(4,2<<32|256,3<<16|2)
@@ -69,11 +72,16 @@ def check(m,c,labels):
     events,events_hash=shot("cabina-eventos")
     require(events(260,212)==bytes.fromhex("5ef6dc") and
             events(186,212)!=bytes.fromhex("5ef6dc") and events_hash!=move_hash,"no cambio de vista")
+    # Primera letra de INVOKE en la fila original y tras filtrar el puntero.
+    require(all(events(x,286)==bytes.fromhex("e9f1ff") for x in range(252,257)),
+            "el rechazo no aparecio en la vista")
     key("f7",False)
     waiting(8,4<<32|256,1<<16|3,mode=events_flag)
     key("f8",True)
     waiting(9,5<<32|256,1<<16|3,mode=events_flag|filter_flag,history=[1,3,4,0])
-    _,filtered_hash=shot("cabina-filtro")
+    filtered,filtered_hash=shot("cabina-filtro")
+    require(all(filtered(x,266)==bytes.fromhex("e9f1ff") for x in range(252,257)) and
+            filtered(252,286)!=bytes.fromhex("e9f1ff"),"el filtro oculto el retorno")
     require(filtered_hash!=events_hash,"no cambio el filtro")
     key("f8",False)
     waiting(10,5<<32|256,1<<16|3,mode=events_flag|filter_flag)
@@ -94,8 +102,11 @@ def check(m,c,labels):
     key("esc",False)
     waiting(16,9<<32,3<<16|6,mode=events_flag|2)
     require((c/"debug.log").read_text("ascii")=="K","falla en la VM")
+    require(m.memory(H+labels["denied"])==denied and m.memory(H+labels["last_fault"])==0,
+            "el visor reintento la prueba o hubo un fallo")
     return dict(input_messages=16,repaints=9,observed_changes=6,history_capacity=4,
                 overwritten=2,filter_preserves_history=True,idle_wait=True,
+                supervisor_reply=-2,supervisor_denied=denied,
                 rgb=dict(home=home_hash,cabin=cabin_hash,pointer=move_hash,events=events_hash,
                          filtered=filtered_hash,window=lost_hash,closed=closed_hash))
 
@@ -125,7 +136,7 @@ def main():
              interactive_title="BMO-X2_R / Cabina")
         return
     result=boot((folder/"run").resolve(),image,lambda m,c,p:check(m,c,labels))
-    row=dict(state="qemu",ring3=True,kernel_feed=False,baseline_sha256=sha256(base),
+    row=dict(state="qemu",ring3=True,kernel_feed=False,receipt_source="invoke_return",baseline_sha256=sha256(base),
              variant_sha256=sha256(image),reader_bytes=len(clients["reader"]),**result)
     (folder/"report.json").write_text(json.dumps(row,indent=2)+"\n","ascii")
     print("GREEN Cabina Rust Q35",row)
