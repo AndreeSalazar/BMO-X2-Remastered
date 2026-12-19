@@ -524,6 +524,10 @@
       "tools.doom.doom_audio_proof",
       "tools.platform.platform_contract"
     ],
+    "tools.doom.doom_ac97_queue": [
+      "tools.amd.audio_delegate",
+      "tools.platform.platform_contract"
+    ],
     "tools.doom.doom_audio_proof": [
       "tools.doom.doom_iwad",
       "tools.platform.platform_contract"
@@ -626,6 +630,7 @@
     "tools.doom.doom_usb_live": [
       "tools.core.resources",
       "tools.doom.doom_ac97_live",
+      "tools.doom.doom_ac97_queue",
       "tools.doom.doom_audio_proof",
       "tools.doom.doom_audio_recovery",
       "tools.doom.doom_audio_stream",
@@ -1075,6 +1080,10 @@
       "kernel/doom_usb/doom_usb_map.inc",
       "kernel/doom_usb/doom_usb_payload.inc",
       "kernel/doom_usb/doom_hud_receipt.inc",
+      "kernel/doom_usb/doom_ac97.inc",
+      "kernel/input/irq.inc",
+      "kernel/input/state.inc",
+      "kernel/memory/domain.inc",
       "kernel/input/boot.asm",
       "kernel/input/boot.ld",
       "kernel/input/gate.inc",
@@ -1112,6 +1121,7 @@
       "tools/doom/doom_boot_fixture.c",
       "tools/doom/doom_live_runtime.c",
       "tools/doom/doom_pair_runtime.c",
+      "tools/doom/doom_ac97_queue.h",
       "tools/doom/doom_start.asm",
       "tools/doom/doom_launch.ld",
       "tools/doom/diag.h",
@@ -1326,6 +1336,7 @@
     "tools.desktop.display_bench",
     "tools.amd.test_audio_delegate_source",
     "tools.desktop.cabina_delegate",
+    "tools.doom.doom_ac97_queue",
     "tools.desktop.live_bench",
     "tools.amd.parked_bench",
     "tools.closure",

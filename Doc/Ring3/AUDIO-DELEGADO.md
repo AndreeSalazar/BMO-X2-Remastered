@@ -271,3 +271,36 @@ continuo ni controlador fisico. El perfil base mantiene su contrato;
 esta variante experimental cierra USB ante un fallo en vez de reabrirlo.
 
 [Recibo del mismo arranque](../../Reports/doom-ac97-live.json).
+
+## Cola circular AC97 con devolucion por IRQ en partida
+
+    python -B -m tools doom_usb_live --audio --clock --compositor --ac97-queue-test
+    python -B -m tools doom_usb_live --audio --clock --compositor --ac97-queue-test --ac97-hold-irq
+
+El cliente de banco CPL3 toma cuatro bloques Rust de 5 ms para cada
+periodo de 20 ms. Mantiene hasta 16 periodos publicados y usa una arena
+dedicada de 32 ranuras, de solo lectura DMA. El AC97 virtual se coloca en
+00:0a.0 para usar IRQ11 sin confundirla con la de xHCI. El supervisor
+valida el marco de reposo, el origen PIC y el estado AC97; conserva
+CIV/LVI/SR junto al contador de IRQ. El cliente calcula las devoluciones
+solo desde esa instantanea, nunca desde el reloj ni desde un sondeo
+de la posicion viva. Puede observar menos IRQ que periodos: el contador
+CIV permite reconocer varios periodos en el mismo acuse.
+
+En el banco positivo se verifican 96 periodos (1,92 s de audio), tres
+disparos, 64 reusos de ranura y teclado y video activos. Un alto antes
+del fin del ultimo lote invalida la prueba. Se compara todo el tramo
+entre el primer y el ultimo cuadro no nulo, incluido el silencio
+intermedio. Los silencios externos pueden variar por el backend WAV.
+Se verifica el corte de bus master al final. No se revoca el dominio
+mientras se reciclan ranuras propias del mismo dispositivo.
+
+En el control se mantiene IRQ11 enmascarada. El dispositivo alcanza a
+leer los 16 periodos iniciales, pero se observan cero devoluciones y
+cero reusos, con video activo. No es todavia una prueba de recuperacion
+del corte ni de audio fisico. Es una ejecucion acotada con el cliente
+dentro del programa de banco; falta separar el servicio y cerrar la
+revocacion y reapertura en vivo.
+
+[Positivo](../../Reports/doom-ac97-queue.json) y
+[control sin IRQ](../../Reports/doom-ac97-queue-hold.json).

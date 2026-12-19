@@ -57,6 +57,9 @@ static void ac97_step(void)
     }
 }
 #endif
+#ifdef BMO_DOOM_AC97_QUEUE
+#include "doom_ac97_queue.h"
+#endif
 #ifdef BMO_DOOM_AUDIO_PAUSE
 extern volatile uint64_t bmo_audio_witness[18];
 volatile uint64_t bmo_audio_pause_witness[10];
@@ -224,6 +227,9 @@ static void service_audio(uint64_t now)
     bmo_doom_audio_service(now);
 #ifdef BMO_DOOM_AC97
     ac97_step();
+#endif
+#ifdef BMO_DOOM_AC97_QUEUE
+    ac97_queue_step();
 #endif
 }
 #endif

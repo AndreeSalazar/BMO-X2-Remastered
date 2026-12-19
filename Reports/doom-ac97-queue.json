@@ -1,0 +1,59 @@
+{
+  "state": "qemu",
+  "same_boot": true,
+  "real_usb_model": true,
+  "engine_cpl": 3,
+  "scanout": true,
+  "dirty_rows": true,
+  "simulated_clock": false,
+  "game_clock": "hpet10ns",
+  "mango_hud": null,
+  "rx_critical": 4091,
+  "rx_aux": 4079,
+  "elf_sha256": "2883f661e534c1e9f2c5eb5b4c2d2b8285e0e97de86952a4353a2ca2d00d08c2",
+  "result": {
+    "ac97_queue": {
+      "scope": "irq_drained_queue_qemu",
+      "device_irq": true,
+      "irq_receipts": 79,
+      "played_periods": 96,
+      "period_ms": 20,
+      "reused_slots_after_irq": 64,
+      "last_reuse_irq": 66,
+      "software_source_waits": 0,
+      "device_underruns": 0,
+      "window_periods": 16,
+      "shots": 3,
+      "guest_frames": [
+        243,
+        360
+      ],
+      "keyboard_and_scanout_during_dma": true,
+      "bme_off": true,
+      "real_hardware": false,
+      "pcm_signal_exact": true,
+      "pcm_signal_frames": 74880,
+      "pcm_signal_sha256": "67828bcd94a0d314151b826e23d22f89ad1f7f718c5e1ac71f8f39b21cc71e37",
+      "dma_translations": 449,
+      "requester": "00:0a.0"
+    },
+    "initial": {
+      "phase": 3,
+      "frames": 67,
+      "ready": 67,
+      "exit": 0,
+      "pose": [
+        -12582912,
+        -12582912,
+        0
+      ],
+      "focus": 0,
+      "last_word": 65539,
+      "waits": 224,
+      "events": [
+        0,
+        0
+      ]
+    }
+  }
+}

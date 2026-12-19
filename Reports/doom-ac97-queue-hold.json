@@ -1,0 +1,52 @@
+{
+  "state": "qemu",
+  "same_boot": true,
+  "real_usb_model": true,
+  "engine_cpl": 3,
+  "scanout": true,
+  "dirty_rows": true,
+  "simulated_clock": false,
+  "game_clock": "hpet10ns",
+  "mango_hud": null,
+  "rx_critical": 4091,
+  "rx_aux": 4079,
+  "elf_sha256": "9454f8e2eae9f742b099ede3afd17c5a31a1eb02a61b89bb568dc7ba4783296f",
+  "result": {
+    "ac97_queue": {
+      "scope": "irq_masked_control",
+      "device_irq": false,
+      "irq_receipts": 0,
+      "published_periods": 16,
+      "returned_periods": 0,
+      "reused_slots_after_irq": 0,
+      "scanout_advanced": true,
+      "real_hardware": false,
+      "dma_translations": 73,
+      "requester": "00:0a.0"
+    },
+    "initial": {
+      "phase": 3,
+      "frames": 64,
+      "ready": 64,
+      "exit": 0,
+      "pose": [
+        -12582912,
+        -12582912,
+        0
+      ],
+      "focus": 0,
+      "last_word": 65539,
+      "waits": 225,
+      "events": [
+        0,
+        0
+      ]
+    }
+  },
+  "single_byte_mask_change": {
+    "elf_file_offset": 53878,
+    "positive": 247,
+    "masked": 255,
+    "positive_elf_sha256": "2883f661e534c1e9f2c5eb5b4c2d2b8285e0e97de86952a4353a2ca2d00d08c2"
+  }
+}

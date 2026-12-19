@@ -1,6 +1,15 @@
 ; Variante Q35 TCG de un clip. Ni puerto ni PA provienen de CPL3.
+%ifdef AC97_QUEUE
+%define AC_CFG 0x80005000
+%define AC_RID 0x50
+%define AC_DMA_PAGES 30
+%define AC_DESCRIPTORS 32
+%else
 %define AC_CFG 0x8000d800
 %define AC_RID 0xd8
+%define AC_DMA_PAGES 22
+%define AC_DESCRIPTORS 23
+%endif
 %define AC_STATE (H+501*PAGE)
 %define AC_NAM (AC_STATE+0x110)
 %define AC_NABM (AC_STATE+0x112)
@@ -21,6 +30,14 @@ ac97_prepare:
     call pci_read
     cmp eax, 0x24158086
     jne domain_stop
+%ifdef AC97_QUEUE
+    mov eax, AC_CFG+0x3c
+    call pci_read
+    cmp ax, 0x010b
+    jne domain_stop
+    cmp byte [irq_line], 11
+    je domain_stop
+%endif
     mov eax, 0x400
     call ac97_command
     cmp ax, 0x400
@@ -39,7 +56,7 @@ ac97_prepare:
     add rax, DOOM_AC97_PCM
     or al, 1
     bts rax, 61
-    mov ecx, 22
+    mov ecx, AC_DMA_PAGES
 .map:
     stosq
     add rax, PAGE
@@ -47,18 +64,30 @@ ac97_prepare:
     lea rax, [r14+ac97_delta+3]
     bts rax, 63
     mov [paging_pt+501*8], rax
+%ifdef AC97_QUEUE
+    jmp ac97_descriptors
+section .aux
+ac97_descriptors:
+%endif
     lea rdi, [ac97_bdl]
     mov eax, 0x2000
-    mov ecx, 23
+    mov ecx, AC_DESCRIPTORS
 .lot:
     stosd
     mov edx, eax
+%ifdef AC97_QUEUE
+    mov eax, 0x80000780
+%else
     mov eax, 1920
+%endif
     stosd
     lea eax, [rdx+3840]
     loop .lot
     ret
 
+%ifdef AC97_QUEUE
+section .aux
+%endif
 ac97_command:
     push rax
     mov eax, AC_CFG+4
@@ -77,12 +106,20 @@ ac97_gate:
     cmp byte [closed], 0
     jne refuse
     mov r8, AC_STATE+0x100
+%ifdef AC97_QUEUE
+    cmp rsi, 1
+    jne ac97_queue_gate
+    cmp eax, 1
+    jne pair_gate.invalid
+%endif
     test rdx, rdx
     jnz pair_gate.invalid
+%ifndef AC97_QUEUE
     test eax, eax
     jz .poll
     cmp rsi, 1
     jne pair_gate.invalid
+%endif
     cmp byte [r8+0x14], 0
     jne refuse
     mov eax, 1
@@ -123,7 +160,11 @@ ac97_gate:
     mov eax, 0x1000
     out dx, eax
     add dx, 5
+%ifdef AC97_QUEUE
+    mov al, 15
+%else
     mov al, 22
+%endif
     out dx, al
     mov eax, 5
     call ac97_command
@@ -131,10 +172,15 @@ ac97_gate:
     jne domain_stop
     mov dx, [r8+0x12]
     add dx, 0x1b
+%ifdef AC97_QUEUE
+    mov al, 0x15 ; RUN + IOC y fin de LVI. Solo IRQ11 en reposo del BSP.
+%else
     mov al, 1
+%endif
     out dx, al
     inc byte [r8+0x14]
     jmp success
+%ifndef AC97_QUEUE
 .poll:
     test rsi, rsi
     jnz pair_gate.invalid
@@ -154,8 +200,11 @@ ac97_gate:
 .error:
     call ac97_stop
     jmp domain_fault
+%endif
 
+%ifndef AC97_QUEUE
 section .text
+%endif
 ac97_stop:
     mov dx, [abs AC_NABM]
     add dx, 0x1b
@@ -166,6 +215,67 @@ ac97_stop:
     cmp ax, 0x400
     jne domain_stop
     ret
+
+%ifdef AC97_QUEUE
+section .text
+ac97_queue_gate:
+    cmp rsi, 2
+    jne .control
+    cmp eax, 1
+    jne pair_gate.invalid
+    cmp rdx, 31
+    ja pair_gate.invalid
+    cmp byte [r8+0x14], 1
+    jne refuse
+    mov eax, edx
+    mov dx, [r8+0x12]
+    add dx, 0x15
+    out dx, al
+    jmp success
+.control:
+    test rdx, rdx
+    jnz pair_gate.invalid
+    cmp byte [r8+0x14], 1
+    jne refuse
+    test eax, eax
+    jz .receipt
+    cmp rsi, 3
+    jne pair_gate.invalid
+    mov al, [r8+0x1a]
+    and al, 5
+    cmp al, 5
+    jne would_block
+    call ac97_stop
+    inc byte [r8+0x14]
+    jmp success
+.receipt:
+    test rsi, rsi
+    jnz pair_gate.invalid
+    mov rdx, [r8+0x18] ; CIV/LVI/SR e IRQ, no lectura especulativa del dispositivo.
+    xor eax, eax
+    jmp return_pair
+
+ac97_on_irq:
+    push rdx
+    mov dx, [abs AC_NABM]
+    add dx, 0x14
+    in eax, dx
+    mov [abs AC_STATE+0x118], eax
+    shr eax, 16
+    test al, 0x1c
+    jz domain_stop
+    add dx, 2
+    and al, 0x1c
+    out dx, ax
+    inc dword [abs AC_STATE+0x11c]
+    pop rdx
+    mov al, 0x20
+    out 0xa0, al
+    out 0x20, al
+    mov byte [reason], 2
+    and qword [rsp+16], ~512
+    iretq
+%endif
 
 section .doom_ac97 nobits alloc noexec write align=4096
 global ac97_bdl, ac97_dte
