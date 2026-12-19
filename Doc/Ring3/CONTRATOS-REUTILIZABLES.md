@@ -63,9 +63,15 @@ evidencia, no se reserva selector, slot ni bytes del kernel.
   cuadro Doom producido antes en el host. El banco host tambien comprueba
   que modificar el origen consumido no altera el destino. Preparar ese
   cuadro con `python -B -m tools doom_host --memory-wad` si no existe.
-  Aun falta conectar el callback C y probar la [salida persistente del
-  escritorio](PRESENTACION.md) en una sesion. No es un page flip atomico
-  ni una partida del motor invitado.
+  Con `--c-callback`, el mismo banco enlaza `DG_DrawFrame` de
+  DoomGeneric en C y lo hace llamar al proveedor Rust. Un puntero
+  distinto del prestado se rechaza antes de leerlo. El banco comprueba
+  tambien el contador de descartes del callback y compara los mismos
+  tres RGB que el cliente Rust. El puente se mantiene en el banco:
+  el contexto vive solo durante la llamada sincrona y no cruza procesos.
+  Falta la [salida persistente del escritorio](PRESENTACION.md) en una
+  sesion, con autoridad real y confirmacion de frente. No es un
+  page flip atomico ni una partida del motor invitado.
 
 ## Reloj monotono y espera
 

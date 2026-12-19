@@ -402,6 +402,7 @@
       "tools.desktop.display_contract",
       "tools.doom.doom_color",
       "tools.doom.doom_iwad",
+      "tools.doom.native_c",
       "tools.input.input_bench",
       "tools.platform.platform_contract"
     ],
@@ -688,7 +689,10 @@
     ],
     "tools.doom.doom_surface": [
       "ring3/desktop/surface_abc.rs",
-      "ring3/desktop/present_contract.rs"
+      "ring3/desktop/surface_abc_c.rs",
+      "ring3/desktop/present_contract.rs",
+      "tools/doom/doom_port.c",
+      "tools/doom/doom_port.h"
     ],
     "tools.doom.doom_color": [
       "ring3/desktop/doom_color.rs",

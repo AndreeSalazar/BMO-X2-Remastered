@@ -33,16 +33,16 @@ def asset_machine(args,name,bridge):
     return args
 
 
-def rust_client(folder, length, reader="rust", *, source=SOURCE):
+def rust_client(folder, length, reader="rust", *, source=SOURCE, cfg=(), extra_objects=(), exports=()):
     c_mode = [] if reader=="rust" else ["--cfg",{"c":"bmo_c_reader","stdio":"bmo_c_stdio"}[reader]]
-    objects = [compile_wad(folder)] if c_mode else []
+    objects = ([compile_wad(folder)] if c_mode else [])+list(extra_objects)
     if reader=="stdio":
         objects.extend(compile_guest(folder,f"tools/doom/{name}.c","-DBMO_STDIO_FIXTURE")
                        for name in ("wad_stdio","wad_stdio_probe"))
     old = os.environ.get("BMO_ASSET_BYTES")
     try:
         os.environ["BMO_ASSET_BYTES"] = str(length)
-        run("rustc",*c_mode,"--target=x86_64-unknown-none","--edition=2024","-Dwarnings",
+        run("rustc",*c_mode,*cfg,"--target=x86_64-unknown-none","--edition=2024","-Dwarnings",
             "--crate-type=staticlib","-Copt-level=s","-Cpanic=abort","-Crelocation-model=static",
             "-Cno-redzone=yes","-Cjump-tables=no","-Clto=fat",source,"-o",folder/"user.a")
     finally:
@@ -67,9 +67,9 @@ def rust_client(folder, length, reader="rust", *, source=SOURCE):
     cpu = cs.Cs(cs.CS_ARCH_X86,cs.CS_MODE_64)
     cpu.detail = True
     ops = decode(cpu,raw[:text_n],USER,CLIENT|{"setb","adc","setl","jno"})
-    if c_mode:
+    if c_mode or exports:
         symbols = run(LLVM/"llvm-nm.exe","--defined-only",elf)
-        names = {"bmo_wad_bind","bmo_wad_read"}
+        names = set(exports) | ({"bmo_wad_bind","bmo_wad_read"} if c_mode else set())
         if reader=="stdio":
             names |= WAD_STDIO
         require(names<={line.split()[-1] for line in symbols.splitlines() if " T " in line},

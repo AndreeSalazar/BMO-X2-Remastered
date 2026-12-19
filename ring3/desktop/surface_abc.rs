@@ -4,6 +4,18 @@
 use core::{arch::{asm,naked_asm}, slice};
 mod present_contract;
 use present_contract::{Grant, Reject, Surface};
+#[cfg(not(surface_c))]
+use present_contract::Consumed;
+#[cfg(surface_c)]
+mod surface_abc_c;
+#[cfg(surface_c)]
+use surface_abc_c::submit;
+
+#[cfg(not(surface_c))]
+fn submit(surface: &mut Surface<'_>, grant: Grant, sequence: u64, src: &[u32],
+          size: (usize,usize), _: bool) -> Option<Result<Consumed,Reject>> {
+    Some(surface.present(grant,sequence,src,size))
+}
 
 const SRC: usize=640*400;
 const DST: usize=800*600;
@@ -37,15 +49,19 @@ extern "C" fn render(step: usize, op: usize, _: usize) -> u32 {
     let c=&asset[1+SRC..];
     let Ok(mut surface)=Surface::new(GRANT,out,(800,600)) else { return 1; };
     if stage>2 { return 1; }
-    let Ok(first)=surface.present(GRANT,1,a,(640,400)) else { return 1; };
+    let Some(Ok(first))=submit(&mut surface,GRANT,1,a,(640,400),false) else { return 1; };
     if first.sequence!=1 || first.generation!=2 { return 1; }
     if stage==0 { return 0; }
     surface.set_busy(true);
-    if surface.present(GRANT,2,c,(640,400))!=Err(Reject::Busy) { return 1; }
+    if submit(&mut surface,GRANT,2,c,(640,400),false)!=Some(Err(Reject::Busy)) { return 1; }
     surface.set_busy(false);
     let stale=Grant { surface:1, generation:1 };
-    if surface.present(stale,2,c,(640,400))!=Err(Reject::Denied)
-        || surface.present(GRANT,2,c,(639,400))!=Err(Reject::Layout) {
+    if submit(&mut surface,stale,2,c,(640,400),false)!=Some(Err(Reject::Denied))
+        || submit(&mut surface,GRANT,2,c,(639,400),false)!=Some(Err(Reject::Layout)) {
+        return 1;
+    }
+    #[cfg(surface_c)]
+    if submit(&mut surface,GRANT,2,c,(640,400),true)!=Some(Err(Reject::Denied)) {
         return 1;
     }
     // Comprobar todo A en la memoria de composicion ANTES de C.
@@ -54,9 +70,9 @@ extern "C" fn render(step: usize, op: usize, _: usize) -> u32 {
         if *pixel!=a[src]&0x00ff_ffff { return 1; }
     }
     if stage==1 { return 0; }
-    let Ok(last)=surface.present(GRANT,3,c,(640,400)) else { return 1; };
+    let Some(Ok(last))=submit(&mut surface,GRANT,3,c,(640,400),false) else { return 1; };
     if last.generation!=2 || last.sequence!=3
-        || surface.present(GRANT,2,a,(640,400))!=Err(Reject::Sequence) {
+        || submit(&mut surface,GRANT,2,a,(640,400),false)!=Some(Err(Reject::Sequence)) {
         return 1;
     }
     0

@@ -1,4 +1,5 @@
 """QEMU: entregar A, conservar A al rechazar B y entregar C (captura host de Doom)."""
+import argparse
 import hashlib
 import json
 import struct
@@ -10,12 +11,16 @@ from tools.desktop.display_contract import assemble, analyze
 from tools.doom.doom_color import reference
 from tools.doom.doom_iwad import RAM, asset_machine, image, live_map, rust_client
 from tools.input.input_bench import boot
+from tools.doom.native_c import compile_guest
 from tools.platform.platform_contract import ROOT, require, run
 
 SOURCE = "ring3/desktop/surface_abc.rs"
 
 
 def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--c-callback",action="store_true",help="llamar DG_DrawFrame en C antes del proveedor Rust")
+    args = p.parse_args()
     stage = Path(tempfile.mkdtemp(prefix="surface-abc-",dir=ROOT/"build/host")).relative_to(ROOT)
     print(stage,flush=True)
     # El mismo codigo que corre en CPL3 tambien prueba reusar el origen en host.
@@ -34,7 +39,14 @@ def main():
     require(rgb_a!=rgb_c,"oraculos indistinguibles")
     link = stage/"link"
     link.mkdir()
-    client,_ = rust_client(link,len(a)+len(c)+4,source=SOURCE)
+    cfg,objects,exports = (),(),()
+    if args.c_callback:
+        cfg = ("--cfg","surface_c")
+        objects = (compile_guest(link,"tools/doom/doom_port.c","-DBMO_DG_FIXTURE",
+            "-DBMO_DG_BUFFER_ADDR=0x5f4c00","-DBMO_DG_STATE_ADDR=0x5f4c10",
+            "-ffunction-sections","-fno-jump-tables"),)
+        exports = ("DG_DrawFrame","bmo_doom_present","bmo_doom_dropped_frames")
+    client,_ = rust_client(link,len(a)+len(c)+4,source=SOURCE,cfg=cfg,extra_objects=objects,exports=exports)
     results = {}
     for i,name in enumerate(("a","b_rejected","c")):
         seed = struct.pack("<I",i)+a+c
@@ -49,7 +61,7 @@ def main():
         row = boot((stage/name).resolve(),blob,check,configure_machine=asset_machine)
         results[name] = row
         print(name,row["rgb_sha256"],flush=True)
-    data = dict(state="qemu",scanout_atomic=False,engine_in_guest=False,
+    data = dict(state="qemu",scanout_atomic=False,engine_in_guest=False,c_callback=args.c_callback,
                 source_doom_host=source,normal_sha256=pin["sha256"],
                 client_sha256=hashlib.sha256(client).hexdigest(),results=results)
     (stage/"report.json").write_text(json.dumps(data,indent=2)+"\n","ascii",newline="\n")

@@ -27,7 +27,10 @@ const char *bmo_doom_title(void);
 uint32_t bmo_doom_dropped_frames(void);
 
 #ifdef BMO_DG_FIXTURE
-#define DG_ScreenBuffer (*(uint32_t **)0x42e000)
+#ifndef BMO_DG_BUFFER_ADDR
+#define BMO_DG_BUFFER_ADDR 0x42e000
+#endif
+#define DG_ScreenBuffer (*(uint32_t **)BMO_DG_BUFFER_ADDR)
 #else
 extern uint32_t *DG_ScreenBuffer;
 #endif

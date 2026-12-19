@@ -8,7 +8,10 @@ struct port_state {
 };
 
 #ifdef BMO_DG_FIXTURE
-#define port (*(struct port_state *)0x42f000)
+#ifndef BMO_DG_STATE_ADDR
+#define BMO_DG_STATE_ADDR 0x42f000
+#endif
+#define port (*(struct port_state *)BMO_DG_STATE_ADDR)
 #else
 static struct port_state port;
 #endif
