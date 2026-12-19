@@ -54,6 +54,7 @@
     "doom_surface": "tools.doom.doom_surface",
     "doom_usb_input": "tools.doom.doom_usb_input",
     "doom_usb_live": "tools.doom.doom_usb_live",
+    "frame_bands": "tools.doom.frame_bands",
     "mangohud_check": "tools.doom.mangohud_check",
     "test_audio_route": "tools.doom.test_audio_route",
     "input_bench": "tools.input.input_bench",
@@ -593,6 +594,10 @@
     "tools.doom.doom_waveout": [
       "tools.platform.platform_contract"
     ],
+    "tools.doom.frame_bands": [
+      "tools.doom.doom_color",
+      "tools.platform.platform_contract"
+    ],
     "tools.doom.mangohud_check": [
       "tools.doom.native_c",
       "tools.platform.platform_contract"
@@ -761,6 +766,10 @@
     ]
   },
   "external": {
+    "tools.doom.frame_bands": [
+      "tools/doom/frame_bands_host.rs",
+      "ring3/desktop/doom/frame_bands.rs"
+    ],
     "tools.platform.cabina_hw": [
       "Reports/live.json"
     ],
@@ -1256,6 +1265,7 @@
     "tools.metal.usb_b_bench",
     "tools.amd.master_preflight",
     "tools.amd.resident_bench",
+    "tools.doom.frame_bands",
     "tools.amd.audio_pair_game",
     "tools.doom.doom_audio_proof",
     "tools.doom.doom_guest",

@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TARGET = ROOT/"Reports/toolchain.json"
 # Entradas del anfitrion que no son imports Python.
 EXTERNAL = {
+    "tools.doom.frame_bands":["tools/doom/frame_bands_host.rs","ring3/desktop/doom/frame_bands.rs"],
     "tools.platform.cabina_hw":["Reports/live.json"],
     "tools.desktop.cabina_bench":["ring3/desktop/cabina/live_cabina.rs","ring3/desktop/cabina/cabina.rs",
                                  "ring3/desktop/cabina/live_cabina_hw.rs","ring3/desktop/cabina/cabina_theme.rs","ring3/desktop/cabina/cabina_journal.rs",
