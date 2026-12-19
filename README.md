@@ -47,6 +47,13 @@ Only the test build of the Rust app stalls; the normal desktop ELF is unchanged.
 This [demo](Doc/Ring3/APLICACIONES.md#demo-de-recuperacion) uses built-in
 applications and the existing ABI, not a new syscall or external loader.
 
+### DoomGeneric reference on Windows
+
+`python -B -m tools doom_host` runs a headless Freedoom map and verifies
+movement and frame output. `--play` opens the Windows build. This is
+a reference for the [Ring 3 port](Doc/Ring3/PRIMER-JUEGO.md), not Doom
+running inside BMO-X2_R or a MASTER scaling result.
+
 ### What Ring 3 can change today
 
 The [v0.1 compatibility check](tools/services/abi_lock.py) protects both

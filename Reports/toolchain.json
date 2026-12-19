@@ -26,6 +26,7 @@
     "surface_bench": "tools.desktop.surface_bench",
     "tile_bench": "tools.desktop.tile_bench",
     "workspace_bench": "tools.desktop.workspace_bench",
+    "doom_host": "tools.doom.doom_host",
     "input_bench": "tools.input.input_bench",
     "input_review": "tools.input.input_review",
     "metal_bench": "tools.metal.metal_bench",
@@ -343,6 +344,9 @@
       "tools.services.driver_contract",
       "tools.services.unified_contract"
     ],
+    "tools.doom.doom_host": [
+      "tools.platform.platform_contract"
+    ],
     "tools.input.bridge_contract": [
       "tools.platform.platform_contract"
     ],
@@ -566,6 +570,9 @@
     "tools.amd.amd_bench": [
       "tools/amd/amd_threads.ps1"
     ],
+    "tools.doom.doom_host": [
+      "tools/doom/host_smoke.c"
+    ],
     "tools.amd.master_scaling_plan": [
       "Reports/amd-mp.json"
     ],
@@ -626,6 +633,7 @@
     "tools.desktop.pointer_qemu",
     "tools.desktop.refresh",
     "tools.desktop.surface_guard",
+    "tools.doom.doom_host",
     "tools.input.bridge_contract",
     "tools.input.input_dma",
     "tools.input.input_inventory",

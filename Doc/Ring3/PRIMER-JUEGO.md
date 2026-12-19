@@ -1,9 +1,32 @@
 # Primer juego por CPU en Ring 3
 
-Estado de diseno. El ensayo propuesto usa un motor compatible con DOOM
-y datos de [Freedoom](https://freedoom.github.io/) o un IWAD aportado por
-su propietario. Revisar licencias antes de distribuir motor y datos.
-No se incluyen ejecutables ni recursos de juego en esta revision.
+El [motor DoomGeneric](https://github.com/ozkl/doomgeneric) y los datos de
+[Freedoom](https://freedoom.github.io/) ya tienen una prueba de referencia
+en Windows x64. **No ejecutan aun dentro de BMO-X2_R.** El codigo y los
+datos externos quedan en `build/host`, sin distribuirlos en este arbol.
+
+## Referencia reproducible en Windows
+
+Desde la raiz, con Visual Studio 2022 y su carga de trabajo C++:
+
+```powershell
+python -B -m tools doom_host
+python -B -m tools doom_host --play
+```
+
+Sin `--play`, el banco envia pulsacion y liberacion de avance y giro,
+verifica que el jugador se desplazo y guarda un cuadro RGB y `report.json`.
+El reloj de prueba es simulado: el conteo de cuadros no mide FPS. Con
+`--play` se abre el port oficial con teclado real. No usa la GPU de BMO.
+
+Preparar en `build/host/doomgeneric-lab` una copia de
+[DoomGeneric](https://github.com/ozkl/doomgeneric/tree/e257a09527062bfb986b6e5e0780839b6cbd5b71)
+en `upstream` y extraer la [publicacion de Freedoom 0.13.0](https://github.com/freedoom/freedoom/releases/tag/v0.13.0)
+en `freedoom-0.13.0`. El archivo esperado es
+`freedoom-0.13.0/freedoom-0.13.0/freedoom2.wad`, SHA-256
+`a8772e088847032510d97ba2312406a6998f21cbab44d4ff10696faa9c0ecd4b`.
+Conservar los avisos de licencia de ambos proyectos. El comando rechaza
+otro commit, cambios en el upstream y un IWAD distinto.
 
 ## Orden para QEMU
 
@@ -37,3 +60,19 @@ Aceptar la prueba al entrar en una partida, moverse, pausar, cambiar de
 espacio, volver y salir sin perder el escritorio ni conservar concesiones.
 Medir tiempo de cuadro, latencia de entrada y memoria maxima en QEMU.
 Ningun resultado de este juego concede permisos fisicos ni congela la ABI.
+
+## Que orquesta MASTER
+
+No dividir la simulacion de Doom ni sus estructuras compartidas sin
+aislar trabajo independiente. El primer hito es un ejecutor para el
+motor y operaciones separadas de conversion y composicion de cuadro.
+Colas de trabajos, prioridad y descarte pertenecen a Ring 3. El lector
+entrega eventos de teclado/foco; el juego no toca USB. El IWAD se sirve
+como datos de solo lectura mediante un recurso acotado, no como acceso
+directo al disco. El adaptador necesita un reloj monotono y una espera
+con plazo autenticados por el contrato de servicios.
+
+Solo una vez verificados pixeles y avance del juego, comparar lotes
+identicos por regiones independientes con 5/10/11 trabajadores. Medir
+tiempo de cuadro, latencia p95 y espera del coordinador. Ocupar todos
+los hilos no es un criterio de exito si el cuadro no llega antes.

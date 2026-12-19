@@ -33,6 +33,7 @@ EXTERNAL = {
                                       "tools/desktop/preview.rs","ring3/desktop/frame.rs","ring3/desktop/tile.rs","ring3/desktop/lib.rs",
                                       "ring3/desktop/skyline.rs","ring3/desktop/typeface.rs"],
     "tools.amd.amd_bench":["tools/amd/amd_threads.ps1"],
+    "tools.doom.doom_host":["tools/doom/host_smoke.c"],
     "tools.amd.master_scaling_plan":["Reports/amd-mp.json"],
     "tools.amd.test_master_scaling_plan":["Reports/amd-master.json"],
     "tools.amd.pair_bench":["tools/amd/pair_order.asm"],
