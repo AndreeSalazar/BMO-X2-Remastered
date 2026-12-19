@@ -77,6 +77,29 @@ GPU ni WAD instalado en el invitado. El codigo del motor sigue en Windows:
 lo que se prueba dentro de BMO es el camino del cuadro, su aislamiento
 y la revocacion. La captura PNG queda bajo `build/host/doom-preview-*`.
 
+## Referencia a color completo en QEMU
+
+`python -B -m tools doom_color --show` arranca un banco independiente
+de presentacion. El cliente CPL3 toma la salida original de DoomGeneric
+(640 por 400 RGB) y la escala por vecino mas cercano a 800 por 600.
+No reduce la resolucion de entrada ni aplica su propia paleta. Sin
+`--show`, el banco coteja toda la pantalla con el oraculo RGB, verifica
+el retiro de las paginas y rechaza una semilla invalida sin publicar.
+
+Este banco no sustituye el escritorio de Super + 1. Reutiliza los turnos
+del perfil `desktop_display` con los mismos bytes del supervisor y
+pone la semilla en el cuadro privado RW/NX de la prueba. Escala en el
+mismo bufer, de atras hacia delante, sin agregar otro cuadro ni una
+llamada al kernel. Esta semilla es una imagen, no un IWAD protegido.
+No hay partidas ni entrada interactiva en este banco.
+
+`python -B -m tools doom_abi` recompila el motor y el lector acotado de
+WAD sin el adaptador Win32 ni el lector stdio original. Es un inventario
+COFF x64 de objetos, no un enlace invitado. El informe separa los seis
+callbacks del motor (pantalla, entrada y tiempo, entre otros) y las
+referencias a biblioteca C que quedan por reemplazar en Ring 3.
+Ningun objeto COFF se carga en BMO.
+
 ## Orden para QEMU
 
 1. **Superficie persistente.** El [escritorio](ESCRITORIO-QEMU.md)

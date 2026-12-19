@@ -26,6 +26,8 @@
     "surface_bench": "tools.desktop.surface_bench",
     "tile_bench": "tools.desktop.tile_bench",
     "workspace_bench": "tools.desktop.workspace_bench",
+    "doom_abi": "tools.doom.doom_abi",
+    "doom_color": "tools.doom.doom_color",
     "doom_host": "tools.doom.doom_host",
     "doom_preview": "tools.doom.doom_preview",
     "input_bench": "tools.input.input_bench",
@@ -345,6 +347,18 @@
       "tools.services.driver_contract",
       "tools.services.unified_contract"
     ],
+    "tools.doom.doom_abi": [
+      "tools.doom.doom_host",
+      "tools.platform.platform_contract"
+    ],
+    "tools.doom.doom_color": [
+      "tools.desktop.display_bench",
+      "tools.desktop.display_contract",
+      "tools.doom.doom_host",
+      "tools.input.input_bench",
+      "tools.input.usb_bench",
+      "tools.platform.platform_contract"
+    ],
     "tools.doom.doom_host": [
       "tools.platform.platform_contract"
     ],
@@ -584,6 +598,16 @@
     "tools.doom.doom_preview": [
       "Reports/apps-baseline.json"
     ],
+    "tools.doom.doom_color": [
+      "ring3/desktop/doom_color.rs",
+      "ring3/desktop/display.ld"
+    ],
+    "tools.doom.doom_abi": [
+      "tools/doom/wad_bridge.c",
+      "tools/doom/wad_bridge.h",
+      "tools/doom/wad_span.c",
+      "tools/doom/wad_span.h"
+    ],
     "tools.doom.doom_host": [
       "tools/doom/host_smoke.c",
       "tools/doom/wad_span.c",
@@ -671,6 +695,7 @@
     "tools.services.unified_contract",
     "tools.desktop.live_contract",
     "tools.amd.pair_contract",
+    "tools.doom.doom_abi",
     "tools.services.driver_contract",
     "tools.amd.survey_contract",
     "tools.metal.metal_host",
@@ -697,6 +722,7 @@
     "tools.amd.local_bench",
     "tools.amd.pair_bench",
     "tools.amd.test_master_scaling_plan",
+    "tools.doom.doom_color",
     "tools.desktop.apps_bench",
     "tools.doom.doom_preview",
     "tools.amd.survey_bench",

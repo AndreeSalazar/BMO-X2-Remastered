@@ -59,7 +59,9 @@ then `python -B -m tools doom_preview`. The QEMU guest presents a reduced
 frame from the reference game at 800x600 and keeps it across a workspace
 switch. Add `--show` and press Super + 1 (number row) for full screen,
 then Esc to return to the desktop.
-The engine still runs on Windows; this checks Ring 3 presentation only.
+For a full-color reference, run `python -B -m tools doom_color --show`.
+This separate QEMU display test scales an unquantized 640x400 frame
+to 800x600 in Ring 3. The engine still runs on Windows.
 
 ### What Ring 3 can change today
 
