@@ -13,10 +13,14 @@ def compiler():
     return clang
 
 
-def compile_wad(folder):
-    obj = folder/"wad_span.o"
+def compile_guest(folder, source, *extra):
+    obj = folder/Path(source).with_suffix(".o").name
     run(compiler(),"--target=x86_64-unknown-none-elf","-std=c11","-Os",
         "-ffreestanding","-fno-builtin","-fno-stack-protector","-fno-unwind-tables",
         "-fno-asynchronous-unwind-tables","-mno-red-zone","-mno-sse","-mno-sse2","-mno-mmx",
-        "-fno-pic","-Wall","-Wextra","-Werror","-c","tools/doom/wad_span.c","-o",obj)
+        "-fno-pic","-Wall","-Wextra","-Werror",*extra,"-c",source,"-o",obj)
     return obj
+
+
+def compile_wad(folder):
+    return compile_guest(folder,"tools/doom/wad_span.c")

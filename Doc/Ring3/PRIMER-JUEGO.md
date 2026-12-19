@@ -140,8 +140,28 @@ Los errores pasan por stderr: se excluye el lanzador Zenity y se
 rechaza cualquier referencia a una shell. No se modifica el upstream.
 `doomcore.o` es ELF64 relocatable SysV, no un ejecutable. El informe
 `abi.json` enumera los simbolos que todavia exige. Los callbacks
-`DG_*`, el asignador y la salida C deben resolverse en Ring 3 antes
-del enlace final. El motor completo aun no arranca en el invitado.
+`DG_*` y la salida C deben resolverse en Ring 3 antes del enlace
+final. Ya incorpora el asignador; el futuro cargador tiene que
+conceder su arena e inicializarlo antes de llamar al motor. No hay
+partida del motor completo en el invitado todavia.
+
+### Memoria C acotada en Ring 3
+
+`python -B -m tools doom_heap` ejecuta `malloc`, `calloc`, `realloc`
+y `free` en la sonda display de BMO. El asignador de un solo proceso
+tiene 128 reservas simultaneas, metadatos separados del area de
+datos y una cuota de bytes entregada al arranque. No obtiene paginas
+por si mismo ni debe compartirse entre trabajadores. `doom_elf`
+enlaza estos cuatro simbolos al objeto del motor, no al supervisor.
+
+El caso positivo usa 1 MiB privado dentro del cuadro de prueba. Verifica
+alineacion, recuperacion de huecos, ceros de calloc, aritmetica bajo
+limites, rechazo de punteros interiores y de dobles devoluciones, y
+conservacion de datos cuando realloc falla. Con 256 B la misma peticion
+grande se rechaza y no se publica un cuadro. En ambos casos se retira y
+limpia la memoria de la sonda. No se modifica el supervisor RX.
+Este MiB es un presupuesto del banco, no una medida del heap que requiere
+una partida de Doom.
 
 ## Orden para QEMU
 
