@@ -25,9 +25,7 @@ PENDING_CONTRACTS = {
     "clock_and_wait": ("bmo_doom_time_ms","bmo_doom_wait_ms"),
     "keyboard": ("bmo_doom_take_key",),
     "video": ("bmo_doom_present",),
-    "local_c": ("atof","fabs","sscanf"),
-    "process_exit": ("exit",),
-    "private_storage": ("mkdir","remove","rename"),
+    "process_exit": ("bmo_doom_retire",),
 }
 
 
@@ -102,6 +100,9 @@ def build(folder, archive):
     original = core/"i_system.c"
     native = folder/"i_system.c"
     src = original.read_text("ascii")
+    memory = dict((k.lower()+"_mib",int(v))
+                  for k,v in re.findall(r"^#define (DEFAULT_RAM|MIN_RAM)\s+(\d+)",src,re.M))
+    require(set(memory)=={"default_ram_mib","min_ram_mib"},"zona sin presupuesto")
     guard = "#if !defined(_WIN32) && !defined(__MACOSX__) && !defined(__DJGPP__)"
     dialog = "#else\n    {\n        ZenityErrorBox(msgbuf);\n    }"
     require(src.count(guard)==1 and src.count(dialog)==1,"plataforma i_system distinta")
@@ -109,7 +110,22 @@ def build(folder, archive):
     src = src.replace(dialog,"#elif defined(BMO_FREESTANDING)\n    {\n        (void)msgbuf;\n    }\n"+dialog)
     native.write_text(src,"ascii",newline="\n")
     units[units.index(original)] = native
-    units.extend(ROOT/"tools/doom"/n for n in ("wad_span.c","wad_bridge.c"))
+    for name,signature,body in (
+        ("m_config.c","static int ParseIntParameter(char *strparm)",
+         "int result=0; (void)bmo_doom_parse_int(strparm,&result,0); return result;"),
+        ("m_misc.c","boolean M_StrToInt(const char *str, int *result)",
+         "return bmo_doom_parse_int(str,result,1);"),
+    ):
+        original=core/name
+        text=original.read_text("ascii")
+        pattern=re.escape(signature)+r"\n\{[^{}]*\}"
+        require(len(re.findall(pattern,text))==1,"lector numerico ascendente distinto")
+        text=re.sub(pattern,"extern int bmo_doom_parse_int(const char *,int *,int);\n"+
+                    signature+"\n{\n    "+body+"\n}",text)
+        native=folder/name
+        native.write_text(text,"ascii",newline="\n")
+        units[units.index(original)]=native
+    units.extend(ROOT/"tools/doom"/n for n in ("wad_span.c","wad_bridge.c","boot_number.c"))
     includes = folder/"headers"
     includes.mkdir()
     headers(includes,archive)
@@ -133,15 +149,15 @@ def build(folder, archive):
 
     with ThreadPoolExecutor(max_workers=4) as pool:
         objects = list(pool.map(compile_one,units))
-    runtime = ("tools/doom/heap.c","tools/doom/heap_runtime.c","tools/doom/wad_stdio.c")+PORTABLE+DIAG_UNITS+("tools/doom/doom_port.c",)
+    runtime = ("tools/doom/heap.c","tools/doom/heap_runtime.c","tools/doom/wad_stdio.c")+PORTABLE+DIAG_UNITS+("tools/doom/doom_port.c","tools/doom/boot_storage.c")
     objects.extend(compile_guest(obj,src) for src in runtime)
     out = folder/"doomcore.o"
     run(LLVM/"ld.lld.exe","-m","elf_x86_64","-r",*objects,"-o",out)
     imports = symbols([out])
-    require(DOOM_SERVICES=={s for s in imports if s.startswith("bmo_doom_")}
+    require(DOOM_SERVICES|{"bmo_doom_retire"}=={s for s in imports if s.startswith("bmo_doom_")}
             and not DOOM_PORT & imports.keys() and "doomgeneric_Create" not in imports and
             "bmo_wad_read" not in imports,"ABI incompleta o lector faltante")
-    require(not ({"malloc","calloc","realloc","free"}|LIBC|WAD_STDIO|DIAG|{"stdout","stderr"}) & imports.keys(),"rutinas C no resueltas")
+    require(not ({"malloc","calloc","realloc","free"}|LIBC|WAD_STDIO|DIAG|{"stdout","stderr","atof","fabs","sscanf","mkdir","remove","rename","exit"}) & imports.keys(),"rutinas C no resueltas")
     defined = run(LLVM/"llvm-nm.exe","--defined-only",out)
     exports = {"bmo_lend_iwad","bmo_wad_read","bmo_runtime_heap_bind","bmo_stdio_bind",
                "doomgeneric_Create","doomgeneric_Tick"} | DOOM_PORT
@@ -152,11 +168,20 @@ def build(folder, archive):
     require(not any(s.startswith("__imp_") or s in ("syscall","ioctl","system","popen") for s in imports),
             "importacion directa al SO anfitrion")
     groups = classify_pending(imports,symbols(objects))
+    raw_sections = dict.fromkeys(("text","rodata","data","bss"),0)
+    for ln in run(LLVM/"llvm-size.exe","-A",out).splitlines():
+        parts=ln.split()
+        if len(parts)==3 and parts[0].startswith(".") and parts[1].isdigit():
+            name=parts[0].split(".")[1]
+            if name in raw_sections:
+                raw_sections[name]+=int(parts[1])
+    require(all(raw_sections.values()),"secciones sin clasificar")
     data = dict(state="host",linked_relocatable=True,motor_in_guest=False,
                 compiler=run(clang,"--version").splitlines()[0],upstream=PIN,
                 format="ELF64 x86-64 (SysV)",linux_libc_linked=False,
                 header_sha256=MUSL_DIGEST,units=[p.name for p in units]+[Path(p).name for p in runtime],
                 unresolved=sorted(imports),pending_contracts=groups,
+                raw_section_bytes=raw_sections,zone=memory,
                 engine_sha256=sha256(out.read_bytes()))
     (folder/"abi.json").write_text(json.dumps(data,indent=2)+"\n","ascii",newline="\n")
     print("GREEN DoomGeneric ELF:",len(objects),"unidades;",len(imports),"simbolos pendientes.")

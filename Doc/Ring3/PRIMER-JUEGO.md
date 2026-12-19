@@ -211,7 +211,7 @@ tiene hasta 511 bytes; uno mas largo se rechaza sin publicarlo. El banco
 C usa 3941 bytes RX, 928 bytes de pila comprobada y una sola puerta
 terminal ya existente; no agrega permisos ni modifica Ring 0.
 
-`doom_elf` baja de 24 a 13 importaciones pendientes. Aun faltan los seis
+`doom_elf` baja de 24 a 13 importaciones pendientes. En ese punto faltaban los seis
 callbacks de DoomGeneric, decimales/lectura de configuracion y la ruta
 explicita de salida y de operaciones no soportadas de archivos. Nada de
 esto ya inicia una partida ni publica cuadros del motor invitado.
@@ -229,12 +229,35 @@ compositor ocupado y cuadro incorrecto. Solo publica el recibo del banco.
 
 Cliente del banco: 1287 bytes RX y 208 bytes de pila verificada. Misma puerta
 terminal y supervisor del perfil display; sin nuevas syscalls.
-`doom_elf` enlaza los seis callbacks y deja 11 simbolos pendientes:
+`doom_elf` enlazo los seis callbacks y dejo 11 simbolos en esa etapa:
 cuatro del proveedor real de Ring 3 (leer reloj, ceder por plazo,
 consumir tecla, entregar cuadro) y siete del runtime C. El proveedor de
 prueba no entra en el ELF del motor. Sigue faltando enlazar/cargar el
 motor como proceso invitado con heap, pila y estado de CPU propios.
 No hay partida ni FPS medidos.
+
+### Perfil inicial sin escritura
+
+`python -B -m tools doom_runtime` prueba en el host las conversiones
+acotadas del perfil, el error EROFS de mkdir/remove/rename y que exit
+entrega el estado al callback de retirada. No finge exito al guardar.
+El lector de enteros reemplaza las llamadas ascendentes a sscanf solo
+en las copias de construccion; no hay un scanf de proposito general.
+Las conversiones flotantes se compilan con el ABI de punto flotante
+del motor; el banco host no prueba el contexto SSE del invitado.
+
+Ahora `doom_elf` deja cinco importaciones: reloj, espera, tecla,
+presentacion y retirada. El informe distingue texto, constantes, datos
+y BSS **sin alineacion de carga** y lee del motor la zona minima de
+6 MiB. El banco de heap de 1 MiB no cubre esa zona, y la zona tampoco
+incluye el framebuffer ni otras reservas del motor.
+
+Antes de llamar a `doomgeneric_Create`, proveer los cinco servicios y
+enlazar/cargar un ejecutable de Ring 3 con codigo RX, datos y pila
+privados RW/NX, estado SSE y un heap con cupo para la zona y las otras
+reservas. Prestar el WAD R/NX sin disco. El primer hito exige que el
+motor genere su propio cuadro, procese entrada y salga sin detener el
+escritorio. No exige partidas guardadas, audio ni GPU.
 
 Ver [contratos reutilizables de Ring 3](CONTRATOS-REUTILIZABLES.md)
 para las reglas y pruebas que se pueden aplicar a otras apps.
@@ -254,9 +277,9 @@ haga falta una syscall por funcion.
 | Memoria y diagnostico | `malloc`, `free`, `printf`, `fwrite` | Rutinas locales ya probadas. `fwrite` reconoce los canales de diagnostico; no escribe partidas. |
 | Tiempo y espera | `bmo_doom_time_ms`, `bmo_doom_wait_ms` | Pendiente el servicio real. |
 | Entrada y video | `bmo_doom_take_key`, `bmo_doom_present` | Pendientes foco y compositor real. La prueba A/B/C va primero. |
-| Conversion y calculo C | `atof`, `sscanf`, `fabs` | Pendientes en Ring 3; no precisan permiso de dispositivo. |
-| Salida del proceso | `exit` | Pendiente la retirada del cliente y sus recursos, sin detener otros servicios. |
-| Directorios y guardados | `mkdir`, `remove`, `rename` | Pendiente un proveedor autorizado. El motor intenta crear directorios aun en la configuracion inicial; borrar y renombrar aparecen en el guardado. |
+| Conversion y calculo C | `atof`, lector de enteros y `fabs` | Compilados y probados en host; no precisan permiso de dispositivo. |
+| Salida del proceso | `exit` | Entrega el estado a la retirada; falta el proveedor real de BMO. |
+| Directorios y guardados | `mkdir`, `remove`, `rename` | El perfil sin disco deniega los tres. El motor puede intentar crear directorios desde el arranque. |
 
 El primer perfil debe ser **jugable sin persistencia**: prestar solo el
 IWAD, cargar el motor con su heap y pila, verificar el primer cuadro y
