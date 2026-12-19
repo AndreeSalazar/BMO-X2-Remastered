@@ -5,6 +5,7 @@
     "cabina_audio": "tools.amd.cabina_audio",
     "local_bench": "tools.amd.local_bench",
     "master_bench": "tools.amd.master_bench",
+    "master_compare": "tools.amd.master_compare",
     "master_scaling_plan": "tools.amd.master_scaling_plan",
     "master_timing": "tools.amd.master_timing",
     "pair_bench": "tools.amd.pair_bench",
@@ -14,6 +15,7 @@
     "ryzen_bench": "tools.amd.ryzen_bench",
     "ryzen_inventory": "tools.amd.ryzen_inventory",
     "survey_bench": "tools.amd.survey_bench",
+    "test_master_compare": "tools.amd.test_master_compare",
     "test_ryzen": "tools.amd.test_ryzen",
     "check_boot": "tools.boot.check_boot",
     "diagnostic": "tools.boot.diagnostic",
@@ -139,6 +141,9 @@
       "tools.input.input_bench",
       "tools.platform.platform_contract"
     ],
+    "tools.amd.master_compare": [
+      "tools.platform.platform_contract"
+    ],
     "tools.amd.master_scaling_plan": [
       "tools.amd.amd_bench"
     ],
@@ -250,6 +255,9 @@
     "tools.amd.test_audio_pair_stream": [
       "tools.amd.audio_pair_game",
       "tools.amd.audio_pair_stream"
+    ],
+    "tools.amd.test_master_compare": [
+      "tools.amd.master_compare"
     ],
     "tools.amd.test_master_scaling_plan": [
       "tools.amd.master_scaling_plan"
@@ -872,6 +880,10 @@
       "kernel/cpu/amd/ryzen_5_5600x/diagnostics/timing_data.inc",
       "kernel/cpu/amd/ryzen_5_5600x/diagnostics/timing_wait.inc"
     ],
+    "tools.amd.master_compare": [
+      "Reports/amd-master-timing.json",
+      "Reports/amd-master-rest.json"
+    ],
     "tools.amd.amd_bench": [
       "tools/amd/amd_threads.ps1"
     ],
@@ -1135,6 +1147,7 @@
     "tools.amd.amd_contract",
     "tools.amd.ap_controls",
     "tools.amd.ipi_controls",
+    "tools.amd.master_compare",
     "tools.amd.probe_versions",
     "tools.amd.resident_guard",
     "tools.desktop.apps_contract",
@@ -1162,6 +1175,7 @@
     "tools.checkpoint",
     "tools.platform.platform_bench",
     "tools.amd.local_contract",
+    "tools.amd.test_master_compare",
     "tools.services.unified_contract",
     "tools.desktop.test_cabina_ram",
     "tools.platform.cabina_hw",

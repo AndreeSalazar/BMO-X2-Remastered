@@ -48,6 +48,7 @@ EXTERNAL = {
                                       "tools/desktop/preview.rs","ring3/desktop/render/frame.rs","ring3/desktop/surface/tile.rs","ring3/desktop/lib.rs",
                                       "ring3/desktop/render/skyline.rs","ring3/desktop/render/typeface.rs"],
     "tools.amd.master_timing":["kernel/boot/ryzen_timing.conf", "kernel/entry/limine.inc", "kernel/metal/display.inc", "kernel/metal/font.inc", "kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.asm", "kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.ld", "kernel/cpu/amd/ryzen_5_5600x/identity/profile.inc", "kernel/cpu/amd/ryzen_5_5600x/topology/topology.inc", "kernel/cpu/amd/ryzen_5_5600x/smp/master.inc", "kernel/cpu/amd/ryzen_5_5600x/smp/worker.inc", "kernel/cpu/amd/ryzen_5_5600x/diagnostics/timing.inc", "kernel/cpu/amd/ryzen_5_5600x/diagnostics/timing_data.inc", "kernel/cpu/amd/ryzen_5_5600x/diagnostics/timing_wait.inc"],
+    "tools.amd.master_compare":["Reports/amd-master-timing.json","Reports/amd-master-rest.json"],
     "tools.amd.amd_bench":["tools/amd/amd_threads.ps1"],
     "tools.amd.audio_pair_game":["kernel/cpu/amd/ryzen_5_5600x/pair/context.inc",
                                 "kernel/cpu/amd/ryzen_5_5600x/pair/memory.inc",

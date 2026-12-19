@@ -89,3 +89,39 @@ con bit hipervisor activo. Eso no acredita que la variante haya usado
 la instruccion en BMO arrancado directamente ni que mejore el p99.
 Para decidir, comparar ambos ELF en arranques en frio y con el mismo
 trabajo, sin sustituir el medio de la Sonda 05.
+
+
+## Comparar las seis fotos de metal
+
+```powershell
+python -B -m tools master_compare init --setup "5600X / misma BIOS y RAM"
+python -B -m tools master_compare media E:\
+python -B -m tools master_compare add <sesion> --media E:\ --photo <foto.jpg>
+python -B -m tools master_compare compare <sesion>
+```
+
+`init` imprime la carpeta de sesion bajo `build/host`. Sustituye
+`<sesion>` por esa ruta, `E:\` por el medio de prueba y `<foto.jpg>`
+por tu foto real. No apuntar a la unidad que contiene la Sonda 05.
+No hay escritura en el medio. Los primeros archivos que verificamos
+son el cargador EFI, la configuracion y el ELF, no el nombre del USB.
+
+El orden de las tres parejas es **PAUSE/REPOSO, REPOSO/PAUSE,
+PAUSE/REPOSO**. Cada foto debe venir de un arranque en frio, con el
+mismo hardware, BIOS, RAM y ajustes. Guardar una foto completa del
+panel `FIN` por arranque. Ejecuta `add` tras cada prueba o cuando
+puedas presentar el medio correspondiente. La herramienta pide
+transcribir el titulo, el pie y las parejas hexadecimales; no hace OCR.
+Copia la foto a la sesion y coteja su huella en cada lectura.
+
+Se rechaza el titulo QEMU, la fuente `000B0000`, el ELF de modelo,
+los recuentos incoherentes, fotos duplicadas y una tanda REPOSO sin
+entradas nativas, con mascara distinta de `FFE` o con PAUSE/MOD.
+Los datos siguen siendo una **atestacion del operador**: una foto
+no prueba por si sola la procedencia fisica ni el ELF en ejecucion.
+
+`compare` solo publica `comparison.json` con las seis pruebas. Por
+modo resume la mediana de los p50/p99 **de cada arranque** y su
+rango, no un percentil global. Si los rangos de p99 se solapan,
+dice **sin separacion**, aunque la mediana baje. Son ticks TSC de
+la carga sintetica, no FPS, latencia de entrada ni energia.
