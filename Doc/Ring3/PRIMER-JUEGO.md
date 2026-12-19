@@ -236,6 +236,9 @@ prueba no entra en el ELF del motor. Sigue faltando enlazar/cargar el
 motor como proceso invitado con heap, pila y estado de CPU propios.
 No hay partida ni FPS medidos.
 
+Ver [contratos reutilizables de Ring 3](CONTRATOS-REUTILIZABLES.md)
+para las reglas y pruebas que se pueden aplicar a otras apps.
+
 ## Orden para QEMU
 
 1. **Superficie persistente.** El [escritorio](ESCRITORIO-QEMU.md)

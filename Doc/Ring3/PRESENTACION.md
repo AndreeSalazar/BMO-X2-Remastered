@@ -11,6 +11,9 @@ version de Ring 0. No son etiquetas de Git ni autorizaciones de memoria.
 | Desktop v0.4 | Presentacion sin copia final, ritmo de cuadros y control de latencia | Diseno |
 | Desktop v0.5 | [Primer juego por CPU](PRIMER-JUEGO.md) con entrada, tiempo y foco | Diseno |
 
+La [prueba A/B/C del contrato de video](CONTRATOS-REUTILIZABLES.md#prioridad-1-cuadros-completos)
+separa publicar, rechazar y reutilizar una superficie.
+
 ## Del repintado al cambio de frente
 
 Hoy [apps](APLICACIONES.md) entrega filas de 3200 bytes. En la referencia
