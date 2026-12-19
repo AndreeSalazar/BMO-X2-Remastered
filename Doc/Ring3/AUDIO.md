@@ -270,3 +270,31 @@ los limites RX y no acepta destinos elegidos por la aplicacion.
 Este banco prueba una instruccion fija y una pila aparte en el mismo
 espacio de direcciones. No demuestra recuperacion ante cualquier
 cuelgue, aislamiento entre procesos ni continuidad del altavoz fisico.
+
+## Banco de Freedoom en otro espacio de direcciones
+
+```powershell
+python -B -m tools audio_pair --isolated-voice
+```
+
+La variante SMP usa el `DSPISTOL` completo del WAD fijado; no incluye una
+copia del WAD ni de sus muestras en Git. El productor de prueba manda una
+palabra con generacion, desplazamiento y longitud. El consumidor rechaza
+una generacion caduca y un rango fuera del banco. Acepta la tercera
+peticion y mezcla 104 bloques de 5 ms sin que el productor vuelva a llamar.
+Un oraculo independiente coteja todas las muestras por su testigo de PCM
+y se comprueba que la voz se agoto. Son 24 960 cuadros de audio, no un
+resultado de latencia de altavoz.
+
+QEMU verifica dos CR3 y que las PTE de las pilas sean privadas. Las tres
+hojas del banco aparecen **solo** en el consumidor, de solo lectura y no
+ejecutables; en el productor estan ausentes. Al vencer la sesion se
+verifica que las tres hojas se retiren. El mapa y el plazo ampliados se
+ensamblan en una copia de prueba bajo `build/`. No se agrega una llamada
+ni se modifica NASM del perfil normal.
+
+El productor es una sonda, no el motor Doom en partida; tampoco usa su
+heap real. Esta es la prueba del prestamo e IPC entre espacios de
+direcciones. El puente audible y el banco del atasco de la partida siguen
+siendo pruebas separadas hasta conectar el productor real al proceso de
+audio.

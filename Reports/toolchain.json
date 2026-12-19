@@ -82,6 +82,7 @@
       "tools.amd.pair_bench",
       "tools.amd.pair_contract",
       "tools.core.qmp",
+      "tools.doom.doom_iwad",
       "tools.input.input_bench",
       "tools.platform.platform_contract"
     ],
@@ -790,7 +791,12 @@
       "ring3/services/audio_pair.rs",
       "ring3/audio/src/mixer.rs",
       "ring3/input/client.ld",
-      "kernel/cpu/amd/ryzen_5_5600x/pair/entry.inc"
+      "kernel/cpu/amd/ryzen_5_5600x/pair/entry.inc",
+      "kernel/cpu/amd/ryzen_5_5600x/pair/context.inc",
+      "kernel/cpu/amd/ryzen_5_5600x/pair/memory.inc",
+      "kernel/cpu/amd/ryzen_5_5600x/pair/gate.inc",
+      "kernel/cpu/amd/ryzen_5_5600x/pair/boot.ld",
+      "kernel/cpu/amd/ryzen_5_5600x/local/map.inc"
     ],
     "tools.doom.doom_preview": [
       "Reports/apps-baseline.json"
@@ -1106,8 +1112,8 @@
     "tools.amd.survey_bench",
     "tools.metal.quarantine_bench",
     "tools.metal.usb_b_bench",
-    "tools.amd.audio_pair",
     "tools.amd.resident_bench",
+    "tools.amd.audio_pair",
     "tools.doom.doom_audio_proof",
     "tools.doom.doom_guest",
     "tools.doom.doom_surface",

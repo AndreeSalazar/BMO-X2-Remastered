@@ -1,4 +1,5 @@
 """Audio Ring 3 en dos contextos SMP, solo QEMU y sin Doom."""
+import argparse
 import json
 import struct
 import tempfile
@@ -11,6 +12,7 @@ from tools.amd.pair_bench import machine, pages
 from tools.amd.pair_contract import DIR, PAIR, CLIENT, analyze, assemble
 from tools.core.qmp import registers
 from tools.input.input_bench import boot
+from tools.doom.doom_iwad import IWAD, WAD
 from tools.platform.platform_contract import H, LLVM, PAGE, ROOT, require, run, sha256
 
 SOURCE="ring3/services/audio_pair.rs"
@@ -18,7 +20,7 @@ PH=struct.Struct("<II6Q")
 USER=0x400000
 
 
-def build(folder):
+def build(folder,voice=None):
     base,labels,deps,normal=assemble(folder/"baseline")
     analyze(base,labels,deps,normal)
     work=folder/"probe"
@@ -30,10 +32,46 @@ def build(folder):
     overlay=work/(PAIR.removeprefix("kernel/")+"entry.inc")
     overlay.parent.mkdir(parents=True)
     overlay.write_text(original.replace(old,"%define USER_DEPTH 3072"),"ascii",newline="\n")
+    scripts=PAIR+"boot.ld"
+    extra_objects=[]
+    if voice is not None:
+        overlay_source(work,PAIR+"context.inc",
+            ("add rax, 50000000","add rax, 250000000"))
+        overlay_source(work,DIR+"local/map.inc",
+            ("128*1024*1024-28*PAGE","128*1024*1024-33*PAGE"))
+        overlay_source(work,PAIR+"memory.inc",("    loop .space", """    loop .space
+    lea rax, [rbx+30*PAGE+5]
+    bts rax, 63
+    mov [low_b+2*PAGE+32], rax
+    add rax, PAGE
+    mov [low_b+2*PAGE+40], rax
+    add rax, PAGE
+    mov [low_b+2*PAGE+48], rax"""))
+        overlay_source(work,PAIR+"gate.inc",("    mov [rdi+16], rax\n%ifdef AMD_SURFACE", """    mov [rdi+16], rax
+    mov [rdi+32], rax
+    mov [rdi+40], rax
+    mov [rdi+48], rax
+%ifdef AMD_SURFACE"""))
+        script=(ROOT/scripts).read_text("ascii").replace("    policy PT_LOAD FLAGS(5);",
+                 "    policy PT_LOAD FLAGS(5);\n    voice PT_LOAD FLAGS(4);")
+        anchor="    /DISCARD/"
+        require(script.count(anchor)==1,"enlace de banco")
+        script=script.replace(anchor,
+            "    . = _start + 30*4096;\n    .voice : { *(.voice) } :voice\n"+anchor)
+        scripts=work/"audio.ld"
+        scripts.write_text(script,"ascii",newline="\n")
+        (work/"bank.bin").write_bytes(voice.ljust(3*PAGE,b"\0"))
+        bank_source=work/"bank.asm"
+        bank_source.write_text('section .voice progbits alloc noexec nowrite align=4096\n'
+                               'incbin "bank.bin"\n',"ascii",newline="\n")
+        bank_o=work/"bank.o"
+        run("nasm","-f","elf64","-I",work.as_posix()+"/","-o",bank_o,bank_source)
+        extra_objects.append(bank_o)
     o=work/"audio.o"
     run("rustc","--edition=2024","--target=x86_64-unknown-none","--crate-type=lib",
         "-Copt-level=2","-Cpanic=abort","-Cno-redzone=yes","-Crelocation-model=static",
-        "-Cjump-tables=no","-Dwarnings",f"--emit=obj={o}",SOURCE)
+        "-Cjump-tables=no","-Dwarnings",*(["--cfg","voice_bank"] if voice is not None else []),
+        f"--emit=obj={o}",SOURCE)
     elf=work/"client.elf"
     run(LLVM/"ld.lld.exe","-m","elf_x86_64","--defsym=base=0x400000","-T",CLIENT,
         "--gc-sections","--no-undefined",o,"-o",elf)
@@ -56,8 +94,8 @@ def build(folder):
     require(overlay.as_posix() in (work/"kernel.d").read_text("ascii"),"no se uso el marco QEMU")
     kernel=work/"entry.elf"
     elf_symbols=work/"symbols.elf"
-    args=(LLVM/"ld.lld.exe","-T",PAIR+"boot.ld","-z","max-page-size=4096",
-          "--build-id=none",asm)
+    args=(LLVM/"ld.lld.exe","-T",scripts,"-z","max-page-size=4096",
+          "--build-id=none",asm,*extra_objects)
     run(*args,"-o",elf_symbols)
     run(*args,"--strip-all","-o",kernel)
     positions={}
@@ -68,21 +106,36 @@ def build(folder):
     image=kernel.read_bytes()
     before=[PH.unpack_from(base,64+i*PH.size) for i in range(5)]
     after=[PH.unpack_from(image,64+i*PH.size) for i in range(5)]
-    require(all(a[:5]==b[:5] and a[-1]==b[-1] for a,b in zip(before,after))
-            and before[1]==after[1] and before[3]==after[3]
+    require(all(a[:2]==b[:2] and a[3:5]==b[3:5] and a[-1]==b[-1] for a,b in zip(before,after))
+            and before[1][5:]==after[1][5:] and before[3][5:]==after[3][5:]
             and after[2][5:7]==(len(client),len(client)) and after[2][1]==4,
             "perfil QEMU altero el mapa de Ring 0")
+    if voice is not None:
+        require(struct.unpack_from("<H",image,56)[0]==6,"segmento de banco ausente")
+        flag=PH.unpack_from(image,64+5*PH.size)
+        require(flag[:2]==(1,4) and flag[3:]==(H+30*PAGE,H+30*PAGE,3*PAGE,3*PAGE,PAGE)
+                and image[flag[2]:flag[2]+3*PAGE]==voice.ljust(3*PAGE,b"\0"),
+                "el banco no es un segmento fisico de solo lectura")
     for idx,end in ((0,"code_end"),(4,"policy_end")):
         off,va,span=after[idx][2],after[idx][3],after[idx][5]
         old_off,old_va,old_span=before[idx][2],before[idx][3],before[idx][5]
         old=list(cpu.disasm(base[old_off:old_off+old_span],old_va))
         new=list(cpu.disasm(image[off:off+span],va))
         require(sum(i.size for i in new)==span and span<=PAGE and
-                [i.mnemonic for i in old]==[i.mnemonic for i in new] and
+                (voice is not None or [i.mnemonic for i in old]==[i.mnemonic for i in new]) and
                 positions[end]==va-H+span,"politica del supervisor distinta: "+end)
     require(all(positions[name]==labels[name] for name in ("slots","root_pa","stack_a","stack_b")),
             "testigos desplazados")
     return image,positions,client
+
+
+def overlay_source(work,name,change):
+    raw=(ROOT/name).read_text("ascii")
+    old,new=change
+    require(raw.count(old)==1,"fuente de aislamiento distinta: "+name)
+    path=work/name.removeprefix("kernel/")
+    path.parent.mkdir(parents=True,exist_ok=True)
+    path.write_text(raw.replace(old,new),"ascii",newline="\n")
 
 
 def observe(m,c,p,l):
@@ -125,14 +178,89 @@ def observe(m,c,p,l):
                 waits=8,frame_count=1920,track_peaks=proof,contexts=cpl,mixer="rust",device=False)
 
 
+def pistol():
+    wad=WAD.read_bytes()
+    require(sha256(wad)==IWAD,"IWAD Freedoom fuera de la referencia")
+    count,table=struct.unpack_from("<II",wad,4)
+    off,size=next((off,n) for i in range(count)
+                  for off,n,name in [struct.unpack_from("<II8s",wad,table+i*16)]
+                  if name==b"DSPISTOL")
+    data=wad[off:off+size]
+    require(len(data)==11034 and struct.unpack_from("<HHI",data)==(3,22050,11026),"DMX de pistola")
+    return data
+
+
+def mix_digest(bank):
+    data=bank[24:-16]
+    value=0xcbf29ce484222325
+    for i in range(104*240):
+        sample,frac=divmod(i*22050,48000)
+        if sample<len(data):
+            a,b=data[sample],data[min(sample+1,len(data)-1)]
+            num=(b-a)*frac*2
+            pcm=(a-128)*256+(abs(num)//375)*(-1 if num<0 else 1)
+            pcm=(abs(pcm)//2)*(-1 if pcm<0 else 1)
+        else:
+            pcm=0
+        for _ in range(2):
+            value=((value^(pcm&65535))*0x100000001b3)&((1<<64)-1)
+    return value
+
+
+def inspect_bank(m,c,p,l,bank):
+    limit=time.monotonic()+6
+    read=lambda pos:m.memory(H+pos)
+    while read(l["stack_b"]+24)!=1:
+        require(time.monotonic()<limit,"el consumidor aislado no completo el banco: "+
+                (c/"debug.log").read_text("ascii"))
+        time.sleep(.01)
+    m.command("stop")
+    base=read(l["root_pa"])-13*PAGE
+    require(base%PAGE==0 and PAGE<=base<=128*1024*1024-33*PAGE,"raices SMP del banco")
+    m.command("pmemsave",val=base,size=33*PAGE,filename="audio-isolated.bin")
+    raw=bytearray((c/"audio-isolated.bin").read_bytes())
+    require(raw[30*PAGE:33*PAGE]==bank.ljust(3*PAGE,b"\0"),"banco fisico alterado")
+    for i in range(3):
+        off=l["low_b"]+2*PAGE+8*(4+i)
+        leaf,=struct.unpack_from("<Q",raw,off)
+        require(leaf&~0x20==((1<<63)|base+(30+i)*PAGE|5),"el banco no es R/NX privado")
+        struct.pack_into("<Q",raw,off,0)
+    pages(raw[:28*PAGE],base,True)
+    for idx,root in ((2,13),(4,20)):
+        require(f"CR3={base+root*PAGE:016x}" in registers(m,idx),"CR3 distinto al esperado")
+    n,digest,rejected,done=struct.unpack_from("<4Q",raw,l["stack_b"])
+    require((n,digest,rejected,done)==(104,mix_digest(bank),2,1),"PCM o peticion fuera de contrato")
+    calls=lambda cpu:struct.unpack_from("<I",raw,l["slots"]+cpu*PAGE+152)[0]
+    require(calls(2)==9 and calls(4)==114 and read(l["stack_a"])==0x50524f44,
+            "el productor siguio enviando")
+    # Dejar que venza la sesion y confirmar retirada fisica de las tres PTE.
+    m.command("cont")
+    limit=time.monotonic()+7
+    while any(read(l["low_b"]+2*PAGE+8*i) for i in (4,5,6)):
+        require(time.monotonic()<limit,"el banco siguio mapeado tras la baja")
+        time.sleep(.025)
+    m.command("stop")
+    require(not any(read(l["low_b"]+2*PAGE+8*i) for i in (4,5,6)),
+            "reaparecio el prestamo de la sesion retirada")
+    return dict(state="qemu",game=False,source="Freedoom DSPISTOL",producer_calls=9,
+                consumer_waits=104,pcm_frames=24960,bank_pages=3,bank_a="absent",
+                bank_b="R/NX",separate_cr3=True,rejected_requests=rejected,
+                full_voice=True,bank_revoked=True,pcm_witness=f"{digest:016x}")
+
+
 def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--isolated-voice",action="store_true",help="Banco real R/NX prestado solo al consumidor")
+    opts=parser.parse_args()
     folder=Path(tempfile.mkdtemp(prefix="audio-pair-",dir=ROOT/"build/host")).relative_to(ROOT)
     print(folder,flush=True)
-    image,l,client=build(folder)
-    row=boot((folder/"run").resolve(),image,lambda m,c,p:observe(m,c,p,l),configure_machine=machine)
+    bank=pistol() if opts.isolated_voice else None
+    image,l,client=build(folder,bank)
+    check=(lambda m,c,p:inspect_bank(m,c,p,l,bank)) if bank else (lambda m,c,p:observe(m,c,p,l))
+    row=boot((folder/"run").resolve(),image,check,configure_machine=machine)
     row.update(elf_sha256=sha256(image),client_bytes=len(client),client_sha256=sha256(client))
     (folder/"report.json").write_text(json.dumps(row,indent=2)+"\n","ascii")
-    print("GREEN audio CPL3: ocho bloques con productor detenido",row)
+    print("GREEN audio CPL3 con productor detenido",row)
 
 
 if __name__=="__main__":
