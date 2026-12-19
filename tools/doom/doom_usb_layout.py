@@ -21,7 +21,7 @@ def put(path,data):
     path.write_text(data,"ascii",newline="\n")
 
 
-def overlay(folder,video=False,hud=False):
+def overlay(folder,video=False,hud=False,clock=False):
     def patch(name,*pairs):
         raw=(ROOT/"kernel"/name).read_text("ascii")
         for a,b in pairs:
@@ -39,17 +39,23 @@ def overlay(folder,video=False,hud=False):
          +'\n    %include "doom_usb_map.inc"' if video else
          "%ifdef INPUT_DESK\n    %include \"doom_usb_map.inc\""),
         ('%include "input/state.inc"','%include "input/state.inc"\n%include "doom_usb_payload.inc"'))
-    if hud:
+    if hud or clock:
         original=(folder/"input/boot.asm").read_text("ascii")
         instance='%include "doom_usb_map.inc"'
         require(original.count(instance)==1,"inclusion del recibo")
         put(folder/"input/boot.asm",original.replace(instance,
             instance+'\n    %include "doom_hud_receipt.inc"'))
+    if hud:
         patch("live/scanline.inc",(
             "    cmp rax, 1\n    jne pair_gate.invalid\n    cmp rsi, 8\n    jne pair_gate.invalid",
             "    dec rax\n    sub rsi, 8\n    or rax, rsi\n    jne pair_gate.invalid"),(
             "    rep movsq\n    jmp success",
             "    rep movsq\n    cmp edx, 599\n    je doom_hud_receipt\n    jmp success"))
+    if clock:
+        patch("input/gate.inc",(
+            "    or rax, rdx\n    jnz .invalid\n    cmp rsi, 1",
+            "    or rax, rdx\n    jnz .invalid\n    cmp rsi, 2\n    je doom_hud_receipt\n    cmp rsi, 1"),(
+            "    add rax, DEADLINE\n    jc domain_stop","    add rax, QUANTUM\n    jc domain_stop"))
     if video:
         patch("live/video.inc",
             ("    lea rsi, [driver_fx]\n    lea rdi, [reader_fx]\n    mov cl, 64\n    rep movsq",
@@ -109,6 +115,7 @@ def overlay(folder,video=False,hud=False):
     doom_asset PT_LOAD FLAGS(4);"""),
         ("    /DISCARD/",'''    .doom_tables ALIGN(4096) (NOLOAD) : { *(.doom_tables) } :doom_tables
     doom_pd_delta = doom_pd - (_start + 5*4096);
+    doom_pts_delta = doom_pts - _start;
     .doom_code ALIGN(4096) : { *(.doom_code) } :doom_ro
     .doom_const ALIGN(4096) : { *(.doom_const) } :doom_ro
     .doom_bits ALIGN(4096) : { *(.doom_bits) } :doom_ro
@@ -117,13 +124,14 @@ def overlay(folder,video=False,hud=False):
     .doom_stack ALIGN(4096) (NOLOAD) : { *(.doom_stack) } :doom_rw
     .doom_wad ALIGN(4096) : { *(.doom_wad) } :doom_asset
     doom_end = .;
+    doom_end_delta = doom_end - _start;
     /DISCARD/''')):
         require(layout.count(a)==1,"linker base")
         layout=layout.replace(a,b)
     put(folder/"boot.ld",layout)
 
 
-def create_payload(folder,app,plan):
+def create_payload(folder,app,plan,clock=False):
     raw=app.read_bytes()
     spec=inspect(raw,ORIGIN)
     require(sha256(raw)==plan["sha256"],"ELF distinto del enlace")
@@ -154,8 +162,9 @@ def create_payload(folder,app,plan):
         DOOM_STACK_TOP=spec["stack_top"],DOOM_DATA_BSS=data["pages"]*PAGE-data["file_bytes"],
         DOOM_STACK_BYTES=stack["mem_bytes"])
     put(folder/"doom_sizes.inc","\n".join(f"%define {k} {v}" for k,v in cfg.items())+"\n")
+    displacement=" - H" if clock else ""
     put(folder/"doom_desc.inc","doom_desc:\n"+"\n".join(
-        f"    dq {va//PAGE}, {tag}, {pages}, {access}"
+        f"    dq {va//PAGE}, {tag}{displacement}, {pages}, {access}"
         for (va,pages,access),tag in zip(entries,TAGS))+"\n")
     prefix=bytes.fromhex("4889c80f05c3")+bytes(10)
     stub=prefix+b"".join(bytes([op])+struct.pack("<I",value) for op,value in (
@@ -166,7 +175,7 @@ def create_payload(folder,app,plan):
     return entries,len(stub)
 
 
-def image(folder,app,plan,video=False,hud=False):
+def image(folder,app,plan,video=False,hud=False,clock=False):
     folder.mkdir()
     base=folder/"baseline"
     base.mkdir()
@@ -174,13 +183,14 @@ def image(folder,app,plan,video=False,hud=False):
     for name in ("driver.bin","driver.bits"):
         (folder/name).write_bytes((base/"first"/name).read_bytes())
     driver=(folder/"driver.bin").read_bytes()
-    entries,stub=create_payload(folder,app,plan)
-    require(not hud or video,"HUD requiere scanout")
-    overlay(folder,video,hud)
+    entries,stub=create_payload(folder,app,plan,clock)
+    require(not (hud or clock) or video,"perfil requiere scanout")
+    overlay(folder,video,hud,clock)
     dbits=struct.unpack_from("<I",(folder/"driver.bits").read_bytes())[0]
     obj=folder/"boot.o"
+    clock_flags=["-DDOOM_REAL_CLOCK=1"] if clock else []
     run("nasm","-f","elf64","-Wall","-Werror","-w-reloc-rel-dword","-w-reloc-abs-dword",
-        "-w-reloc-abs-qword","-DINPUT_DESK=1",f"-DREADER_BYTES={stub}",f"-DDRIVER_BYTES={dbits}",
+        "-w-reloc-abs-qword","-DINPUT_DESK=1",f"-DREADER_BYTES={stub}",f"-DDRIVER_BYTES={dbits}",*clock_flags,
         "-I",folder.as_posix()+"/","-I","kernel/","-I","kernel/doom_usb/","-p",
         folder/"doom_sizes.inc","-o",obj,folder/"input/boot.asm")
     run(LLVM/"ld.lld.exe","--build-id=none","-z","max-page-size=4096","-T",
@@ -206,7 +216,11 @@ def image(folder,app,plan,video=False,hud=False):
                 raw[off:off+files],va))==files,"RX supervisor no verificable")
             lengths.append(files)
     contract=json.loads((ROOT/"kernel/doom_usb/manifest.json").read_bytes())
-    expected=contract["hud_rx_bytes" if hud else "video_rx_bytes" if video else "rx_bytes"]
+    key=("clock_hud_rx_bytes" if hud else "clock_rx_bytes") if clock else (
+        "hud_rx_bytes" if hud else "video_rx_bytes" if video else "rx_bytes")
+    expected=contract.get(key)
+    if expected is None:
+        raise ValueError(f"falta fijar {key}: {lengths}")
     require(lengths==expected and sum(lengths)<=8192
             and labels["doom_code"]-labels["doom_pd"]==contract["table_pages"]*PAGE,"presupuesto de la variante")
     require(raw[3*PAGE:4*PAGE]+raw[5*PAGE:5*PAGE+len(driver)-PAGE]

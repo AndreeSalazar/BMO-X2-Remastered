@@ -3,9 +3,14 @@
 extern doom_end, doom_pd_delta
 section .text
 doom_map:
+%ifdef DOOM_REAL_CLOCK
+    extern doom_end_delta, doom_pts_delta
+    lea rax, [r14+doom_end_delta]
+%else
     lea rax, [doom_end]
     sub rax, H
     add rax, r14
+%endif
     cmp rax, 256*1024*1024
     ja domain_stop
     mov rcx, cr3
@@ -18,18 +23,26 @@ doom_map:
     mov [doom_pd+2*8], rax
     lea rsi, [doom_desc]
     lea r8, [doom_pts]
+%ifdef DOOM_REAL_CLOCK
+    lea r9, [r14+doom_pts_delta]
+%else
     mov r9, r8
     sub r9, H
     add r9, r14
+%endif
     lea r10, [doom_pd]
     mov r11d, 6
 .segment:
     lodsq
     mov rdi, rax
     lodsq
+%ifdef DOOM_REAL_CLOCK
+    lea rdx, [r14+rax]
+%else
     sub rax, H
     add rax, r14
     mov rdx, rax
+%endif
     lodsq
     mov rcx, rax
     lodsq

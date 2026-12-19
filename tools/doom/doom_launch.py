@@ -98,15 +98,19 @@ def usb_replay(report):
     return dict(WALK=walk["usb_word"],BLURRED=blur["usb_word"],TURN=turn["usb_word"])
 
 
-def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud=False):
+def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud=False,clock=False):
     print(folder,flush=True)
     build(folder,headers)
     core=folder/"doomcore.o"
     boot_flags=["-DBMO_DOOM_TICKS=4096","-DBMO_DOOM_LIVE"] if usb_live else []
+    if clock:
+        boot_flags.append("-DBMO_DOOM_CLOCK")
     boot=compile_guest(folder,"tools/doom/doom_boot.c","-ffunction-sections","-fdata-sections",*boot_flags)
-    require((not video or usb_live) and (not hud or video) and (not usb_report or not usb_live),
+    require((not video or usb_live) and (not (hud or clock) or video) and (not usb_report or not usb_live),
             "proveedores incompatibles")
     fixture_flags=["-DBMO_DOOM_VIDEO"] if video else []
+    if clock:
+        fixture_flags.append("-DBMO_DOOM_CLOCK")
     hud_objects=[]
     if hud:
         fixture_flags.append("-DBMO_DOOM_HUD")
@@ -151,8 +155,11 @@ def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud
               "bmo_doom_frame_probe","bmo_doom_exit_probe","bmo_doom_frames_after_create",
               "bmo_doom_input_events","bmo_doom_input_pose")}
     info=dict(state="host",format="ELF64 ET_EXEC x86-64",fixture=True,executed_in_bmo=False,
-              simulated_clock=True,keys="usb" if usb_live else "replay",scanout=video,stack_bytes=STACK,heap_bytes=HEAP,needs_sse2=True,
+              simulated_clock=not clock,keys="usb" if usb_live else "replay",scanout=video,stack_bytes=STACK,heap_bytes=HEAP,needs_sse2=True,
               **spec,negative_controls=rejected,witnesses=evidence,sha256=sha256(raw))
+    if clock:
+        evidence["bmo_doom_clock_witness"]=syms["bmo_doom_clock_witness"]
+        info["game_clock"]="hpet10ns"
     if hud:
         evidence["bmo_mango_witness"]=syms["bmo_mango_witness"]
         info["mango_hud"]="hpet10ns"

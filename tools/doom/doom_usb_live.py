@@ -63,6 +63,7 @@ def observe(m,case,l,entries,plan):
     marks=plan["witnesses"]
     segment=plan["segments"][2]
     hud=plan.get("mango_hud")=="hpet10ns"
+    clock=plan.get("game_clock")=="hpet10ns"
     def pointer(name):
         return base+l["doom_data"]+marks["bmo_doom_"+name]-segment["va"]
     probe=("boot_phase","frames_after_create","frame_ready","input_pose","input_events","exit_probe")
@@ -86,7 +87,8 @@ def observe(m,case,l,entries,plan):
         while time.monotonic()<end:
             state=regs()
             marks=(case/"debug.log").read_text("ascii")
-            require(marks=="K",name+": "+marks+" "+state[:300])
+            if marks!="K":
+                raise ValueError(name+": "+marks+" "+str(snapshot())+" "+state[:500])
             if "HLT=1" in state and f'RIP={H+l["device_resume"]:016x}' in state:
                 snap=snapshot()
                 if condition(snap):
@@ -111,6 +113,34 @@ def observe(m,case,l,entries,plan):
                 and (not p99 or p99>=p95),"recibo/metricas MangoHud defectuosos")
         return dict(ticks=ticks,previous_ticks=prior,frame_us=duration,samples=count,
                     window_us=total,fps10=fps,p95_us=p95,p99_us=p99)
+
+    def game_clock():
+        addr=base+l["doom_data"]+marks["bmo_doom_clock_witness"]-segment["va"]
+        early,late,stamp,tic,usb,sleeps,no_frames,_=struct.unpack("<8Q",ram(addr,64))
+        require(early and late-early>=4000000 and no_frames==0 and sleeps>0,
+                "el reloj no avanzo antes de dibujar")
+        return dict(stamp=stamp,tic=tic,usb=usb,renderless_ticks=late-early)
+
+    def sample_rate(burst=False):
+        start=game_clock()
+        current=start
+        deadline=time.monotonic()+8
+        pulses=0
+        while current["stamp"]-start["stamp"]<100000000 and time.monotonic()<deadline:
+            if burst:
+                send(move(3 if pulses%2==0 else -3,0))
+                pulses+=1
+            time.sleep(.012)
+            current=game_clock()
+        elapsed=current["stamp"]-start["stamp"]
+        require(elapsed>=100000000,"no progreso el reloj de juego")
+        tics=current["tic"]-start["tic"]
+        received=current["usb"]-start["usb"]
+        hz=tics*100000000/elapsed
+        require(30<=hz<=40 and (received>=20 if burst else received==0),
+                f"ritmo inesperado {hz:.2f} tics/s, USB {received}/{pulses}")
+        return dict(elapsed_hpet_ticks=elapsed,game_tics=tics,game_tics_per_second=round(hz,2),
+                    usb_received=received,usb_injected=pulses)
 
     def frame(name,snap):
         if not plan.get("scanout"):
@@ -156,8 +186,32 @@ def observe(m,case,l,entries,plan):
         raise ValueError("sin recibo VGA estable")
 
     initial=wait("MAP01 inicial",lambda s:s["phase"]==3 and s["ready"]>=64,35)
-    mapped=verify_maps(ram,base,l,entries,plan.get("scanout",False))
+    tries=time.monotonic()+8
+    while time.monotonic()<tries:
+        state=regs()
+        idle=f'RIP={H+l["device_resume"]:016x}'
+        if "HLT=1" in state and idle in state:
+            m.command("stop")
+            try:
+                state=regs()
+                if "HLT=1" in state and idle in state:
+                    mapped=verify_maps(ram,base,l,entries,plan.get("scanout",False))
+                    break
+            finally:
+                m.command("cont")
+        time.sleep(.003)
+    else:
+        raise ValueError("sin ventana estable para verificar la PD del driver")
     before=frame("map01-inicio",initial)
+    clock_proof=None
+    if clock:
+        quiet=sample_rate()
+        burst=sample_rate(burst=True)
+        require(abs(quiet["game_tics_per_second"]-burst["game_tics_per_second"])<=4,
+                "USB cambio el ritmo de simulacion")
+        clock_proof=dict(renderless_ticks=game_clock()["renderless_ticks"],quiet=quiet,burst=burst)
+        print("QEMU reloj/USB",clock_proof,flush=True)
+        time.sleep(.15) # Terminar de drenar el ultimo informe en la sesion sin foco.
     send(key("f4",True))
     focus=wait("foco",lambda s:s["focus"]==1)
     send(key("f4",False))
@@ -168,9 +222,20 @@ def observe(m,case,l,entries,plan):
     send(key("meta_l",True))
     blur=wait("liberacion",lambda s:s["focus"]==0 and s["events"]==[2,0])
     stopped=wait("inercia",lambda s:s["frames"]>=blur["frames"]+47)
+    if clock:
+        # Cuadros y tics ya no son equivalentes: exigir reposo observado.
+        for attempt in range(6):
+            calm=wait("reposo",lambda s:s["frames"]>=stopped["frames"]+8)
+            if calm["pose"]==stopped["pose"]:
+                stopped=calm
+                break
+            stopped=calm
+        else:
+            raise ValueError("el jugador no quedo en reposo: "+str(stopped))
     send(move(43,0))
     silent=wait("raton sin foco",lambda s:s["last_word"]==0x3002b and s["frames"]>=stopped["frames"]+3)
-    require(silent["pose"]==stopped["pose"] and silent["events"]==[2,0],"recibio datos sin foco")
+    require(silent["pose"]==stopped["pose"] and silent["events"]==[2,0],
+            f"recibio datos sin foco: {silent} frente a {stopped}")
     send(key("w",False))
     wait("w arriba",lambda s:s["last_word"]==0x1001a)
     send(key("meta_l",False))
@@ -197,7 +262,7 @@ def observe(m,case,l,entries,plan):
     require(total==m.memory(H+l["received"]) and total>=13
             and m.memory(H+l["last_fault"])==0,"balance USB")
     return dict(initial=initial,focus=focus,walking=walking,blur=blur,stopped=stopped,
-        silent=silent,turned=turned,frames=[before,after],sent=total,received=total,pte_count=mapped)
+        silent=silent,turned=turned,frames=[before,after],sent=total,received=total,pte_count=mapped,clock=clock_proof)
 
 
 def scale(rgb):
@@ -217,20 +282,22 @@ def main():
     mode.add_argument("--video",action="store_true",help="Verificar la salida VGA via QMP")
     mode.add_argument("--show",action="store_true",help="Jugar en la ventana QEMU (F4 enfoca, F5 suelta)")
     p.add_argument("--hud",action="store_true",help="Telemetria MangoHud por recibos HPET")
+    p.add_argument("--clock",action="store_true",help="Reloj monotonico HPET y prueba de ritmo USB")
     args=p.parse_args()
-    video=args.video or args.show or args.hud
+    video=args.video or args.show or args.hud or args.clock
     folder=Path(tempfile.mkdtemp(prefix="doom-usb-live-",dir=ROOT/"build/host")).relative_to(ROOT)
     print(folder,flush=True)
     app=args.elf
     if app is None:
         out=folder/"app"
         out.mkdir()
-        launch(out.resolve(),usb_live=True,video=video,hud=args.hud)
+        launch(out.resolve(),usb_live=True,video=video,hud=args.hud,clock=args.clock)
         app=out/"doom.elf"
     plan=json.loads(app.with_name("loader.json").read_bytes())
     require(plan["keys"]=="usb" and bool(plan.get("scanout"))==video
-            and bool(plan.get("mango_hud"))==args.hud,"ELF de otro modo")
-    blob,l,entries,rx=image(folder/"kernel",app,plan,video=video,hud=args.hud)
+            and bool(plan.get("mango_hud"))==args.hud and bool(plan.get("game_clock"))==args.clock,
+            "ELF de otro modo")
+    blob,l,entries,rx=image(folder/"kernel",app,plan,video=video,hud=args.hud,clock=args.clock)
     print("RX",rx,flush=True)
     if args.show:
         print("F4 da foco; F5 o Super liberan la entrada. Cierra QEMU para salir.",flush=True)
@@ -240,9 +307,11 @@ def main():
     result=boot((folder/"run").resolve(),blob,lambda m,c,p:observe(m,c,l,entries,plan),
                 configure_machine=machine)
     report=dict(state="qemu",same_boot=True,real_usb_model=True,engine_cpl=3,scanout=video,
-        simulated_clock=True,mango_hud=plan.get("mango_hud"),rx_critical=rx[0],rx_aux=rx[1],elf_sha256=sha256(blob),result=result)
+        simulated_clock=not args.clock,game_clock=plan.get("game_clock"),mango_hud=plan.get("mango_hud"),rx_critical=rx[0],rx_aux=rx[1],elf_sha256=sha256(blob),result=result)
     (folder/"report.json").write_text(json.dumps(report,indent=2)+"\n","ascii")
     print("GREEN Q35: Doom en CPL3 avanza, para y gira con USB vivo en el mismo arranque.")
+    if args.clock:
+        print("GREEN reloj: Doom mantiene el ritmo con y sin USB.",result["clock"])
     if args.hud:
         print("GREEN MangoHud: HPET medido, pixeles del juego intactos.",result["frames"][-1]["hud"])
     elif video:

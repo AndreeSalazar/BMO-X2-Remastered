@@ -16,6 +16,9 @@ extern void doomgeneric_Create(int argc, char **argv);
 extern void doomgeneric_Tick(void);
 #ifdef BMO_DOOM_LIVE
 extern void bmo_doom_pump(void);
+#ifdef BMO_DOOM_CLOCK
+extern void bmo_doom_clock_probe(void);
+#endif
 #endif
 _Noreturn void bmo_doom_retire(int status);
 
@@ -36,6 +39,9 @@ _Noreturn void bmo_doom_boot(const void *wad,size_t bytes)
         !bmo_lend_iwad(wad_path,wad,bytes) || !bmo_stdio_bind(wad_path,wad,bytes)) {
         bmo_doom_retire(10);
     }
+#ifdef BMO_DOOM_CLOCK
+    bmo_doom_clock_probe();
+#endif
     bmo_doom_boot_phase=2;
     doomgeneric_Create((int)(sizeof(args)/sizeof(*args)-1),args);
     bmo_doom_boot_phase=3;
@@ -43,7 +49,9 @@ _Noreturn void bmo_doom_boot(const void *wad,size_t bytes)
 #ifdef BMO_DOOM_LIVE
         bmo_doom_pump();
 #endif
+#ifndef BMO_DOOM_CLOCK
         bmo_doom_wait_ms(29);
+#endif
         doomgeneric_Tick();
     }
     bmo_doom_retire(11);

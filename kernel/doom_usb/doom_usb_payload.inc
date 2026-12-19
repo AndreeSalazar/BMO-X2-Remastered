@@ -1,5 +1,5 @@
 section .doom_tables nobits alloc write align=4096
-global doom_pd
+global doom_pd, doom_pts
 doom_pd: resb 4096
 doom_pts: resb 49*4096
 section .doom_code progbits alloc noexec align=4096

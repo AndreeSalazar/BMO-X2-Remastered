@@ -77,6 +77,9 @@ does not replace the regular desktop. Add `--hud` to show the BMO port of
 MangoHud FPS and frame-time metrics. It uses the Q35 HPET after the last
 scanline copy, not the engine's simulated time; it does not measure the
 monitor refresh rate. See [the telemetry contract](Doc/Ring3/MANGOHUD.md).
+Add `--clock` to give the engine its own monotonic HPET clock. The test
+compares Doom simulation tics with and without a burst of USB input,
+independently of VGA completion or HUD statistics.
 
 For a full-color reference, run `python -B -m tools doom_color --show`.
 This separate QEMU display test scales an unquantized 640x400 frame

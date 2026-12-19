@@ -1,5 +1,5 @@
 /* Banco Q35: recibe exclusivamente el buzon del lector (sin MMIO).
- * El tiempo de Doom sigue simulado; WAIT acotado cede al driver USB. */
+ * WAIT acotado cede al driver; el perfil reloj usa HPET del supervisor. */
 #include "doom_port.h"
 #include "doom_input.h"
 #ifdef BMO_DOOM_HUD
@@ -20,7 +20,14 @@ __asm__(".text\n"
         "pop %r12\n"
         "ret\n");
 
-static uint64_t now,rx=0x10005;
+static uint64_t rx=0x10005;
+#ifdef BMO_DOOM_CLOCK
+static uint64_t origin,last_ticks;
+volatile uint64_t bmo_doom_clock_witness[8];
+extern uint32_t bmo_doom_game_tic(void);
+#else
+static uint64_t now;
+#endif
 static struct bmo_doom_input input;
 extern volatile uint32_t bmo_doom_boot_phase;
 extern int bmo_doom_pose(int32_t *,int32_t *,uint32_t *);
@@ -39,13 +46,9 @@ _Noreturn void bmo_doom_retire(int status)
     __builtin_unreachable();
 }
 
-uint64_t bmo_doom_time_ms(void) { return now; }
-
-void bmo_doom_wait_ms(uint32_t ms) { now+=ms; }
-
-void bmo_doom_pump(void)
+static void pump(unsigned wait)
 {
-    const struct reply r=bmo_live_call(rx,1,0,0);
+    const struct reply r=bmo_live_call(rx,wait,0,0);
     uint64_t word=r.word;
     if (r.status==0) {
         if (word==0x1013d && !input.focused) bmo_input_focus(&input,1);
@@ -56,14 +59,69 @@ void bmo_doom_pump(void)
     } else if (r.status==-2 && rx==0x10005) {
         bmo_input_focus(&input,0);
         rx=0x20005;
-    } else if (r.status!=-5 && r.status!=-6) {
+    } else if (r.status!=-5 && r.status!=-6 && (wait || r.status!=-4)) {
         bmo_doom_retire(13);
     }
     bmo_doom_input_pose[3]=input.focused;
-    if (r.status==0) bmo_doom_input_pose[4]=(uint32_t)word;
+    if (r.status==0) {
+        bmo_doom_input_pose[4]=(uint32_t)word;
+#ifdef BMO_DOOM_CLOCK
+        ++bmo_doom_clock_witness[4];
+#endif
+    }
     bmo_doom_input_pose[5]++;
     bmo_doom_input_pose[6]=(uint32_t)r.status;
 }
+
+#ifdef BMO_DOOM_CLOCK
+enum { HPET_TICKS_PER_MS=100000 };
+static uint64_t clock_ticks(void)
+{
+    struct reply r=bmo_live_call(rx,2,0,0);
+    if (r.status==-2 && rx==0x10005) {
+        bmo_input_focus(&input,0);
+        rx=0x20005;
+        r=bmo_live_call(rx,2,0,0);
+    }
+    if (r.status || !r.word || r.word<last_ticks) bmo_doom_retire(16);
+    if (!origin) origin=r.word;
+    return last_ticks=r.word;
+}
+
+uint64_t bmo_doom_time_ms(void)
+{
+    uint64_t ticks=clock_ticks();
+    return (ticks-origin)/HPET_TICKS_PER_MS;
+}
+
+void bmo_doom_wait_ms(uint32_t ms)
+{
+    if (!ms) return;
+    uint64_t started=clock_ticks();
+    const uint64_t duration=(uint64_t)ms*HPET_TICKS_PER_MS;
+    do {
+        pump(1);
+    } while (clock_ticks()-started<duration);
+    ++bmo_doom_clock_witness[5];
+}
+
+void bmo_doom_clock_probe(void)
+{
+    const struct reply stale=bmo_live_call(rx^0x30000,2,0,0);
+    const struct reply payload=bmo_live_call(rx,2,1,0);
+    if (stale.status!=-2 || stale.word || payload.status!=-3 || payload.word) bmo_doom_retire(17);
+    bmo_doom_clock_witness[0]=clock_ticks();
+    bmo_doom_wait_ms(40);
+    bmo_doom_clock_witness[1]=clock_ticks();
+    bmo_doom_clock_witness[6]=bmo_doom_frames_after_create;
+}
+
+void bmo_doom_pump(void) { pump(0); }
+#else
+uint64_t bmo_doom_time_ms(void) { return now; }
+void bmo_doom_wait_ms(uint32_t ms) { now+=ms; }
+void bmo_doom_pump(void) { pump(1); }
+#endif
 
 uint32_t bmo_doom_take_key(void)
 {
@@ -150,6 +208,10 @@ int bmo_doom_present(const uint32_t *pixels)
     bmo_doom_input_pose[0]=(uint32_t)x;
     bmo_doom_input_pose[1]=(uint32_t)y;
     bmo_doom_input_pose[2]=angle;
+#ifdef BMO_DOOM_CLOCK
+    bmo_doom_clock_witness[2]=clock_ticks();
+    bmo_doom_clock_witness[3]=bmo_doom_game_tic();
+#endif
 #ifdef BMO_DOOM_VIDEO
     bmo_doom_frame_ready=0; /* Sin recibo hasta completar las 600 lineas. */
     scanout(pixels,frame);

@@ -22,8 +22,10 @@ P95/P99 son percentiles de tiempo de cuadro, no porcentajes de CPU,
 y aparecen cuando hay al menos 20/100 muestras respectivamente.
 La frecuencia se mide al terminar la copia a VGA virtual. **No es el
 refresco fisico del monitor ni la velocidad que lograra el Ryzen.**
-Doom conserva su reloj de simulacion. GPU, temperatura y potencia se
-omiten: el banco aun no tiene una fuente valida para esas metricas.
+Sin `--clock`, Doom conserva el reloj simulado. Con `--clock`, el
+motor consulta HPET por su canal valido de entrada, sin consumir el
+buzon ni depender de que VGA termine un cuadro. GPU, temperatura y
+potencia se omiten: no hay una fuente valida para esas metricas.
 
 ## Reproducir
 

@@ -420,6 +420,27 @@ completo producido por Doom. El mismo arranque verifica teclado,
 perdida de foco y giro. Se rechazan un token incorrecto, la fila 600
 y el uso de pantalla con el selector de WAIT antes del primer cuadro.
 
+### Reloj monotonico del motor en Q35
+
+`python -B -m tools doom_usb_live --clock --hud` verifica el motor
+con HPET. Agregar `--show` abre la ventana; quitar `--hud` deja el
+reloj activo sin panel. Sin `--clock` se conserva el banco anterior
+con tiempo simulado.
+
+El lector consulta el reloj con selector 2 de WAIT, su handle RX
+actual y payload cero. La consulta no toma un mensaje USB ni espera
+un cuadro. La puerta rechaza el token ajeno y el payload no nulo.
+HPET no esta mapeado en Ring 3: el supervisor entrega ticks de 10 ns
+y el adaptador los convierte a milisegundos desde el arranque local.
+La espera del motor conserva su plazo aunque USB lo despierte antes.
+
+El banco exige avance de al menos 40 ms antes de dibujar, y mide el
+contador real `gametic` en dos ventanas de al menos un segundo:
+reposo y rafaga USB con el juego sin foco. Exige al menos 20 informes
+recibidos en la rafaga y coteja el ritmo esperado de 35 tics por
+segundo. Esto no equivale a 35 FPS: el recibo VGA de MangoHud mide
+otra cosa. La prueba no usa teclado fisico ni instala el perfil.
+
 ### Ruta despues de la primera partida visible
 
 1. **Servicio de juego.** Extraer el foco del proveedor experimental y
@@ -430,9 +451,9 @@ y el uso de pantalla con el selector de WAIT antes del primer cuadro.
    del banco por una superficie prestada, con numero de cuadro y
    recibo antes de reusar el buffer. Verificar la vuelta al escritorio
    con Super mientras otra app conserva su estado.
-3. **Reloj y carga.** Sustituir tiempo simulado por tiempo monotonico y
-   espera con plazo. Medir tiempo de cuadro y latencia desde HID hasta
-   presentacion, no contar cuadros simulados como FPS.
+3. **Reloj y carga.** Llevar el reloj y el plazo del banco a la app
+   del escritorio persistente. Medir tiempo de cuadro y latencia
+   desde HID hasta presentacion, no contar tics del motor como FPS.
 4. **Fallos y ciclo de vida.** Desconectar y reconectar teclado y mouse
    con entradas presionadas. Cerrar Doom durante un prestamo de video,
    volverlo a abrir y rechazar el handle viejo. La primera prueba debe
