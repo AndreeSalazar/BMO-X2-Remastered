@@ -140,7 +140,11 @@ a Eventos, coteja el retorno real `INVOKE -2` y vuelve al mismo
 Resumen. Mantiene el recuento de RAM del mismo ELF y la apertura VGA
 por separado. No agrega una puerta ni un prestamo de supervisor.
 
-Este cliente compacto usa entrada por teclado. Eventos muestra el
-recibo de prueba de la sesion, no el historial general con puntero
-del banco anterior. `--hardware` y el modo habitual quedan como
-bancos separados para cotejar sus contratos existentes.
+En Eventos F8 alterna el filtro de puntero. El registro compacto
+conserva cuatro hechos recientes: navegacion de Cabina, lotes de
+puntero y el rechazo de prueba recibido de INVOKE. No guarda teclas
+ni coordenadas, y no mueve el cursor del escritorio en esta variante.
+El aviso queda fijo aunque su entrada salga de la ventana; el panel
+indica si se perdieron detalles. Una rafaga no repinta la lista si el
+lote ya existe. `--hardware` y el modo habitual quedan separados para
+cotejar sus contratos existentes.

@@ -13,7 +13,7 @@ TARGET = ROOT/"Reports/toolchain.json"
 EXTERNAL = {
     "tools.platform.cabina_hw":["Reports/live.json"],
     "tools.desktop.cabina_bench":["ring3/desktop/live_cabina.rs","ring3/desktop/cabina.rs",
-                                 "ring3/desktop/live_cabina_hw.rs","ring3/desktop/cabina_theme.rs",
+                                 "ring3/desktop/live_cabina_hw.rs","ring3/desktop/cabina_theme.rs","ring3/desktop/cabina_journal.rs",
                                  "ring3/desktop/spaces.rs","ring3/desktop/typeface.rs"],
     "tools.desktop.refresh":["Reports/apps-baseline.json","tools/desktop/swap_test.rs",
         "ring3/desktop/damage.rs","ring3/desktop/swap.rs"],

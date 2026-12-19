@@ -138,15 +138,16 @@ def check_hardware(m,c,l,theme,image,tabs=False):
     base=int(re.search(r"CR3=([0-9a-fA-F]+)",regs())[1],16)-5*PAGE
     require(base%PAGE==0 and 0<base<=128*1024*1024-23*PAGE,"base Cabina Hardware")
     rgb={}
-    def wait(events,stamp):
+    def wait(events,stamp,log=None):
         end=time.monotonic()+8
         while time.monotonic()<end:
             st=regs()
             if "HLT=1" in st and f'RIP={H+l["device_resume"]:016x}' in st:
-                m.command("pmemsave",val=base+20*PAGE,size=24,filename="hardware-receipt.bin")
-                seen,_,mark=struct.unpack("<3Q",(c/"hardware-receipt.bin").read_bytes())
+                m.command("pmemsave",val=base+20*PAGE,size=32,filename="hardware-receipt.bin")
+                seen,_,mark,history=struct.unpack("<4Q",(c/"hardware-receipt.bin").read_bytes())
                 if seen==events:
                     require(mark==stamp,f"vista {mark:x} != {stamp:x}")
+                    require(log is None or history==log,f"ventana {history:#x} != {log}")
                     return
             time.sleep(.01)
         raise ValueError(f"no llego la entrada {events}")
@@ -158,17 +159,17 @@ def check_hardware(m,c,l,theme,image,tabs=False):
             off=len(HEADER)+3*(32+(128+page*51)*800)
             accent=bytes.fromhex({"neon":"65edf2","grafito":"c4b6e8","menta":"5ef6dc"}[theme])
             require(raw[off:off+3]==accent,"seleccion distinta: "+name)
-        if name=="eventos":
+        if name.startswith("eventos"):
             warn=bytes.fromhex("e9b86e")
             off=len(HEADER)+3*(48+177*800)
             require(raw[off:off+12]==warn*4,"no se dibujo el recibo INVOKE")
         rgb[name]=sha256(raw[len(HEADER):])
         m.command("screendump",filename=name+".png",format="png")
-    def press(code,seen,stamp):
+    def press(code,seen,stamp,log=None):
         for pos,down in enumerate((True,False)):
             m.command("input-send-event",events=[dict(type="key",data=dict(
                 down=down,key=dict(type="qcode",data=code)))])
-            wait(seen+pos,stamp)
+            wait(seen+pos,stamp,log)
     wait(3,1<<32|1)
     require(l["paging_pt"]==8*PAGE,"tabla de video distinta del perfil")
     m.command("pmemsave",val=base+l["paging_pt"],size=PAGE,filename="ram-video-pt.bin")
@@ -176,21 +177,34 @@ def check_hardware(m,c,l,theme,image,tabs=False):
     if tabs:
         return_code=struct.unpack_from("<Q",(c/"hardware-receipt.bin").read_bytes(),8)[0]
         require(return_code==2**64-2 and m.memory(H+l["denied"])>0,"falta recibo de INVOKE")
-        steps=[("f2","resumen",0,1,None),
-               ("f7","ram",1,1,1),("f8","pci",1,2,2),
-               ("f7","eventos",2,2,None),("f7","resumen-vuelta",0,2,None)]
-        for frame,(key,name,tab,page,selected) in enumerate(steps,2):
-            press(key,2*frame,frame<<32|tab<<16|256|page)
+        steps=[("f2","resumen",0,1,None,3),
+               ("f7","ram",1,1,1,14),("f8","pci",1,2,2,58),
+               ("f7","eventos",2,2,None,234)]
+        for frame,(key,name,tab,page,selected,log) in enumerate(steps,2):
+            press(key,2*frame,frame<<32|tab<<16|256|page,log)
             shot(name,selected)
-        press("esc",14,7<<32|2)
-        require(len(set(rgb.values()))==4 and rgb["resumen"]==rgb["resumen-vuelta"],
-                "no regreso al mismo resumen")
-        require(m.memory(H+l["sent"])==m.memory(H+l["received"])==15 and
+        event_stamp=2<<16|256|2
+        for i in range(17):
+            m.command("input-send-event",events=[dict(type="rel",data=dict(
+                axis="x",value=12 if i%2==0 else -12))])
+            wait(12+i,6<<32|event_stamp,169|256)
+        shot("eventos-rafaga")
+        press("f8",29,7<<32|event_stamp,169|256|512)
+        shot("eventos-sin-puntero")
+        require(rgb["eventos-rafaga"]!=rgb["eventos-sin-puntero"] and
+                rgb["eventos-rafaga"]!=rgb["eventos"],"historial o filtro sin efecto")
+        press("f7",31,8<<32|256|2,166|256|512)
+        shot("resumen-vuelta")
+        press("esc",33,9<<32|2,166|256|512)
+        require(rgb["resumen"]==rgb["resumen-vuelta"],"no regreso al mismo resumen")
+        require(m.memory(H+l["sent"])==m.memory(H+l["received"])==34 and
                 m.memory(H+l["last_fault"])==0 and (c/"debug.log").read_text("ascii")=="K",
                 "la vista integrada no termino en WAIT")
         return dict(vm_ram_bytes=memory,vm_vcpus=cpus,source="qemu_configuration",
-                    keyboard_proof="15 guest messages matched",same_boot=True,
-                    supervisor_reply=-2,physical_devices_verified=False,idle_wait=True,ram=ram,rgb=rgb)
+                    keyboard_proof="34 guest messages matched",same_boot=True,
+                    supervisor_reply=-2,pointer_moves=17,pointer_entries=1,
+                    notice_visible_after_eviction=True,filter_preserves_history=True,
+                    physical_devices_verified=False,idle_wait=True,ram=ram,rgb=rgb)
     order=[("f2","ram",1),("f8","cpu",0),("f8","desconocido",5),
            ("f8","gpu",4),("f8","usb",3),("f8","pci",2)]
     for i,(key,name,page) in enumerate(order,2):
