@@ -7,11 +7,12 @@ import struct
 import tempfile
 from pathlib import Path
 
+from tools.amd.amd_bench import host_check, physical
 from tools.amd.pair_bench import audit_first, machine, pages, total
 from tools.amd.pair_contract import A, H, PAGE, ROOT, analyze, assemble
 from tools.amd.survey_bench import verify_media
 from tools.amd.probe_versions import versions
-from tools.amd.recovery_checks import check_recovery, retirement_receipts
+from tools.amd.recovery_checks import check_recovery, preflight_files, retirement_receipts
 from tools.amd.resident_bench import history
 from tools.amd.resident_guard import compile_fail
 from tools.core.qmp import registers
@@ -310,11 +311,29 @@ def verify(folder,recovery=False):
     return header,l,cases
 
 
+def preflight_recovery(media,report_path):
+    manifest = json.loads((ROOT/"kernel/manifest.json").read_bytes())
+    report = json.loads(report_path.read_bytes())
+    cfg = CONFIG.with_name("ryzen_recovery.conf")
+    files = preflight_files(report,manifest,sha256(cfg.read_bytes()))
+    verify_media(media,files)
+    host = physical()
+    host_check(host)
+    cores = {}
+    for row in host["rows"]:
+        cores.setdefault(row["ebx"]&255,[]).append(row["apic"])
+    require(len(cores)==6 and all(len(ids)==2 for ids in cores.values()),"preflight: topologia 6C/12T")
+    print("Anfitrion:",len(cores),"nucleos,",len(host["rows"]),"hilos; MADT coincide.")
+    print("Pares LAPIC:",[sorted(ids) for _,ids in sorted(cores.items())])
+    print("Medio preparado; falta el arranque en metal y su panel. No acredita el ELF integrado.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--record",action="store_true")
     mode.add_argument("--review",action="store_true")
+    mode.add_argument("--preflight",action="store_true",help="comprobar medio y topologia sin arrancar QEMU")
     mode.add_argument("--review-run",type=Path,metavar="DIR",
                       help="Revisar una corrida local con report.json y capturas; sin arrancar QEMU")
     parser.add_argument("--media",type=Path,help="Solo lectura")
@@ -328,6 +347,10 @@ def main():
             parser.error("sin report.json en "+str(review_run))
     recovery = args.recovery
     out_file = REPORT.with_name("ryzen-recovery.json") if recovery else REPORT
+    if args.preflight:
+        if not recovery or args.media is None:
+            parser.error("--preflight exige --recovery y --media")
+        return preflight_recovery(args.media,out_file)
     screen = out_file.with_suffix(".png")
     source_lines(ROOT)
     host = ROOT/"build/host"

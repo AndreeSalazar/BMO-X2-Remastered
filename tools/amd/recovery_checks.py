@@ -27,6 +27,16 @@ def retirement_receipts(ram,slots):
     return result
 
 
+def preflight_files(report,manifest,config_sha):
+    """Bind the expected boot files, without promoting QEMU evidence."""
+    require(report.get("profile")=="ryzen_recovery" and report.get("state")=="qemu"
+            and report.get("frozen") is False,"preflight: solo referencia QEMU de Sonda 05")
+    files = {"entry.elf":manifest["ryzen_recovery"]["sha256"],
+             "BOOTX64.EFI":manifest["bootloader"]["efi_sha256"],"limine.conf":config_sha}
+    require(report.get("files")==files,"preflight: huellas de medio distintas al manifiesto")
+    return files
+
+
 def check_recovery(name,row):
     v = row["values"]
     require(v[2]==4095 and v[3]==(0x429b17e if name=="ryzen32" else 10000000),name+" reloj")

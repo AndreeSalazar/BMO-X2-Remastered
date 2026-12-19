@@ -85,6 +85,16 @@ hay captura de RAM.
 Una captura, marca o informe faltante o distinto impide dar verde. No cambia
 `Reports/` ni instala archivos de arranque. El resultado sigue siendo QEMU.
 
+Para confirmar el medio y la topologia real desde Windows sin enlazar
+ni arrancar QEMU:
+```powershell
+python -B -m tools rust_probe --recovery --preflight --media A:/
+```
+Coteja las tres huellas con el manifiesto y la configuracion de referencia;
+lee la MADT y comprueba por CPUID los doce LAPIC en seis nucleos. No
+escribe el volumen ni cambia el estado de cierre. El arranque de la
+sonda y la foto completa siguen pendientes de verificacion en placa.
+
 El primer comando usa volumenes virtuales. El segundo lee los tres
 archivos del medio y detecta tambien una configuracion antigua. La copia anterior se conserva localmente bajo
 `build/host/respaldo-rust04b-4e53616/EFI/BMO-X2`. Para volver a la

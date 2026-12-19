@@ -1,8 +1,30 @@
 """Controles del acta de retirada QEMU sin un nuevo arranque."""
 import unittest
 
-from tools.amd.recovery_checks import retirement_receipts
+from tools.amd.recovery_checks import preflight_files, retirement_receipts
 from tools.platform.platform_contract import PAGE
+
+
+class RecoveryPreflightTest(unittest.TestCase):
+    def setUp(self):
+        self.elf = "a"*64
+        self.loader = "b"*64
+        self.config = "c"*64
+        self.manifest = {"ryzen_recovery":{"sha256":self.elf},"bootloader":{"efi_sha256":self.loader}}
+        self.files = {"entry.elf":self.elf,"BOOTX64.EFI":self.loader,"limine.conf":self.config}
+        self.report = {"profile":"ryzen_recovery","state":"qemu","frozen":False,"files":self.files}
+
+    def test_admit_only_bound_files(self):
+        self.assertEqual(preflight_files(self.report,self.manifest,self.config),self.files)
+        for key in self.files:
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError,"huellas"):
+                files = {**self.files,key:"0"*64}
+                preflight_files({**self.report,"files":files},self.manifest,self.config)
+
+    def test_no_other_profile_or_promotion(self):
+        for key,value in (("profile","unified"),("state","metal"),("frozen",True)):
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError,"referencia QEMU"):
+                preflight_files({**self.report,key:value},self.manifest,self.config)
 
 
 class RecoveryRetirementTest(unittest.TestCase):

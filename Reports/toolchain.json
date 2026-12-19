@@ -130,6 +130,7 @@
       "tools.platform.platform_contract"
     ],
     "tools.amd.rust_probe": [
+      "tools.amd.amd_bench",
       "tools.amd.pair_bench",
       "tools.amd.pair_contract",
       "tools.amd.probe_versions",
