@@ -48,6 +48,7 @@
     "pci_review": "tools.platform.pci_review",
     "platform_bench": "tools.platform.platform_bench",
     "review_ring0": "tools.review_ring0",
+    "frame_lease": "tools.services.frame_lease",
     "services_bench": "tools.services.services_bench",
     "unified_bench": "tools.services.unified_bench",
     "verify": "tools.verify"
@@ -551,6 +552,11 @@
       "tools.input.input_dma",
       "tools.platform.platform_contract"
     ],
+    "tools.services.frame_lease": [
+      "tools.input.input_bench",
+      "tools.platform.platform_contract",
+      "tools.services.services_contract"
+    ],
     "tools.services.services_bench": [
       "tools.core.resources",
       "tools.input.input_bench",
@@ -622,6 +628,16 @@
     ],
     "tools.desktop.live_qemu": [
       "kernel/boot/limine.conf"
+    ],
+    "tools.services.frame_lease": [
+      "ring3/services/frame_manager.rs",
+      "ring3/services/frame_worker.rs",
+      "kernel/services/boot.asm",
+      "kernel/services/boot.ld",
+      "kernel/services/map.inc",
+      "kernel/services/switch.inc",
+      "kernel/services/gate.inc",
+      "kernel/services/recover.inc"
     ],
     "tools.services.abi_lock": [
       "tools/services/abi_v01.rs",
@@ -853,6 +869,7 @@
     "tools.desktop.live_qemu",
     "tools.desktop.workspace_bench",
     "tools.metal.metal_bench",
+    "tools.services.frame_lease",
     "tools.services.services_bench",
     "tools.services.unified_bench",
     "tools.amd.master_bench",

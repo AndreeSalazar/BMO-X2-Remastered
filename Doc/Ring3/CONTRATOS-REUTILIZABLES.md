@@ -156,6 +156,33 @@ resuelve la presentacion atomica. `surface_rows` guarda una captura
 PNG de C junto al informe: es una imagen sintetica del invitado, no
 una partida de Doom.
 
+### Permisos del prestamo completo en el invitado
+
+`python -B -m tools frame_lease` construye una variante experimental
+del perfil [servicios Q35](SERVICIOS.md) dos veces. Opera en un BSP,
+sin salida de video, USB o DMA. Usa un slot, una pila privada y las
+250 paginas de pixels. Los cambios de NASM se generan en el banco;
+el codigo fuente, el ELF normal y la ABI publica de servicios no se
+modifican. La variante no se instala en metal.
+
+El productor marca cada palabra del cuadro completo. El consumidor
+comprueba las 256000 palabras y devuelve una confirmacion por cuadro
+con INVOKE/WAIT existentes. En dos arranques de observacion se cotejan
+todas las hojas de la tabla: productor RW/NX, consumidor R/NX y
+guardas alrededor de la concesion. El arranque sin pausa usa dos
+generaciones, deniega el handle anterior, comprueba el nuevo prestamo
+en cero y termina sin hojas prestadas. Se coteja la limpieza de las
+251 paginas (incluida la pila). El control de reserva insuficiente
+debe parar antes de entrar a CPL3.
+
+El perfil de prueba completo ocupa 3096 B criticos y 1725 B auxiliares
+(4821 B RX), comparado con 3048 + 1725 B del perfil servicios. El banco
+registra el hash enlazado y los casos. Esto verifica permisos y
+consumo de un cuadro entero en QEMU, **no** el cambio de frente ni
+Doom jugable. Falta llevar el compositor a esta ruta, o integrar el
+prestamo en un perfil de escritorio con su propio presupuesto y
+verificador.
+
 ## Reloj monotono y espera
 
 - **Quien proporciona tiempo:** el servicio expone milisegundos monotonos
