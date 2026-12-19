@@ -73,6 +73,13 @@ python -B -m tools rust_probe --recovery --review --media A:/
 python -B -m tools review_ring0
 ```
 
+Para revisar una corrida local sin volver a arrancar las maquinas virtuales,
+usar `python -B -m tools rust_probe --recovery --review-run build/host/rust05-<id>`
+con la carpeta que imprime el banco. El revisor vuelve a enlazar y compara
+el perfil, los resultados de los casos, las marcas y las capturas originales.
+Una captura, marca o informe faltante o distinto impide dar verde. No cambia
+`Reports/` ni instala archivos de arranque. El resultado sigue siendo QEMU.
+
 El primer comando usa volumenes virtuales. El segundo lee los tres
 archivos del medio y detecta tambien una configuracion antigua. La copia anterior se conserva localmente bajo
 `build/host/respaldo-rust04b-4e53616/EFI/BMO-X2`. Para volver a la

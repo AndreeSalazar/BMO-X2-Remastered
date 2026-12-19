@@ -302,9 +302,17 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--record",action="store_true")
     mode.add_argument("--review",action="store_true")
+    mode.add_argument("--review-run",type=Path,metavar="DIR",
+                      help="Revisar una corrida local con report.json y capturas; sin arrancar QEMU")
     parser.add_argument("--media",type=Path,help="Solo lectura")
     parser.add_argument("--recovery",action="store_true",help="SONDA 05, baja y reapertura")
     args = parser.parse_args()
+    review_run = args.review_run
+    reviewing = args.review or review_run is not None
+    if review_run is not None:
+        out_path = review_run/"report.json"
+        if not out_path.is_file():
+            parser.error("sin report.json en "+str(review_run))
     recovery = args.recovery
     out_file = REPORT.with_name("ryzen-recovery.json") if recovery else REPORT
     screen = out_file.with_suffix(".png")
@@ -314,29 +322,45 @@ def main():
     folder = Path(tempfile.mkdtemp(prefix="rust05-" if recovery else "rust04-",dir=host)).relative_to(ROOT)
     print(folder,flush=True)
     header,l,cases = verify(folder,recovery)
-    if args.review:
-        report = json.loads(out_file.read_bytes())
-        require(all(report[k]==v for k,v in header.items()) and set(report["cases"])==set(cases)
-                and sha256(screen.read_bytes())==report["cases"]["normal"]["screen_sha256"],"informe")
+    if reviewing:
+        report = json.loads((out_path if review_run is not None else out_file).read_bytes())
+        require(all(report.get(k)==v for k,v in header.items())
+                and set(report["cases"])==set(cases),"informe: perfil, huellas o casos")
+        if review_run is None:
+            require(sha256(screen.read_bytes())==report["cases"]["normal"]["screen_sha256"],
+                    "captura del informe publicado")
     else:
         report = dict(**header,**versions(),cases={})
     require(report["nasm"].startswith("NASM version 3.02 "),"NASM")
     for name,(blob,status) in cases.items():
-        if not args.review:
+        if not reviewing:
             def observe(m,c,p):
                 return inspect(m,c,p,blob,l,history if recovery else None)
             case = (folder/name).resolve()
             row = boot(case,blob,observe,local=True,configure_machine=machine,survey="recovery" if recovery else "rust")
             report["cases"][name] = evidence(case,header["files"],blob,row,l)
             print(name,row["debug"],flush=True)
-        check(name,report["cases"][name],blob,status,recovery)
-    if not args.review:
+        row = report["cases"][name]
+        check(name,row,blob,status,recovery)
+        if review_run is not None:
+            case = review_run/name
+            mark = case/"debug.log"
+            require(mark.is_file() and mark.read_text("ascii")==row["debug"],
+                    "marca distinta o ausente: "+name)
+            if "screen_sha256" in row:
+                capture = case/"screen.png"
+                require(capture.is_file() and sha256(capture.read_bytes())==row["screen_sha256"],
+                        "captura distinta o ausente: "+name)
+    if not reviewing:
         if args.record:
             shutil.copyfile(folder/"normal/screen.png",screen)
         target = out_file if args.record else folder/"report.json"
         target.write_text(json.dumps(report,indent=2)+"\n","ascii",newline="\n")
     if args.media:
         verify_media(args.media,header["files"])
+    if review_run is not None:
+        captures = sum("screen_sha256" in row for row in report["cases"].values())
+        print("Evidencia local QEMU:",len(cases),"marcas y",captures,"capturas verificadas.")
     print("GREEN QEMU SONDA","05" if recovery else "04B",len(cases),"casos.")
 
 
