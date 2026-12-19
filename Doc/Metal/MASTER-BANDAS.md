@@ -60,3 +60,28 @@ redondeados). Todos los modos produjeron los mismos 480000 pixeles.
 
 Cinco tuvo la menor mediana paralela en ambas pasadas, pero no el menor
 p99 en ambas. No asumir que mas hilos mejoran la respuesta de BMO.
+
+
+## Bandas en el invitado Q35
+
+    python -B -m tools doom_color --bands
+
+Arranca el cliente de color original y cuatro variantes CPL3 (1/5/10/11
+bandas), con un solo vCPU. Reutiliza el escalado por fila; cada exposicion
+activa prepara una banda en el bufer privado. Las bandas van de abajo
+arriba para no pisar la semilla, y solo la primera fila de pantalla
+necesita escalado inverso dentro de la misma fila. Se conserva la
+retrocompatibilidad de la variante original y el supervisor de display
+permanece byte por byte. El perfil no ejecuta el motor invitado.
+
+Cada ancho termina con 1014 turnos y produce los 480000 pixeles del
+oraculo RGB. La semilla invalida se rechaza en el turno 950; no publica
+pixeles. El [recibo](../../Reports/doom-color-bands.json) separa las
+huellas del ELF, del cliente y de la salida. No mide escalado del CPU.
+
+Para el siguiente perfil SMP el origen se debe separar del destino:
+conceder solo lectura del origen y salida exclusiva por banda, reunir
+recibos de la misma generacion y no publicar ante falta, duplicado o
+vencimiento. Medir primero un lote real y mantener el camino sin SMP
+para lotes chicos. Despues comparar 1/5/10/11 en el mismo perfil con
+entrada activa, y en metal antes de fijar una politica para el Ryzen.

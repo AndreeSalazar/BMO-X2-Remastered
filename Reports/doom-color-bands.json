@@ -1,0 +1,116 @@
+{
+  "state": "qemu",
+  "engine": "host",
+  "motor_in_guest": false,
+  "profile": "desktop_display",
+  "source_frame_sha256": "510a75274b9299309d4ce022ac972d9bacc9418b4098f0bd40697fdc6194a3e2",
+  "source_size": [
+    640,
+    400
+  ],
+  "screen_size": [
+    800,
+    600
+  ],
+  "source_colors": 106,
+  "source_bytes": 1024000,
+  "display_base_sha256": "d67a3c8413afbb50c3720dd2cc405237f8d17b6c4342099f8abd8fc1bcbf4c34",
+  "candidate_sha256": "1519d2c8d411da1917e042329da45f996761af4ac8086b9e3ee91f72e637bf69",
+  "client_sha256": "05e7cf57daa29ceefb4d22afc58338e2fd495447ff5c58e1608000e20d594ef9",
+  "cases": {
+    "color": {
+      "debug": "S",
+      "sha256": "1519d2c8d411da1917e042329da45f996761af4ac8086b9e3ee91f72e637bf69",
+      "waits": 63,
+      "turns": 1014,
+      "scroll": 0,
+      "cr2": 0,
+      "cleared": true,
+      "rgb_sha256": "13bf79b6e69ed5d485f11ee33f17fd004d9898d58723f1a35e7ce54f6d3fc061",
+      "capture_sha256": "b916e921cbefa9285389e3549b2a5821395060d938a5b339a44ddba018297dc2"
+    },
+    "bad_color_seed": {
+      "debug": "D",
+      "sha256": "599fb9cbbc97988f726b8d464dfdf072f900b4b1252c927fab5dc0269ceee5bf",
+      "waits": 0,
+      "turns": 950,
+      "scroll": 0,
+      "cr2": 0,
+      "cleared": true,
+      "rgb_sha256": "eda525bab6d74d439bd683b578242e87fd3146fc4d631b7c81d9f76dd4d47a2d"
+    },
+    "bands_1": {
+      "debug": "S",
+      "sha256": "7d1c1afeae534c1cc43da6201afcbc8b6d8763320e4b02a8c2270c41eb5ce19d",
+      "waits": 63,
+      "turns": 1014,
+      "scroll": 0,
+      "cr2": 0,
+      "cleared": true,
+      "rgb_sha256": "13bf79b6e69ed5d485f11ee33f17fd004d9898d58723f1a35e7ce54f6d3fc061"
+    },
+    "bands_5": {
+      "debug": "S",
+      "sha256": "f3a702f9c347c2e9610913639b670c5599f1b934a0f8854c17991619cf5c57d7",
+      "waits": 63,
+      "turns": 1014,
+      "scroll": 0,
+      "cr2": 0,
+      "cleared": true,
+      "rgb_sha256": "13bf79b6e69ed5d485f11ee33f17fd004d9898d58723f1a35e7ce54f6d3fc061"
+    },
+    "bands_10": {
+      "debug": "S",
+      "sha256": "796420d2821bca2e3686e1e3ecda1d356736ef0f440e4248c5b67e24bdc875e9",
+      "waits": 63,
+      "turns": 1014,
+      "scroll": 0,
+      "cr2": 0,
+      "cleared": true,
+      "rgb_sha256": "13bf79b6e69ed5d485f11ee33f17fd004d9898d58723f1a35e7ce54f6d3fc061"
+    },
+    "bands_11": {
+      "debug": "S",
+      "sha256": "49f685e2ec2fea31d95a5158e21b7ea3dd758080e9a9199d575a20d3d6e8f34a",
+      "waits": 63,
+      "turns": 1014,
+      "scroll": 0,
+      "cr2": 0,
+      "cleared": true,
+      "rgb_sha256": "13bf79b6e69ed5d485f11ee33f17fd004d9898d58723f1a35e7ce54f6d3fc061"
+    },
+    "bad_bands_seed": {
+      "debug": "D",
+      "sha256": "d8e3e67a820118407e594b8ddc54abf402d6e03bf298bd48db5083e19710adb0",
+      "waits": 0,
+      "turns": 950,
+      "scroll": 0,
+      "cr2": 0,
+      "cleared": true,
+      "rgb_sha256": "eda525bab6d74d439bd683b578242e87fd3146fc4d631b7c81d9f76dd4d47a2d"
+    }
+  },
+  "band_clients": {
+    "1": {
+      "size": 307,
+      "sha256": "041c8d0c5e1e86e0eaead9d8aa48e0691df53de36d2b3cd36f71a9d42e832ef2",
+      "elf_sha256": "7d1c1afeae534c1cc43da6201afcbc8b6d8763320e4b02a8c2270c41eb5ce19d"
+    },
+    "5": {
+      "size": 363,
+      "sha256": "3e593276ececdb9bbe0333a49f1e1950b8c30acbb9621060e889d19b386d8434",
+      "elf_sha256": "f3a702f9c347c2e9610913639b670c5599f1b934a0f8854c17991619cf5c57d7"
+    },
+    "10": {
+      "size": 363,
+      "sha256": "1a73bad7bbecb65e77b2cf1ad0d1bb5c450ab6f7d6b512dcf4c1ea2d324f6215",
+      "elf_sha256": "796420d2821bca2e3686e1e3ecda1d356736ef0f440e4248c5b67e24bdc875e9"
+    },
+    "11": {
+      "size": 399,
+      "sha256": "b9ca191349e7b3fd6d23b564670bd8cc46a747217a4923629b90595802e4b677",
+      "elf_sha256": "49f685e2ec2fea31d95a5158e21b7ea3dd758080e9a9199d575a20d3d6e8f34a"
+    }
+  },
+  "band_execution": "serial_single_vcpu"
+}

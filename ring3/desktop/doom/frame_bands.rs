@@ -21,11 +21,16 @@ pub fn render_band(source: &[u32], first: usize, out: &mut [u32]) -> Result<(), 
     for (dy, row) in out.chunks_exact_mut(WIDTH).enumerate() {
         let base = (first + dy) * SRC_H / HEIGHT * SRC_W;
         let input = &source[base..base + SRC_W];
-        for (x, pixel) in row.iter_mut().enumerate() {
-            *pixel = input[x * SRC_W / WIDTH] & 0x00ff_ffff;
-        }
+        render_row(input.try_into().unwrap(), row.try_into().unwrap());
     }
     Ok(())
+}
+
+#[inline(always)]
+pub fn render_row(input: &[u32; SRC_W], row: &mut [u32; WIDTH]) {
+    for (x, pixel) in row.iter_mut().enumerate() {
+        *pixel = input[x * SRC_W / WIDTH] & 0x00ff_ffff;
+    }
 }
 
 #[cfg(test)]

@@ -1,6 +1,7 @@
 """Banco QEMU de presentacion Doom 640x400 XRGB por CPL3, sin motor invitado."""
 import argparse
 import json
+import os
 import struct
 import subprocess
 import tempfile
@@ -20,11 +21,13 @@ TAG = 0x46524d31
 LOAD = struct.Struct("<II6Q")
 
 
-def compile_client(folder):
+def compile_client(folder, bands=None):
+    cfg = [] if bands is None else ["--cfg","band_probe"]
+    env = None if bands is None else dict(os.environ,BMO_BAND_COUNT=str(bands))
     archive, elf, binary = [folder/("color."+e) for e in ("a","elf","bin")]
     run("rustc","--target=x86_64-unknown-none","--edition=2024","-Dwarnings",
-        "--crate-type=staticlib","-Copt-level=s","-Cpanic=abort","-Crelocation-model=static",
-        "-Cno-redzone=yes","-Cjump-tables=no","-Clto=fat",CLIENT_SOURCE,"-o",archive)
+        *cfg,"--crate-type=staticlib","-Copt-level=s","-Cpanic=abort","-Crelocation-model=static",
+        "-Cno-redzone=yes","-Cjump-tables=no","-Clto=fat",CLIENT_SOURCE,"-o",archive,env=env)
     run(LLVM/"ld.lld.exe","-m","elf_x86_64","-T","ring3/desktop/qemu/display.ld","--gc-sections",
         "--build-id=none",archive,"-o",elf)
     sizes = {p[0]:list(map(int,p[1:])) for line in run(LLVM/"llvm-size.exe","-A",elf).splitlines()
@@ -86,6 +89,7 @@ def reference():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--show",action="store_true",help="Abrir Q35 y presentar el cuadro al arrancar")
+    parser.add_argument("--bands",action="store_true",help="Cotejar 1/5/10/11 bandas en serie")
     args = parser.parse_args()
     folder = Path(tempfile.mkdtemp(prefix="doom-color-",dir=ROOT/"build/host")).relative_to(ROOT)
     print(folder,flush=True)
@@ -96,8 +100,22 @@ def main():
     candidate = materialize(base,client,seed+struct.pack("<I",TAG))
     bad = materialize(base,client,seed+bytes(4))
     rows = {}
-    for name,image,mark,want,turns in (
-            ("color",candidate,"S",rgb,1014),("bad_color_seed",bad,"D",bytes(len(rgb)),950)):
+    scenarios = [("color",candidate,"S",rgb,1014),
+                 ("bad_color_seed",bad,"D",bytes(len(rgb)),950)]
+    clients = {}
+    if args.bands:
+        for count in (1,5,10,11):
+            client_dir = folder/f"client-{count}"
+            client_dir.mkdir()
+            code = compile_client(client_dir,count)
+            image = materialize(base,code,seed+struct.pack("<I",TAG))
+            clients[str(count)] = dict(size=len(code),sha256=sha256(code),
+                                       elf_sha256=sha256(image))
+            scenarios.append((f"bands_{count}",image,"S",rgb,1014))
+            if count == 11:
+                wrong = materialize(base,code,seed+bytes(4))
+                scenarios.append(("bad_bands_seed",wrong,"D",bytes(len(rgb)),950))
+    for name,image,mark,want,turns in scenarios:
         def check(m,c,p):
             row = observe(m,c,p,image,labels,mark)
             require(row["turns"]==turns and row["rgb_sha256"]==sha256(want),
@@ -115,6 +133,8 @@ def main():
                   source_colors=len(set(zip(seed[0::4],seed[1::4],seed[2::4]))),
                   source_bytes=len(seed),display_base_sha256=stats["sha256"],
                   candidate_sha256=sha256(candidate),client_sha256=sha256(client),cases=rows)
+    if args.bands:
+        record.update(band_clients=clients, band_execution="serial_single_vcpu")
     (folder/"report.json").write_text(json.dumps(record,indent=2)+"\n","ascii",newline="\n")
     print("GREEN QEMU: 480000 pixeles RGB comprobados; semilla invalida no publica.")
     if args.show:

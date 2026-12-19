@@ -1110,6 +1110,7 @@
     ],
     "tools.doom.doom_color": [
       "ring3/desktop/doom/doom_color.rs",
+      "ring3/desktop/doom/frame_bands.rs",
       "ring3/desktop/qemu/display.ld"
     ],
     "tools.doom.doom_abi": [
