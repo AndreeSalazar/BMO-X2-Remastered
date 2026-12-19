@@ -112,3 +112,24 @@ arranque, no escalado 1/5/10/11, ni una mejora de FPS. No hay motor en
 vivo ni cambios en PAUSE/REPOSO instalado. Lo siguiente es ampliar el
 prestamo a un cuadro completo y mantener el control de recibos y plazos
 antes de medir latencia de composicion y entrada en el Ryzen real.
+
+## Regla de reparto: solo si falta
+
+Un lote comienza con un participante y una banda reclamada. Si quedan
+bandas por reclamar y todos los participantes del lote ya tienen una
+banda asignada, MASTER puede admitir ayuda de otro nucleo fisico libre.
+Si uno de los admitidos vuelve a estar libre, reutilizarlo va primero.
+No se mueve una banda ya asignada, no se duplica y no se usa un umbral de
+porcentaje CPU. Como maximo tres participantes distintos por lote;
+el limite no es del sistema ni implica que todos los lotes usen tres.
+La disponibilidad se aporta desde fuera: la regla no quita nucleos al
+teclado o al audio y aun no resuelve su planificacion global.
+
+[La cola](../../ring3/services/band_share.rs) conserva identidad por
+nucleo, banda y generacion. El frente no cambia hasta completar todos
+los recibos del lote. Cinco pruebas de host cubren los limites de cero,
+uno y dos apoyos, participantes ocupados o reutilizables y recibos
+invalidos. [El banco Q35](../../Reports/amd-frame-bands-share.json) usa dos
+clientes: uno anuncia que esta listo y solo recibe la banda restante;
+con acuse viejo o ausente el frente anterior sigue intacto. El limite
+de tres se prueba en host; aun no corren tres clientes graficos en BMO.

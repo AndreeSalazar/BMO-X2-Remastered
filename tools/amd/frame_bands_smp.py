@@ -152,6 +152,7 @@ def observe(m, case, labels, mode, source, expected):
             clean[at:at+8]=bytes(8)
     pages(clean,base,True)
     require(raw[INPUT_FIRST*PAGE:DRAFT_FIRST*PAGE]==source.ljust(2*PAGE,b"\0"),"origen cambiado")
+    require(struct.unpack_from("<Q",raw,labels["stack_a"]+16)[0]==1,"no se compartio la banda pendiente")
     rendered=b"".join(raw[n*PAGE:n*PAGE+PIXELS] for n in range(DRAFT_FIRST,FRONT_FIRST))
     require(rendered==expected,"salida privada distinta del oraculo")
     fronts=raw[FRONT_FIRST*PAGE:LIMIT*PAGE]
@@ -166,7 +167,7 @@ def observe(m, case, labels, mode, source, expected):
         slot=labels["slots"]+ap*PAGE
         require(struct.unpack_from("<I",raw,slot+192)[0]==ap,"LAPIC no coincide")
     return dict(published=status==1, receipt_status=status, draft_sha256=sha256(rendered),
-                front_sha256=sha256(fronts), two_private_maps=True, workers=[2,4])
+                front_sha256=sha256(fronts), two_private_maps=True, shared_pending_band=1, workers=[2,4])
 
 
 def main():
@@ -179,6 +180,10 @@ def main():
     expected[0::4],expected[1::4],expected[2::4]=visible[2::3],visible[1::3],visible[0::3]
     folder=Path(tempfile.mkdtemp(prefix="bands-smp-",dir=ROOT/"build/host")).relative_to(ROOT)
     print(folder,flush=True)
+    host_test=folder/"share-test.exe"
+    run("rustc","--edition=2024","-Dwarnings","--test","ring3/services/band_share.rs",
+        "-o",host_test)
+    print(run(host_test.resolve()),flush=True)
     base=baseline(folder/"baseline")
     cases={}
     for mode in ("ok","stale","missing"):

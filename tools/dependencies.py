@@ -11,7 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 TARGET = ROOT/"Reports/toolchain.json"
 # Entradas del anfitrion que no son imports Python.
 EXTERNAL = {
-    "tools.amd.frame_bands_smp":["ring3/services/frame_bands_smp.rs","ring3/desktop/doom/frame_bands.rs",
+    "tools.amd.frame_bands_smp":["ring3/services/frame_bands_smp.rs","ring3/services/band_share.rs",
+                                  "ring3/desktop/doom/frame_bands.rs",
                                   "ring3/input/client.ld","kernel/cpu/amd/ryzen_5_5600x/pair/boot.ld",
                                   "kernel/cpu/amd/ryzen_5_5600x/pair/memory.inc","kernel/cpu/amd/ryzen_5_5600x/pair/gate.inc",
                                   "kernel/cpu/amd/ryzen_5_5600x/pair/entry.inc","kernel/cpu/amd/ryzen_5_5600x/pair/context.inc",

@@ -3,6 +3,8 @@
 #[allow(dead_code)]
 #[path = "../desktop/doom/frame_bands.rs"]
 mod frame_bands;
+mod band_share;
+use band_share::Batch;
 use frame_bands::{SRC_W, WIDTH, render_row};
 
 #[repr(C)]
@@ -30,6 +32,7 @@ core::arch::global_asm!(
     "ret",
 );
 
+const READY: u64 = 7;
 const JOB: u64 = 0x10004;
 const RECEIPT: u64 = 0x10002;
 
@@ -79,27 +82,38 @@ fn publish() {
 pub extern "C" fn start(channel:u64,_finish:u64)->! {
     match channel {
         0x10002 => {
-            send(channel,JOB);
+            let mut batch = Batch::new(1,2,2).unwrap_or_else(|| fail());
+            let local = batch.claim(2).unwrap_or_else(|| fail());
+            send(channel,0);
+            if receive(channel)!=Some(READY) { fail() }
+            let remote = batch.share(4,true).unwrap_or_else(|| fail());
+            if local.band != 0 || remote.band != 1 { fail() }
+            witness(2,remote.band.into());
+            send(channel+256,JOB);
             paint(false);
+            if !batch.complete(local) || batch.complete_frame() { fail() }
             witness(0,1);
-            if receive(channel)!=Some(0) { fail() }
-            send(channel+256,0);
-            match receive(channel+256) {
-                Some(RECEIPT) => { publish(); witness(1,1); }
+            if receive(channel+256)!=Some(0) { fail() }
+            send(channel+512,0);
+            match receive(channel+512) {
+                Some(RECEIPT) if batch.complete(remote) && batch.complete_frame() => {
+                    publish();
+                    witness(1,1);
+                }
                 Some(_) => witness(1,2),
                 None => witness(1,3),
             }
         }
         0x10004 => {
-            // El canal exige enviar antes de WAIT. El primer mensaje es alta,
-            // no permiso de publicacion; el recibo usa la siguiente generacion.
-            send(channel,0);
-            if receive(channel)!=Some(JOB) { fail() }
+            // Alta antes de recibir una banda; el tercer turno lleva el recibo.
+            send(channel,READY);
+            if receive(channel)!=Some(0) { fail() }
+            send(channel+256,0);
+            if receive(channel+256)!=Some(JOB) { fail() }
             paint(true);
             witness(0,1);
             if cfg!(missing_receipt) { park() }
-            // Despues de tomar alta, el coordinador intercambia la siguiente palabra.
-            send(channel+256, if cfg!(stale_receipt) { RECEIPT - 0x10000 } else { RECEIPT });
+            send(channel+512, if cfg!(stale_receipt) { RECEIPT - 0x10000 } else { RECEIPT });
             witness(1,1);
         }
         _ => fail(),

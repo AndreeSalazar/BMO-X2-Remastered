@@ -777,6 +777,7 @@
   "external": {
     "tools.amd.frame_bands_smp": [
       "ring3/services/frame_bands_smp.rs",
+      "ring3/services/band_share.rs",
       "ring3/desktop/doom/frame_bands.rs",
       "ring3/input/client.ld",
       "kernel/cpu/amd/ryzen_5_5600x/pair/boot.ld",
