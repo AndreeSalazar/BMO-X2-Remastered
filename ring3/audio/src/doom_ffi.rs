@@ -7,6 +7,9 @@ use crate::{AudioClock, Cadence};
 pub extern "C" fn bmo_audio_clock_due(clock: &mut AudioClock, now: u64, frames: u32) -> u32 {
     let cadence = match frames {
         48 => Cadence::OneMs,
+        96 => Cadence::TwoMs,
+        144 => Cadence::ThreeMs,
+        192 => Cadence::FourMs,
         240 => Cadence::FiveMs,
         _ => return 0,
     };
@@ -58,7 +61,10 @@ pub unsafe extern "C" fn bmo_mix_render(
     out: *mut i16,
     samples: usize,
 ) {
-    if bank.is_null() || out.is_null() || len > isize::MAX as usize || !matches!(samples, 96 | 480)
+    if bank.is_null()
+        || out.is_null()
+        || len > isize::MAX as usize
+        || !matches!(samples, 96 | 192 | 288 | 384 | 480)
     {
         return;
     }

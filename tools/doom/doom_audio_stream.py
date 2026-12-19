@@ -7,14 +7,16 @@ import time
 from tools.doom.doom_waveout import WaveOut
 from tools.platform.platform_contract import PAGE, require
 
-BLOCK_BYTES = 960
-RING_BLOCKS = 128
-CHUNK = 4
+def stream_geometry(ms):
+    require(type(ms) is int and 1<=ms<=5,"periodo del flujo PCM")
+    return 192*ms, 640//ms, (20+ms-1)//ms
 
 
 class Stream:
     def __init__(self, monitor, case, base, layout, plan):
         self.monitor, self.case = monitor, case
+        self.block_bytes,self.ring_blocks,self.chunk=stream_geometry(plan["audio_block_ms"])
+        self.max_lag=80//plan["audio_block_ms"]
         segment = plan["segments"][2]
         data = base+layout["doom_data"]
         ends = data+segment["mem_bytes"]
@@ -25,7 +27,7 @@ class Stream:
             require(data<=value and value+size<=ends,"testigo PCM fuera de RW")
             return value
 
-        self.buffer = addr("stream",RING_BLOCKS*BLOCK_BYTES)
+        self.buffer = addr("stream",self.ring_blocks*self.block_bytes)
         self.published = addr("stream_head",8)
         self.trigger = addr("stream_trigger",8)
 
@@ -39,25 +41,25 @@ class Stream:
         return struct.unpack("<Q",self.read(self.published,8))[0]
 
     def get(self, start, head, count):
-        require(0<count<=RING_BLOCKS-1 and 0<=start<=head-count,"ventana PCM invalida")
-        if start<=head-RING_BLOCKS:
+        require(0<count<self.ring_blocks and 0<=start<=head-count,"ventana PCM invalida")
+        if start<=head-self.ring_blocks:
             return None
-        offset = start%RING_BLOCKS
-        first = min(count,RING_BLOCKS-offset)
-        pcm = self.read(self.buffer+offset*BLOCK_BYTES,first*BLOCK_BYTES)
+        offset = start%self.ring_blocks
+        first = min(count,self.ring_blocks-offset)
+        pcm = self.read(self.buffer+offset*self.block_bytes,first*self.block_bytes)
         if first!=count:
-            pcm += self.read(self.buffer,(count-first)*BLOCK_BYTES)
+            pcm += self.read(self.buffer,(count-first)*self.block_bytes)
         after = self.head()
         # La ranura de indice 'after' puede estar en escritura. No leerla
         # ni aceptar bytes que el invitado pudo sobreescribir al copiar.
-        if after<head or start<=after-RING_BLOCKS:
+        if after<head or start<=after-self.ring_blocks:
             return None
         return pcm
 
     def verify_capture(self, reference):
         start, = struct.unpack("<Q",self.read(self.trigger,8))
-        count = len(reference)//BLOCK_BYTES
-        require(start>0 and count*BLOCK_BYTES==len(reference),"disparo fuera del puente PCM")
+        count = len(reference)//self.block_bytes
+        require(start>0 and count*self.block_bytes==len(reference),"disparo fuera del puente PCM")
         found = self.get(start,self.head(),count)
         require(found==reference,"flujo PCM en vivo distinto de la captura")
         return count
@@ -73,22 +75,23 @@ def listen(monitor, case, proc, layout, plan, ram_limit):
             "base fisica del puente PCM")
     stream = Stream(monitor,case,base,layout,plan)
     cursor, dropped, submitted = stream.head(), 0, 0
-    with WaveOut(CHUNK*BLOCK_BYTES) as output:
+    chunk=stream.chunk
+    with WaveOut(chunk*stream.block_bytes) as output:
         print("Audio Windows listo. WASD para moverse, Ctrl o clic para disparar.",flush=True)
         while proc.poll() is None:
             try:
                 if output.available():
                     head=stream.head()
                     require(head>=cursor,"el invitado reinicio el flujo PCM")
-                    if head-cursor>16:
-                        dropped+=head-cursor-16
-                        cursor=head-16
-                    if head-cursor>=CHUNK:
-                        pcm=stream.get(cursor,head,CHUNK)
+                    if head-cursor>stream.max_lag:
+                        dropped+=head-cursor-stream.max_lag
+                        cursor=head-stream.max_lag
+                    if head-cursor>=chunk:
+                        pcm=stream.get(cursor,head,chunk)
                         if pcm is not None:
                             output.push(pcm)
-                            submitted+=CHUNK
-                            cursor+=CHUNK
+                            submitted+=chunk
+                            cursor+=chunk
             except (EOFError, ConnectionError, JSONDecodeError):
                 proc.wait(timeout=3)
                 break

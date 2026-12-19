@@ -83,7 +83,7 @@ def headers(folder, archive):
 
 
 def build(folder, archive,audio=0,audio_gain=100):
-    require(0<=audio_gain<=500,"ganancia maestra fuera de 0..500%")
+    require(0<=audio<=5 and 0<=audio_gain<=500,"modo de audio o ganancia fuera de rango")
     upstream = LAB/"upstream"
     git = ["git","-C",str(upstream)]
     require(run(*git,"rev-parse","HEAD")==PIN and not run(*git,"status","--porcelain","-uno"),
@@ -165,9 +165,7 @@ def build(folder, archive,audio=0,audio_gain=100):
              "-isystem",str(includes),"-I",str(core),"-Werror=implicit-function-declaration"]
 
     if audio:
-        flags.append(f'-DBMO_AUDIO_GAIN={audio_gain}')
-    if audio==1:
-        flags.append('-DBMO_AUDIO_FRAMES=48')
+        flags.extend((f'-DBMO_AUDIO_GAIN={audio_gain}',f'-DBMO_AUDIO_FRAMES={audio*48}'))
 
     def compile_one(src):
         file = obj/src.with_suffix(".o").name
@@ -183,7 +181,7 @@ def build(folder, archive,audio=0,audio_gain=100):
     runtime = ("tools/doom/heap.c","tools/doom/heap_runtime.c","tools/doom/wad_stdio.c")+PORTABLE+DIAG_UNITS+("tools/doom/doom_port.c","tools/doom/boot_storage.c")
     if audio:
         runtime+=("ring3/audio/pcm.c",)
-    pcm_flags=("-DBMO_AUDIO_RUST_MIX",)+(("-DBMO_AUDIO_FRAMES=48",) if audio==1 else ())
+    pcm_flags=("-DBMO_AUDIO_RUST_MIX",f"-DBMO_AUDIO_FRAMES={audio*48}") if audio else ()
     objects.extend(compile_guest(obj,src,*(pcm_flags if src=="ring3/audio/pcm.c" else ()))
                    for src in runtime)
     rust_sources=[]

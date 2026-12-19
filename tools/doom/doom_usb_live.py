@@ -9,7 +9,7 @@ from pathlib import Path
 
 from tools.core.resources import process_seconds
 from tools.doom.doom_audio_proof import BYTES, FRAMES, verify as verify_audio
-from tools.doom.doom_audio_stream import BLOCK_BYTES, Stream, listen
+from tools.doom.doom_audio_stream import Stream, listen
 from tools.doom.doom_guest import png
 from tools.doom.doom_launch import launch
 from tools.doom.doom_usb_input import key, move
@@ -354,9 +354,10 @@ def observe(m,case,l,entries,plan,proc=None):
         raw=ram(address,BYTES)
         audio_proof=verify_audio(raw,words,case,block_ms,plan.get("audio_gain",100))
         audio_proof["track_controls"]=states
-        if block_ms==5:
-            # Los primeros 40 ms deben llegar por el mismo puente de juego.
-            audio_proof["stream_blocks"]=Stream(m,case,base,l,plan).verify_capture(raw[:8*BLOCK_BYTES])
+        # Tambien cotejar el primer paquete que se puede enviar a Windows.
+        stream=Stream(m,case,base,l,plan)
+        audio_proof["stream_blocks"]=stream.verify_capture(raw[:stream.chunk*stream.block_bytes])
+        audio_proof["bridge_chunk_ms"]=stream.chunk*block_ms
     if plan.get("scanout"):
         send(key("f5",True))
         wait("F5 devuelve foco",lambda s:s["focus"]==0 and s["last_word"]==0x1013e)
@@ -441,6 +442,8 @@ def main():
                       help="Capturar PCM con reloj Rust y bloques de 5 ms; requiere --clock")
     mode.add_argument("--audio-1ms",dest="audio",action="store_const",const=1,
                       help="Capturar PCM con reloj Rust y bloques de 1 ms; requiere --clock")
+    p.add_argument("--block-ms",type=int,choices=range(1,6),
+                   help="Bloque PCM fijo del invitado; requiere --listen o --audio")
     p.add_argument("--gain",type=int,default=100,help="Ganancia maestra 0..500%%; requiere audio")
     p.add_argument("--listen",action="store_true",help="Enviar PCM de QEMU a Windows; requiere --show --clock")
     args=p.parse_args()
@@ -449,9 +452,13 @@ def main():
     if args.listen:
         if not (args.show and args.clock and not args.audio):
             p.error("--listen exige --show --clock sin perfil de captura")
-        args.audio=5
+        args.audio=args.block_ms or 5
     elif args.audio and (args.show or not args.clock):
         p.error("--audio y --audio-1ms son bancos sin ventana; requieren --clock")
+    if args.block_ms is not None and not args.listen:
+        if not args.audio or (args.audio==1 and args.block_ms!=1):
+            p.error("--block-ms requiere --listen o --audio; --audio-1ms queda fijo")
+        args.audio=args.block_ms
     autofocus=args.autofocus or args.show
     video=args.video or args.show or args.hud or args.clock or autofocus or args.compositor
     require(video or not args.full_rows,"--full-rows requiere salida de video")
@@ -470,6 +477,8 @@ def main():
             "ELF de otro modo")
     require(plan.get("audio_block_ms",0)==args.audio and plan.get("audio_gain",100)==args.gain,
             "ELF de otro modo de audio o ganancia")
+    require(not args.audio or plan.get("audio_stream_version")==2,
+            "ELF de audio anterior al flujo 1..5 ms; reconstruir sin --elf")
     require(bool(plan.get("compositor"))==args.compositor,"ELF de otro compositor")
     require(bool(plan.get("autofocus"))==autofocus,"ELF de otro modo de foco")
     require(bool(plan.get("dirty_rows"))==(video and not args.full_rows),"ELF de otro modo de filas")
@@ -478,7 +487,7 @@ def main():
     if args.show:
         print("Entrada activa al inicio. F5 o Super liberan; F4 reactiva. Cierra QEMU para salir.",flush=True)
         if args.listen:
-            print(f"Audio: ganancia {args.gain}%. F9 silencia la pistola, F10 los otros efectos.",flush=True)
+            print(f"Audio: bloque fijo de {args.audio} ms, ganancia {args.gain}%. F9 pistola, F10 otros.",flush=True)
             if args.gain>100:
                 print("Ganancia superior a 100%: algunos picos pueden saturar.",flush=True)
         if args.compositor:

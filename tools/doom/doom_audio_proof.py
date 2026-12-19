@@ -6,7 +6,7 @@ import wave
 from tools.doom.doom_iwad import WAD
 from tools.platform.platform_contract import require, sha256
 
-FRAMES=19200
+FRAMES=20160
 ORACLE_FRAMES=240
 BYTES=FRAMES*4
 

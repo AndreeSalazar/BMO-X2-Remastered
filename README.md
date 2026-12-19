@@ -86,7 +86,8 @@ retest the original 600-row transfer path.
 effects in Ring 3 and exports the captured pistol PCM as a WAV. It does
 not open a guest sound device or the host speakers. On Windows, add
 `--listen` to the interactive `--show --clock` command for the experimental
-QMP playback bridge. See
+QMP playback bridge. Add `--block-ms 1` through `--block-ms 5` to choose a
+fixed guest audio block; the default is 5 ms and video timing is unchanged. See
 [the audio contract](Doc/Ring3/AUDIO.md). The new audio crate and existing USB HID decoder
 share a [Ring 3 Cargo workspace](Doc/Ring3/CRATES.md).
 Add `--compositor` to preview two logical surfaces in the same Ring 3

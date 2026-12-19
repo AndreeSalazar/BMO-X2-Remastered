@@ -61,9 +61,8 @@ El reloj vive en el crate `bmo-ring3-audio`; ver [Crates de Ring 3](CRATES.md).
 
 `python -B -m tools doom_usb_live --clock --audio-1ms` usa el reloj Rust
 `no_std` en CPL3 y bloques de 48 cuadros stereo (192 bytes). Este reloj
-usa HPET sin truncarlo a milisegundos, mantiene los vencimientos absolutos
-y limita la recuperacion a ocho bloques por llamada. `--audio` conserva
-los bloques de 5 ms, pero usa el mismo reloj Rust: se retiro el reloj C
+usa HPET sin truncarlo a milisegundos y mantiene los vencimientos absolutos.
+`--audio` usa 5 ms por defecto y los dos modos comparten el reloj Rust: se retiro el reloj C
 duplicado. El mezclador C se conserva solo como referencia de host; el
 invitado mezcla en Rust y aun usa el anillo PCM local en C. No se agregan
 puertas ni se cambian fuentes de Ring 0.
@@ -102,16 +101,17 @@ python -B -m tools doom_usb_live --show --clock --hud --compositor --listen
 Al ver `Audio Windows listo`, entra a la partida y dispara con Ctrl o el
 boton izquierdo. Si el juego no recibe teclas, F4 recupera el foco. El
 mezclador de BMO publica PCM S16 stereo a 48 kHz en un anillo de 128
-bloques de 5 ms. El puente lo lee por QMP solo en localhost, no escribe
-en el invitado y descarta bloques atrasados en lugar de reproducirlos
-mucho despues. Windows recibe tandas de 20 ms con WinMM WaveOut. No se
+bloques de 5 ms por defecto. El puente lo lee por QMP solo en localhost,
+no escribe en el invitado y descarta bloques atrasados en lugar de
+reproducirlos mucho despues. Windows recibe tandas de unos 20 ms con
+WinMM WaveOut. No se
 modifica el volumen ni se lleva el dispositivo a Ring 0.
 
 El banco de Q35 comprobo 40 ms del flujo byte por byte contra la captura
 del disparo. El puente interactivo completo envio tres tandas silenciosas
 de 20 ms y Windows confirmo las tres. Esto no mide lo que llega al altavoz
 ni garantiza continuidad.
-No es un driver de BMO, no reproduce musica y no es el modo de 1 ms.
+No es un driver de BMO ni reproduce musica.
 Siguiente prueba: consumidor independiente con el juego detenido, y
 luego un backend de dispositivo virtual propio de BMO.
 
@@ -181,3 +181,37 @@ banco deja de enviar y espera activamente hasta el corte del ensayo;
 el consumidor usa WAIT, no espera activa. No es Doom pausado ni un
 driver de audio: falta conectar esta separacion a la partida antes
 de prometer continuidad audible o agregar musica y 7.1.
+
+## Bloques fijos de audio de 1 a 5 ms en la partida
+
+```powershell
+python -B -m tools doom_usb_live --show --clock --hud --compositor --listen --block-ms 1
+```
+
+`--block-ms` acepta 1, 2, 3, 4 o 5; se elige antes de arrancar y queda fijo
+hasta cerrar QEMU. El valor por defecto es 5. Para comparar sin abrir los
+parlantes, usa `--clock --audio --block-ms N`. `--audio-1ms` sigue siendo
+un alias del banco sin ventana. La captura dura 420 ms, divisible por los
+cinco valores. Cada bloque contiene 48 cuadros stereo por milisegundo.
+
+El recuperador procesa como maximo 40 ms de PCM por llamada, sea cual sea
+el bloque elegido. Asi el modo 1 ms no queda limitado a recuperar solo
+ocho milisegundos cuando el bucle de juego tarda mas en llamarlo. Esto no
+cambia la cadencia de Doom ni el tiempo de cuadro de MangoHud. Windows
+sigue juntando bloques en tandas de 20 ms (21 ms con bloques de 3 ms),
+asi que un bloque de 1 ms no equivale a latencia de salida de 1 ms.
+
+Una pasada Q35 con el mismo disparo, HUD y compositor a ganancia 100%:
+
+| Bloque | Bloques | Mayor hueco de servicio | Tanda de Windows |
+| ---: | ---: | ---: | ---: |
+| 1 ms | 420 | 26.68 ms | 20 ms |
+| 2 ms | 210 | 24.03 ms | 20 ms |
+| 3 ms | 140 | 24.15 ms | 21 ms |
+| 4 ms | 105 | 25.96 ms | 20 ms |
+| 5 ms | 84 | 25.03 ms | 20 ms |
+
+Los cinco PCM son identicos (20 160 cuadros); no se alcanzo el limite de
+recuperacion ni se recortaron muestras en esa pasada. Los huecos se miden
+en el reloj del invitado, no en altavoces. No es una comparacion de FPS
+ni una garantia de plazos de tiempo real.
