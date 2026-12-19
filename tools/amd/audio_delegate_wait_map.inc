@@ -51,6 +51,12 @@ ring3_stage:
     add rsi, 4096
     cmp rsi, r11
     jb .map
+%ifdef AUDIO_IOMMU
+    mov rax, 0x80000000fed8001b
+    mov [wait_h_pt+256*8], rax
+    add rax, 0x2000
+    mov [wait_h_pt+258*8], rax
+%endif
     mov ecx, 0xc0000080
     rdmsr
     or eax, 0x801 ; EFER.NXE y SCE.

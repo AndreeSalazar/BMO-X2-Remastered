@@ -175,3 +175,31 @@ El corte de Bus Master Enable del dispositivo virtual no sustituye la
 revocacion IOMMU. Queda probar la retirada de las traducciones y la
 recuperacion integrada con el mezclador y una partida, antes de pasar
 a una prueba de controlador fisico.
+
+## Revocacion AMD-Vi entre las dos generaciones de Ring 3
+
+    python -B -m tools audio_delegate --iommu --report build/host/audio-pair-rxuilpl9/report.json
+
+Variante Q35 TCG del mismo cliente suspendido. La unica entrada con
+traduccion valida pertenece a AC97 (00:1b.0). Puede leer una pagina
+exclusiva de descriptores y 29 paginas del PCM; no se conceden permisos
+de escritura ni hojas del cliente. La primera generacion usa la IOVA
+0x1000 para su lista, la segunda 0x40000, sobre los mismos marcos fisicos.
+
+La alarma vence con el motor activo. Despues de confirmar DCH y cortar
+Bus Master Enable, se retiran las 30 hojas y se espera el acuse escrito
+por AMD-Vi. El control solicita brevemente la lista retirada a la misma
+funcion, sin conceder ninguna hoja nueva: la traza registra rechazo en
+0x1000 y 0x1004, sin traduccion. Se detiene el control y recien entonces
+se concede la ventana de la segunda generacion. El mismo cliente Rust
+rechaza el handle viejo, espera al dispositivo y obtiene el clip exacto.
+Al finalizar, el banco retira las hojas nuevas y verifica otra vez el
+acuse y la tabla vacia. Ver [recibo](../../Reports/amd-audio-delegate-iommu.json).
+
+La traza valida cada base de pagina que devolvio la unidad y el RID.
+El acuse de Completion Wait no se infiere del WAV: se verifica tanto
+la palabra escrita en RAM como la posicion de la cola. Referencia:
+[especificacion AMD IOMMU, rev. 3.10](https://docs.amd.com/api/khub/documents/GD6kOXjzWsek8QUbn_qMvg/content#page=125).
+No es una instalacion fisica ni un controlador para la placa. Falta
+integrar audio continuo con el servicio residente y el juego, un censo
+seguro del grupo PCI real y las pruebas de dominio e IRQ en metal.

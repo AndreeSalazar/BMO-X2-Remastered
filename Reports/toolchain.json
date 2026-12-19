@@ -804,6 +804,7 @@
       "tools/amd/audio_delegate_wait_map.inc",
       "tools/amd/audio_delegate_user.rs",
       "tools/amd/audio_delegate_wait.ld",
+      "tools/amd/audio_delegate_iommu.inc",
       "ring3/input/client.ld",
       "ring3/input/call.rs",
       "kernel/entry/limine.inc"

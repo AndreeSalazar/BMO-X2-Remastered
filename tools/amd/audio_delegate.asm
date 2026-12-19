@@ -13,6 +13,15 @@ global _start, witness
 %define DCH 1
 %define LVBCI 4
 %define FIFOE 16
+%ifdef AUDIO_IOMMU
+    %define AUDIO_HI 0xffffffff80000000
+    %define AUDIO_RID 0xd8
+    %define IOMMU_MMIO (AUDIO_HI+0x100000)
+    %define IOMMU_RING (AUDIO_HI+0x102000)
+    %define IOVA_FIRST 0x1000
+    %define IOVA_SECOND 0x40000
+    %define AUDIO_DMA_PAGES ((PERIOD_BYTES*NUM_PERIODS+4095)/4096)
+%endif
 
 section .text progbits alloc exec nowrite align=16
 _start:
@@ -73,7 +82,12 @@ _start:
     out dx, eax
     mov dx, 0xcfc
     in ax, dx
+%ifdef AUDIO_IOMMU
+    and ax, ~4
+    or ax, 1
+%else
     or ax, 5
+%endif
     out dx, ax
 
     lea edx, [r13+0x2c]
@@ -98,13 +112,20 @@ _start:
     lea r14, [witness]
     call ring3_stage
 %endif
+%ifdef AUDIO_IOMMU
+    call iommu_start
+%endif
     call reopen_probe
 %endif
     lea rdi, [bdl]
+%ifdef AUDIO_IOMMU
+    mov eax, IOVA_SECOND+4096
+%else
     lea rax, [pcm]
     lea r8, [_start]
     sub rax, r8
     add rax, r15
+%endif
     mov ecx, NUM_PERIODS
 .descriptor:
     mov [rdi], eax
@@ -120,10 +141,14 @@ _start:
 %endif
 %endif
     lea edx, [r13+0x10]
+%ifdef AUDIO_IOMMU
+    mov eax, IOVA_SECOND
+%else
     lea rax, [bdl]
     lea r8, [_start]
     sub rax, r8
     add rax, r15
+%endif
     out dx, eax
     lea edx, [r13+0x15]
     mov al, NUM_PERIODS-1
@@ -194,6 +219,9 @@ _start:
     lea edx, [r13+0x1b]
     xor eax, eax
     out dx, al
+%ifdef AUDIO_IOMMU
+    call iommu_end
+%endif
     mov byte [r14+24], 1
     mov al, 'A'
     jmp stop
@@ -263,7 +291,9 @@ incbin "pcm.bin"
 times NUM_PERIODS*PERIOD_BYTES-($-pcm) db 0
 
 section .bss nobits alloc noexec write align=4096
+%ifndef AUDIO_IOMMU
 bdl: resb 32*8
+%endif
 alignb 16
 witness: resb 32
 %ifdef DELEGATE_IRQ
@@ -297,4 +327,8 @@ image_end:
 %ifdef RING3_WAIT
 %include "audio_delegate_wait_map.inc"
 %include "audio_delegate_wait_gate.inc"
+%endif
+
+%ifdef AUDIO_IOMMU
+%include "audio_delegate_iommu.inc"
 %endif

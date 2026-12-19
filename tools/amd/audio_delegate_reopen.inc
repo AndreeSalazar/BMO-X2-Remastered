@@ -9,10 +9,14 @@ reopen_probe:
     mov ax, 0x8000
     out dx, ax
     lea rdi, [bdl]
+%ifdef AUDIO_IOMMU
+    mov eax, IOVA_FIRST+4096
+%else
     lea r8, [_start]
     lea rax, [pcm]
     sub rax, r8
     add rax, r15
+%endif
     mov ecx, NUM_PERIODS
 .descriptors:
     mov [rdi], eax
@@ -20,15 +24,22 @@ reopen_probe:
     mov dword [rdi+4], NUM_PERIODS*PERIOD_WORDS
     add rdi, 8
     loop .descriptors
+%ifdef AUDIO_IOMMU
+    mov eax, IOVA_FIRST
+%else
     lea rax, [bdl]
     sub rax, r8
     add rax, r15
+%endif
     lea edx, [r13+0x10]
     out dx, eax
     lea edx, [r13+0x15]
     mov al, NUM_PERIODS-1
     out dx, al
     call irq_setup
+%ifdef AUDIO_IOMMU
+    call reopen_master_on
+%endif
     lea edx, [r13+0x1b]
     mov al, 1 ; Sin permiso de avisar: el respaldo debe vencer.
     out dx, al
@@ -94,6 +105,9 @@ reopen_probe:
     test ax, 4
     jnz fail
     mov [r14+54], ax
+%ifdef AUDIO_IOMMU
+    call iommu_revoke_first
+%endif
     mov byte [r14+61], 1
     mov byte [r14+60], 2
     mov al, 1

@@ -25,11 +25,16 @@ SECTIONS {
     ASSERT(SIZEOF(.text.wait_tables) <= 512, "descriptores de espera AC97")
     ASSERT(SIZEOF(.text.wait_setup) <= 512, "mapa de espera AC97")
     ASSERT(SIZEOF(.text.wait_gate) <= 512, "puerta de espera AC97")
+    .text.iommu_setup : { *(.text.iommu_setup) } :code
+    .text.iommu_retire : { *(.text.iommu_retire) } :code
+    ASSERT(SIZEOF(.text.iommu_setup) <= 512, "mapa DMA de prueba")
+    ASSERT(SIZEOF(.text.iommu_retire) <= 512, "retiro DMA de prueba")
     .limine_requests ALIGN(4096) : { __audio_control = .; KEEP(*(.limine_requests)) *(.wait_meta) } :control
     .pcm ALIGN(4096) : { __audio_bank = .; *(.pcm) } :pcm
     .user_audio ALIGN(4096) : { *(.user_audio) } :pcm
     .bss ALIGN(4096) (NOLOAD) : { __audio_state = .; *(.bss) } :state
     .wait_state ALIGN(4096) (NOLOAD) : { *(.wait_state) } :state
+    .audio_iommu_state ALIGN(4096) (NOLOAD) : { *(.audio_iommu_state) } :state
     __audio_image_end = .;
     ASSERT(SIZEOF(.bss) <= 4096, "estado fixture AC97")
     /DISCARD/ : { *(.comment) *(.note*) }

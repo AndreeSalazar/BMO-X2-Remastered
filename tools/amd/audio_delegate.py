@@ -1,6 +1,7 @@
 """AC97 Q35: BMO entrega un lote DMA; el CPU calcula entre dos lecturas."""
 import argparse
 import json
+import re
 import struct
 import tempfile
 import wave
@@ -73,7 +74,7 @@ def user_client(folder,reopen):
 
 
 def build(folder, raw, send, irq=False, suppress=False, oneshot=False, reopen=False,
-          metadata=None, cancel=False):
+          metadata=None, cancel=False, iommu=False):
     folder.mkdir()
     (folder/"pcm.bin").write_bytes(raw)
     client=user_client(folder,reopen) if metadata is not None else None
@@ -83,6 +84,7 @@ def build(folder, raw, send, irq=False, suppress=False, oneshot=False, reopen=Fa
         *(["-DSUPPRESS_IRQ=1"] if suppress else []),*(["-DONE_SHOT=1"] if oneshot else []),
         *(["-DREOPEN=1"] if reopen else []),
         *(["-DRING3_WAIT=1"] if client is not None else []),*(["-DWAIT_CANCEL=1"] if cancel else []),
+        *(["-DAUDIO_IOMMU=1"] if iommu else []),
         "-I",folder.as_posix()+"/","-I","kernel/","-I","tools/amd/","-o",obj,ASM)
     run(LLVM/"ld.lld.exe","-T",LD if client is None else "tools/amd/audio_delegate_wait.ld",
         "-z","max-page-size=4096","--build-id=none",obj,"-o",elf)
@@ -107,7 +109,7 @@ def build(folder, raw, send, irq=False, suppress=False, oneshot=False, reopen=Fa
     rx=image[code[2]:code[2]+code[5]]
     cpu=capstone.Cs(capstone.CS_ARCH_X86,capstone.CS_MODE_64)
     ops=list(cpu.disasm(rx,H))
-    require(sum(i.size for i in ops)==len(rx) and len(rx)<=(3072 if client is not None else (2048 if oneshot else (1536 if irq else 1024))),"cobertura de RX")
+    require(sum(i.size for i in ops)==len(rx) and len(rx)<=(4096 if iommu else (3072 if client is not None else (2048 if oneshot else (1536 if irq else 1024)))),"cobertura de RX")
     between=[i.mnemonic for i in ops if symbols["_start.work"]<=i.address<
              symbols["_start.work_end"]]
     require(between==["add","dec","jne"],"el bucle de trabajo toca el dispositivo")
@@ -117,15 +119,16 @@ def build(folder, raw, send, irq=False, suppress=False, oneshot=False, reopen=Fa
     return image,symbols["witness"],len(rx)
 
 
-def config(args,_name,bridge):
+def config(args,_name,bridge,iommu=False):
     require(not bridge,"fixture sin puente")
     # Preservar solo firmware, disco sintetico VGA y debug del banco comun.
     stop=args.index("amd-iommu,dma-remap=on")-1
-    return args[:stop]+["-device","AC97,addr=1b.0,audiodev=capture",
+    amdvi=["-device","amd-iommu,dma-remap=on"] if iommu else []
+    return args[:stop]+amdvi+["-device","AC97,addr=1b.0,audiodev=capture",
         "-audiodev","wav,id=capture,path=capture.wav,out.frequency=48000,out.channels=2,out.format=s16"]
 
 
-def verify_wait_maps(m,case,metadata):
+def verify_wait_maps(m,case,metadata,iommu=False):
     s=metadata["symbols"]
     root_low=m.memory(s["wait_root"])
     base=(root_low&~0xfff)-(s["wait_u_pdpt"]-H)
@@ -150,15 +153,70 @@ def verify_wait_maps(m,case,metadata):
         if va>=s["__audio_control"]: flags|=1<<63
         if s["__audio_control"]<=va<s["__audio_bank"] or va>=s["__audio_state"]: flags|=2
         high[index]=base+va-H|flags
+    if iommu:
+        high.update({256:0x80000000fed8001b,258:0x80000000fed8201b})
     tables["wait_h_pt"]=high
     for table,wanted in tables.items():
         got=struct.unpack_from("<512Q",maps,s[table]-s["wait_root"])
         require(all((pte&~0x60 if i in wanted else pte)==wanted.get(i,0)
                     for i,pte in enumerate(got)),"permisos fuera de perfil: "+table)
+    return base
+
+
+def verify_iommu(m,case,metadata,base,witness):
+    syms=metadata["symbols"]
+    acks=m.memory(witness+104)
+    pages=(PERIOD_BYTES*PERIODS+PAGE-1)//PAGE
+    first_ack=32+(pages+2)*16
+    final_ack=first_ack+(pages+2)*16
+    require((acks&0xffffffff,acks>>32)==(first_ack,final_ack) and
+            m.memory(syms["audio_dma_ack"])==final_ack,"invalidaciones IOMMU sin acuse")
+    for name,size in (("audio_dma_pt",PAGE),("audio_dma_dte",2*PAGE)):
+        m.command("pmemsave",val=base+syms[name]-H,size=size,filename=name+".bin")
+    require(not any((case/"audio_dma_pt.bin").read_bytes()),"hojas DMA aun presentes")
+    dte=(case/"audio_dma_dte.bin").read_bytes()
+    entry=(1<<61)|(base+syms["audio_dma_pt"]-H)|0x203
+    table=bytearray(2*PAGE)
+    struct.pack_into("<4Q",table,0xd8*32,entry,1,0,0)
+    require(dte==table,"permisos DMA distintos del RID AC97 de solo lectura")
+    trace=(case/"trace").read_text()
+    fault_matches=list(re.finditer(r"amdvi_page_fault .*?address (0x[0-9a-f]+)",trace))
+    fault_offsets=[int(q[1],16) for q in fault_matches]
+    require(fault_offsets==[0x1000,0x1004],"la lectura de la lista retirada no fue denegada")
+    waits=list(re.finditer(r"amdvi_completion_wait .*?address (0x\w+) and store data (0x\w+)",trace))
+    ack_address=base+syms["audio_dma_ack"]-H
+    require([(int(q[1],16),int(q[2],16)) for q in waits]==
+            [(ack_address,n) for n in (32,first_ack,final_ack)] and
+            waits[1].end()<fault_matches[0].start()<waits[2].start(),
+            "orden del acuse y rechazo IOMMU")
+    translations=[(match.start(),match[1],int(match[2],16),int(match[3],16)) for match in re.finditer(
+        r"amdvi_translation_result devid: (\S+) gpa (0x\w+) hpa (0x\w+)",trace)]
+    admitted=[(pos,rid,io,hpa) for pos,rid,io,hpa in translations if hpa]
+    require(admitted and all(rid=="00:1b.0" for _,rid,_,_ in admitted),"traduccion de otro RID")
+    old,new=0x1000,0x40000
+    bdl=base+syms["bdl"]-H
+    pcm=base+syms["pcm"]-H
+    split=fault_matches[0].start()
+    require([io for _,rid,io,hpa in translations if not hpa and rid=="00:1b.0"]==fault_offsets,
+            "los accesos negados no deben traducirse")
+    for pos,_,io,hpa in admitted:
+        low=old if pos<split else new
+        require(low<=io<low+(pages+1)*PAGE,"IOVA fuera del prestamo")
+        offset=(io-low)&~(PAGE-1) # La traza informa la base fisica de la hoja.
+        want=bdl+offset if offset<PAGE else pcm+offset-PAGE
+        require(hpa==want,"traduccion FISICA incorrecta")
+    require(any(io==old and hpa==bdl for _,_,io,hpa in admitted) and
+            any(io==new and hpa==bdl for _,_,io,hpa in admitted),"no se probo la misma lista fisica")
+    require(len(re.findall(r"amdvi_pages_inval .*?domain 0x1\b",trace))==2*(pages+1),
+            "invalidaciones de hojas distintas")
+    return dict(iommu_requester="00:1b.0",iommu_read_only=True,old_iova=old,new_iova=new,
+                old_iova_denied=True,validated_dma_translations=len(admitted),
+                first_revocation_ack=first_ack,final_revocation_ack=final_ack,
+                first_dma_fault_offsets=fault_offsets,io_tables_clear=True)
 
 
 def observe(m,case,witness,send,irq=False,expect_device=False,oneshot=False,reopen=False,
-            metadata=None,cancel=False):
+            metadata=None,cancel=False,iommu=False):
     require((case/"debug.log").read_bytes()==b"A","fixture AC97 no completo")
     before_after=m.memory(witness)
     checksum=m.memory(witness+8)
@@ -201,7 +259,7 @@ def observe(m,case,witness,send,irq=False,expect_device=False,oneshot=False,reop
         require((waits,cancels,closed,stale,receipt,code)==
                 ((0,1,1,1,3,-6) if cancel else (1,0,1,1,1,0) if expect_device else (1,0,1,1,2,-4)),
                 "recibo de Ring 3 incorrecto")
-        verify_wait_maps(m,case,metadata)
+        base=verify_wait_maps(m,case,metadata,iommu)
         row.update(ring3_reply=code,ring3_event=receipt,ring3_wait_calls=waits,
                    ring3_cancel_calls=cancels,stale_handle_rejected=True,
                    ring3_dma_memory=False,ring3_user_pages=2,
@@ -212,8 +270,12 @@ def observe(m,case,witness,send,irq=False,expect_device=False,oneshot=False,reop
         next_lot=m.memory(witness+56)
         bdl=m.memory(witness+64)
         first_bdl,second_bdl=bdl&0xffffffff,bdl>>32
-        require(0x100000<=first_bdl<128*1024*1024 and first_bdl==second_bdl and
-                first_bdl%16==0,"lista fisica no reutilizada")
+        if iommu:
+            require((first_bdl,second_bdl)==(0x1000,0x40000),"generaciones IOVA distintas")
+            row.update(verify_iommu(m,case,metadata,base,witness))
+        else:
+            require(0x100000<=first_bdl<128*1024*1024 and first_bdl==second_bdl and
+                    first_bdl%16==0,"lista fisica no reutilizada")
 
         status,civ,retained,halted,command=struct.unpack("<HBBHH",struct.pack("<Q",first))
         stale,accepted,_,_,epoch,eligible,_,_=struct.pack("<Q",next_lot)
@@ -242,14 +304,15 @@ def main():
     clock.add_argument("--reopen",action="store_true",help="Vencer con DMA activa y probar una reapertura")
     clock.add_argument("--ring3",action="store_true",help="CPL3 recibe fin, plazo o cancelacion")
     clock.add_argument("--ring3-reopen",action="store_true",help="Reanudar el mismo cliente Rust con otra generacion")
+    clock.add_argument("--iommu",action="store_true",help="Reapertura CPL3 con revocacion AMD-Vi")
     opts=parser.parse_args()
     raw=source(opts.report)
     folder=Path(tempfile.mkdtemp(prefix="audio-delegate-",dir=ROOT/"build/host")).relative_to(ROOT)
     print(folder,flush=True)
     cases={}
     runs=[("run",True),("held",False)]
-    reopen=opts.reopen or opts.ring3_reopen
-    ring3=opts.ring3 or opts.ring3_reopen
+    reopen=opts.reopen or opts.ring3_reopen or opts.iommu
+    ring3=opts.ring3 or opts.ring3_reopen or opts.iommu
     oneshot=opts.oneshot or reopen or ring3
     special=opts.irq or oneshot
     if reopen:
@@ -262,11 +325,11 @@ def main():
         meta={} if ring3 else None
         cancel=label=="cancelled"
         image,witness,size=build(folder/(label+"-build"),raw,send,special,label=="masked",
-                                  oneshot,reopen,meta,cancel)
+                                  oneshot,reopen,meta,cancel,opts.iommu)
         case=(folder/label).resolve()
         row=boot(case,image,lambda m,c,p:observe(m,c,witness,send,special,label in ("run","reopened"),
-                                                  oneshot,reopen,meta,cancel),
-                 configure_machine=config)
+                                                  oneshot,reopen,meta,cancel,opts.iommu),
+                 configure_machine=lambda a,n,b:config(a,n,b,opts.iommu))
         captured,header_rebuilt=capture(case/"capture.wav")
         if send and not cancel:
             at=captured.find(raw)
@@ -286,7 +349,7 @@ def main():
         report.update(completion_mode="ac97_intx_or_rtc_alarm" if oneshot else "ac97_intx_or_pit_deadline",
                       guest_wait="cpl3_wait_sti_hlt" if ring3 else "sti_hlt", no_poll_in_wait=True)
     if reopen:
-        report.update(reopen=True, same_boot=True, iommu_revocation=False)
+        report.update(reopen=True, same_boot=True, iommu_revocation=opts.iommu)
     (folder/"report.json").write_text(json.dumps(report,indent=2)+"\n","ascii")
     print("GREEN: DMA QEMU avanzo durante un lote CPU sin E/S intermedia")
 
