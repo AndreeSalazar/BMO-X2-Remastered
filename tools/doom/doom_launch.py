@@ -180,6 +180,10 @@ def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud
         evidence["bmo_audio_capture"]=syms["bmo_audio_capture"]
         info["audio"]="pcm-probe"
         info["audio_block_ms"]=audio
+        if audio==5:
+            for key in ("stream","stream_head","stream_trigger"):
+                name="bmo_audio_"+key
+                evidence[name]=syms[name]
     if compositor:
         evidence["bmo_compositor_witness"]=syms["bmo_compositor_witness"]
     if clock:

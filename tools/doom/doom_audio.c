@@ -22,6 +22,11 @@ volatile int16_t bmo_audio_capture[CAPTURE_BLOCKS*BMO_AUDIO_SAMPLES];
 /* Disparos, bloques capturados, producidos, silencios por falta, clips,
    atraso maximo en ticks HPET, alias DSPISTOL, primera voz admitida. */
 volatile uint64_t bmo_audio_witness[15];
+#if BMO_AUDIO_FRAMES == 240
+enum { STREAM_BLOCKS=128 };
+volatile int16_t bmo_audio_stream[STREAM_BLOCKS][BMO_AUDIO_SAMPLES];
+volatile uint64_t bmo_audio_stream_head,bmo_audio_stream_trigger;
+#endif
 
 static uint32_t little32(const uint8_t *p)
 {
@@ -94,6 +99,9 @@ static int start(sfxinfo_t *sfx,int channel,int vol,int pan)
     if (j==8) {
         if (!bmo_audio_witness[0]) {
             capture_armed=1;
+#if BMO_AUDIO_FRAMES == 240
+            bmo_audio_stream_trigger=bmo_audio_stream_head;
+#endif
             bmo_audio_witness[6]=(uint64_t)sfx->lumpnum;
             bmo_audio_witness[7]=(uint64_t)channel+1;
             const struct bmo_voice *v=&mixer.voices[channel];
@@ -143,6 +151,12 @@ void bmo_doom_audio_service(uint64_t now)
         }
         const int16_t *pcm=bmo_pcm_consume(&pipe,&read);
         if (!pcm) return;
+#if BMO_AUDIO_FRAMES == 240
+        if (bmo_audio_stream_head==UINT64_MAX) return;
+        volatile int16_t *slot=bmo_audio_stream[bmo_audio_stream_head%STREAM_BLOCKS];
+        for (unsigned j=0;j<BMO_AUDIO_SAMPLES;++j) slot[j]=pcm[j];
+        ++bmo_audio_stream_head;
+#endif
         if (capture_armed && bmo_audio_witness[1]<CAPTURE_BLOCKS) {
             const size_t off=(size_t)bmo_audio_witness[1]*BMO_AUDIO_SAMPLES;
             if (!off) bmo_audio_witness[14]=now;

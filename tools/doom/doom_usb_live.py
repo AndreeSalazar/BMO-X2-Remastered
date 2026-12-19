@@ -9,6 +9,7 @@ from pathlib import Path
 
 from tools.core.resources import process_seconds
 from tools.doom.doom_audio_proof import BYTES, FRAMES, verify as verify_audio
+from tools.doom.doom_audio_stream import BLOCK_BYTES, Stream, listen
 from tools.doom.doom_guest import png
 from tools.doom.doom_launch import launch
 from tools.doom.doom_usb_input import key, move
@@ -343,7 +344,11 @@ def observe(m,case,l,entries,plan,proc=None):
         wait("PCM del disparo",lambda state:audio_fields()[1]==blocks)
         words=audio_fields()
         address=base+l["doom_data"]+marks["bmo_audio_capture"]-segment["va"]
-        audio_proof=verify_audio(ram(address,BYTES),words,case,block_ms)
+        raw=ram(address,BYTES)
+        audio_proof=verify_audio(raw,words,case,block_ms)
+        if block_ms==5:
+            # Los primeros 40 ms deben llegar por el mismo puente de juego.
+            audio_proof["stream_blocks"]=Stream(m,case,base,l,plan).verify_capture(raw[:8*BLOCK_BYTES])
     if plan.get("scanout"):
         send(key("f5",True))
         wait("F5 devuelve foco",lambda s:s["focus"]==0 and s["last_word"]==0x1013e)
@@ -428,8 +433,14 @@ def main():
                       help="Capturar PCM con reloj Rust y bloques de 5 ms; requiere --clock")
     mode.add_argument("--audio-1ms",dest="audio",action="store_const",const=1,
                       help="Capturar PCM con reloj Rust y bloques de 1 ms; requiere --clock")
+    p.add_argument("--listen",action="store_true",help="Enviar PCM de QEMU a Windows; requiere --show --clock")
     args=p.parse_args()
-    require(not args.audio or (args.clock and not args.show),"--audio solo captura PCM y requiere --clock")
+    if args.listen:
+        if not (args.show and args.clock and not args.audio):
+            p.error("--listen exige --show --clock sin perfil de captura")
+        args.audio=5
+    elif args.audio and (args.show or not args.clock):
+        p.error("--audio y --audio-1ms son bancos sin ventana; requieren --clock")
     autofocus=args.autofocus or args.show
     video=args.video or args.show or args.hud or args.clock or autofocus or args.compositor
     require(video or not args.full_rows,"--full-rows requiere salida de video")
@@ -456,7 +467,8 @@ def main():
         print("Entrada activa al inicio. F5 o Super liberan; F4 reactiva. Cierra QEMU para salir.",flush=True)
         if args.compositor:
             print("F6 mueve el panel; F7 retira Doom; F8 vuelve a mostrarlo.",flush=True)
-        boot((folder/"live").resolve(),blob,None,configure_machine=machine,
+        listener=(lambda m,c,p:listen(m,c,p,l,plan,RAM)) if args.listen else None
+        boot((folder/"live").resolve(),blob,listener,configure_machine=machine,
              interactive=True,interactive_title="BMO-X2_R / Freedoom Q35")
         return
     result=boot((folder/"run").resolve(),blob,lambda m,c,p:observe(m,c,l,entries,plan,p),

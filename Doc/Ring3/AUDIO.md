@@ -1,8 +1,8 @@
 # Audio: voces, mezcla y reloj
 
-Estado: PCM verificado en Q35. No hay dispositivo de audio en este
-perfil ni se instala nada en metal. El sumidero del banco produce una
-captura, no reproduce por los altavoces.
+Estado: PCM verificado en Q35. Sin dispositivo de audio en el invitado
+ni instalacion en metal. El modo normal sigue mudo; el puente opcional
+entrega el PCM del invitado a Windows.
 
 ## Lo que se rescata del BMO-X original
 
@@ -91,3 +91,25 @@ descarta cortes en un dispositivo, ya que este banco no tiene uno.
 Mantener 5 ms como referencia. Para aprobar el modo de 1 ms, medir un
 consumidor planificado de forma independiente, con Doom pausado y sin
 sondeo continuo, y luego medir continuidad y latencia en un dispositivo.
+
+## Escuchar en QEMU desde Windows
+
+```powershell
+python -B -m tools doom_usb_live --show --clock --hud --compositor --listen
+```
+
+Al ver `Audio Windows listo`, entra a la partida y dispara con Ctrl o el
+boton izquierdo. Si el juego no recibe teclas, F4 recupera el foco. El
+mezclador de BMO publica PCM S16 stereo a 48 kHz en un anillo de 128
+bloques de 5 ms. El puente lo lee por QMP solo en localhost, no escribe
+en el invitado y descarta bloques atrasados en lugar de reproducirlos
+mucho despues. Windows recibe tandas de 20 ms con WinMM WaveOut. No se
+modifica el volumen ni se lleva el dispositivo a Ring 0.
+
+El banco de Q35 comprobo 40 ms del flujo byte por byte contra la captura
+del disparo. El puente interactivo completo envio tres tandas silenciosas
+de 20 ms y Windows confirmo las tres. Esto no mide lo que llega al altavoz
+ni garantiza continuidad.
+No es un driver de BMO, no reproduce musica y no es el modo de 1 ms.
+Siguiente prueba: consumidor independiente con el juego detenido, y
+luego un backend de dispositivo virtual propio de BMO.

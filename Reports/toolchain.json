@@ -405,6 +405,10 @@
       "tools.doom.doom_iwad",
       "tools.platform.platform_contract"
     ],
+    "tools.doom.doom_audio_stream": [
+      "tools.doom.doom_waveout",
+      "tools.platform.platform_contract"
+    ],
     "tools.doom.doom_color": [
       "tools.desktop.display_bench",
       "tools.desktop.display_contract",
@@ -495,11 +499,15 @@
     "tools.doom.doom_usb_live": [
       "tools.core.resources",
       "tools.doom.doom_audio_proof",
+      "tools.doom.doom_audio_stream",
       "tools.doom.doom_guest",
       "tools.doom.doom_launch",
       "tools.doom.doom_usb_input",
       "tools.doom.doom_usb_layout",
       "tools.input.input_bench",
+      "tools.platform.platform_contract"
+    ],
+    "tools.doom.doom_waveout": [
       "tools.platform.platform_contract"
     ],
     "tools.doom.mangohud_check": [
@@ -817,6 +825,10 @@
       "ring3/audio/src/doom_ffi.rs",
       "tools/doom/audio_contract_probe.c"
     ],
+    "tools.doom.doom_audio_stream": [
+      "tools/doom/doom_audio.c",
+      "ring3/audio/pcm.h"
+    ],
     "tools.doom.doom_audio_proof": [
       "tools/doom/doom_audio.c",
       "ring3/audio/pcm.c",
@@ -1011,6 +1023,7 @@
     "tools.desktop.refresh",
     "tools.desktop.surface_guard",
     "tools.doom.doom_host",
+    "tools.doom.doom_waveout",
     "tools.doom.native_c",
     "tools.input.bridge_contract",
     "tools.input.input_dma",
@@ -1030,6 +1043,7 @@
     "tools.desktop.live_contract",
     "tools.amd.pair_contract",
     "tools.doom.doom_abi",
+    "tools.doom.doom_audio_stream",
     "tools.desktop.surface_pair_check",
     "tools.doom.audio_contract_check",
     "tools.doom.doom_input_check",

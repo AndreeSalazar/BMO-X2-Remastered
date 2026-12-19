@@ -52,18 +52,22 @@ def boot(case,image,observe,bridge=False,local=False,configure_machine=configure
         visible_args=controller_args(q)
         if interactive_title is not None:
             visible_args=configure_machine(visible_args,case.name,False)
-        subprocess.run([*visible_args,"-global","hpet.msi=on","-name",
-                        interactive_title or "BMO-X2_R / USB Desktop"],
-                       cwd=case,check=True)
-        return
+        visible_args += ["-global","hpet.msi=on","-name",
+                         interactive_title or "BMO-X2_R / USB Desktop"]
+        if observe is None:
+            subprocess.run(visible_args,cwd=case,check=True)
+            return
     with socket.socket() as sock:
         sock.bind(("127.0.0.1",0))
         addr=sock.getsockname()
-    args=configure_machine(controller_args(q),case.name,bridge)+["-display","none","-no-shutdown","-trace","enable=amdvi_*,file=trace","-qmp",f"tcp:127.0.0.1:{addr[1]},server=on,wait=off"]
+    args=(visible_args if interactive else
+          configure_machine(controller_args(q),case.name,bridge)+
+          ["-display","none","-no-shutdown","-trace","enable=amdvi_*,file=trace"])
+    args+=["-qmp",f"tcp:127.0.0.1:{addr[1]},server=on,wait=off"]
     if case.name.startswith("usb_b_fence"):
         (case/"events").write_text("amdvi_*\npci_cfg_write\nusb_xhci_reset\n","ascii")
         args[args.index("-trace")+1] = "events=events,file=trace"
-    if case.name != "no_msi":
+    if not interactive and case.name != "no_msi":
         args += ["-global", "hpet.msi=on"]
     with subprocess.Popen(args,cwd=case) as proc:
         try:
@@ -82,7 +86,8 @@ def boot(case,image,observe,bridge=False,local=False,configure_machine=configure
                     time.sleep(.02)
                 time.sleep(.25)
                 result=observe(m,case,proc)
-                m.command("quit")
+                if not interactive and proc.poll() is None:
+                    m.command("quit")
             proc.wait(timeout=5)
             return result
         finally:

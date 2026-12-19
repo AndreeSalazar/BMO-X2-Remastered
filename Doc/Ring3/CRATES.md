@@ -15,7 +15,8 @@ python -B -m tools doom_usb_live --show --clock --hud --compositor
 
 WASD o flechas para moverse, raton para girar, Ctrl para disparar y
 E o Espacio para usar. F5 o Super suelta el foco; F4 lo devuelve.
-Es Freedoom dentro de BMO en Q35, todavia sin audio audible.
+Es Freedoom dentro de BMO en Q35, mudo por defecto. En Windows, agrega
+`--listen` para probar el [puente de audio](AUDIO.md#escuchar-en-qemu-desde-windows).
 
 ## Validar los crates
 

@@ -84,7 +84,9 @@ are now skipped after the first completed frame. Add `--full-rows` to
 retest the original 600-row transfer path.
 `python -B -m tools doom_usb_live --clock --audio` tests Freedoom sound
 effects in Ring 3 and exports the captured pistol PCM as a WAV. It does
-not open a guest sound device or the host speakers. See
+not open a guest sound device or the host speakers. On Windows, add
+`--listen` to the interactive `--show --clock` command for the experimental
+QMP playback bridge. See
 [the audio contract](Doc/Ring3/AUDIO.md). The new audio crate and existing USB HID decoder
 share a [Ring 3 Cargo workspace](Doc/Ring3/CRATES.md).
 Add `--compositor` to preview two logical surfaces in the same Ring 3

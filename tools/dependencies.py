@@ -62,6 +62,7 @@ EXTERNAL = {
                                       "ring3/Cargo.lock","ring3/audio/Cargo.toml","ring3/audio/src/lib.rs",
                                       "ring3/audio/src/clock.rs","ring3/audio/src/doom_ffi.rs",
                                       "tools/doom/audio_contract_probe.c"],
+    "tools.doom.doom_audio_stream":["tools/doom/doom_audio.c","ring3/audio/pcm.h"],
     "tools.doom.doom_audio_proof":["tools/doom/doom_audio.c","ring3/audio/pcm.c","ring3/audio/pcm.h"],
     "tools.doom.doom_usb_layout":["kernel/doom_usb/manifest.json","kernel/doom_usb/doom_usb_map.inc","kernel/doom_usb/doom_usb_payload.inc",
                                  "kernel/doom_usb/doom_hud_receipt.inc",
