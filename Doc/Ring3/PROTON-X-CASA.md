@@ -87,6 +87,17 @@ traduce las operaciones compatibles a [VERRANO](VERRANO.md). Si falta
 una funcion obligatoria, registrar el rechazo sin otorgar acceso directo
 al hardware. Abrir la tienda no acredita la ejecucion de un titulo.
 
+Para llevar el metodo del [inventario de Doom](PRIMER-JUEGO.md) a Steam,
+registrar primero el binario y ABI concretos que se quieren probar; el
+cliente, sus auxiliares y un juego tienen inventarios distintos. Por
+ejemplo, separar carga de procesos y bibliotecas, archivos instalados
+de solo lectura, datos privados de escritura, IPC y red, audio y
+presentacion. Para cada grupo anotar: importacion o solicitud observada,
+proveedor y alcance, error si falta, y prueba reproducible. Inventario
+estatico y actividad observada se registran por separado. Esto es un
+orden de integracion, no una lista verificada de requisitos de Steam.
+No abrir permisos de red o escritura solo porque un binario los declara.
+
 ## Pruebas en orden
 
 1. Comparar vectores en Windows con el banco de Plataforma de prueba.

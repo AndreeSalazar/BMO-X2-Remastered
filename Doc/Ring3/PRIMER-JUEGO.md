@@ -239,6 +239,37 @@ No hay partida ni FPS medidos.
 Ver [contratos reutilizables de Ring 3](CONTRATOS-REUTILIZABLES.md)
 para las reglas y pruebas que se pueden aplicar a otras apps.
 
+## Que pide Doom y quien lo atiende
+
+`python -B -m tools doom_elf` guarda en `abi.json` cada simbolo pendiente
+y, en `pending_contracts`, agrupa sus objetos solicitantes por contrato.
+El banco falla si aparece una importacion sin clasificar. Este inventario
+sale del ELF y sus objetos, no de ejecutar el motor. Una importacion
+enlaza una funcion; no implica que cada partida tome esa ruta ni que
+haga falta una syscall por funcion.
+
+| Necesidad | Ejemplo | Estado y alcance |
+| --- | --- | --- |
+| Leer datos | `fopen`, `fread`, `fseek`, `ftell`, `fclose` | El proveedor del banco solo reconoce el IWAD prestado. Lee desde RAM; no traduce una ruta a un disco. |
+| Memoria y diagnostico | `malloc`, `free`, `printf`, `fwrite` | Rutinas locales ya probadas. `fwrite` reconoce los canales de diagnostico; no escribe partidas. |
+| Tiempo y espera | `bmo_doom_time_ms`, `bmo_doom_wait_ms` | Pendiente el servicio real. |
+| Entrada y video | `bmo_doom_take_key`, `bmo_doom_present` | Pendientes foco y compositor real. La prueba A/B/C va primero. |
+| Conversion y calculo C | `atof`, `sscanf`, `fabs` | Pendientes en Ring 3; no precisan permiso de dispositivo. |
+| Salida del proceso | `exit` | Pendiente la retirada del cliente y sus recursos, sin detener otros servicios. |
+| Directorios y guardados | `mkdir`, `remove`, `rename` | Pendiente un proveedor autorizado. El motor intenta crear directorios aun en la configuracion inicial; borrar y renombrar aparecen en el guardado. |
+
+El primer perfil debe ser **jugable sin persistencia**: prestar solo el
+IWAD, cargar el motor con su heap y pila, verificar el primer cuadro y
+movimiento, y salir limpiamente. Los intentos de escribir o crear
+directorios sin permiso deben fallar con un resultado explicito; no
+simular que se guardo una partida. Comprobar en la ejecucion que Doom
+puede continuar con valores por defecto. En el siguiente perfil, probar
+partidas en un espacio privado en RAM antes de usar un disco virtual.
+El guardado actual de Doom borra el destino antes de renombrar su
+temporal; no usar esa secuencia como evidencia de reemplazo seguro.
+Adaptar el guardado a un reemplazo confirmado que preserve la version
+anterior si el nuevo dato no llega a publicarse.
+
 ## Orden para QEMU
 
 1. **Superficie persistente.** El [escritorio](ESCRITORIO-QEMU.md)

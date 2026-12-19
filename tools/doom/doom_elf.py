@@ -21,6 +21,33 @@ ARCHIVE = ROOT/"build/host/doom-toolchain"/(MUSL+".tar.gz")
 ELF = b"\x7fELF\x02\x01\x01"
 
 
+PENDING_CONTRACTS = {
+    "clock_and_wait": ("bmo_doom_time_ms","bmo_doom_wait_ms"),
+    "keyboard": ("bmo_doom_take_key",),
+    "video": ("bmo_doom_present",),
+    "local_c": ("atof","fabs","sscanf"),
+    "process_exit": ("exit",),
+    "private_storage": ("mkdir","remove","rename"),
+}
+
+
+def classify_pending(symbols_in_elf, referenced_by):
+    groups = {}
+    labels = [sym for items in PENDING_CONTRACTS.values() for sym in items]
+    require(len(set(labels))==len(labels),"simbolo en mas de un contrato")
+    unknown = set(symbols_in_elf)-set(labels)
+    require(not unknown,"importaciones sin contrato: "+", ".join(sorted(unknown)))
+    for contract,items in PENDING_CONTRACTS.items():
+        group = {}
+        for sym in items:
+            if sym in symbols_in_elf:
+                require(referenced_by.get(sym),"sin objeto solicitante: "+sym)
+                group[sym] = referenced_by[sym]
+        if group:
+            groups[contract] = group
+    return groups
+
+
 def headers(folder, archive):
     # Solo declaraciones de una referencia de libc, no se enlaza musl/Linux.
     require(archive.is_file() and sha256(archive.read_bytes())==MUSL_DIGEST,"cabeceras musl sin fijar")
@@ -124,11 +151,13 @@ def build(folder, archive):
             "canales locales de diagnostico no enlazados")
     require(not any(s.startswith("__imp_") or s in ("syscall","ioctl","system","popen") for s in imports),
             "importacion directa al SO anfitrion")
+    groups = classify_pending(imports,symbols(objects))
     data = dict(state="host",linked_relocatable=True,motor_in_guest=False,
                 compiler=run(clang,"--version").splitlines()[0],upstream=PIN,
                 format="ELF64 x86-64 (SysV)",linux_libc_linked=False,
                 header_sha256=MUSL_DIGEST,units=[p.name for p in units]+[Path(p).name for p in runtime],
-                unresolved=sorted(imports),engine_sha256=sha256(out.read_bytes()))
+                unresolved=sorted(imports),pending_contracts=groups,
+                engine_sha256=sha256(out.read_bytes()))
     (folder/"abi.json").write_text(json.dumps(data,indent=2)+"\n","ascii",newline="\n")
     print("GREEN DoomGeneric ELF:",len(objects),"unidades;",len(imports),"simbolos pendientes.")
     print("Objeto relocatable, no ejecutable ni partida en el invitado.")
