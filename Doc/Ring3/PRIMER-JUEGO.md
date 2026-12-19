@@ -467,6 +467,38 @@ Doom. Un futuro perfil fisico necesita confirmar por separado el
 framebuffer de UEFI, el controlador USB real, el reloj, y las rutas
 PCI/IOMMU e IRQ. Esta prueba no modifica el medio de arranque.
 
+### Dos superficies y recibos de presentacion en Q35
+
+`python -B -m tools doom_usb_live --autofocus --clock --hud --compositor`
+ejecuta Doom y un panel de prueba con estado separado en el mismo
+cliente de Ring 3. Cambiar `--autofocus` por `--show` abre la ventana:
+F6 mueve el panel, F7 retira la superficie de Doom, F8 la vuelve a
+publicar. F7 no termina el motor ni cierra un proceso.
+
+El contrato de dos ranuras separa escritura, envio y recibo. Mientras
+hay un cuadro pendiente no se concede la otra ranura a un productor.
+La ranura anterior solo queda libre cuando el compositor confirma la
+nueva. Un rechazo o cancelacion no reemplaza el frente. Al retirar se
+renueva la generacion, y el siguiente recibo de la anterior se rechaza.
+`python -B -m tools surface_pair_check` prueba estas transiciones.
+
+Al mover el panel se reutiliza el frente de Doom y se repintan las
+filas de la union de las dos posiciones. Las capturas cotejan tambien
+la zona que el panel destapa. El HUD usa la marca HPET publicada
+despues de confirmar el cuadro. El umbral inicial de repintado completo
+es 300 de 400 filas fuente cambiadas; es una regla del banco, no un
+umbral ganador medido en Ryzen. `--full-rows` mantiene la referencia
+de 600 filas. El reporte separa tiempo CPU del proceso QEMU, tics del
+motor y tiempos de presentacion. La demora de W se observa por QMP;
+incluye el sondeo del anfitrion y no mide latencia fisica. Los dos
+buferes de Doom ocupan 2000 KiB en total. No hay flip atomico de VGA.
+
+El contrato es cooperativo en esta prueba; ambos productores siguen
+en el mismo espacio de direcciones. Estas pruebas no demuestran
+aislamiento entre procesos ni sustituyen el escritorio persistente.
+El paso siguiente es mover los prestamos y el compositor a clientes
+aislados, y probar la caida real de Doom sin perder la app vecina.
+
 ### Ruta despues de la primera partida visible
 
 1. **Servicio de juego.** Extraer el foco del proveedor experimental y

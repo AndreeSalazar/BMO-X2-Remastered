@@ -2,6 +2,9 @@
  * WAIT acotado cede al driver; el perfil reloj usa HPET del supervisor. */
 #include "doom_port.h"
 #include "doom_input.h"
+#ifdef BMO_DOOM_COMPOSITOR
+#include "../../ring3/desktop/surface_pair.h"
+#endif
 #ifdef BMO_DOOM_HUD
 #include "../../ring3/telemetry/mango_contract.h"
 #endif
@@ -33,7 +36,15 @@ extern volatile uint32_t bmo_doom_boot_phase;
 extern int bmo_doom_pose(int32_t *,int32_t *,uint32_t *);
 
 volatile uint32_t bmo_doom_frames_after_create;
-volatile uint32_t bmo_doom_frame_probe[BMO_DOOM_WIDTH*BMO_DOOM_HEIGHT];
+enum { GAME_PIXELS=BMO_DOOM_WIDTH*BMO_DOOM_HEIGHT };
+#ifdef BMO_DOOM_COMPOSITOR
+uint32_t bmo_doom_frame_probe[2*GAME_PIXELS];
+volatile uint64_t bmo_compositor_witness[12];
+static struct bmo_surface_pair game_surface;
+static unsigned panel_position,surface_hidden,compositor_key;
+#else
+volatile uint32_t bmo_doom_frame_probe[GAME_PIXELS];
+#endif
 volatile uint32_t bmo_doom_frame_ready;
 volatile int bmo_doom_exit_probe;
 volatile uint32_t bmo_doom_input_events[2];
@@ -67,6 +78,13 @@ static void pump(unsigned wait)
         if (word==0x10003 && autofocus_pending && !first_usb_session) {
             first_usb_session=1;
             maybe_focus();
+        } else
+#endif
+#ifdef BMO_DOOM_COMPOSITOR
+        if ((word>>9)==0x80 && (word&255)>=0x3f && (word&255)<=0x41) {
+            if (word&256) compositor_key=(unsigned)(word&255);
+        } else if (surface_hidden) {
+            /* La superficie retirada no recibe teclado ni raton. */
         } else
 #endif
         if (word==0x1013d && !input.focused) bmo_input_focus(&input,1);
@@ -218,15 +236,19 @@ static uint64_t cached_rx;
 static unsigned cached_focus;
 #endif
 
-static int row_changed(const uint32_t *current,unsigned offset)
+static int row_changed(const uint32_t *current,const volatile uint32_t *previous)
 {
     for (unsigned x=0;x<BMO_DOOM_WIDTH;++x)
-        if ((current[x]&0x00ffffff)!=bmo_doom_frame_probe[offset+x]) return 1;
+        if ((current[x]&0x00ffffff)!=previous[x]) return 1;
     return 0;
 }
 #endif
 
-static void scanout(const uint32_t *pixels,unsigned frame)
+static uint64_t scanout(const uint32_t *pixels,unsigned frame
+#ifdef BMO_DOOM_COMPOSITOR
+                        ,const uint32_t *previous,unsigned old_panel
+#endif
+)
 {
     static unsigned checked;
     if (!checked) {
@@ -238,22 +260,43 @@ static void scanout(const uint32_t *pixels,unsigned frame)
     }
     volatile uint32_t *const line=(volatile uint32_t *)UINT64_C(0x402040);
     unsigned submitted=0;
+    uint64_t timestamp=0;
 #ifndef BMO_DOOM_FULL_ROWS
-    const int full=cached_rx!=rx;
+    int full=cached_rx!=rx;
+#ifdef BMO_DOOM_COMPOSITOR
+    uint8_t damage[BMO_DOOM_HEIGHT];
+    if (!full) {
+        unsigned changed=0;
+        for (unsigned y=0;y<BMO_DOOM_HEIGHT;++y) {
+            const unsigned at=y*BMO_DOOM_WIDTH;
+            const int dirty=pixels!=previous &&
+                (!pixels || !previous || row_changed(pixels+at,previous+at));
+            damage[y]=(uint8_t)dirty;
+            changed+=(unsigned)dirty;
+        }
+        full=changed>=300 && pixels && previous;
+    }
+#else
     unsigned prior_source=BMO_DOOM_HEIGHT;
     int dirty=1;
+#endif
 #endif
     for (unsigned y=0;y<600;++y) {
 #ifndef BMO_DOOM_FULL_ROWS
         if (!full && y!=599) {
             if (y>=50 && y<550) {
                 const unsigned source=(y-50)*4/5;
+#ifdef BMO_DOOM_COMPOSITOR
+                if (!damage[source] && !(panel_position!=old_panel && bmo_panel_intersects(y)))
+                    continue;
+#else
                 if (source!=prior_source) {
                     const unsigned at=source*BMO_DOOM_WIDTH;
-                    dirty=row_changed(pixels+at,at);
+                    dirty=row_changed(pixels+at,bmo_doom_frame_probe+at);
                     prior_source=source;
                 }
                 if (!dirty) continue;
+#endif
             }
 #ifdef BMO_DOOM_HUD
             else if (y<42) { /* El HUD tiene su propia cadencia. */ }
@@ -264,7 +307,7 @@ static void scanout(const uint32_t *pixels,unsigned frame)
             else continue;
         }
 #endif
-        if (y<50 || y>=550) {
+        if (!pixels || y<50 || y>=550) {
             for (unsigned x=0;x<800;++x) line[x]=0;
         } else {
             const uint32_t *src=pixels+((y-50)*4/5)*BMO_DOOM_WIDTH;
@@ -276,14 +319,20 @@ static void scanout(const uint32_t *pixels,unsigned frame)
 #ifdef BMO_DOOM_AUTOFOCUS
         focus_badge(y,line);
 #endif
+#ifdef BMO_DOOM_COMPOSITOR
+        bmo_panel_paint(line,y,panel_position);
+#ifdef BMO_DOOM_FULL_ROWS
+        (void)previous;
+        (void)old_panel;
+#endif
+#endif
         const struct reply r=bmo_live_call(rx+4,8,y,1);
         if (r.status) bmo_doom_retire(15);
         ++submitted;
 #ifdef BMO_DOOM_HUD
-        if (y==599 && r.word) hud_receipt(frame,r.word);
+        if (y==599 && r.word) timestamp=r.word;
         else if (y==599 || r.word) bmo_doom_retire(15);
 #else
-        (void)frame;
         if (r.word) bmo_doom_retire(15);
 #endif
     }
@@ -297,6 +346,7 @@ static void scanout(const uint32_t *pixels,unsigned frame)
     bmo_scanout_witness[1]+=submitted;
     bmo_scanout_witness[2]=submitted;
     if (submitted==600) ++bmo_scanout_witness[3];
+    return timestamp;
 }
 #endif
 
@@ -319,15 +369,70 @@ int bmo_doom_present(const uint32_t *pixels)
     bmo_doom_clock_witness[3]=bmo_doom_game_tic();
 #endif
 #ifdef BMO_DOOM_VIDEO
-    bmo_doom_frame_ready=0; /* El cuadro previo sigue disponible para comparar. */
-    scanout(pixels,frame);
-    {
+    bmo_doom_frame_ready=0;
+#ifdef BMO_DOOM_COMPOSITOR
+    if (frame==1) bmo_surface_init(&game_surface);
+    const unsigned old_panel=panel_position;
+    const unsigned command=compositor_key;
+    compositor_key=0;
+    const unsigned front_before=game_surface.front;
+    const uint32_t *previous=game_surface.front<2
+        ? bmo_doom_frame_probe+game_surface.front*GAME_PIXELS : 0;
+    const uint32_t *candidate=previous;
+    struct bmo_surface_ticket ticket={0};
+    if (command==0x3f) {
+        panel_position^=1; /* F6 mueve el panel sin tomar otro cuadro de Doom. */
+    } else if (command==0x40 && !surface_hidden) {
+        const struct bmo_surface_ticket old=game_surface.pending;
+        if (!bmo_surface_revoke(&game_surface) || bmo_surface_presented(&game_surface,old))
+            bmo_doom_retire(18);
+        ++bmo_compositor_witness[6];
+        candidate=0; /* F7 retira la superficie; el motor no se termina. */
+        surface_hidden=1;
+        bmo_input_focus(&input,0);
+    } else {
+        if (command==0x41 && surface_hidden) {
+            surface_hidden=0; /* F8 vuelve a publicar. */
+            bmo_input_focus(&input,1);
+        }
+        if (!surface_hidden) {
+            if (!bmo_surface_begin(&game_surface,&ticket)) bmo_doom_retire(19);
+            uint32_t *write=bmo_doom_frame_probe+ticket.slot*GAME_PIXELS;
+            for (unsigned i=0;i<GAME_PIXELS;++i) write[i]=pixels[i]&0x00ffffff;
+            if (!bmo_surface_submit(&game_surface,ticket)) bmo_doom_retire(20);
+            candidate=write;
+        }
+    }
+    uint64_t timestamp=scanout(candidate,frame,previous,old_panel);
+    if (ticket.generation && !bmo_surface_presented(&game_surface,ticket)) bmo_doom_retire(21);
+    bmo_compositor_witness[0]=game_surface.front;
+    bmo_compositor_witness[1]=game_surface.generation;
+    bmo_compositor_witness[2]=panel_position;
+    bmo_compositor_witness[3]=surface_hidden;
+    if (command>=0x3f && command<=0x41) {
+        bmo_compositor_witness[4]=command;
+        bmo_compositor_witness[5]=bmo_scanout_witness[2];
+        bmo_compositor_witness[8]=frame;
+        bmo_compositor_witness[9]=front_before;
+        bmo_compositor_witness[10]=game_surface.front;
+        bmo_compositor_witness[11]=ticket.generation!=0;
+    }
+    if (ticket.generation) bmo_compositor_witness[7]++;
+#else
+    uint64_t timestamp=scanout(pixels,frame);
+    for (unsigned i=0;i<GAME_PIXELS;++i) bmo_doom_frame_probe[i]=pixels[i]&0x00ffffff;
+#endif
+#ifdef BMO_DOOM_HUD
+    hud_receipt(frame,timestamp);
+#else
+    (void)timestamp;
+#endif
+    bmo_doom_frame_ready=frame;
 #else
     if (frame%16==0) {
-#endif
-        for (unsigned i=0;i<BMO_DOOM_WIDTH*BMO_DOOM_HEIGHT;++i)
-            bmo_doom_frame_probe[i]=pixels[i]&0x00ffffff;
+        for (unsigned i=0;i<GAME_PIXELS;++i) bmo_doom_frame_probe[i]=pixels[i]&0x00ffffff;
         bmo_doom_frame_ready=frame;
     }
+#endif
     return 1;
 }

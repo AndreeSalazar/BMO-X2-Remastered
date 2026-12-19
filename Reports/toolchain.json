@@ -27,6 +27,7 @@
     "surface_bench": "tools.desktop.surface_bench",
     "surface_frame": "tools.desktop.surface_frame",
     "surface_ipc": "tools.desktop.surface_ipc",
+    "surface_pair_check": "tools.desktop.surface_pair_check",
     "surface_rows": "tools.desktop.surface_rows",
     "tile_bench": "tools.desktop.tile_bench",
     "workspace_bench": "tools.desktop.workspace_bench",
@@ -364,6 +365,10 @@
       "tools.input.input_contract",
       "tools.platform.platform_contract"
     ],
+    "tools.desktop.surface_pair_check": [
+      "tools.doom.native_c",
+      "tools.platform.platform_contract"
+    ],
     "tools.desktop.surface_rows": [
       "tools.desktop.live_bench",
       "tools.desktop.refresh",
@@ -479,6 +484,7 @@
       "tools.platform.platform_contract"
     ],
     "tools.doom.doom_usb_live": [
+      "tools.core.resources",
       "tools.doom.doom_guest",
       "tools.doom.doom_launch",
       "tools.doom.doom_usb_input",
@@ -665,6 +671,11 @@
       "Reports/live-system.png",
       "Reports/live-pointer.png"
     ],
+    "tools.desktop.surface_pair_check": [
+      "ring3/desktop/surface_pair.h",
+      "ring3/desktop/surface_pair.c",
+      "tools/desktop/surface_pair_probe.c"
+    ],
     "tools.desktop.surface_rows": [
       "ring3/desktop/live_surface_ipc.rs",
       "ring3/desktop/surface_rows.rs",
@@ -835,7 +846,9 @@
       "tools/doom/doom_input.h",
       "ring3/telemetry/mango_contract.h",
       "ring3/telemetry/mango_contract.c",
-      "ring3/telemetry/mango_overlay.c"
+      "ring3/telemetry/mango_overlay.c",
+      "ring3/desktop/surface_pair.h",
+      "ring3/desktop/surface_pair.c"
     ],
     "tools.doom.doom_runtime": [
       "tools/doom/boot_number.c",
@@ -980,6 +993,7 @@
     "tools.desktop.live_contract",
     "tools.amd.pair_contract",
     "tools.doom.doom_abi",
+    "tools.desktop.surface_pair_check",
     "tools.doom.doom_input_check",
     "tools.doom.doom_runtime",
     "tools.doom.mangohud_check",

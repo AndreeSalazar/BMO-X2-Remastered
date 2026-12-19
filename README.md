@@ -82,6 +82,9 @@ compares Doom simulation tics with and without a burst of USB input,
 independently of VGA completion or HUD statistics. Identical game rows
 are now skipped after the first completed frame. Add `--full-rows` to
 retest the original 600-row transfer path.
+Add `--compositor` to preview two logical surfaces in the same Ring 3
+demo. F6 moves the independent panel, F7 withdraws Doom's surface and F8
+reopens it. The ordinary desktop and process isolation are not affected.
 
 For a full-color reference, run `python -B -m tools doom_color --show`.
 This separate QEMU display test scales an unquantized 640x400 frame

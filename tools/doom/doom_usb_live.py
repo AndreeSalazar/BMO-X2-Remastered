@@ -7,6 +7,7 @@ import tempfile
 import time
 from pathlib import Path
 
+from tools.core.resources import process_seconds
 from tools.doom.doom_guest import png
 from tools.doom.doom_launch import launch
 from tools.doom.doom_usb_input import key, move
@@ -50,7 +51,7 @@ def verify_maps(ram,base,l,entries,video=False):
     return len(expected)
 
 
-def observe(m,case,l,entries,plan):
+def observe(m,case,l,entries,plan,proc=None):
     def regs():
         return m.command("human-monitor-command",**{"command-line":"info registers"})
     state=regs()
@@ -66,6 +67,7 @@ def observe(m,case,l,entries,plan):
     clock=plan.get("game_clock")=="hpet10ns"
     autofocus=plan.get("autofocus",False)
     dirty_rows=plan.get("dirty_rows",False)
+    compositor=plan.get("compositor",False)
     def pointer(name):
         return base+l["doom_data"]+marks["bmo_doom_"+name]-segment["va"]
     probe=("boot_phase","frames_after_create","frame_ready","input_pose","input_events","exit_probe")
@@ -100,8 +102,19 @@ def observe(m,case,l,entries,plan):
 
     def send(events):
         m.command("input-send-event",events=events)
-    def pixels():
-        data=ram(pointer("frame_probe"),640*400*4)
+    def layout_state():
+        addr=base+l["doom_data"]+marks["bmo_compositor_witness"]-segment["va"]
+        fields=("front","generation","panel","hidden","command","rows","stale_rejected",
+                "game_receipts","command_frame","previous_front","next_front","command_submitted_game")
+        return dict(zip(fields,struct.unpack("<12Q",ram(addr,96))))
+
+    def pixels(layout=None):
+        if layout and layout["hidden"]:
+            require(layout["front"]==2,"el compositor retuvo la superficie revocada")
+            return bytes(640*400*3)
+        slot=layout["front"] if layout else 0
+        require(slot in (0,1),"ranura presentada")
+        data=ram(pointer("frame_probe")+slot*640*400*4,640*400*4)
         color=bytearray(640*400*3)
         color[0::3],color[1::3],color[2::3]=data[2::4],data[1::4],data[0::4]
         require(len(set(struct.iter_unpack("<I",data)))>16,"captura sin MAP01")
@@ -124,6 +137,7 @@ def observe(m,case,l,entries,plan):
         return dict(stamp=stamp,tic=tic,usb=usb,renderless_ticks=late-early)
 
     def sample_rate(burst=False):
+        cpu_start=process_seconds(proc) if proc is not None else None
         start=game_clock()
         current=start
         deadline=time.monotonic()+8
@@ -141,8 +155,10 @@ def observe(m,case,l,entries,plan):
         hz=tics*100000000/elapsed
         require(30<=hz<=40 and (received>=20 if burst else received==0),
                 f"ritmo inesperado {hz:.2f} tics/s, USB {received}/{pulses}")
+        cpu_end=process_seconds(proc) if proc is not None else None
         return dict(elapsed_hpet_ticks=elapsed,game_tics=tics,game_tics_per_second=round(hz,2),
-                    usb_received=received,usb_injected=pulses)
+                    usb_received=received,usb_injected=pulses,
+                    qemu_process_cpu_s=round(cpu_end-cpu_start,4) if cpu_start is not None else None)
 
     def scanout_probe(receipt):
         if "bmo_scanout_witness" not in marks:
@@ -169,13 +185,16 @@ def observe(m,case,l,entries,plan):
                 receipt=int.from_bytes(ram(pointer("frame_ready"),4),"little")
                 if receipt<snap["ready"]:
                     continue
-                color=pixels()
+                layout=layout_state() if compositor else None
+                color=pixels(layout)
                 m.command("screendump",filename=name+".ppm")
                 shot=(case/(name+".ppm")).read_bytes()
                 header=b"P6\n800 600\n255\n"
                 require(shot.startswith(header) and len(shot)==len(header)+1440000,"VGA 800x600")
                 rgb=shot[len(header):]
                 expected=scale(color)
+                if layout:
+                    expected=panel_pixels(expected,layout["panel"])
                 stats=None
                 checked=480000
                 badge=None
@@ -212,7 +231,7 @@ def observe(m,case,l,entries,plan):
                 else:
                     require(visible==expected,"VGA no coincide con el cuadro completo del motor")
                 (case/(name+"-vga.png")).write_bytes(png(rgb,800,600))
-                return dict(ready=receipt,rgb_sha256=sha256(rgb),pixels_verified=checked,hud=stats,badge=badge,scanout=scanout_probe(receipt))
+                return dict(ready=receipt,rgb_sha256=sha256(rgb),pixels_verified=checked,hud=stats,badge=badge,scanout=scanout_probe(receipt),compositor=layout)
             finally:
                 m.command("cont")
                 time.sleep(.035)
@@ -241,8 +260,10 @@ def observe(m,case,l,entries,plan):
     if autofocus:
         require(initial["focus"]==1,"falta el foco inicial interactivo")
         # La primera tecla de juego es W. No se manda F4 ni un clic al invitado.
+        observed_start=time.perf_counter_ns()
         send(key("w",True))
         moved=wait("W inicial",lambda s:s["events"][0]==1 and s["pose"][:2]!=initial["pose"][:2])
+        observed_ms=round((time.perf_counter_ns()-observed_start)/1e6,2)
         send(key("f5",True))
         off=wait("F5 suelta W",lambda s:s["focus"]==0 and s["events"]==[2,0]
                  and s["ready"]>moved["ready"])
@@ -253,7 +274,8 @@ def observe(m,case,l,entries,plan):
         wait("F5 arriba",lambda s:s["last_word"]==0x1003e)
         initial=wait("reposo inicial",lambda s:s["frames"]>=off["frames"]+64)
         keys_at_start=2
-        focus_proof=dict(first_key="W",no_f4=True,active=before["badge"],released=released["badge"])
+        focus_proof=dict(first_key="W",no_f4=True,active=before["badge"],released=released["badge"],
+                         qmp_to_observed_movement_ms=observed_ms)
     clock_proof=None
     if clock:
         quiet=sample_rate()
@@ -309,11 +331,57 @@ def observe(m,case,l,entries,plan):
         wait("F5 devuelve foco",lambda s:s["focus"]==0 and s["last_word"]==0x1013e)
         send(key("f5",False))
         wait("f5 arriba",lambda s:s["last_word"]==0x1003e)
+    compositor_proof=None
+    if compositor:
+        def action(key_name,code):
+            send(key(key_name,True))
+            snap=wait(key_name,lambda s:s["last_word"]==0x10100+code
+                      and layout_state()["command"]==code and layout_state()["command_frame"]<=s["ready"])
+            proof=layout_state()
+            send(key(key_name,False))
+            wait(key_name+" arriba",lambda s:s["last_word"]==0x10000+code)
+            return proof,snap
+        moved_panel,snap=action("f6",0x3f)
+        require(moved_panel["panel"]==1 and moved_panel["previous_front"]==moved_panel["next_front"]
+                and moved_panel["command_submitted_game"]==0
+                and (moved_panel["rows"]<160 if dirty_rows else moved_panel["rows"]==600),
+                "mover el panel no fue una composicion independiente")
+        moved_shot=frame("panel-movido",snap,False if autofocus else None)
+        hidden,snap=action("f7",0x40)
+        require(hidden["hidden"]==1 and hidden["panel"]==1 and hidden["generation"]==2
+                and hidden["stale_rejected"]==1 and hidden["game_receipts"]>=moved_panel["game_receipts"],
+                "no se retiro limpiamente la superficie de Doom")
+        hidden_shot=frame("panel-sin-doom",snap)
+        require(hidden_shot["compositor"]["hidden"]==1,"la superficie retirada sigue visible")
+        reopened,snap=action("f8",0x41)
+        require(reopened["hidden"]==0 and reopened["panel"]==1 and reopened["generation"]==2
+                and reopened["command_submitted_game"]==1
+                and reopened["game_receipts"]>hidden["game_receipts"],"no reabrio una superficie nueva")
+        final_shot=frame("panel-y-doom",snap,True if autofocus else None)
+        compositor_proof=dict(move=moved_panel,hidden=hidden,reopened=reopened,
+                              game_buffer_bytes=2*640*400*4,
+                              screenshots=[moved_shot,hidden_shot,final_shot])
     total=m.memory(H+l["sent"])
     require(total==m.memory(H+l["received"]) and total>=13
             and m.memory(H+l["last_fault"])==0,"balance USB")
     return dict(initial=initial,focus=focus,walking=walking,blur=blur,stopped=stopped,
-        silent=silent,turned=turned,frames=[before,after],sent=total,received=total,pte_count=mapped,clock=clock_proof,autofocus=focus_proof)
+        silent=silent,turned=turned,frames=[before,after],sent=total,received=total,pte_count=mapped,clock=clock_proof,autofocus=focus_proof,compositor=compositor_proof)
+
+
+def panel_pixels(rgb,position):
+    require(position in (0,1),"posicion del segundo panel")
+    frame=bytearray(rgb)
+    x0=(664,586)[position]
+    colors={name:bytes.fromhex(value) for name,value in (
+        ("bg","23323a"),("rim","93d7bf"),("title","305a62"),("bar","68bd86"),("base","d0b15d"))}
+    for row in range(46):
+        off=((128+row)*800+x0)*3
+        for x in range(112):
+            kind="rim" if row in (0,1,44,45) or x in (0,1,110,111) else (
+                "title" if row<13 else "bar" if 19<=row<24 and 8<=x<92 else
+                "base" if 31<=row<35 and 8<=x<70 else "bg")
+            frame[off+3*x:off+3*x+3]=colors[kind]
+    return bytes(frame)
 
 
 def scale(rgb):
@@ -336,9 +404,10 @@ def main():
     p.add_argument("--clock",action="store_true",help="Reloj monotonico HPET y prueba de ritmo USB")
     p.add_argument("--autofocus",action="store_true",help="Verificar el foco inicial de la ventana de juego")
     p.add_argument("--full-rows",action="store_true",help="Referencia: volver a enviar 600 filas por cuadro")
+    p.add_argument("--compositor",action="store_true",help="Dos superficies y recibos de doble bufer")
     args=p.parse_args()
     autofocus=args.autofocus or args.show
-    video=args.video or args.show or args.hud or args.clock or autofocus
+    video=args.video or args.show or args.hud or args.clock or autofocus or args.compositor
     require(video or not args.full_rows,"--full-rows requiere salida de video")
     folder=Path(tempfile.mkdtemp(prefix="doom-usb-live-",dir=ROOT/"build/host")).relative_to(ROOT)
     print(folder,flush=True)
@@ -347,22 +416,25 @@ def main():
         out=folder/"app"
         out.mkdir()
         launch(out.resolve(),usb_live=True,video=video,hud=args.hud,clock=args.clock,
-               autofocus=autofocus,full_rows=args.full_rows)
+               autofocus=autofocus,full_rows=args.full_rows,compositor=args.compositor)
         app=out/"doom.elf"
     plan=json.loads(app.with_name("loader.json").read_bytes())
     require(plan["keys"]=="usb" and bool(plan.get("scanout"))==video
             and bool(plan.get("mango_hud"))==args.hud and bool(plan.get("game_clock"))==args.clock,
             "ELF de otro modo")
+    require(bool(plan.get("compositor"))==args.compositor,"ELF de otro compositor")
     require(bool(plan.get("autofocus"))==autofocus,"ELF de otro modo de foco")
     require(bool(plan.get("dirty_rows"))==(video and not args.full_rows),"ELF de otro modo de filas")
     blob,l,entries,rx=image(folder/"kernel",app,plan,video=video,hud=args.hud,clock=args.clock)
     print("RX",rx,flush=True)
     if args.show:
         print("Entrada activa al inicio. F5 o Super liberan; F4 reactiva. Cierra QEMU para salir.",flush=True)
+        if args.compositor:
+            print("F6 mueve el panel; F7 retira Doom; F8 vuelve a mostrarlo.",flush=True)
         boot((folder/"live").resolve(),blob,None,configure_machine=machine,
              interactive=True,interactive_title="BMO-X2_R / Freedoom Q35")
         return
-    result=boot((folder/"run").resolve(),blob,lambda m,c,p:observe(m,c,l,entries,plan),
+    result=boot((folder/"run").resolve(),blob,lambda m,c,p:observe(m,c,l,entries,plan,p),
                 configure_machine=machine)
     report=dict(state="qemu",same_boot=True,real_usb_model=True,engine_cpl=3,scanout=video,
         dirty_rows=plan.get("dirty_rows",False),simulated_clock=not args.clock,game_clock=plan.get("game_clock"),mango_hud=plan.get("mango_hud"),rx_critical=rx[0],rx_aux=rx[1],elf_sha256=sha256(blob),result=result)
@@ -370,6 +442,8 @@ def main():
     print("GREEN Q35: Doom en CPL3 avanza, para y gira con USB vivo en el mismo arranque.")
     if video:
         print("GREEN filas VGA:",result["frames"][-1]["scanout"])
+    if args.compositor:
+        print("GREEN compositor: mover el segundo panel uso",result["compositor"]["move"]["rows"],"filas sin reenviar Doom.")
     if autofocus:
         print("GREEN INPUT ON/OFF: W inicial funciona sin F4.",result["autofocus"])
     if args.clock:
