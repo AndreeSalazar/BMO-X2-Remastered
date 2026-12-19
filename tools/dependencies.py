@@ -75,7 +75,7 @@ def profiles():
     manifest = json.loads(checked("kernel/manifest.json"))
     result = {}
     for name,pin in manifest.items():
-        if name in ("live","apps"):
+        if name in ("live","apps","amd_local_idle"):
             pin = json.loads(checked(pin["contract"],pin["sha256"]))
         if name=="workspaces":
             extension = json.loads(checked(pin["contract"],pin["sha256"]))

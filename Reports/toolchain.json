@@ -1072,6 +1072,29 @@
         "Reports/amd-master.json"
       ]
     },
+    "amd_local_idle": {
+      "sources": [
+        "kernel/boot/limine.conf",
+        "kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.asm",
+        "kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.ld",
+        "kernel/cpu/amd/ryzen_5_5600x/identity/profile.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/local/coherence.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/local/layout.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/local/map.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/local/switch.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/local/tables.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/local/timer.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/local/traps.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/smp/master.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/smp/worker.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/topology/topology.inc"
+      ],
+      "sites": "kernel/cpu/amd/ryzen_5_5600x/contracts/local-idle-sites.json",
+      "elf_sha256": "2bb383220afdc763ef3bad4b8576c346e5cef78e5c3817eba319e5caa8d20592",
+      "reports": [
+        "Reports/amd-local-idle.json"
+      ]
+    },
     "amd_local": {
       "sources": [
         "kernel/boot/limine.conf",

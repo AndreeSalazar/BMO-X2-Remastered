@@ -1,3 +1,12 @@
+%ifdef AMD_IDLE
+%undef JOBS
+%define JOBS (2*PRIMARY*ALL_AP)
+%define IDLE_WIDTH (ALL_AP-1)
+%define IDLE_MASK 96
+%if JOBS % IDLE_WIDTH || JOBS % ALL_AP || TOTAL > 0x7fffffff
+    %error "reparto de reposo fuera de limites"
+%endif
+%endif
 %ifndef AMD_LOCAL
 %define SMT_AP (ALL_AP-1)
 %undef JOBS
@@ -76,9 +85,18 @@ dispatch:
     mov ah, ALL_AP
     test r12b, 1
     jz .pack
+%ifdef AMD_IDLE
+    mov ah, IDLE_WIDTH
+    test al, al
+    jz .idle_standby
+    dec al
+    jmp .pack
+.idle_standby:
+%else
     mov ah, PRIMARY
     shr al, 1
     jc .pack
+%endif
 %else
     mov edx, ebp
     mov ah, dl
@@ -145,7 +163,11 @@ collect:
     je .check
     movzx ebp, byte [rsi+COMMAND+1]
 %ifdef AMD_LOCAL
+%ifdef AMD_IDLE
+    mov ebx, JOBS/ALL_AP
+%else
     mov ebx, PRIMARY
+%endif
     cmp ebp, ALL_AP
     je .formula
     mov ebx, ALL_AP

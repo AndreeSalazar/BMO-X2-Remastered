@@ -39,6 +39,7 @@ def probes(image,l):
         require(len(before)==len(after) and image[pos:end].hex()==before,key)
         return image[:pos]+bytes.fromhex(after)+image[end:]
     scaling = "dispatch.width_ten" in l
+    idle = "partition.idle_sleep" in l
     return dict(normal=(image,"M"),repeat=(image,"M"),single=(image,"N"),
                 no_smt=(image,"C"),two_sockets=(image,"N"),stepping=(image,"C"),
                 model=(image,"C"),vendor=(image,"C"),no_topology=(image,"C"),
@@ -48,7 +49,7 @@ def probes(image,l):
                                   0 if scaling else 2,"ffc8","9090"),"D"),
                 future=(patch("dispatch.pack",3,"c1e210","c1e211"),"D"),
                 second_width=((patch("dispatch.width_ten",1,"0a","0b") if scaling else
-                               patch("dispatch.next",4,"b40b","b40a")),"D"),
+                               patch("dispatch.next",4,"b40b","b409" if idle else "b40a")),"D"),
                 **({"wrong_total":(patch("collect.sum_terms",3,"6e","6d"),"E"),
                     "wrong_sibling":(patch("dispatch.smt_without_master",2,"01","02"),"D")}
                    if scaling else {}),

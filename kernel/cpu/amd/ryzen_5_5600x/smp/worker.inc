@@ -41,11 +41,19 @@ partition:
 %ifdef AMD_LOCAL
     test r12b, 1
     jz .all
+%ifdef AMD_IDLE
+    cmp ebp, IDLE_WIDTH
+    jne .fail
+    cmp edx, 1
+    je .standby
+    dec edx
+%else
     cmp ebp, PRIMARY
     jne .fail
     test dl, 1
     jnz .standby
     shr edx, 1
+%endif
     jmp .rank
 .all:
     cmp ebp, ALL_AP
@@ -89,6 +97,21 @@ partition:
 .standby:
     cmp bl, 0xff
     jne .fail
+%ifdef AMD_IDLE
+    ; Antes del acuse de reserva, exigir que el reloj despierte este HLT.
+    ; Solo toca la mascara privada; no cambia la ruta de irq ni de retiro.
+    mov ebp, [r9+TICKS]
+    add ebp, [r9+RESCUE]
+.idle_sleep:
+    call sleep_once
+    mov eax, [r9+TICKS]
+    add eax, [r9+RESCUE]
+    cmp eax, ebp
+    je .fail
+    mov edx, [r9+IDLE_MASK]
+    bts edx, r12d
+    mov [r9+IDLE_MASK], edx
+%endif
     xor edx, edx
     xor esi, esi
 .done:

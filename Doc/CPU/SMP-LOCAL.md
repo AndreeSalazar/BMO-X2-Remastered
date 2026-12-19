@@ -155,3 +155,24 @@ permiten inferir uso de CPU del Ryzen ni latencia de un servicio.
   conceder DMA o IRQ de dispositivos y congelar. El ensayo separado
   [amd_pair](../Ring3/SMP-RUST.md) mide el cambio a CPL3 y la revocacion de
   handles con dos servicios Rust. La integracion con USB sigue abierta.
+
+## Variante QEMU: reposo del hermano de MASTER
+
+`python -B -m tools local_bench --idle` enlaza un perfil separado.
+`python -B -m tools local_bench --idle --review` revisa el informe guardado.
+Los dos ELF anteriores, amd_local y amd_master, no cambian.
+
+Con diez trabajadores el LAPIC 1 (hermano del BSP) no recibe bloques.
+Antes de confirmar la reserva, entra en la secuencia STI/HLT ya verificada
+de amd_local. Solo registra la generacion si aumenta su contador local de
+IRQ o de rescate por HPET. En la ronda siguiente, con once trabajadores,
+recibe diez bloques. Son cuatro pares de rondas, con los mismos 110
+bloques en cada ronda. Solo LAPIC 1 puede registrar los cuatro reposos
+en su mascara privada. El caso idle_no_wake omite la espera en un ELF de
+prueba y debe ser rechazado en la primera ronda.
+
+La variante ocupa 4070 B criticos, 55 B mas que amd_local, con 26 B libres.
+No aumenta los datos reservados; usa cuatro bytes del registro privado.
+No habilita DMA, agrega IRQ ni cambia su manejo. Este experimento fuerza
+una espera antes del acuse para probarla; no es la politica de produccion
+ni una medida de latencia, consumo o rendimiento fisico.

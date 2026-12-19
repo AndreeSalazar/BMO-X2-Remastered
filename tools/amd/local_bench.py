@@ -9,6 +9,7 @@ from pathlib import Path
 from tools.amd.amd_contract import assemble
 from tools.amd.local_contract import analyze
 from tools.amd.master_bench import expected, machine, probes as master_probes, report_text, ROUNDS, JOBS, WORDS
+from tools.amd.master_bench import SCALING_JOBS, WORKERS
 from tools.core.qmp import registers
 from tools.core.resources import process_seconds, source_lines
 from tools.input.input_bench import boot
@@ -17,6 +18,16 @@ from tools.platform.platform_contract import H, LLVM, PAGE, ROOT, require, run, 
 REPORT = ROOT/"Reports/amd-local.json"
 WINDOW = H+20*PAGE+512
 NX = 1<<63
+IDLE_REPORT = ROOT/"Reports/amd-local-idle.json"
+IDLE_MASK = sum(1<<n for n in range(1,ROUNDS,2))
+
+
+def idle_result(lapic,turn):
+    if lapic==0:
+        return expected(0,1,True)
+    workers = WORKERS[10 if turn%2 else 11]
+    blocks = [b for b in range(SCALING_JOBS) if workers[b%len(workers)]==lapic]
+    return [sum(sum(range(b*WORDS,(b+1)*WORDS)) for b in blocks),len(blocks)]
 
 
 def probes(image,l):
@@ -38,7 +49,8 @@ def probes(image,l):
     add("lost_irq","arm_timer.source",9,"00","01","L")
     # El AP 11 se estaciona con IF=0 tras el octavo acuse. Los otros siguen.
     delta = l["park"]-l["await_revoke.next"]-10
-    add("stuck_ap","await_revoke.next",0,"803d76040000000f85a7020000",
+    dest = struct.pack("<i",delta-3).hex()
+    add("stuck_ap","await_revoke.next",0,"803d76040000000f85"+dest,
         "4183f80b0f84"+struct.pack("<i",delta).hex()+"909090","L")
     start = PAGE+l["confirm_retire.send"]
     stalled = cases["stuck_ap"][0]
@@ -48,6 +60,10 @@ def probes(image,l):
     add("stale","revoke",2,"48870580f40000","90"*7)
     add("unarmed","arm_timer",7,"01","00")
     add("lost_retirement","await_revoke.next",19,"09740e","0a740e","T")
+    if "partition.idle_sleep" in l:
+        off = l["partition.idle_sleep"]
+        step = struct.pack("<i",l["sleep_once"]-off-5).hex()
+        add("idle_no_wake","partition.idle_sleep",0,"e8"+step,"90"*5,"D")
     return cases
 
 
@@ -108,11 +124,16 @@ def cpu_state(m,i,l,ram,root):
                 and H+l[lo]<=rip<H+l[hi] and flags&0x600==(0 if off==3248 else 512),
                 "marco preemptado "+str(i))
         frames.append(rip-H)
-    require(not any(slot[96:128]+slot[240:256]+slot[456:512]+slot[2560:2688]+slot[2736:2896]+
+    idle = "partition.idle_sleep" in l
+    zero_start = 100 if idle else 96
+    require(not any(slot[zero_start:128]+slot[240:256]+slot[456:512]+slot[2560:2688]+slot[2736:2896]+
                     slot[2896:2976]+slot[3024:3080]+slot[3568:3656]+slot[3664:3760]),"limites de pila")
     timing = [quantum,elapsed,counts,watch,rescue,retries,forced,sent,target,*frames]
-    return dict(lapic=i,timing=timing,irq=ticks,fault_score=errors,retired=retired,history=history,
-                tags=list(struct.unpack_from("<8I",slot,424)),command=struct.unpack_from("<I",slot,64)[0])
+    result = dict(lapic=i,timing=timing,irq=ticks,fault_score=errors,retired=retired,history=history,
+                  tags=list(struct.unpack_from("<8I",slot,424)),command=struct.unpack_from("<I",slot,64)[0])
+    if idle:
+        result["idle_wakes"] = struct.unpack_from("<I",slot,96)[0]
+    return result
 
 
 def capture(m,c,p,l,status,elf):
@@ -174,9 +195,14 @@ def check(name,row,elf,status,l):
                 require(t["irq"]==0 and rescue>=3,"sin recuperacion")
             else:
                 require(t["irq"]>=3,"sin IRQ local")
-            require(t["irq"]+rescue<=10243 and t==dict(lapic=i,timing=t["timing"],irq=t["irq"],fault_score=11,retired=9,
-                    history=[expected(i,n) for n in range(1,9)],tags=list(range(1,9)),
-                    command=8<<16|11<<8|(i-1) if i else 9),name+" hilo "+str(i))
+            idle = "partition.idle_sleep" in l
+            oracle = idle_result if idle else expected
+            wanted = dict(lapic=i,timing=t["timing"],irq=t["irq"],fault_score=11,retired=9,
+                          history=[oracle(i,n) for n in range(1,9)],tags=list(range(1,9)),
+                          command=8<<16|11<<8|(i-1) if i else 9)
+            if idle:
+                wanted["idle_wakes"] = IDLE_MASK if i==1 else 0
+            require(t["irq"]+rescue<=10243 and t==wanted,name+" hilo "+str(i))
     elif name in ("lost_retirement","lost_nmi"):
         require(row["completed"]==8 and row["retired"]==9 and row["fault_score"]==11,name)
     elif status=="X":
@@ -185,7 +211,8 @@ def check(name,row,elf,status,l):
     else:
         require(row["completed"]==int(name=="second_width") and not row["retired"],name)
         if status=="D":
-            require(row["failed"] and (name!="one_ap" or row["failed"]==[11]),name)
+            require(row["failed"] and (name!="one_ap" or row["failed"]==[11])
+                    and (name!="idle_no_wake" or row["failed"]==[1]),name)
 
 
 def encode(report):
@@ -201,17 +228,25 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--record",action="store_true")
     mode.add_argument("--review",action="store_true")
+    parser.add_argument("--idle",action="store_true",help="variante 10/11 con HLT comprobado")
     args = parser.parse_args()
+    report_path = IDLE_REPORT if args.idle else REPORT
     source_lines(ROOT)
     manifest = json.loads((ROOT/"kernel/manifest.json").read_bytes())
     host = ROOT/"build/host"
     host.mkdir(parents=True,exist_ok=True)
     folder = Path(tempfile.mkdtemp(prefix="local-",dir=host))
     print(folder,flush=True)
-    image,l,h = assemble(folder/"first",True,True)
-    require((image,l,h)==assemble(folder/"second",True,True),"ELF distinto")
+    image,l,h = assemble(folder/"first",True,True,args.idle)
+    require((image,l,h)==assemble(folder/"second",True,True,args.idle),"ELF distinto")
     pin,sites = analyze(image,l,h)
-    require(pin==manifest["amd_local"] and sites.encode()==(ROOT/pin["sites"]).read_bytes(),"contrato")
+    registered = manifest["amd_local"]
+    if args.idle:
+        entry = manifest["amd_local_idle"]
+        data = (ROOT/entry["contract"]).read_bytes()
+        require(sha256(data)==entry["sha256"],"huella del contrato de reposo")
+        registered = json.loads(data)
+    require(pin==registered and sites.encode()==(ROOT/pin["sites"]).read_bytes(),"contrato")
     require(sha256((ROOT/"build/limine/limine-binary/BOOTX64.EFI").read_bytes())==
             manifest["bootloader"]["efi_sha256"],"EFI")
     cases = probes(image,l)
@@ -219,6 +254,8 @@ def main():
     changes = [68,124,2*PAGE+72]+[PAGE+l[k] for k in (*pin["modules"],"release.send","dispatch.issue",
                "timer_open.enable","arm_timer.source","local_irq","switch_out.restore_a",
                "force_retire","confirm_retire.send","collect.check","partition.changed","partition.done","partition.ack","park")]
+    if args.idle:
+        changes.append(PAGE+l["partition.idle_sleep"])
     for pos in changes:
         altered = bytearray(image)
         altered[pos] ^= 1
@@ -227,12 +264,15 @@ def main():
         except ValueError:
             continue
         require(other!=pin,"mutacion aceptada")
-    header = dict(timing_fields="quantum elapsed counts watch rescue retries forced sent target rip_a rip_b",state="qemu",profile="amd_local",machine="Q35 TCG 6x2, CPUID 0Bh",bsp=0,
+    header = dict(timing_fields="quantum elapsed counts watch rescue retries forced sent target rip_a rip_b",state="qemu",profile="amd_local_idle" if args.idle else "amd_local",machine="Q35 TCG 6x2, CPUID 0Bh",bsp=0,
                   sha256=pin["sha256"],bytes=pin["bytes"],data_bytes=pin["data_bytes"],
-                  elf_bytes=len(image),rounds=ROUNDS,blocks=JOBS,words=WORDS,mutations=len(changes),
+                  elf_bytes=len(image),rounds=ROUNDS,blocks=SCALING_JOBS if args.idle else JOBS,
+                  words=WORDS,mutations=len(changes),
                   permissions=[],frozen=False,cpu_w=None,cpu_c=None)
+    if args.idle:
+        header["widths"] = [10,11]*4
     if args.review:
-        report = json.loads(REPORT.read_bytes())
+        report = json.loads(report_path.read_bytes())
         require(all(report[k]==v for k,v in header.items()) and set(report["cases"])==set(cases),"informe")
     else:
         report = dict(**header,cases={},nasm=run("nasm","-v"),
@@ -247,8 +287,10 @@ def main():
             print(name,row["debug"],row["completed"],flush=True)
         check(name,report["cases"][name],elf,status,l)
     if not args.review:
-        target = REPORT if args.record else folder/"report.json"
+        target = report_path if args.record else folder/"report.json"
         target.write_text(encode(report),"ascii",newline="\n")
+    if args.idle:
+        print("LAPIC 1: cuatro reposos comprobados y cuatro rondas activas; sin medida de rendimiento.")
     print("GREEN QEMU LOCAL",len(cases),"casos, 8 rondas, 12 CPU. Metal pendiente.")
 
 

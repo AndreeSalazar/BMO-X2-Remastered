@@ -26,11 +26,13 @@ MASTER = [
 LOCAL = ["local/"+n+".inc" for n in ("layout","map","tables","traps","timer","switch","coherence")]
 
 
-def assemble(folder,master=False,local=False):
+def assemble(folder,master=False,local=False,idle=False):
+    require(not idle or master and local,"reposo requiere AMD_LOCAL")
     folder.mkdir(parents=True)
     obj = folder/"amd.o"
     run("nasm","-Wall","-w-reloc-rel-dword","-Werror",*(["-DAMD_MASTER=1"] if master else []),
-        *(["-DAMD_LOCAL=1"] if local else []),"-I","kernel/","-f","elf64",
+        *(["-DAMD_LOCAL=1"] if local else []),*(["-DAMD_IDLE=1"] if idle else []),
+        "-I","kernel/","-f","elf64",
         "-MD",folder/"files.d","-MT","amd.o",DIR+"bootstrap/boot.asm","-o",obj)
     files = (folder/"files.d").read_text().replace("\\\n"," ").split()[2:]
     inputs = ["bootstrap/boot.asm","identity/profile.inc","topology/topology.inc",

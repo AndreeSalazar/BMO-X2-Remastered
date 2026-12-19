@@ -22,6 +22,7 @@ ALLOWED = set(("add and bt bts call cld cli cmp cpuid dec fxrstor64 fxsave64 hlt
 
 
 def analyze(image,l,hashes):
+    idle = "partition.idle_sleep" in l
     size = l["code_end"]
     require(image[:7]==bytes.fromhex("7f454c46020101") and 0<size<=PAGE and l["_start"]==0
             and struct.unpack_from("<HHIQQ",image,16)==(2,62,1,H,64)
@@ -117,6 +118,12 @@ def analyze(image,l,hashes):
                                   (48,"local_irq"),(49,"local_irq"),("default","unexpected"))}
     require(set(vectors.values())<=starts and all(l[k] in starts for k in
             ("local_tests","ud_resume","gp_resume","pf_resume","sleep_once.woke","task_a","task_b","task_b.work")),"retornos")
+    if idle:
+        marker = [s for s in writes if "[r9 + 0x60]" in s]
+        sleep = next(i for i in ops if i.address==l["partition.idle_sleep"])
+        require(len(marker)==1 and marker[0].endswith("mov dword ptr [r9 + 0x60], edx")
+                and sleep.mnemonic=="call" and sleep.operands[0].imm==l["sleep_once"],
+                "acuse de reposo: solo HLT y mascara local")
     sites = json.dumps(dict(writes=writes,special=special,edges=edges,references=refs,vectors=vectors,
                             hardware_frames={"IST1":[40,48],"IST2":[48],"IST3":[40],"IST4":[40]}),indent=2)+"\n"
     modules = {}
@@ -124,8 +131,9 @@ def analyze(image,l,hashes):
     for (name,src,purpose,negative),a,b in zip(PARTS,bounds,bounds[1:]):
         require(a in starts and 0<b-a<=(512 if a==0 else 2048),"tamano "+name)
         modules[name] = dict(source=DIR+src,binary="entry.elf",offset=a,bytes=b-a,sha256=sha256(rx[a:b]),
-                             purpose=purpose,negative=negative,evidence="Reports/amd-local.json",
+                             purpose=purpose,negative=negative,evidence="Reports/amd-local-idle.json" if idle else "Reports/amd-local.json",
                              allowed=sorted({i.mnemonic for i in ops if a<=i.address<b}))
     return dict(bytes=size,critical_bytes=size,data_bytes=16*PAGE,sha256=sha256(image),
-                dependencies=hashes,modules=modules,sites=DIR+"contracts/local-sites.json",
+                dependencies=hashes,modules=modules,
+                sites=DIR+("contracts/local-idle-sites.json" if idle else "contracts/local-sites.json"),
                 sites_sha256=sha256(sites.encode())),sites
