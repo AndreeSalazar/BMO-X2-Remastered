@@ -3,6 +3,7 @@
     "amd_bench": "tools.amd.amd_bench",
     "audio_pair": "tools.amd.audio_pair",
     "cabina_audio": "tools.amd.cabina_audio",
+    "frame_bands_smp": "tools.amd.frame_bands_smp",
     "local_bench": "tools.amd.local_bench",
     "master_bench": "tools.amd.master_bench",
     "master_compare": "tools.amd.master_compare",
@@ -112,6 +113,14 @@
     "tools.amd.cabina_audio": [
       "tools.amd.audio_pair_game",
       "tools.amd.audio_pair_stream",
+      "tools.platform.platform_contract"
+    ],
+    "tools.amd.frame_bands_smp": [
+      "tools.amd.audio_pair",
+      "tools.amd.pair_bench",
+      "tools.amd.pair_contract",
+      "tools.doom.doom_color",
+      "tools.input.input_bench",
       "tools.platform.platform_contract"
     ],
     "tools.amd.ipi_contract": [
@@ -766,6 +775,17 @@
     ]
   },
   "external": {
+    "tools.amd.frame_bands_smp": [
+      "ring3/services/frame_bands_smp.rs",
+      "ring3/desktop/doom/frame_bands.rs",
+      "ring3/input/client.ld",
+      "kernel/cpu/amd/ryzen_5_5600x/pair/boot.ld",
+      "kernel/cpu/amd/ryzen_5_5600x/pair/memory.inc",
+      "kernel/cpu/amd/ryzen_5_5600x/pair/gate.inc",
+      "kernel/cpu/amd/ryzen_5_5600x/pair/entry.inc",
+      "kernel/cpu/amd/ryzen_5_5600x/pair/context.inc",
+      "kernel/cpu/amd/ryzen_5_5600x/local/map.inc"
+    ],
     "tools.doom.frame_bands": [
       "tools/doom/frame_bands_host.rs",
       "ring3/desktop/doom/frame_bands.rs"
@@ -1286,6 +1306,7 @@
     "tools.amd.cabina_audio",
     "tools.amd.test_audio_pair_stream",
     "tools.doom.doom_usb_live",
+    "tools.amd.frame_bands_smp",
     "tools.desktop.cabina_bench"
   ],
   "profiles": {

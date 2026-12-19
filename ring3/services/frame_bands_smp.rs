@@ -1,0 +1,108 @@
+//! Banco de dos bandas de una fila. El frente pertenece solo al coordinador.
+#![no_std]
+#[allow(dead_code)]
+#[path = "../desktop/doom/frame_bands.rs"]
+mod frame_bands;
+use frame_bands::{SRC_W, WIDTH, render_row};
+
+#[repr(C)]
+struct Reply(i64,u64);
+
+#[unsafe(naked)]
+#[unsafe(no_mangle)]
+#[unsafe(link_section=".call")]
+extern "C" fn gate(_:u64,_:u64,_:u64,_:u64)->Reply {
+    core::arch::naked_asm!("mov rax,rcx","syscall","ret");
+}
+
+unsafe extern "C" {
+    fn timed(handle:u64, op:u64, data:u64, selector:u64)->Reply;
+}
+core::arch::global_asm!(
+    ".global timed",
+    "timed:",
+    "push r12",
+    "mov r12,rsp",
+    "mov esp,0x402400",
+    "call gate",
+    "mov rsp,r12",
+    "pop r12",
+    "ret",
+);
+
+const JOB: u64 = 0x10004;
+const RECEIPT: u64 = 0x10002;
+
+fn call(h:u64,o:u64,d:u64,s:u64)->Reply { unsafe { timed(h,o,d,s) } }
+
+fn witness(offset:usize, value:u64) {
+    unsafe { (0x402000 as *mut u64).add(offset).write_volatile(value); }
+}
+
+fn park() -> ! { loop { core::hint::spin_loop(); } }
+
+fn fail() -> ! { unsafe { core::arch::asm!("ud2",options(noreturn)); } }
+
+fn send(h:u64, w:u64) {
+    if call(h,1,w,1).0!=0 { fail() }
+}
+
+fn receive(h:u64)->Option<u64> {
+    let ready=call(h,25_000_000,0,0);
+    if ready.0 == -4 && ready.1 == 0 { return None; }
+    if ready.0 != 0 || ready.1 != 1 { fail(); }
+    let word=call(h,2,0,1);
+    if word.0!=0 { fail(); }
+    Some(word.1)
+}
+
+fn paint(second:bool) {
+    let source=0x404000 + if second { 4*SRC_W } else { 0 };
+    unsafe {
+        render_row(&*(source as *const [u32; SRC_W]),&mut *(0x406000 as *mut [u32;WIDTH]));
+    }
+}
+
+fn publish() {
+    // El vecino se lee exclusivamente tras confirmar su recibo.
+    for lane in 0..2 {
+        let src=(0x406000+lane*4096) as *const u32;
+        let dst=(0x408000+lane*4096) as *mut u32;
+        for i in 0..WIDTH {
+            unsafe { dst.add(i).write_volatile(src.add(i).read_volatile()); }
+        }
+    }
+}
+
+#[unsafe(no_mangle)]
+#[unsafe(link_section=".entry")]
+pub extern "C" fn start(channel:u64,_finish:u64)->! {
+    match channel {
+        0x10002 => {
+            send(channel,JOB);
+            paint(false);
+            witness(0,1);
+            if receive(channel)!=Some(0) { fail() }
+            send(channel+256,0);
+            match receive(channel+256) {
+                Some(RECEIPT) => { publish(); witness(1,1); }
+                Some(_) => witness(1,2),
+                None => witness(1,3),
+            }
+        }
+        0x10004 => {
+            // El canal exige enviar antes de WAIT. El primer mensaje es alta,
+            // no permiso de publicacion; el recibo usa la siguiente generacion.
+            send(channel,0);
+            if receive(channel)!=Some(JOB) { fail() }
+            paint(true);
+            witness(0,1);
+            if cfg!(missing_receipt) { park() }
+            // Despues de tomar alta, el coordinador intercambia la siguiente palabra.
+            send(channel+256, if cfg!(stale_receipt) { RECEIPT - 0x10000 } else { RECEIPT });
+            witness(1,1);
+        }
+        _ => fail(),
+    }
+    park()
+}

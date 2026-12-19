@@ -1,0 +1,49 @@
+{
+  "state": "qemu",
+  "workload": "freedoom_two_rows",
+  "source_sha256": "510a75274b9299309d4ce022ac972d9bacc9418b4098f0bd40697fdc6194a3e2",
+  "pixels": 1600,
+  "live_game": false,
+  "physical_timing": false,
+  "cases": {
+    "ok": {
+      "published": true,
+      "receipt_status": 1,
+      "draft_sha256": "ab9fbe804ce78de41ce1b29376d3a6cf1b1ea7c3818d3756842c519e80e24132",
+      "front_sha256": "ace582aea278a76ead33276103a2b23a135b0dc98bc89c4f3115378bcb1b8033",
+      "two_private_maps": true,
+      "workers": [
+        2,
+        4
+      ],
+      "elf_sha256": "01ab76f97a323822a6d6bf82abb4f966510470e01b5483f75e2c8908a0000418",
+      "client_bytes": 913
+    },
+    "stale": {
+      "published": false,
+      "receipt_status": 2,
+      "draft_sha256": "ab9fbe804ce78de41ce1b29376d3a6cf1b1ea7c3818d3756842c519e80e24132",
+      "front_sha256": "1ae62b3110141bf43af6a7a14875442afaea8460122b814e36466febf39ca654",
+      "two_private_maps": true,
+      "workers": [
+        2,
+        4
+      ],
+      "elf_sha256": "665a846ff82ae190479eb14f12ff8002aa6a6ed12676e250be2cf9996cb7aee0",
+      "client_bytes": 913
+    },
+    "missing": {
+      "published": false,
+      "receipt_status": 3,
+      "draft_sha256": "ab9fbe804ce78de41ce1b29376d3a6cf1b1ea7c3818d3756842c519e80e24132",
+      "front_sha256": "1ae62b3110141bf43af6a7a14875442afaea8460122b814e36466febf39ca654",
+      "two_private_maps": true,
+      "workers": [
+        2,
+        4
+      ],
+      "elf_sha256": "16ced51fcdabe6e0b211b8a9a0d86950429c1f8b6a38777ad4348610b6a6c961",
+      "client_bytes": 903
+    }
+  }
+}

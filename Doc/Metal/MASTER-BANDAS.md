@@ -85,3 +85,30 @@ recibos de la misma generacion y no publicar ante falta, duplicado o
 vencimiento. Medir primero un lote real y mantener el camino sin SMP
 para lotes chicos. Despues comparar 1/5/10/11 en el mismo perfil con
 entrada activa, y en metal antes de fijar una politica para el Ryzen.
+
+## Dos trabajadores CPL3: primer lote SMP en Q35
+
+    python -B -m tools frame_bands_smp
+
+El perfil experimental parte de la pareja Ryzen verificada. Arranca dos
+clientes en APIC 2 y 4, con raices distintas y sin cambiar los archivos
+NASM del perfil normal. Se arman overlays dentro de build. El origen de
+las dos filas, extraidas del cuadro Freedoom, es comun R/NX. Cada cliente
+escribe un borrador exclusivo de 800 pixeles; el coordinador puede leer
+el segundo borrador, pero solo usa ese permiso tras el recibo vigente.
+Solo el coordinador puede escribir el frente de prueba. En la baja,
+el overlay retira las hojas extra junto con las otras concesiones.
+
+QMP inspecciona ambas tablas de paginas, conserva el origen y confirma
+los 1600 pixeles de ambos borradores contra el oraculo. Se ejecutan tres
+arranques independientes: recibo vigente, recibo obsoleto y recibo que
+no llega al plazo. En los dos negativos ambos borradores son correctos,
+pero el frente anterior sigue integro. El frente es RAM, no VGA ni una
+publicacion atomica a un monitor. Los resultados estan en
+[el recibo](../../Reports/amd-frame-bands-smp.json).
+
+Este ensayo demuestra dos dominios que realizan trabajo en el mismo
+arranque, no escalado 1/5/10/11, ni una mejora de FPS. No hay motor en
+vivo ni cambios en PAUSE/REPOSO instalado. Lo siguiente es ampliar el
+prestamo a un cuadro completo y mantener el control de recibos y plazos
+antes de medir latencia de composicion y entrada en el Ryzen real.
