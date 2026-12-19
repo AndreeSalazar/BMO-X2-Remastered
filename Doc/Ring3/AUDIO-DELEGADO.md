@@ -79,3 +79,24 @@ Sigue siendo una sonda privilegiada de laboratorio: no verifica WAIT de
 un servicio CPL3, prestamo/revocacion IOMMU ni IRQ en metal. Lo siguiente
 es un plazo de un solo disparo y entregar ese recibo a un servicio de
 Ring 3 antes de considerar un controlador de produccion.
+
+## Un solo aviso de respaldo (RTC)
+
+    python -B -m tools audio_delegate --oneshot --report build/host/audio-pair-rxuilpl9/report.json
+
+Alternativa Q35 TCG: PIT enmascarado; el reloj virtual solo habilita la
+alarma RTC. Se fija a los segundos actuales mas tres (modulo 60) y se
+retira al completar AC97 o al recibir la alarma. El handler comprueba
+IRQF y AF en registro C; una bandera de actualizacion presente no
+implica otro despertar. No se usa el RTC de la placa fisica.
+
+- Audio normal: una IRQ AC97, cero IRQ de reloj, PCM exacto.
+- Audio sin aviso: cero IRQ AC97, una sola alarma de reloj, PCM exacto.
+- Motor sin RUN: cero IRQ AC97, una alarma de reloj, WAV sin muestras.
+
+Ver [recibo](../../Reports/amd-audio-delegate-oneshot.json). Esto elimina
+los despertares periodicos de la espera de la sonda; no mide latencia del
+Ryzen ni instala una politica de reloj del sistema. Falta entregar el
+acuse mediante WAIT de Ring 3 y retirar y verificar los permisos DMA
+antes de reciclar un bufer, incluso tras vencimiento, cancelacion o
+reinicio del servicio.

@@ -13,6 +13,8 @@ SECTIONS {
     ASSERT(SIZEOF(.text.device) <= 512, "acceso AC97")
     .text.irq : { *(.text.irq) } :code
     ASSERT(SIZEOF(.text.irq) <= 512, "aviso de dispositivo")
+    .text.rtc : { *(.text.rtc) } :code
+    ASSERT(SIZEOF(.text.rtc) <= 512, "alarma RTC")
     .limine_requests ALIGN(4096) : { KEEP(*(.limine_requests)) } :control
     .pcm ALIGN(4096) : { *(.pcm) } :pcm
     .bss ALIGN(4096) (NOLOAD) : { *(.bss) } :state

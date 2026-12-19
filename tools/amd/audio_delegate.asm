@@ -239,6 +239,9 @@ witness: resb 32
 %ifdef DELEGATE_IRQ
     resb 8
 %endif
+%ifdef ONE_SHOT
+    resb 8
+%endif
 alignb 16
 stack: resb 2048
 stack_top:
