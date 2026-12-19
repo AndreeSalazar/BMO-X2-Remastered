@@ -22,11 +22,20 @@ extern void bmo_doom_clock_probe(void);
 #endif
 _Noreturn void bmo_doom_retire(int status);
 
+#ifdef BMO_DOOM_AUDIO
+extern int bmo_doom_audio_bind(const void *,size_t);
+#endif
 static unsigned char boot_log[BMO_LOG_LIMIT];
 volatile uint32_t bmo_doom_boot_phase;
 static char wad_path[]="freedoom2.wad";
 static char *args[]={"doom","-iwad",wad_path,"-warp","1","-skill","1",
-                     "-nomonsters","-nosound","-config","doom.cfg",
+                     "-nomonsters",
+#ifdef BMO_DOOM_AUDIO
+                     "-nomusic",
+#else
+                     "-nosound",
+#endif
+                     "-config","doom.cfg",
                      "-extraconfig","doom-extra.cfg",0};
 
 _Noreturn void bmo_doom_boot(const void *wad,size_t bytes)
@@ -41,6 +50,9 @@ _Noreturn void bmo_doom_boot(const void *wad,size_t bytes)
     }
 #ifdef BMO_DOOM_CLOCK
     bmo_doom_clock_probe();
+#endif
+#ifdef BMO_DOOM_AUDIO
+    if (!bmo_doom_audio_bind(wad,bytes)) bmo_doom_retire(22);
 #endif
     bmo_doom_boot_phase=2;
     doomgeneric_Create((int)(sizeof(args)/sizeof(*args)-1),args);

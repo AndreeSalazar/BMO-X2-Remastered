@@ -31,6 +31,7 @@
     "surface_rows": "tools.desktop.surface_rows",
     "tile_bench": "tools.desktop.tile_bench",
     "workspace_bench": "tools.desktop.workspace_bench",
+    "audio_contract_check": "tools.doom.audio_contract_check",
     "doom_abi": "tools.doom.doom_abi",
     "doom_color": "tools.doom.doom_color",
     "doom_elf": "tools.doom.doom_elf",
@@ -392,8 +393,16 @@
       "tools.services.driver_contract",
       "tools.services.unified_contract"
     ],
+    "tools.doom.audio_contract_check": [
+      "tools.doom.native_c",
+      "tools.platform.platform_contract"
+    ],
     "tools.doom.doom_abi": [
       "tools.doom.doom_host",
+      "tools.platform.platform_contract"
+    ],
+    "tools.doom.doom_audio_proof": [
+      "tools.doom.doom_iwad",
       "tools.platform.platform_contract"
     ],
     "tools.doom.doom_color": [
@@ -485,6 +494,7 @@
     ],
     "tools.doom.doom_usb_live": [
       "tools.core.resources",
+      "tools.doom.doom_audio_proof",
       "tools.doom.doom_guest",
       "tools.doom.doom_launch",
       "tools.doom.doom_usb_input",
@@ -796,6 +806,16 @@
       "ring3/telemetry/mango_overlay.c",
       "tools/doom/mangohud_probe.c"
     ],
+    "tools.doom.audio_contract_check": [
+      "ring3/audio/pcm.c",
+      "ring3/audio/pcm.h",
+      "tools/doom/audio_contract_probe.c"
+    ],
+    "tools.doom.doom_audio_proof": [
+      "tools/doom/doom_audio.c",
+      "ring3/audio/pcm.c",
+      "ring3/audio/pcm.h"
+    ],
     "tools.doom.doom_usb_layout": [
       "kernel/doom_usb/manifest.json",
       "kernel/doom_usb/doom_usb_map.inc",
@@ -876,7 +896,10 @@
       "tools/doom/doom_port.h",
       "tools/doom/boot_number.c",
       "tools/doom/boot_storage.c",
-      "tools/doom/doom_pose.c"
+      "tools/doom/doom_pose.c",
+      "tools/doom/doom_audio.c",
+      "ring3/audio/pcm.c",
+      "ring3/audio/pcm.h"
     ],
     "tools.doom.doom_iwad": [
       "kernel/display/read_asset.inc",
@@ -994,6 +1017,7 @@
     "tools.amd.pair_contract",
     "tools.doom.doom_abi",
     "tools.desktop.surface_pair_check",
+    "tools.doom.audio_contract_check",
     "tools.doom.doom_input_check",
     "tools.doom.doom_runtime",
     "tools.doom.mangohud_check",
@@ -1038,6 +1062,7 @@
     "tools.metal.quarantine_bench",
     "tools.metal.usb_b_bench",
     "tools.amd.resident_bench",
+    "tools.doom.doom_audio_proof",
     "tools.doom.doom_guest",
     "tools.doom.doom_surface",
     "tools.doom.doom_usb_layout",

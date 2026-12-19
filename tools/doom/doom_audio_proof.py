@@ -1,0 +1,56 @@
+"""Captura el PCM de Doom desde el invitado y verifica la primera trama."""
+import shutil
+import struct
+import wave
+
+from tools.doom.doom_iwad import WAD
+from tools.platform.platform_contract import require, sha256
+
+BLOCKS=80
+FRAMES=240
+BYTES=BLOCKS*FRAMES*4
+
+
+def trunc(a,b):
+    return (-1 if a<0 else 1)*(abs(a)//b)
+
+
+def verify(raw,words,case):
+    shots,blocks,produced,underflow,clipped,late,index,channel,left,right,n,rate=words
+    require(shots>=1 and blocks==BLOCKS and produced>=blocks and underflow==0
+            and len(raw)==BYTES and channel and 0<left+right<=256,
+            f"recibos de audio {words}")
+    wad=WAD.read_bytes()
+    count,table=struct.unpack_from("<2I",wad,4)
+    require(index<count,"indice de sonido fuera del WAD")
+    offset,size,name=struct.unpack_from("<II8s",wad,table+index*16)
+    require(name==b"DSPISTOL" and size>=8,"no es el disparo de Freedoom")
+    fmt,hz,declared=struct.unpack_from("<HHI",wad,offset)
+    require(fmt==3 and rate==hz and n==declared-32 and 48<declared<=size-8,
+            "cabecera DMX y testigo distintos")
+    data=wad[offset+24:offset+8+declared-16]
+    require(len(data)==n,"extension de las muestras")
+    wanted=[]
+    for i in range(FRAMES):
+        sample,frac=divmod(i*rate,48000)
+        if sample>=n:
+            wanted.extend((0,0))
+            continue
+        a=data[sample]-128
+        b=data[min(sample+1,n-1)]-128
+        value=a*256+trunc((b-a)*frac*2,375)
+        wanted.extend((trunc(value*left,256),trunc(value*right,256)))
+    require(tuple(wanted)==struct.unpack_from("<480h",raw),"PCM distinto del oraculo Freedoom")
+    samples=struct.unpack(f"<{BYTES//2}h",raw)
+    peak=max(map(abs,samples))
+    require(peak>500 and len(set(samples))>25,"captura sin forma de onda")
+    with wave.open(str(case/"freedoom-disparo-ring3.wav"),"wb") as output:
+        output.setnchannels(2)
+        output.setsampwidth(2)
+        output.setframerate(48000)
+        output.writeframes(raw)
+    shutil.copyfile(WAD.with_name("COPYING.txt"),case/"Freedoom-COPYING.txt")
+    return dict(sound="DSPISTOL",shots=shots,rate=48000,source_rate=rate,frames=blocks*FRAMES,
+                blocks=blocks,peak=peak,starved=underflow,clipped=clipped,
+                max_service_late_ms=late,oracle_frames=FRAMES,pcm_sha256=sha256(raw),
+                device=False,license="Freedoom COPYING.txt")

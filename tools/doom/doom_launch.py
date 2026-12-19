@@ -98,13 +98,16 @@ def usb_replay(report):
     return dict(WALK=walk["usb_word"],BLURRED=blur["usb_word"],TURN=turn["usb_word"])
 
 
-def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud=False,clock=False,autofocus=False,full_rows=False,compositor=False):
+def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud=False,clock=False,autofocus=False,full_rows=False,compositor=False,audio=False):
     print(folder,flush=True)
-    build(folder,headers)
+    require(not audio or (usb_live and clock),"el audio necesita reloj HPET del invitado")
+    build(folder,headers,audio)
     core=folder/"doomcore.o"
     boot_flags=["-DBMO_DOOM_TICKS=4096","-DBMO_DOOM_LIVE"] if usb_live else []
     if clock:
         boot_flags.append("-DBMO_DOOM_CLOCK")
+    if audio:
+        boot_flags.append("-DBMO_DOOM_AUDIO")
     if autofocus:
         boot_flags.append("-DBMO_DOOM_INTERACTIVE")
     boot=compile_guest(folder,"tools/doom/doom_boot.c","-ffunction-sections","-fdata-sections",*boot_flags)
@@ -113,6 +116,8 @@ def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud
     fixture_flags=["-DBMO_DOOM_VIDEO"] if video else []
     if full_rows:
         fixture_flags.append("-DBMO_DOOM_FULL_ROWS")
+    if audio:
+        fixture_flags.append("-DBMO_DOOM_AUDIO")
     if clock:
         fixture_flags.append("-DBMO_DOOM_CLOCK")
     if autofocus:
@@ -170,6 +175,10 @@ def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud
               **spec,negative_controls=rejected,witnesses=evidence,sha256=sha256(raw))
     if video:
         evidence["bmo_scanout_witness"]=syms["bmo_scanout_witness"]
+    if audio:
+        evidence["bmo_audio_witness"]=syms["bmo_audio_witness"]
+        evidence["bmo_audio_capture"]=syms["bmo_audio_capture"]
+        info["audio"]="pcm-probe"
     if compositor:
         evidence["bmo_compositor_witness"]=syms["bmo_compositor_witness"]
     if clock:

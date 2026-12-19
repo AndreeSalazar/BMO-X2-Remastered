@@ -28,6 +28,9 @@ static uint64_t rx=0x10005;
 static uint64_t origin,last_ticks;
 volatile uint64_t bmo_doom_clock_witness[8];
 extern uint32_t bmo_doom_game_tic(void);
+#ifdef BMO_DOOM_AUDIO
+extern void bmo_doom_audio_service(uint64_t);
+#endif
 #else
 static uint64_t now;
 #endif
@@ -141,6 +144,9 @@ void bmo_doom_wait_ms(uint32_t ms)
     const uint64_t duration=(uint64_t)ms*HPET_TICKS_PER_MS;
     do {
         pump(1);
+#ifdef BMO_DOOM_AUDIO
+        bmo_doom_audio_service(bmo_doom_time_ms());
+#endif
     } while (clock_ticks()-started<duration);
     ++bmo_doom_clock_witness[5];
 }
@@ -156,7 +162,13 @@ void bmo_doom_clock_probe(void)
     bmo_doom_clock_witness[6]=bmo_doom_frames_after_create;
 }
 
-void bmo_doom_pump(void) { pump(0); }
+void bmo_doom_pump(void)
+{
+    pump(0);
+#ifdef BMO_DOOM_AUDIO
+    bmo_doom_audio_service(bmo_doom_time_ms());
+#endif
+}
 #else
 uint64_t bmo_doom_time_ms(void) { return now; }
 void bmo_doom_wait_ms(uint32_t ms) { now+=ms; }

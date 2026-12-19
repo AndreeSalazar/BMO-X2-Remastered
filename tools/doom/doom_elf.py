@@ -82,7 +82,7 @@ def headers(folder, archive):
     (folder/"bits/alltypes.h").write_text("\n".join(lines)+"\n","ascii",newline="\n")
 
 
-def build(folder, archive):
+def build(folder, archive,audio=False):
     upstream = LAB/"upstream"
     git = ["git","-C",str(upstream)]
     require(run(*git,"rev-parse","HEAD")==PIN and not run(*git,"status","--porcelain","-uno"),
@@ -138,6 +138,18 @@ def build(folder, archive):
     native=folder/"i_input.c"
     native.write_text(text,"ascii",newline="\n")
     units[units.index(original)]=native
+    if audio:
+        original=core/"i_sound.c"
+        text=original.read_text("ascii")
+        module="static sound_module_t *sound_modules[]"
+        selector="    #ifdef FEATURE_SOUND\n    &DG_sound_module,"
+        require(text.count(module)==text.count(selector)==1,"selector de sonido distinto")
+        text=text.replace(module,"extern sound_module_t bmo_sound_module;\n"+module)
+        text=text.replace(selector,"    &bmo_sound_module,\n    #ifdef FEATURE_SOUND\n    &DG_sound_module,")
+        native=folder/"i_sound.c"
+        native.write_text(text,"ascii",newline="\n")
+        units[units.index(original)]=native
+        units.append(ROOT/"tools/doom/doom_audio.c")
     units.extend(ROOT/"tools/doom"/n for n in ("wad_span.c","wad_bridge.c","boot_number.c","doom_pose.c"))
     includes = folder/"headers"
     includes.mkdir()
@@ -163,6 +175,8 @@ def build(folder, archive):
     with ThreadPoolExecutor(max_workers=4) as pool:
         objects = list(pool.map(compile_one,units))
     runtime = ("tools/doom/heap.c","tools/doom/heap_runtime.c","tools/doom/wad_stdio.c")+PORTABLE+DIAG_UNITS+("tools/doom/doom_port.c","tools/doom/boot_storage.c")
+    if audio:
+        runtime+=("ring3/audio/pcm.c",)
     objects.extend(compile_guest(obj,src) for src in runtime)
     out = folder/"doomcore.o"
     run(LLVM/"ld.lld.exe","-m","elf_x86_64","-r",*objects,"-o",out)
