@@ -115,8 +115,12 @@
       "tools.amd.audio_pair_stream",
       "tools.platform.platform_contract"
     ],
+    "tools.amd.frame_bands_layout": [
+      "tools.platform.platform_contract"
+    ],
     "tools.amd.frame_bands_smp": [
       "tools.amd.audio_pair",
+      "tools.amd.frame_bands_layout",
       "tools.amd.pair_bench",
       "tools.amd.pair_contract",
       "tools.doom.doom_color",
@@ -1201,6 +1205,7 @@
     "tools.boot.wake",
     "tools.amd.amd_contract",
     "tools.amd.ap_controls",
+    "tools.amd.frame_bands_layout",
     "tools.amd.ipi_controls",
     "tools.amd.master_compare",
     "tools.amd.probe_versions",

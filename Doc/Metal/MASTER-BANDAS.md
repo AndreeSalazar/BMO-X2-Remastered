@@ -133,3 +133,27 @@ invalidos. [El banco Q35](../../Reports/amd-frame-bands-share.json) usa dos
 clientes: uno anuncia que esta listo y solo recibe la banda restante;
 con acuse viejo o ausente el frente anterior sigue intacto. El limite
 de tres se prueba en host; aun no corren tres clientes graficos en BMO.
+
+## Cuadro completo: dos mitades y un descriptor (Q35)
+
+    python -B -m tools frame_bands_smp --full
+
+Con la misma regla de reparto, los APIC virtuales 2 y 4 escalan dos
+mitades de 300 filas. El origen se comparte en solo lectura y cada
+cliente solo puede escribir su mitad. Las hojas existentes bastan: no
+se agregan tablas ni una puerta del supervisor. Los datos del ensayo
+ocupan 1190 paginas (4,65 MiB), no contabilizadas como Ring 0. QEMU usa
+256 MiB de RAM asignada; Limine no cargo este ELF en la VM de 128 MiB.
+
+Al completar el par, el coordinador publica un descriptor que selecciona
+las dos mitades sin copiarlas otra vez. Si vence el plazo o llega un
+recibo viejo, el descriptor conserva el frente anterior, que el banco
+mantiene en RAM como testigo. QMP comprueba ambas tablas, el origen
+intacto, el relleno no escrito y los 480000 pixeles contra el oraculo.
+Esto no conecta un lector, no presta una superficie al monitor y no
+acredita un page flip. Ver [recibo Q35](../../Reports/amd-frame-bands-full.json).
+
+Siguiente: tercer trabajador cuando falte trabajo y comparar 1/2/3 en
+el mismo perfil, adaptador del compositor vivo con acuse de consumo y
+medidas de latencia de entrada/audio y cuadro en el Ryzen fisico. No
+modifica el arranque instalado ni la sonda fisica PAUSE/REPOSO.

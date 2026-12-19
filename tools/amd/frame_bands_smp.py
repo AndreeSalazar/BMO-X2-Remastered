@@ -1,4 +1,5 @@
 """Dos bandas de un cuadro Freedoom en dos contextos CPL3, solo Q35."""
+import argparse
 import json
 import struct
 import tempfile
@@ -8,6 +9,7 @@ from pathlib import Path
 import capstone as cs
 
 from tools.amd.audio_pair import overlay_source
+from tools.amd import frame_bands_layout as layout
 from tools.amd.pair_bench import machine, pages
 from tools.amd.pair_contract import CLIENT, DIR, PAIR, analyze, assemble
 from tools.doom.doom_color import reference
@@ -33,16 +35,23 @@ def baseline(folder):
     return image,labels,client
 
 
-def build(folder, word, mode, base):
+def build(folder, word, mode, base, full):
     normal,old_labels,old_client=base
     folder.mkdir()
-    (folder/"source.bin").write_bytes(word.ljust(2*PAGE,b"\0"))
-    (folder/"front.bin").write_bytes(OLD)
+    input_pages=layout.INPUT_PAGES if full else 2
+    draft_pages=2*layout.BAND_PAGES if full else 2
+    front_pages=layout.OLD_PAGES if full else 2
+    limit=layout.LIMIT if full else LIMIT
+    ram=256 if full else 128
+    draft_first=INPUT_FIRST+input_pages
+    old=OLD if not full else bytes([0x5a])*front_pages*PAGE
+    (folder/"source.bin").write_bytes(word.ljust(input_pages*PAGE,b"\0"))
+    (folder/"front.bin").write_bytes(old)
     asset=folder/"assets.asm"
-    asset.write_text("""section .pixels_ro progbits alloc noexec nowrite align=4096
+    asset.write_text(f"""section .pixels_ro progbits alloc noexec nowrite align=4096
 incbin "source.bin"
 section .pixels_rw progbits alloc noexec write align=4096
-times 8192 db 0
+times {draft_pages*PAGE} db 0
 incbin "front.bin"
 ""","ascii")
     ld=(ROOT/(PAIR+"boot.ld")).read_text("ascii")
@@ -55,18 +64,24 @@ incbin "front.bin"
     link=folder/"bands.ld"
     link.write_text(ld,"ascii")
     overlay_source(folder,PAIR+"entry.inc",("%define USER_DEPTH 80","%define USER_DEPTH 3072"))
-    overlay_source(folder,DIR+"local/map.inc",("128*1024*1024-28*PAGE",f"128*1024*1024-{LIMIT}*PAGE"))
+    overlay_source(folder,DIR+"local/map.inc",("128*1024*1024-28*PAGE",f"{ram}*1024*1024-{limit}*PAGE"))
     overlay_source(folder,PAIR+"context.inc",("add rax, 50000000","add rax, 250000000"))
     overlay_source(folder,PAIR+"gate.inc",("    mov [rdi+16], rax\n%ifdef AMD_SURFACE",
          "    mov [rdi+16], rax\n    jmp bands_unmap\nbands_unmapped:\n%ifdef AMD_SURFACE"))
     lines=["bands_map:"]
-    for leaf,items in EXTRA.items():
-        side="low_a" if leaf==19 else "low_b"
-        for index,(phys,rights) in items.items():
-            lines.extend((f"    lea rax, [rbx+{phys}*PAGE+{rights}]","    bts rax, 63",
-                          f"    mov [{side}+2*PAGE+{index*8}], rax"))
+    if full:
+        lines.extend(layout.map_code())
+    else:
+        for leaf,items in EXTRA.items():
+            side="low_a" if leaf==19 else "low_b"
+            for index,(phys,rights) in items.items():
+                lines.extend((f"    lea rax, [rbx+{phys}*PAGE+{rights}]","    bts rax, 63",
+                              f"    mov [{side}+2*PAGE+{index*8}], rax"))
     lines.extend(("    jmp bands_mapped","bands_unmap:"))
-    lines.extend(f"    mov [rdi+{i*8}], rax" for i in range(4,10))
+    if full:
+        lines.extend(layout.unmap_code())
+    else:
+        lines.extend(f"    mov [rdi+{i*8}], rax" for i in range(4,10))
     lines.append("    jmp bands_unmapped")
     overlay_source(folder,PAIR+"memory.inc",("    loop .space",
         "    loop .space\n    jmp bands_map\nbands_mapped:"))
@@ -74,6 +89,8 @@ incbin "front.bin"
     with p.open("a",encoding="ascii",newline="\n") as f:
         f.write("\nsection .policy progbits alloc exec nowrite align=4096\n"+"\n".join(lines)+"\nsection .text\n")
     cfg=[] if mode=="ok" else ["--cfg",mode+"_receipt"]
+    if full:
+        cfg.extend(("--cfg","full_frame"))
     obj=folder/"client.o"
     run("rustc",*cfg,"--target=x86_64-unknown-none","--edition=2024","--crate-type=lib",
         "-Dwarnings","-Copt-level=2","-Cpanic=abort","-Cno-redzone=yes",
@@ -120,13 +137,15 @@ incbin "front.bin"
         if i in (0,4):
             code=image[a[2]:a[2]+a[5]]
             require(a[5]<=PAGE and sum(x.size for x in cpu.disasm(code,a[3]))==len(code),"RX supervisor")
-    for h,first,num,flags in zip(headers[5:],(INPUT_FIRST,DRAFT_FIRST),(2,4),(4,6)):
+    for h,first,num,flags in zip(headers[5:],(INPUT_FIRST,draft_first),(input_pages,draft_pages+front_pages),(4,6)):
         require(h[:2]==(1,flags) and h[3:]==(H+first*PAGE,H+first*PAGE,num*PAGE,num*PAGE,PAGE),
                 "permiso o rango de segmento de ensayo")
     return image,labels,len(client)
 
 
-def observe(m, case, labels, mode, source, expected):
+def observe(m, case, labels, mode, source, expected, full):
+    limit=layout.LIMIT if full else LIMIT
+    ram=256 if full else 128
     until=time.monotonic()+8
     while True:
         status=m.memory(H+labels["stack_a"]+8)
@@ -138,31 +157,46 @@ def observe(m, case, labels, mode, source, expected):
     m.command("stop")
     root=m.memory(H+labels["root_pa"])
     base=root-13*PAGE
-    require(base%PAGE==0 and PAGE<=base<=128*1024*1024-LIMIT*PAGE,"raices")
-    m.command("pmemsave",val=base,size=LIMIT*PAGE,filename="bands.bin")
+    require(base%PAGE==0 and PAGE<=base<=ram*1024*1024-limit*PAGE,"raices")
+    m.command("pmemsave",val=base,size=limit*PAGE,filename="bands.bin")
     raw=(case/"bands.bin").read_bytes()
     clean=bytearray(raw[:28*PAGE])
-    for leaf,items in EXTRA.items():
-        for index in range(4,10):
+    for leaf,small in EXTRA.items():
+        items=layout.ptes(leaf) if full else small
+        for index in items:
             at=leaf*PAGE+index*8
             word=struct.unpack_from("<Q",raw,at)[0]
-            spec=items.get(index)
-            want=(NX|base+spec[0]*PAGE+spec[1]) if spec else 0
-            require((word&~0x60 if want else word)==want,"mapeo de banda")
+            phys,rights=items[index]
+            want=NX|(base+phys*PAGE+rights)
+            require(word&~0x60==want,"mapeo de banda")
             clean[at:at+8]=bytes(8)
     pages(clean,base,True)
-    require(raw[INPUT_FIRST*PAGE:DRAFT_FIRST*PAGE]==source.ljust(2*PAGE,b"\0"),"origen cambiado")
     require(struct.unpack_from("<Q",raw,labels["stack_a"]+16)[0]==1,"no se compartio la banda pendiente")
-    rendered=b"".join(raw[n*PAGE:n*PAGE+PIXELS] for n in range(DRAFT_FIRST,FRONT_FIRST))
-    require(rendered==expected,"salida privada distinta del oraculo")
-    fronts=raw[FRONT_FIRST*PAGE:LIMIT*PAGE]
-    if mode=="ok":
-        front=b"".join(fronts[n*PAGE:n*PAGE+PIXELS] for n in (0,1))
-        require(status==1 and front==expected and
-                all(fronts[n*PAGE+PIXELS:(n+1)*PAGE]==OLD[:PAGE-PIXELS] for n in (0,1)),
-                "frente publicado fuera de contrato")
+    require(status==dict(ok=1,stale=2,missing=3)[mode],"resultado de recibo")
+    if full:
+        require(raw[INPUT_FIRST*PAGE:layout.DRAFT_FIRST*PAGE]==source,"origen cambiado")
+        slot=layout.BAND_PAGES*PAGE
+        drafts=raw[layout.DRAFT_FIRST*PAGE:layout.OLD_FIRST*PAGE]
+        rendered=drafts[:layout.BAND_BYTES]+drafts[slot:slot+layout.BAND_BYTES]
+        require(not any(drafts[layout.BAND_BYTES:slot]+drafts[slot+layout.BAND_BYTES:]),
+                "relleno de banda alterado")
+        old=raw[layout.OLD_FIRST*PAGE:layout.LIMIT*PAGE]
+        require(old==bytes([0x5a])*layout.OLD_PAGES*PAGE,"frente anterior alterado")
+        front_id=struct.unpack_from("<Q",raw,labels["stack_a"]+24)[0]
+        require(front_id==int(mode=="ok"),"descriptor publicado antes del recibo")
+        fronts=rendered if front_id else old
     else:
-        require(status==dict(stale=2,missing=3)[mode] and fronts==OLD,"frente anterior alterado")
+        require(raw[INPUT_FIRST*PAGE:DRAFT_FIRST*PAGE]==source.ljust(2*PAGE,b"\0"),"origen cambiado")
+        rendered=b"".join(raw[n*PAGE:n*PAGE+PIXELS] for n in range(DRAFT_FIRST,FRONT_FIRST))
+        fronts=raw[FRONT_FIRST*PAGE:LIMIT*PAGE]
+        if mode=="ok":
+            front=b"".join(fronts[n*PAGE:n*PAGE+PIXELS] for n in (0,1))
+            require(front==expected and
+                    all(fronts[n*PAGE+PIXELS:(n+1)*PAGE]==OLD[:PAGE-PIXELS] for n in (0,1)),
+                    "frente publicado fuera de contrato")
+        else:
+            require(fronts==OLD,"frente anterior alterado")
+    require(rendered==expected,"salida privada distinta del oraculo")
     for ap in (2,4):
         slot=labels["slots"]+ap*PAGE
         require(struct.unpack_from("<I",raw,slot+192)[0]==ap,"LAPIC no coincide")
@@ -171,12 +205,15 @@ def observe(m, case, labels, mode, source, expected):
 
 
 def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--full",action="store_true",help="Validar el cuadro completo en dos mitades")
+    full=parser.parse_args().full
     source,rgb,frame_hash=reference()
-    sample=source[:2*640*4]
+    sample=source if full else source[:2*640*4]
     # El oraculo completo ya escala Y. Las filas destino 1 y 2
     # corresponden a las filas fuente 0 y 1.
-    visible=rgb[800*3:3*800*3]
-    expected=bytearray(2*PIXELS)
+    visible=rgb if full else rgb[800*3:3*800*3]
+    expected=bytearray(len(visible)//3*4)
     expected[0::4],expected[1::4],expected[2::4]=visible[2::3],visible[1::3],visible[0::3]
     folder=Path(tempfile.mkdtemp(prefix="bands-smp-",dir=ROOT/"build/host")).relative_to(ROOT)
     print(folder,flush=True)
@@ -186,14 +223,21 @@ def main():
     print(run(host_test.resolve()),flush=True)
     base=baseline(folder/"baseline")
     cases={}
+
+    def config(args,name,bridge):
+        args=machine(args,name,bridge)
+        if full:
+            args[args.index("-m")+1]="256M"
+        return args
+
     for mode in ("ok","stale","missing"):
-        image,labels,size=build(folder/mode,sample,mode,base)
-        check=lambda m,c,p:observe(m,c,labels,mode,sample,expected)
-        cases[mode]=boot((folder/(mode+"-run")).resolve(),image,check,configure_machine=machine)
+        image,labels,size=build(folder/mode,sample,mode,base,full)
+        check=lambda m,c,p:observe(m,c,labels,mode,sample,expected,full)
+        cases[mode]=boot((folder/(mode+"-run")).resolve(),image,check,configure_machine=config)
         cases[mode].update(elf_sha256=sha256(image),client_bytes=size)
         print(mode,cases[mode],flush=True)
-    report=dict(state="qemu",workload="freedoom_two_rows",source_sha256=frame_hash,
-                pixels=1600,live_game=False,physical_timing=False,cases=cases)
+    report=dict(state="qemu",workload="freedoom_full" if full else "freedoom_two_rows",source_sha256=frame_hash,
+                pixels=len(expected)//4,publication="descriptor" if full else "copy",guest_ram_mib=256 if full else 128,live_game=False,physical_timing=False,cases=cases)
     (folder/"report.json").write_text(json.dumps(report,indent=2)+"\n","ascii")
     print("GREEN Q35 SMP: dos bandas CPL3, recibo viejo o ausente conserva frente")
 

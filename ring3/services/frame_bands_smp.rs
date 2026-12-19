@@ -5,6 +5,7 @@
 mod frame_bands;
 mod band_share;
 use band_share::Batch;
+#[cfg(not(full_frame))]
 use frame_bands::{SRC_W, WIDTH, render_row};
 
 #[repr(C)]
@@ -59,6 +60,7 @@ fn receive(h:u64)->Option<u64> {
     Some(word.1)
 }
 
+#[cfg(not(full_frame))]
 fn paint(second:bool) {
     let source=0x404000 + if second { 4*SRC_W } else { 0 };
     unsafe {
@@ -66,6 +68,7 @@ fn paint(second:bool) {
     }
 }
 
+#[cfg(not(full_frame))]
 fn publish() {
     // El vecino se lee exclusivamente tras confirmar su recibo.
     for lane in 0..2 {
@@ -75,6 +78,25 @@ fn publish() {
             unsafe { dst.add(i).write_volatile(src.add(i).read_volatile()); }
         }
     }
+}
+
+#[cfg(full_frame)]
+fn paint(second:bool) {
+    use frame_bands::{SRC_W,SRC_H,WIDTH,HEIGHT,render_band};
+    let first=if second { HEIGHT/2 } else { 0 };
+    unsafe {
+        let input=core::slice::from_raw_parts(0x408000 as *const u32,SRC_W*SRC_H);
+        let output=core::slice::from_raw_parts_mut(0x508000 as *mut u32,WIDTH*(HEIGHT/2));
+        if render_band(input,first,output).is_err() { fail() }
+    }
+}
+
+#[cfg(full_frame)]
+fn publish() {
+    // El descriptor 1 selecciona el par de mitades completas. Descriptor 0
+    // conserva el frente anterior. Solo este coordinador puede escribirlo.
+    use core::sync::atomic::{AtomicU64,Ordering};
+    unsafe { (&*(0x402018 as *const AtomicU64)).store(1,Ordering::Release); }
 }
 
 #[unsafe(no_mangle)]

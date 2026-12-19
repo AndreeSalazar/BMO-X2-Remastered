@@ -1,0 +1,54 @@
+{
+  "state": "qemu",
+  "workload": "freedoom_full",
+  "source_sha256": "510a75274b9299309d4ce022ac972d9bacc9418b4098f0bd40697fdc6194a3e2",
+  "pixels": 480000,
+  "publication": "descriptor",
+  "guest_ram_mib": 256,
+  "live_game": false,
+  "physical_timing": false,
+  "cases": {
+    "ok": {
+      "published": true,
+      "receipt_status": 1,
+      "draft_sha256": "01e0f4ba42dda4d1698fc46133154ba928660488d778cbba9b5618f998141266",
+      "front_sha256": "01e0f4ba42dda4d1698fc46133154ba928660488d778cbba9b5618f998141266",
+      "two_private_maps": true,
+      "shared_pending_band": 1,
+      "workers": [
+        2,
+        4
+      ],
+      "elf_sha256": "af70e3c7f2cf4af14b5aaad5e8c62fa23a3cfeae1f40e9b9fededfa0b6036bab",
+      "client_bytes": 1329
+    },
+    "stale": {
+      "published": false,
+      "receipt_status": 2,
+      "draft_sha256": "01e0f4ba42dda4d1698fc46133154ba928660488d778cbba9b5618f998141266",
+      "front_sha256": "657a73e94a3ab4e0849eaa33a8f0d0e9c0dc7d617e06cc2d63c289b14b8ea5e4",
+      "two_private_maps": true,
+      "shared_pending_band": 1,
+      "workers": [
+        2,
+        4
+      ],
+      "elf_sha256": "8be7a9200043804a3cffe6583f345fc28b2db6cf206c234bf6338c2349a96d05",
+      "client_bytes": 1329
+    },
+    "missing": {
+      "published": false,
+      "receipt_status": 3,
+      "draft_sha256": "01e0f4ba42dda4d1698fc46133154ba928660488d778cbba9b5618f998141266",
+      "front_sha256": "657a73e94a3ab4e0849eaa33a8f0d0e9c0dc7d617e06cc2d63c289b14b8ea5e4",
+      "two_private_maps": true,
+      "shared_pending_band": 1,
+      "workers": [
+        2,
+        4
+      ],
+      "elf_sha256": "f7079cc282b55153e9c72792035f080f174914a97e0a362183f35219ffdbac83",
+      "client_bytes": 1301
+    }
+  }
+}
