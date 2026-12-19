@@ -29,7 +29,8 @@ para `x86_64-unknown-none`, enlaza el objeto en el Doom de Ring 3 y
 comprueba PCM capturado en QEMU. La funcion del reloj es Rust seguro;
 la caracteristica `doom-ffi` agrega un puente C solo para el banco.
 El mezclador C sigue siendo la referencia. La captura no verifica
-altavoces ni una latencia de 1 ms.
+altavoces ni una latencia de 1 ms. Para repetir con bloques de 5 ms y
+el mismo reloj Rust, sustituir `--audio-1ms` por `--audio`.
 
 ## Crecer sin engordar Ring 0
 

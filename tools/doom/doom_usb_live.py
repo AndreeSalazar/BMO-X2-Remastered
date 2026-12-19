@@ -425,7 +425,7 @@ def main():
     p.add_argument("--compositor",action="store_true",help="Dos superficies y recibos de doble bufer")
     mode=p.add_mutually_exclusive_group()
     mode.add_argument("--audio",dest="audio",action="store_const",const=5,default=0,
-                      help="Capturar PCM con bloques de 5 ms; requiere --clock")
+                      help="Capturar PCM con reloj Rust y bloques de 5 ms; requiere --clock")
     mode.add_argument("--audio-1ms",dest="audio",action="store_const",const=1,
                       help="Capturar PCM con reloj Rust y bloques de 1 ms; requiere --clock")
     args=p.parse_args()

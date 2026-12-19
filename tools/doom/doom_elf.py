@@ -164,7 +164,7 @@ def build(folder, archive,audio=0):
              "-isystem",str(includes),"-I",str(core),"-Werror=implicit-function-declaration"]
 
     if audio==1:
-        flags.extend(('-DBMO_AUDIO_1MS','-DBMO_AUDIO_FRAMES=48'))
+        flags.append('-DBMO_AUDIO_FRAMES=48')
 
     def compile_one(src):
         file = obj/src.with_suffix(".o").name
@@ -184,7 +184,7 @@ def build(folder, archive,audio=0):
     objects.extend(compile_guest(obj,src,*(pcm_flags if src=="ring3/audio/pcm.c" else ()))
                    for src in runtime)
     rust_sources=[]
-    if audio==1:
+    if audio:
         clock_obj=obj/"audio_clock.o"
         run("cargo","rustc","--offline","--locked","--release","--lib",
             "--manifest-path",ROOT/"ring3/Cargo.toml","--target-dir",obj/"cargo-target",

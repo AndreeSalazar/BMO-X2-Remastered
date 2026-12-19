@@ -62,9 +62,10 @@ El reloj vive en el crate `bmo-ring3-audio`; ver [Crates de Ring 3](CRATES.md).
 `python -B -m tools doom_usb_live --clock --audio-1ms` usa el reloj Rust
 `no_std` en CPL3 y bloques de 48 cuadros stereo (192 bytes). Este reloj
 usa HPET sin truncarlo a milisegundos, mantiene los vencimientos absolutos
-y limita la recuperacion a ocho bloques por llamada. El mezclador C y
-`--audio` de 5 ms siguen disponibles como referencia. No agrega puertas
-ni cambia fuentes de Ring 0.
+y limita la recuperacion a ocho bloques por llamada. `--audio` conserva
+los bloques de 5 ms, pero usa el mismo reloj Rust: se retiro el reloj C
+duplicado. El mezclador y el anillo PCM siguen en C como referencia. No
+se agregan puertas ni se cambian fuentes de Ring 0.
 
 Se compararon los 19 200 cuadros PCM capturados de cada modo, disparados
 por Ctrl del USB virtual. Los SHA-256 del PCM fueron iguales:
@@ -72,6 +73,8 @@ por Ctrl del USB virtual. Los SHA-256 del PCM fueron iguales:
 El oraculo del WAD verifico los primeros 240 cuadros en ambos modos.
 El banco de host prueba prestamos y mezcla de ambos tamanos, mas ausencia
 de deriva y recuperacion acotada tras una pausa simulada de 22 ms.
+
+Medicion historica de la primera comparacion, antes de retirar el reloj C:
 
 | Modo Q35 | Bloques capturados | Hueco maximo entre llamadas | Atraso maximo de la cola |
 | --- | ---: | ---: | ---: |

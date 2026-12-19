@@ -3,7 +3,7 @@
 #![deny(unsafe_code)]
 
 mod clock;
-pub use clock::AudioClock;
+pub use clock::{AudioClock, Cadence};
 
 #[cfg(feature = "doom-ffi")]
 mod doom_ffi;

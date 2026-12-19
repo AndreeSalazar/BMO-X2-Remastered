@@ -5,16 +5,11 @@
 #include "i_sound.h"
 #include "../../ring3/audio/pcm.h"
 
-enum { CAPTURE_BLOCKS=19200/BMO_AUDIO_FRAMES,
-       PERIOD_TICKS=BMO_AUDIO_FRAMES*100000/48, SERVICE_LIMIT=8 };
+enum { CAPTURE_BLOCKS=19200/BMO_AUDIO_FRAMES };
 _Static_assert(BMO_AUDIO_FRAMES==48 || BMO_AUDIO_FRAMES==240,"periodo PCM");
-#ifdef BMO_AUDIO_1MS
-struct bmo_audio_clock { uint64_t next,max_late_ticks,over_budget_calls; };
-extern uint32_t bmo_audio_clock_due(struct bmo_audio_clock *,uint64_t);
+struct bmo_audio_clock { uint64_t next,max_late_ticks,over_budget_calls,period; };
+extern uint32_t bmo_audio_clock_due(struct bmo_audio_clock *,uint64_t,uint32_t);
 static struct bmo_audio_clock audio_clock;
-#else
-static uint64_t next_due;
-#endif
 static struct bmo_audio_mixer mixer;
 static struct bmo_pcm_pipe pipe;
 static const uint8_t *wad;
@@ -135,19 +130,9 @@ void bmo_doom_audio_service(uint64_t now)
     if (last_service && now-last_service>bmo_audio_witness[13])
         bmo_audio_witness[13]=now-last_service;
     last_service=now;
-#ifdef BMO_AUDIO_1MS
-    const unsigned batch=bmo_audio_clock_due(&audio_clock,now);
+    const unsigned batch=bmo_audio_clock_due(&audio_clock,now,BMO_AUDIO_FRAMES);
     bmo_audio_witness[5]=audio_clock.max_late_ticks;
     bmo_audio_witness[12]=audio_clock.over_budget_calls;
-#else
-    if (!next_due) next_due=now+PERIOD_TICKS;
-    const uint64_t late=now>=next_due?now-next_due:0;
-    if (late>bmo_audio_witness[5]) bmo_audio_witness[5]=late;
-    const uint64_t due=now>=next_due?1+late/PERIOD_TICKS:0;
-    if (due>SERVICE_LIMIT) ++bmo_audio_witness[12];
-    const unsigned batch=due>SERVICE_LIMIT?SERVICE_LIMIT:(unsigned)due;
-    next_due+=batch*(uint64_t)PERIOD_TICKS;
-#endif
     for (unsigned i=0;i<batch;++i) {
         struct bmo_pcm_ticket write,read;
         int16_t *out=bmo_pcm_begin(&pipe,&write);

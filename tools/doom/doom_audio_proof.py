@@ -55,5 +55,5 @@ def verify(raw,words,case,block_ms):
                 blocks=blocks,peak=peak,starved=underflow,clipped=clipped,
                 max_service_late_ms=late/100000,catchup_limit_calls=over,
                 max_service_gap_ms=gap/100000,capture_elapsed_ms=elapsed/100000,
-                clock='rust' if block_ms==1 else 'c',oracle_frames=ORACLE_FRAMES,pcm_sha256=sha256(raw),
+                clock='rust',oracle_frames=ORACLE_FRAMES,pcm_sha256=sha256(raw),
                 device=False,license="Freedoom COPYING.txt")
