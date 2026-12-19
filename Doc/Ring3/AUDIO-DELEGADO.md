@@ -100,3 +100,27 @@ Ryzen ni instala una politica de reloj del sistema. Falta entregar el
 acuse mediante WAIT de Ring 3 y retirar y verificar los permisos DMA
 antes de reciclar un bufer, incluso tras vencimiento, cancelacion o
 reinicio del servicio.
+
+## Vencimiento con DMA activa y reapertura en la misma VM
+
+    python -B -m tools audio_delegate --reopen --report build/host/audio-pair-rxuilpl9/report.json
+
+El primer lote virtual esta silenciado a proposito y no puede avisar
+por IRQ. La alarma vence con la DMA todavia activa: el dispositivo
+ya cambio de descriptor y DCH sigue a cero. La compuerta del banco
+niega reutilizar la lista de descriptores en ese momento. Despues el
+supervisor desactiva RUN, lee DCH, deshabilita PCI Bus Master Enable y
+lo confirma por lectura. Solo entonces cambia la generacion: la vieja
+se rechaza y la nueva se admite. Se comprueba BDBAR antes y despues,
+no solo que los dos lotes tengan igual tamano.
+
+El segundo lote reutiliza la misma lista fisica en el mismo arranque.
+El WAV contiene el segundo clip completo bit por bit, sin muestras no
+nulas fuera de el, y recibe una IRQ de AC97 y ninguna del reloj.
+[Recibo de reapertura](../../Reports/amd-audio-delegate-reopen.json).
+
+El PCM permanece inmutable; lo que se reescribe es la lista de
+entrega. Esto prueba el retiro para el AC97 emulado, no la revocacion
+IOMMU ni el drenaje en una placa real. La comprobacion de generacion
+es interna de la sonda; no es una IRQ vieja inyectada ni se ha conectado
+aun a un servicio CPL3 o a una partida en vivo.

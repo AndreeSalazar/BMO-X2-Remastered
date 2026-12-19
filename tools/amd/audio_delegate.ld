@@ -15,6 +15,8 @@ SECTIONS {
     ASSERT(SIZEOF(.text.irq) <= 512, "aviso de dispositivo")
     .text.rtc : { *(.text.rtc) } :code
     ASSERT(SIZEOF(.text.rtc) <= 512, "alarma RTC")
+    .text.reopen : { *(.text.reopen) } :code
+    ASSERT(SIZEOF(.text.reopen) <= 512, "reapertura AC97")
     .limine_requests ALIGN(4096) : { KEEP(*(.limine_requests)) } :control
     .pcm ALIGN(4096) : { *(.pcm) } :pcm
     .bss ALIGN(4096) (NOLOAD) : { *(.bss) } :state

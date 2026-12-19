@@ -58,13 +58,14 @@ def source(report):
     return raw
 
 
-def build(folder, raw, send, irq=False, suppress=False, oneshot=False):
+def build(folder, raw, send, irq=False, suppress=False, oneshot=False, reopen=False):
     folder.mkdir()
     (folder/"pcm.bin").write_bytes(raw)
     obj,elf=folder/"audio.o",folder/"entry.elf"
     run("nasm","-Werror","-Wall","-w-reloc-rel-dword","-f","elf64",
         *(["-DSEND=1"] if send else []),*(["-DDELEGATE_IRQ=1"] if irq else []),
         *(["-DSUPPRESS_IRQ=1"] if suppress else []),*(["-DONE_SHOT=1"] if oneshot else []),
+        *(["-DREOPEN=1"] if reopen else []),
         "-I",folder.as_posix()+"/","-I","kernel/","-I","tools/amd/","-o",obj,ASM)
     run(LLVM/"ld.lld.exe","-T",LD,"-z","max-page-size=4096","--build-id=none",obj,"-o",elf)
     symbols={name:int(addr,16) for line in run(LLVM/"llvm-nm.exe",elf).splitlines()
@@ -98,7 +99,7 @@ def config(args,_name,bridge):
         "-audiodev","wav,id=capture,path=capture.wav,out.frequency=48000,out.channels=2,out.format=s16"]
 
 
-def observe(m,case,witness,send,irq=False,expect_device=False,oneshot=False):
+def observe(m,case,witness,send,irq=False,expect_device=False,oneshot=False,reopen=False):
     require((case/"debug.log").read_bytes()==b"A","fixture AC97 no completo")
     before_after=m.memory(witness)
     checksum=m.memory(witness+8)
@@ -130,6 +131,23 @@ def observe(m,case,witness,send,irq=False,expect_device=False,oneshot=False):
             flags=m.memory(witness+40)&0xff
             require(flags==0 if expect_device else flags&0xa0==0xa0,"registro C no confirma alarma")
             row["rtc_status_c"]=flags
+    if reopen:
+        first=m.memory(witness+48)
+        next_lot=m.memory(witness+56)
+        bdl=m.memory(witness+64)
+        first_bdl,second_bdl=bdl&0xffffffff,bdl>>32
+        require(0x100000<=first_bdl<128*1024*1024 and first_bdl==second_bdl and
+                first_bdl%16==0,"lista fisica no reutilizada")
+
+        status,civ,retained,halted,command=struct.unpack("<HBBHH",struct.pack("<Q",first))
+        stale,accepted,_,_,epoch,eligible,_,_=struct.pack("<Q",next_lot)
+        require(status&1==0 and 1<=civ<PERIODS-1 and halted&1 and not command&4
+                and (retained,stale,accepted,epoch,eligible)==(1,1,1,2,1),
+                "reapertura antes de detener DMA o generacion invalida")
+        row.update(first_completion="clock_deadline",first_device_active=True,first_completed_civ=civ,
+                   retained_at_deadline=True,dma_halted_before_reuse=True,
+                   pci_bus_master_disabled_before_reuse=True,
+                   old_ticket_rejected=True,final_generation=epoch,same_bdl=True)
     return row
 
 
@@ -139,19 +157,23 @@ def main():
     clock=parser.add_mutually_exclusive_group()
     clock.add_argument("--irq",action="store_true",help="Esperar fin AC97 por IRQ con plazo PIT periodico")
     clock.add_argument("--oneshot",action="store_true",help="Esperar fin AC97 por IRQ con alarma RTC unica")
+    clock.add_argument("--reopen",action="store_true",help="Vencer con DMA activa y probar una reapertura")
     opts=parser.parse_args()
     raw=source(opts.report)
     folder=Path(tempfile.mkdtemp(prefix="audio-delegate-",dir=ROOT/"build/host")).relative_to(ROOT)
     print(folder,flush=True)
     cases={}
     runs=[("run",True),("held",False)]
-    special=opts.irq or opts.oneshot
-    if special:
+    oneshot=opts.oneshot or opts.reopen
+    special=opts.irq or oneshot
+    if opts.reopen:
+        runs=[("reopened",True)]
+    elif special:
         runs.insert(1,("masked",True))
     for label,send in runs:
-        image,witness,size=build(folder/(label+"-build"),raw,send,special,label=="masked",opts.oneshot)
+        image,witness,size=build(folder/(label+"-build"),raw,send,special,label=="masked",oneshot,opts.reopen)
         case=(folder/label).resolve()
-        row=boot(case,image,lambda m,c,p:observe(m,c,witness,send,special,label=="run",opts.oneshot),
+        row=boot(case,image,lambda m,c,p:observe(m,c,witness,send,special,label in ("run","reopened"),oneshot,opts.reopen),
                  configure_machine=config)
         captured,header_rebuilt=capture(case/"capture.wav")
         if send:
@@ -169,8 +191,10 @@ def main():
                 pcm_reference_frames=FRAMES,reference_mixer_block_ms=5,dma_period_ms=20,
                 descriptors=PERIODS,cases=cases)
     if special:
-        report.update(completion_mode="ac97_intx_or_rtc_alarm" if opts.oneshot else "ac97_intx_or_pit_deadline",
+        report.update(completion_mode="ac97_intx_or_rtc_alarm" if oneshot else "ac97_intx_or_pit_deadline",
                       guest_wait="sti_hlt", no_poll_in_wait=True)
+    if opts.reopen:
+        report.update(reopen=True, same_boot=True, iommu_revocation=False)
     (folder/"report.json").write_text(json.dumps(report,indent=2)+"\n","ascii")
     print("GREEN: DMA QEMU avanzo durante un lote CPU sin E/S intermedia")
 

@@ -85,6 +85,9 @@ _start:
     lea edx, [r13+0x1b]
     mov al, 2
     out dx, al
+%ifdef REOPEN
+    call reopen_probe
+%endif
     lea rdi, [bdl]
     lea rax, [pcm]
     lea r8, [_start]
@@ -108,6 +111,9 @@ _start:
     lea edx, [r13+0x15]
     mov al, NUM_PERIODS-1
     out dx, al
+%ifdef REOPEN
+    call reopen_master_on
+%endif
     lea edx, [r13+0x1b]
 %ifdef DELEGATE_IRQ
     call irq_setup
@@ -124,6 +130,11 @@ _start:
     xor eax, eax
 %endif
     out dx, al
+%ifdef REOPEN
+    lea edx, [r13+0x10]
+    in eax, dx
+    mov [r14+68], eax
+%endif
     call position
     mov [r14], eax
     ; En todo este lote el CPU no toca el dispositivo ni su bufer.
@@ -242,6 +253,9 @@ witness: resb 32
 %ifdef ONE_SHOT
     resb 8
 %endif
+%ifdef REOPEN
+    resb 24
+%endif
 alignb 16
 stack: resb 2048
 stack_top:
@@ -249,4 +263,8 @@ image_end:
 
 %ifdef DELEGATE_IRQ
 %include "audio_delegate_irq.inc"
+%endif
+
+%ifdef REOPEN
+%include "audio_delegate_reopen.inc"
 %endif
