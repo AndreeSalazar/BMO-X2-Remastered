@@ -83,7 +83,7 @@ def headers(folder, archive):
     (folder/"bits/alltypes.h").write_text("\n".join(lines)+"\n","ascii",newline="\n")
 
 
-def build(folder, archive,audio=0,audio_gain=100,audio_limit=False,paired=False):
+def build(folder, archive,audio=0,audio_gain=100,audio_limit=False,paired=False,ac97=False):
     require(0<=audio<=5 and 0<=audio_gain<=500,"modo de audio o ganancia fuera de rango")
     upstream = LAB/"upstream"
     git = ["git","-C",str(upstream)]
@@ -167,6 +167,8 @@ def build(folder, archive,audio=0,audio_gain=100,audio_limit=False,paired=False)
 
     if paired:
         flags.append("-DBMO_PAIRED_DOOM")
+    if ac97:
+        flags.append("-DBMO_DOOM_AC97")
     if audio:
         flags.extend((f'-DBMO_AUDIO_GAIN={audio_gain}',f'-DBMO_AUDIO_FRAMES={audio*48}',
                       f'-DBMO_AUDIO_LIMIT={int(audio_limit)}'))

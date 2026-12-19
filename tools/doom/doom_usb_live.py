@@ -60,7 +60,7 @@ def observe(m,case,l,entries,plan,proc=None,stall_negative=False,route_test=Fals
         return m.command("human-monitor-command",**{"command-line":"info registers"})
     state=regs()
     base=int(re.search(r"CR3=([0-9a-fA-F]+)",state)[1],16)-5*PAGE
-    require(PAGE<=base<RAM-l["doom_end"],"base fisica")
+    require(PAGE<=base<RAM-l["doom_end"],"base fisica: "+str((case/"debug.log").read_bytes()))
     def ram(pa,n):
         require(0<pa<pa+n<=RAM,"rango de captura")
         m.command("pmemsave",val=pa,size=n,filename="sample.bin")
@@ -299,7 +299,7 @@ def observe(m,case,l,entries,plan,proc=None,stall_negative=False,route_test=Fals
         focus_proof=dict(first_key="W",no_f4=True,active=before["badge"],released=released["badge"],
                          qmp_to_observed_movement_ms=observed_ms)
     clock_proof=None
-    if clock:
+    if clock and not plan.get("ac97_single_clip"):
         quiet=sample_rate()
         burst=sample_rate(burst=True)
         require(abs(quiet["game_tics_per_second"]-burst["game_tics_per_second"])<=4,
@@ -363,6 +363,18 @@ def observe(m,case,l,entries,plan,proc=None,stall_negative=False,route_test=Fals
         require(not audio_fields()[0],"disparo antes de la entrada USB")
         if live_events:
             require(audio_events()==((0,)*5,)*2,"Cabina invento una voz antes de la entrada")
+        if plan.get("ac97_single_clip"):
+            from tools.doom.doom_ac97_live import evidence
+            def status():
+                return struct.unpack("<5Q",ram(pointer("ac97"),40))
+            data=base+l["doom_data"]
+            source=data+marks["bmo_audio_capture"]-segment["va"]
+            m.command("human-monitor-command",**{"command-line":"trace-event pci_cfg_write on"})
+            output=evidence(case,ram,base,l,data,source,status,snapshot,send,key,audio_fields)
+            require((case/"debug.log").read_bytes()==b"K" and not m.memory(H+l["last_fault"]),
+                    "invitado fallo con salida AC97")
+            output["_addresses"]=[source,base+l["ac97_bdl"]]
+            return dict(ac97=output,initial=initial,clock=clock_proof)
         if recovery_test:
             from tools.doom.doom_audio_recovery import run_recovery
             require(live_events and clock and hud,"recuperacion requiere audio, reloj y HUD")
@@ -601,9 +613,13 @@ def main():
     route_mode.add_argument("--audio-route",action="store_true",help="Mostrar Ruta Audio en esta consola con --listen")
     route_mode.add_argument("--audio-route-test",action="store_true",
                             help="Probar devolucion, espera y descarte con --audio --clock en Windows")
+    route_mode.add_argument("--ac97-test",action="store_true",help="Un clip del juego por DMA AC97 en Q35")
     route_mode.add_argument("--audio-recovery-test",action="store_true",
                             help="Probar perdida y nueva captura PCM con Doom activo")
     args=p.parse_args()
+    if args.ac97_test and (args.audio!=5 or args.block_ms not in (None,5) or not args.clock or args.show or args.hud
+            or args.replay_isolated or args.pause_audio_test or args.stall_audio_test or args.gain!=100 or args.limit):
+        p.error("--ac97-test requiere --audio --clock a 100%, sin HUD ni otros ensayos")
     if args.audio_recovery_test and (not args.audio or not args.clock or not args.hud or args.show
             or args.replay_isolated or args.pause_audio_test or args.stall_audio_test or args.gain==0):
         p.error("--audio-recovery-test requiere --audio --clock --hud sin otros ensayos")
@@ -645,7 +661,7 @@ def main():
         out.mkdir()
         launch(out.resolve(),usb_live=True,video=video,hud=args.hud,clock=args.clock,
                autofocus=autofocus,full_rows=args.full_rows,compositor=args.compositor,audio=args.audio,audio_gain=args.gain,
-               audio_pause=args.pause_audio_test,audio_limit=args.limit,audio_stall=args.stall_audio_test)
+               audio_pause=args.pause_audio_test,audio_limit=args.limit,audio_stall=args.stall_audio_test,ac97=args.ac97_test)
         app=out/"doom.elf"
     plan=json.loads(app.with_name("loader.json").read_bytes())
     require(plan["keys"]=="usb" and bool(plan.get("scanout"))==video
@@ -660,6 +676,7 @@ def main():
             "ELF de audio anterior al flujo 1..5 ms; reconstruir sin --elf")
     require(not (args.audio_route or args.audio_route_test or args.audio_recovery_test) or plan.get("audio_events_version") in (2,3),
             "ELF sin recibos de Cabina Audio: reconstruir sin --elf")
+    require(bool(plan.get("ac97_single_clip"))==args.ac97_test,"ELF de otro proveedor AC97")
     require(bool(plan.get("compositor"))==args.compositor,"ELF de otro compositor")
     require(bool(plan.get("autofocus"))==autofocus,"ELF de otro modo de foco")
     require(bool(plan.get("dirty_rows"))==(video and not args.full_rows),"ELF de otro modo de filas")
@@ -681,9 +698,16 @@ def main():
         boot((folder/"live").resolve(),blob,listener,configure_machine=machine,
              interactive=True,interactive_title="BMO-X2_R / Freedoom Q35")
         return
+    def active_machine(a,n,b):
+        machine(a,n,b)
+        if args.ac97_test:
+            i=a.index("amd-iommu,dma-remap=on")+1
+            a[i:i]=["-device","AC97,addr=1b.0,audiodev=capture",
+                "-audiodev","wav,id=capture,path=ac97.wav,out.frequency=48000,out.channels=2,out.format=s16"]
+        return a
     result=boot((folder/"run").resolve(),blob,lambda m,c,p:observe(m,c,l,entries,plan,p,route_test=args.audio_route_test,
                                                 recovery_test=args.audio_recovery_test),
-                configure_machine=machine)
+                configure_machine=active_machine)
     report=dict(state="qemu",same_boot=True,real_usb_model=True,engine_cpl=3,scanout=video,
         dirty_rows=plan.get("dirty_rows",False),simulated_clock=not args.clock,game_clock=plan.get("game_clock"),mango_hud=plan.get("mango_hud"),rx_critical=rx[0],rx_aux=rx[1],elf_sha256=sha256(blob),result=result)
     if args.stall_audio_test:
@@ -692,6 +716,10 @@ def main():
         report["stall_negative"]=boot((folder/"run-negative").resolve(),negative,
             lambda m,c,p:observe(m,c,nl,ne,plan,p,stall_negative=True),configure_machine=machine)
         print("GREEN control sin desvio:",report["stall_negative"],flush=True)
+    if args.ac97_test:
+        from tools.doom.doom_ac97_live import check_output
+        proof=result["ac97"]
+        check_output(folder/"run",proof,*proof.pop("_addresses"))
     report_path=folder/"report.json"
     report_path.write_text(json.dumps(report,indent=2)+"\n","ascii")
     if args.replay_isolated:
@@ -700,6 +728,9 @@ def main():
     print("GREEN Q35: Doom en CPL3 avanza, para y gira con USB vivo en el mismo arranque.")
     if args.audio_recovery_test:
         print("GREEN Q35: voz descartada no reaparece; Doom responde y el siguiente PCM coincide.")
+        return
+    if args.ac97_test:
+        print("GREEN AC97: el clip en vivo pasa por DMA bajo AMD-Vi y Doom sigue activo.")
         return
     if args.audio_route_test:
         print("GREEN Cabina Ruta: Windows devolvio la primera voz; la segunda quedo pendiente y luego se descarto.")

@@ -68,7 +68,13 @@ static uint32_t count,table;
 static boolean prefix;
 static unsigned capture_armed;
 static uint64_t last_service;
+#ifdef BMO_DOOM_AC97
+/* Prestamo de lectura dedicado. La cola termina a 420 ms; el resto es cero. */
+_Static_assert(CAPTURE_BLOCKS*BMO_AUDIO_SAMPLES*2==80640,"geometria AC97");
+_Alignas(4096) volatile int16_t bmo_audio_capture[22*4096/2];
+#else
 volatile int16_t bmo_audio_capture[CAPTURE_BLOCKS*BMO_AUDIO_SAMPLES];
+#endif
 /* Disparos, bloques capturados, producidos, silencios por falta, clips,
    atraso maximo en ticks HPET, alias DSPISTOL, primera voz admitida. */
 volatile uint64_t bmo_audio_witness[18];

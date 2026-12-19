@@ -21,13 +21,13 @@ def put(path,data):
     path.write_text(data,"ascii",newline="\n")
 
 
-def overlay(folder,video=False,hud=False,clock=False,stall=False):
+def overlay(folder,video=False,hud=False,clock=False,stall=False,ac97=False):
     def patch(name,*pairs):
-        raw=(ROOT/"kernel"/name).read_text("ascii")
+        dst=folder/name
+        raw=(dst if dst.is_file() else ROOT/"kernel"/name).read_text("ascii")
         for a,b in pairs:
             require(raw.count(a)==1,"fuente base distinta: "+name)
             raw=raw.replace(a,b)
-        dst=folder/name
         dst.parent.mkdir(parents=True,exist_ok=True)
         put(dst,raw)
 
@@ -114,6 +114,34 @@ def overlay(folder,video=False,hud=False,clock=False,stall=False):
         require(map_code.count(anchor)==1,"desvio de reloj no localizado")
         put(folder/"doom_usb_map.inc",map_code.replace(anchor,
             "    cmp eax, 0x10\n    jne .other\n    or byte [rsp+8], 0x20\n.other:\n"+anchor))
+    if ac97:
+        require(clock and not (stall or hud),"AC97 necesita reloj sin HUD")
+        boot=folder/"input/boot.asm"
+        put(boot,boot.read_text("ascii").replace('%include "input/reset.inc"',
+            '%include "doom_ac97.inc"'))
+        # El banco de un clip no reabre USB ni el prestamo PCM.
+        lifetime=(folder/"input/lifetime.inc").read_text("ascii")
+        patch("input/lifetime.inc",(
+            lifetime.split("restart:",1)[1].split("terminal:",1)[0],
+            "\n    jmp domain_fault\nreset_gate:\n    jmp domain_fault\ndma_reopen:\n    jmp domain_fault\n"),(
+            "terminal:\n    mov qword", "terminal:\n    cmp byte [abs H+501*PAGE+0x114],1\n    jne .quiesced\n    call ac97_stop\n.quiesced:\n    mov qword"),(
+            lifetime.split("    cmp byte [hot(closed)], 4",1)[1].split("restart:",1)[0],
+            "\n    jmp terminal\n\n"),(
+            "    cmp byte [hot(closed)], 4","    ; Fin de entrada sin reinstalar el canal."))
+        patch("input/gate.inc",("    jne scanline","    jne ac97_gate"))
+        patch("input/pci.inc",("    lea rdi, [devices]","    lea rdi, [ac97_dte]"),
+              ("    mov [commands], r12w","    mov [commands+16], r12w"),
+              ("    lea rdi, [commands+16]","    lea rdi, [commands+32]"))
+        patch("input/state.inc",("dq 0x2000000000000000,0","dq 0x20000000000000d8,0\ndq 0x2000000000000000,0"),
+              ("dq 0x1000000000000000,32","dq 0x1000000000000000,48"),
+              ("%assign tail 64","%assign tail 80"),("times 4096-128","times 4096-144"))
+        patch("memory/domain.inc",("    lea rax, [r14 + 16*PAGE]",
+                                  "    lea rax, [r14+ac97_dte_delta+1]"),
+              ("    mov eax, 32","    mov eax, 48"),("    cmp al, 32","    cmp al, 48"),
+              ("    mov eax, 64","    mov eax, 80"),("    mov eax, 128","    mov eax, 144"))
+        code=(ROOT/"kernel/doom_usb/doom_usb_map.inc").read_text("ascii")
+        put(folder/"doom_usb_map.inc",code.replace("    jmp publish_domain",
+            "    call ac97_prepare\n    jmp publish_domain"))
     layout=(ROOT/"kernel/input/boot.ld").read_text("ascii")
     for a,b in (
         ("    aux PT_LOAD FLAGS(5);","""    aux PT_LOAD FLAGS(5);
@@ -136,6 +164,12 @@ def overlay(folder,video=False,hud=False,clock=False,stall=False):
     /DISCARD/''')):
         require(layout.count(a)==1,"linker base")
         layout=layout.replace(a,b)
+    if ac97:
+        layout=layout.replace("    .doom_wad ALIGN", """    .doom_ac97 ALIGN(4096) (NOLOAD) : { *(.doom_ac97) } :doom_rw
+    ac97_delta = ac97_bdl - _start;
+    ac97_dte_delta = ac97_dte - _start;
+    doom_data_delta = ADDR(.doom_data) - _start;
+    .doom_wad ALIGN""")
     put(folder/"boot.ld",layout)
 
 
@@ -169,6 +203,11 @@ def create_payload(folder,app,plan,clock=False):
     cfg=dict(DOOM_ENTRY_LO=ORIGIN,DOOM_ENTRY_BYTES=end,DOOM_STACK_LOW=stack["va"],
         DOOM_STACK_TOP=spec["stack_top"],DOOM_DATA_BSS=data["pages"]*PAGE-data["file_bytes"],
         DOOM_STACK_BYTES=stack["mem_bytes"])
+    if plan.get("ac97_single_clip"):
+        offset=plan["witnesses"]["bmo_audio_capture"]-data["va"]
+        require(offset%PAGE==0 and data["file_bytes"]<=offset<=data["pages"]*PAGE-22*PAGE,
+                "PCM no dedicado en la BSS del juego")
+        cfg["DOOM_AC97_PCM"]=offset
     put(folder/"doom_sizes.inc","\n".join(f"%define {k} {v}" for k,v in cfg.items())+"\n")
     displacement=" - H" if clock else ""
     put(folder/"doom_desc.inc","doom_desc:\n"+"\n".join(
@@ -194,7 +233,8 @@ def image(folder,app,plan,video=False,hud=False,clock=False,stall_redirect=True)
     entries,stub=create_payload(folder,app,plan,clock)
     require(not (hud or clock) or video,"perfil requiere scanout")
     stall=bool(plan.get("audio_stall")) and stall_redirect
-    overlay(folder,video,hud,clock,stall)
+    ac97=plan.get("ac97_single_clip",False)
+    overlay(folder,video,hud,clock,stall,ac97)
     dbits=struct.unpack_from("<I",(folder/"driver.bits").read_bytes())[0]
     obj=folder/"boot.o"
     clock_flags=["-DDOOM_REAL_CLOCK=1"] if clock else []
@@ -229,6 +269,8 @@ def image(folder,app,plan,video=False,hud=False,clock=False,stall_redirect=True)
         "hud_rx_bytes" if hud else "video_rx_bytes" if video else "rx_bytes")
     if stall:
         key="stall_rx_bytes"
+    if ac97:
+        key="ac97_rx_bytes"
     expected=contract.get(key)
     if expected is None:
         raise ValueError(f"falta fijar {key}: {lengths}")

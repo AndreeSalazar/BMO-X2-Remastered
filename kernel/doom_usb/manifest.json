@@ -21,7 +21,8 @@
   "sources": [
     "kernel/doom_usb/doom_usb_map.inc",
     "kernel/doom_usb/doom_usb_payload.inc",
-    "tools/doom/doom_usb_layout.py"
+    "tools/doom/doom_usb_layout.py",
+    "kernel/doom_usb/doom_ac97.inc"
   ],
   "evidence": "python -B -m tools doom_usb_live",
   "controls": [
@@ -54,5 +55,11 @@
     "token antiguo y argumento no nulo rechazados",
     "avance sin cuadros",
     "ritmo de gametic en reposo y con rafaga USB"
-  ]
+  ],
+  "ac97_rx_bytes": [
+    4080,
+    4089
+  ],
+  "ac97_evidence": "python -B -m tools doom_usb_live --audio --clock --compositor --ac97-test",
+  "ac97_scope": "Q35 TCG: un disparo en el mismo arranque; consulta sin espera desde el cliente; sin reusar."
 }

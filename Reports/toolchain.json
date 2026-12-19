@@ -519,6 +519,11 @@
       "tools.doom.doom_host",
       "tools.platform.platform_contract"
     ],
+    "tools.doom.doom_ac97_live": [
+      "tools.amd.audio_delegate",
+      "tools.doom.doom_audio_proof",
+      "tools.platform.platform_contract"
+    ],
     "tools.doom.doom_audio_proof": [
       "tools.doom.doom_iwad",
       "tools.platform.platform_contract"
@@ -620,6 +625,7 @@
     ],
     "tools.doom.doom_usb_live": [
       "tools.core.resources",
+      "tools.doom.doom_ac97_live",
       "tools.doom.doom_audio_proof",
       "tools.doom.doom_audio_recovery",
       "tools.doom.doom_audio_stream",
@@ -1354,6 +1360,7 @@
     "tools.desktop.surface_bench",
     "tools.desktop.tile_bench",
     "tools.amd.audio_pair_stream",
+    "tools.doom.doom_ac97_live",
     "tools.doom.doom_usb_input",
     "tools.amd.test_master_compare",
     "tools.amd.rust_probe",

@@ -34,6 +34,29 @@ extern uint32_t bmo_doom_game_tic(void);
 #ifdef BMO_DOOM_AUDIO
 extern void bmo_doom_audio_service(uint64_t);
 extern void bmo_doom_audio_toggle(unsigned);
+#ifdef BMO_DOOM_AC97
+extern volatile uint64_t bmo_audio_witness[18];
+extern volatile uint32_t bmo_doom_frames_after_create;
+volatile uint64_t bmo_doom_ac97[5];
+static void ac97_step(void)
+{
+    if (bmo_audio_witness[1]!=84 || bmo_doom_ac97[0]>=2) return;
+    if (!bmo_doom_ac97[0]) {
+        struct reply old=bmo_live_call(0x2000a,1,0,1);
+        struct reply bad=bmo_live_call(0x1000a,1,1,1);
+        bmo_doom_ac97[3]=(old.status==-2 && bad.status==-3);
+        struct reply arm=bmo_live_call(0x1000a,1,0,1);
+        bmo_doom_ac97[1]=bmo_doom_frames_after_create;
+        bmo_doom_ac97[0]=arm.status==0?1:3;
+    } else {
+        struct reply done=bmo_live_call(0x1000a,0,0,0);
+        if (done.status==-4) return;
+        bmo_doom_ac97[2]=bmo_doom_frames_after_create;
+        bmo_doom_ac97[4]=(bmo_live_call(0x1000a,1,0,1).status==-2);
+        bmo_doom_ac97[0]=done.status==0?2:3;
+    }
+}
+#endif
 #ifdef BMO_DOOM_AUDIO_PAUSE
 extern volatile uint64_t bmo_audio_witness[18];
 volatile uint64_t bmo_audio_pause_witness[10];
@@ -199,6 +222,9 @@ static void service_audio(uint64_t now)
     }
 #endif
     bmo_doom_audio_service(now);
+#ifdef BMO_DOOM_AC97
+    ac97_step();
+#endif
 }
 #endif
 

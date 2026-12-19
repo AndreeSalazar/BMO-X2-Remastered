@@ -248,3 +248,26 @@ same_boot corresponde a las dos generaciones del fixture AC97. El campo
 recovered_source.scope identifica los dos arranques independientes de
 captura y reproduccion. No demuestra salida en vivo durante el juego,
 uso de altavoces ni audio fisico.
+
+## Primer clip AC97 en la misma partida Q35
+
+    python -B -m tools doom_usb_live --audio --clock --compositor --ac97-test
+
+Variante experimental sin HUD y sin instalacion. El adaptador CPL3
+llena una reserva de 22 paginas con los primeros 420 ms de un disparo
+real de Freedoom. Publica el clip una vez. AMD-Vi concede al AC97
+virtual solo lectura de esas paginas y su lista de 23 descriptores,
+en un dominio distinto del xHCI. Invalida ambas entradas PCI antes de
+activar sus motores. Los dos ultimos descriptores llevan silencio para
+que el sumidero WAV termine de recoger la cola del disparo. No se usa un WAV para alimentar al
+dispositivo: el WAV de QEMU es el resultado que compara el banco.
+
+El cliente consulta el bit de fin, no espera con la partida bloqueada.
+El banco exige entrada USB y un cuadro presentado durante la salida.
+Se deshabilita el bus master al terminar; el mismo permiso no puede
+volver a arrancar. No se recicla el bufer ni se cambia su IOVA en esta
+variante. Tampoco hay IRQ de fin, servicio separado del motor, audio
+continuo ni controlador fisico. El perfil base mantiene su contrato;
+esta variante experimental cierra USB ante un fallo en vez de reabrirlo.
+
+[Recibo del mismo arranque](../../Reports/doom-ac97-live.json).

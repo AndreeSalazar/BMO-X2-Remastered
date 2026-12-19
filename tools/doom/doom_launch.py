@@ -98,12 +98,14 @@ def usb_replay(report):
     return dict(WALK=walk["usb_word"],BLURRED=blur["usb_word"],TURN=turn["usb_word"])
 
 
-def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud=False,clock=False,autofocus=False,full_rows=False,compositor=False,audio=0,audio_gain=100,audio_pause=False,audio_limit=False,audio_stall=False,paired=False):
+def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud=False,clock=False,autofocus=False,full_rows=False,compositor=False,audio=0,audio_gain=100,audio_pause=False,audio_limit=False,audio_stall=False,paired=False,ac97=False):
     print(folder,flush=True)
     require(not audio or (usb_live and clock) or paired,"el audio necesita reloj HPET del invitado")
     require(not paired or (audio==5 and not (usb_live or video or clock or hud)),
             "SMP: solo productor sin pantalla ni USB")
-    build(folder,headers,audio,audio_gain,audio_limit,paired)
+    require(not ac97 or (usb_live and clock and audio==5 and not (audio_pause or audio_stall)),
+            "AC97 requiere un banco USB con audio de 5 ms")
+    build(folder,headers,audio,audio_gain,audio_limit,paired,ac97)
     core=folder/"doomcore.o"
     boot_flags=["-DBMO_DOOM_TICKS=4096","-DBMO_DOOM_LIVE"] if usb_live else []
     if clock:
@@ -120,6 +122,8 @@ def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud
         fixture_flags.append("-DBMO_DOOM_FULL_ROWS")
     if audio:
         fixture_flags.append("-DBMO_DOOM_AUDIO")
+    if ac97:
+        fixture_flags.append("-DBMO_DOOM_AC97")
     if audio_pause or audio_stall:
         require(audio and not autofocus and not (audio_pause and audio_stall),
                 "pausa o atasco solo en el banco de audio sin ventana")
@@ -208,6 +212,9 @@ def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud
         info["audio_gain"]=audio_gain
         info["audio_pause"]=audio_pause
         info["audio_stall"]=audio_stall
+        if ac97:
+            evidence["bmo_doom_ac97"]=syms["bmo_doom_ac97"]
+            info["ac97_single_clip"]=True
         if audio_pause or audio_stall:
             evidence["bmo_audio_pause_witness"]=syms["bmo_audio_pause_witness"]
         if audio_stall:
