@@ -228,3 +228,23 @@ Aqui el fallo es del transporte diagnostico, no una revocacion DMA en
 una partida. Para cerrar ambos juntos falta el controlador de salida
 residente conectado al anillo del juego, aplicando el prestamo DMA y
 su acuse antes de reciclar cada bloque.
+
+## Llevar el PCM recuperado al AC97 virtual
+
+    python -B -m tools doom_usb_live --audio --clock --hud --compositor --audio-recovery-test
+    python -B -m tools audio_delegate --iommu --recovered-report build/host/<captura>/report.json
+
+Usar el directorio impreso por el primer comando. El segundo abre otro
+Q35, valida el recibo y el WAV asociado y no remuestrea. Rechaza muestras
+alteradas, rutas externas, entregas incompletas o un recibo de otro tipo.
+El dispositivo virtual devuelve los 24000 cuadros estereo recuperados
+sin cambios, con IRQ10 tras retirar el prestamo anterior. El testigo de
+avance DMA se lee antes y despues del lote CPU; el WAV no sustituye
+ni el testigo ni los acuses de revocacion.
+
+[Recibo de captura](../../Reports/doom-audio-recovery-for-ac97.json) y
+[recibo del AC97](../../Reports/amd-audio-delegate-recovered.json). El campo
+same_boot corresponde a las dos generaciones del fixture AC97. El campo
+recovered_source.scope identifica los dos arranques independientes de
+captura y reproduccion. No demuestra salida en vivo durante el juego,
+uso de altavoces ni audio fisico.

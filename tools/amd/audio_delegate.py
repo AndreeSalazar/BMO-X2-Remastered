@@ -59,6 +59,34 @@ def source(report):
     return raw
 
 
+
+def recovered_source(report):
+    """Importar la captura en otro arranque; no es un controlador residente."""
+    receipt=report.read_bytes()
+    doc=json.loads(receipt)
+    w=doc["result"]["audio_recovery"]
+    digest=w["recovered_pcm_sha256"]
+    require(doc["state"]=="qemu" and doc["engine_cpl"]==3 and doc["real_usb_model"] is True
+            and w["scope"]=="qemu_guest_to_host_pcm_capture" and w["same_boot"] is True
+            and w["ac97_dma"] is False and w["physical_audio"] is False
+            and w["capture_matches_guest_bytes"] is True and w["historic_loss_not_replayed"] is True
+            and w["first_pcm_sha256"]==digest,"recibo de recuperacion incompatible")
+    r=w["recovered"]
+    n=r["last"]-r["first"]+1
+    frames=w["recovered_frames"]
+    require(0<n<=PERIOD_BYTES*PERIODS//960 and frames==240*n
+            and r["captured"]==r["bridge_read"]==n
+            and all(r[k]==0 for k in ("lost","unknown","pending_capture","waiting_bridge")),
+            "captura recuperada incompleta")
+    path=(report.parent/"run"/w["recovered_wav"]).resolve()
+    require(path.is_relative_to((report.parent/"run").resolve()),"ruta PCM fuera del banco")
+    raw=wav(path)
+    require(len(raw)==4*frames and any(raw) and sha256(raw)==digest,"PCM recuperado distinto")
+    return raw,dict(scope="separate_qemu_boots",live_playback=False,
+                    game_elf_sha256=doc["elf_sha256"],game_receipt_sha256=sha256(receipt),
+                    recovered_pcm_sha256=digest,voice=r["voice"])
+
+
 def user_client(folder,reopen):
     obj,raw=folder/"audio-user.o",folder/"audio-user.bin"
     run("rustc",*(["--cfg","reuse_session"] if reopen else []),
@@ -297,7 +325,9 @@ def observe(m,case,witness,send,irq=False,expect_device=False,oneshot=False,reop
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--report",type=Path,required=True,help="Recibo audio_pair con PCM verificado")
+    inputs=parser.add_mutually_exclusive_group(required=True)
+    inputs.add_argument("--report",type=Path,help="Recibo audio_pair con PCM verificado")
+    inputs.add_argument("--recovered-report",type=Path,help="Recibo local doom_usb_live; reproduce en otro QEMU")
     clock=parser.add_mutually_exclusive_group()
     clock.add_argument("--irq",action="store_true",help="Esperar fin AC97 por IRQ con plazo PIT periodico")
     clock.add_argument("--oneshot",action="store_true",help="Esperar fin AC97 por IRQ con alarma RTC unica")
@@ -306,7 +336,7 @@ def main():
     clock.add_argument("--ring3-reopen",action="store_true",help="Reanudar el mismo cliente Rust con otra generacion")
     clock.add_argument("--iommu",action="store_true",help="Reapertura CPL3 con revocacion AMD-Vi")
     opts=parser.parse_args()
-    raw=source(opts.report)
+    raw,origin=recovered_source(opts.recovered_report) if opts.recovered_report else (source(opts.report),None)
     folder=Path(tempfile.mkdtemp(prefix="audio-delegate-",dir=ROOT/"build/host")).relative_to(ROOT)
     print(folder,flush=True)
     cases={}
@@ -343,13 +373,15 @@ def main():
         print(label,cases[label],flush=True)
     report=dict(state="qemu",device="AC97",board="Q35 TCG",real_hardware=False,
                 production_driver=False,ring3_wait=ring3,window_audio_bridge=False,
-                pcm_reference_frames=FRAMES,reference_mixer_block_ms=5,dma_period_ms=20,
+                pcm_reference_frames=len(raw)//4,reference_mixer_block_ms=5,dma_period_ms=20,
                 descriptors=PERIODS,cases=cases)
     if special:
         report.update(completion_mode="ac97_intx_or_rtc_alarm" if oneshot else "ac97_intx_or_pit_deadline",
                       guest_wait="cpl3_wait_sti_hlt" if ring3 else "sti_hlt", no_poll_in_wait=True)
     if reopen:
         report.update(reopen=True, same_boot=True, iommu_revocation=opts.iommu)
+    if origin is not None:
+        report["recovered_source"]=origin
     (folder/"report.json").write_text(json.dumps(report,indent=2)+"\n","ascii")
     print("GREEN: DMA QEMU avanzo durante un lote CPU sin E/S intermedia")
 

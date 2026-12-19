@@ -19,6 +19,7 @@
     "ryzen_bench": "tools.amd.ryzen_bench",
     "ryzen_inventory": "tools.amd.ryzen_inventory",
     "survey_bench": "tools.amd.survey_bench",
+    "test_audio_delegate_source": "tools.amd.test_audio_delegate_source",
     "test_master_compare": "tools.amd.test_master_compare",
     "test_ryzen": "tools.amd.test_ryzen",
     "check_boot": "tools.boot.check_boot",
@@ -286,6 +287,10 @@
     ],
     "tools.amd.survey_contract": [
       "tools.metal.metal_contract",
+      "tools.platform.platform_contract"
+    ],
+    "tools.amd.test_audio_delegate_source": [
+      "tools.amd.audio_delegate",
       "tools.platform.platform_contract"
     ],
     "tools.amd.test_audio_pair_stream": [
@@ -1313,6 +1318,7 @@
     "tools.amd.master_bench",
     "tools.amd.master_scaling_plan",
     "tools.desktop.display_bench",
+    "tools.amd.test_audio_delegate_source",
     "tools.desktop.cabina_delegate",
     "tools.desktop.live_bench",
     "tools.amd.parked_bench",
