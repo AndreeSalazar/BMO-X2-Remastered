@@ -32,14 +32,28 @@ def describe(path):
         pcm=source.readframes(game.PCM_FRAMES)
     require(len(pcm)==game.PCM_BYTES and sha256(pcm)==row["pcm_sha256"],
             "el WAV ya no coincide con el reporte")
-    return dict(resumen=[
+    summary=[
         "Doom envio una orden real de disparo por INVOKE y el ensayo detuvo su avance.",
         f"El mezclador en otro espacio de memoria completo {game.PCM_BLOCKS} bloques "
         f"({game.PCM_FRAMES} cuadros stereo).",
         "El host exporto el PCM del invitado, cotejado byte a byte. La ventana PCM fue retirada.",
-    ], detalle=dict(motor_frames=row["motor_frames"],voice_order=row["voice_order"],
-                   elf_sha256=row["elf_sha256"],pcm_sha256=row["pcm_sha256"],wav=WAV),
-        alcance="Banco QEMU sin ventana ni dispositivo; entrada y atasco de prueba.",
+    ]
+    detail=dict(motor_frames=row["motor_frames"],voice_order=row["voice_order"],
+                elf_sha256=row["elf_sha256"],pcm_sha256=row["pcm_sha256"],wav=WAV)
+    delivery=row.get("delivery")
+    if delivery is not None:
+        windows=delivery["windows_waveout"]
+        first=delivery["first_published_blocks"]
+        require(delivery["source"]=="smp_pcm_live" and delivery["pcm_sha256"]==row["pcm_sha256"] and
+                (delivery["blocks"],delivery["chunks"],delivery["chunk_ms"])==(104,26,20) and
+                type(first) is int and 4<=first<game.PCM_BLOCKS and
+                type(windows) is bool and delivery["windows_drained"] is windows,
+                "evidencia de entrega PCM incoherente")
+        detail["delivery"]=delivery
+        summary.append("Windows devolvio los 26 buffers de audio." if windows else
+                       "El puente leyo las 26 tandas durante el ensayo, sin abrir los altavoces.")
+    return dict(resumen=summary, detalle=detail,
+        alcance="Banco QEMU sin ventana ni dispositivo BMO; entrada y atasco de prueba.",
         limites="Explicacion de testigos verificados, no una traza continua ni una medicion del altavoz.")
 
 

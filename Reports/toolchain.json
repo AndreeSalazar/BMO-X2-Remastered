@@ -81,6 +81,7 @@
     ],
     "tools.amd.audio_pair": [
       "tools.amd.audio_pair_game",
+      "tools.amd.audio_pair_stream",
       "tools.amd.pair_bench",
       "tools.amd.pair_contract",
       "tools.core.qmp",
@@ -92,6 +93,11 @@
       "tools.amd.pair_contract",
       "tools.doom.doom_iwad",
       "tools.doom.doom_launch",
+      "tools.platform.platform_contract"
+    ],
+    "tools.amd.audio_pair_stream": [
+      "tools.amd.audio_pair_game",
+      "tools.doom.doom_waveout",
       "tools.platform.platform_contract"
     ],
     "tools.amd.cabina_audio": [
@@ -227,6 +233,10 @@
     "tools.amd.survey_contract": [
       "tools.metal.metal_contract",
       "tools.platform.platform_contract"
+    ],
+    "tools.amd.test_audio_pair_stream": [
+      "tools.amd.audio_pair_game",
+      "tools.amd.audio_pair_stream"
     ],
     "tools.amd.test_master_scaling_plan": [
       "tools.amd.master_scaling_plan"
@@ -1143,11 +1153,13 @@
     "tools.amd.recovery_checks",
     "tools.desktop.surface_bench",
     "tools.desktop.tile_bench",
-    "tools.amd.audio_pair",
+    "tools.amd.audio_pair_stream",
     "tools.amd.cabina_audio",
     "tools.doom.doom_usb_input",
     "tools.amd.rust_probe",
     "tools.amd.test_recovery_retirement",
+    "tools.amd.audio_pair",
+    "tools.amd.test_audio_pair_stream",
     "tools.doom.doom_usb_live"
   ],
   "profiles": {

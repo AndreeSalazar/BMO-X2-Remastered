@@ -13,6 +13,7 @@ import capstone as cs
 
 from tools.amd.pair_bench import machine, pages
 from tools.amd import audio_pair_game as game
+from tools.amd import audio_pair_stream
 from tools.amd.pair_contract import DIR, PAIR, CLIENT, analyze, assemble
 from tools.core.qmp import registers
 from tools.input.input_bench import boot
@@ -384,7 +385,8 @@ def inspect_restart(m,c,p,l,bank,first):
                 bank_revoked=True,final_tlb_acks=12,pcm_witness=[f"{v:016x}" for v in proofs])
 
 
-def inspect_live_game(m,c,p,l,bank,plan):
+def inspect_live_game(m,c,p,l,bank,plan,stream=False,listen=False):
+    forwarded, delivery = audio_pair_stream.capture(m,c,l,listen) if stream else (None,None)
     limit=time.monotonic()+10
     read=lambda label:m.memory(H+l[label])
     while m.memory(H+l["stack_b"]+24)!=1:
@@ -429,6 +431,7 @@ def inspect_live_game(m,c,p,l,bank,plan):
     require(n==game.PCM_BLOCKS and done==1 and not any(data[game.PCM_BYTES:]),"tamano PCM")
     require(pcm==reference_pcm(bank,request) and digest==pcm_digest(pcm),
             "PCM del invitado distinto del oraculo")
+    require(forwarded is None or forwarded==pcm,"el puente no entrego el mismo PCM del invitado")
     for idx,root in ((2,13),(4,20)):
         require(f"CR3={base+root*PAGE:016x}" in registers(m,idx),"CR3 no independiente")
     m.command("cont")
@@ -451,7 +454,7 @@ def inspect_live_game(m,c,p,l,bank,plan):
                 doom_memory_in_audio=False,audio_pcm_in_doom=False,pcm_frames=game.PCM_FRAMES,
                 pcm_blocks=n,pcm_block_ms=5,pcm_rate=48000,pcm_pages=game.PCM_PAGES,
                 pcm_sha256=sha256(pcm),pcm_guest_capture=True,pcm_matches_oracle=True,
-                pcm_unmapped=True,pcm_wav="run/freedoom-disparo-aislado.wav",
+                pcm_unmapped=True,pcm_wav="run/freedoom-disparo-aislado.wav",delivery=delivery,
                 voice_order=request.hex(),pcm_witness=f"{digest:016x}",audio_device=False)
 
 
@@ -461,7 +464,12 @@ def main():
     parser.add_argument("--from-doom",type=Path,help="Reproducir la orden capturada en report.json de Doom Q35")
     parser.add_argument("--restart-voice",action="store_true",help="Dos sesiones CPL3 en un solo arranque")
     parser.add_argument("--live-game",action="store_true",help="Ejecutar Doom en el productor y mezclar por IPC en el mismo SMP")
+    delivery=parser.add_mutually_exclusive_group()
+    delivery.add_argument("--listen",action="store_true",help="Escuchar el PCM aislado con WaveOut; requiere --live-game")
+    delivery.add_argument("--stream-check",action="store_true",help="Verificar el puente durante la mezcla, sin parlantes")
     opts=parser.parse_args()
+    if (opts.listen or opts.stream_check) and not opts.live_game:
+        parser.error("--listen y --stream-check requieren --live-game")
     if opts.live_game:
         if opts.restart_voice or opts.from_doom:
             parser.error("--live-game usa el motor real, sin repeticion externa")
@@ -485,7 +493,7 @@ def main():
             args[args.index("-m")+1]="256M"
         return args
     if opts.live_game:
-        check=lambda m,c,p:inspect_live_game(m,c,p,l,bank,plan)
+        check=lambda m,c,p:inspect_live_game(m,c,p,l,bank,plan,opts.listen or opts.stream_check,opts.listen)
     row=boot((folder/"run").resolve(),image,check,configure_machine=config)
     row.update(game_order_replayed=bool(opts.from_doom),elf_sha256=sha256(image),client_bytes=len(client),client_sha256=sha256(client))
     (folder/"report.json").write_text(json.dumps(row,indent=2)+"\n","ascii")

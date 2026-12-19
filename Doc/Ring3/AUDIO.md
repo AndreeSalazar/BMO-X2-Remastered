@@ -388,3 +388,20 @@ Agrega `--json` para ver los testigos. Cabina lee el reporte en Windows
 y verifica el formato y la huella del WAV. No se presenta como una traza
 continua, un dispositivo de audio o una medicion de latencia. La partida
 interactiva `--listen` conserva su ruta original.
+
+### Escuchar la ruta SMP sin reproducir un archivo
+
+```powershell
+python -B -m tools audio_pair --live-game --stream-check
+python -B -m tools audio_pair --live-game --listen
+```
+
+El primer modo lee el flujo sin abrir un dispositivo. El segundo abre
+WaveOut en Windows y entrega tandas de 20 ms desde memoria QEMU.
+El lector solo toma bloques ya publicados e inmutables en este banco
+finito; espera el drenaje de Windows sin regenerar audio ni abrir el
+WAV. El primer grupo se entrega antes de terminar la produccion. Se
+verifican los bytes entregados contra la captura final y el oraculo.
+El reporte separa entrega a Windows de salida por un dispositivo BMO.
+No mide lo que llega al altavoz. Sigue siendo el disparo de prueba sin
+ventana: la partida Q35 y su `--listen` conservan la ruta anterior.
