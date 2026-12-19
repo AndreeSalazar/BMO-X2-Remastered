@@ -63,6 +63,19 @@ sample:
     bt edx, 20
     jnc .bad
 %endif
+%ifdef AMD_TIMING
+    bt edx, 27
+    jnc .bad
+    mov r11d, ecx
+    bt r10d, 31
+    jc .timed_clock
+    mov eax, 0x80000007
+    cpuid
+    bt edx, 8
+    jnc .bad
+.timed_clock:
+    mov ecx, r11d
+%endif
     bt ecx, 22
     jnc .virtual
     mov eax, 0x8000001e

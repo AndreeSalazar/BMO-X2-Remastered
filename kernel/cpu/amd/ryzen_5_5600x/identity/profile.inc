@@ -2,7 +2,12 @@
 %define SIGNATURE 0x00a20f12
 %define PRIMARY 5
 %define ALL_AP (THREADS-1)
-%define ROUNDS 8
+%ifdef AMD_TIMING
+    %define TIMED_REPEAT 18
+    %define ROUNDS (18*TIMED_REPEAT)
+%else
+    %define ROUNDS 8
+%endif
 %define JOBS (PRIMARY*ALL_AP)
 %define WORDS 256
 %define TOTAL (JOBS*WORDS*(JOBS*WORDS-1)/2)
@@ -16,6 +21,6 @@
 %define COUNT 32
 %define COMMAND 64
 %define HISTORY 128
-%if THREADS != 12 || ROUNDS > 255 || HISTORY+8*ROUNDS > PAGE || TOTAL > 0x7fffffff
+%if THREADS != 12 || ROUNDS > 65535 || HISTORY+8*ROUNDS > PAGE || TOTAL > 0x7fffffff
     %error "perfil fuera de limites"
 %endif

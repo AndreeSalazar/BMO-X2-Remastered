@@ -6,6 +6,7 @@
     "local_bench": "tools.amd.local_bench",
     "master_bench": "tools.amd.master_bench",
     "master_scaling_plan": "tools.amd.master_scaling_plan",
+    "master_timing": "tools.amd.master_timing",
     "pair_bench": "tools.amd.pair_bench",
     "parked_bench": "tools.amd.parked_bench",
     "resident_bench": "tools.amd.resident_bench",
@@ -140,6 +141,14 @@
     ],
     "tools.amd.master_scaling_plan": [
       "tools.amd.amd_bench"
+    ],
+    "tools.amd.master_timing": [
+      "tools.amd.amd_bench",
+      "tools.amd.amd_contract",
+      "tools.amd.master_bench",
+      "tools.core.qmp",
+      "tools.input.input_bench",
+      "tools.platform.platform_contract"
     ],
     "tools.amd.pair_bench": [
       "tools.amd.master_bench",
@@ -848,6 +857,20 @@
       "ring3/desktop/render/skyline.rs",
       "ring3/desktop/render/typeface.rs"
     ],
+    "tools.amd.master_timing": [
+      "kernel/boot/ryzen_timing.conf",
+      "kernel/entry/limine.inc",
+      "kernel/metal/display.inc",
+      "kernel/metal/font.inc",
+      "kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.asm",
+      "kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.ld",
+      "kernel/cpu/amd/ryzen_5_5600x/identity/profile.inc",
+      "kernel/cpu/amd/ryzen_5_5600x/topology/topology.inc",
+      "kernel/cpu/amd/ryzen_5_5600x/smp/master.inc",
+      "kernel/cpu/amd/ryzen_5_5600x/smp/worker.inc",
+      "kernel/cpu/amd/ryzen_5_5600x/diagnostics/timing.inc",
+      "kernel/cpu/amd/ryzen_5_5600x/diagnostics/timing_data.inc"
+    ],
     "tools.amd.amd_bench": [
       "tools/amd/amd_threads.ps1"
     ],
@@ -1179,6 +1202,7 @@
     "tools.closure",
     "tools.metal.usb_b_controls",
     "tools.amd.local_bench",
+    "tools.amd.master_timing",
     "tools.amd.pair_bench",
     "tools.amd.test_master_scaling_plan",
     "tools.doom.doom_color",

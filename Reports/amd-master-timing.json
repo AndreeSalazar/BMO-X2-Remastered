@@ -1,0 +1,44 @@
+{
+  "state": "qemu",
+  "elf_sha256": "d9468d4160a9f850a05ae16655a55d3265141becbf7818e53791b344636bb6c1",
+  "rx_bytes": 2121,
+  "data_bytes": 57344,
+  "elf_bytes": 10176,
+  "rounds": 324,
+  "samples_per_mode": 108,
+  "sources": {
+    "kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.asm": "ea1f00fb5f07e6feb46ecc8168a9ac6fa7ee4fa36f3a551bc1fd9bbf60afd754",
+    "kernel/cpu/amd/ryzen_5_5600x/identity/profile.inc": "9149bdef0a38982d2a1d47bea8d977d070765eb0d7ad7cce9c41b6961c9f1a9b",
+    "kernel/cpu/amd/ryzen_5_5600x/topology/topology.inc": "bc208288ca10558b5e4e9d9ba2f84765cfb607c16d1c01dfea7a03233d4cb36c",
+    "kernel/cpu/amd/ryzen_5_5600x/smp/master.inc": "1027e52328e93624d7d285b414ef4d7be65a44f9a511cf1eef8c3c5fef6cea61",
+    "kernel/cpu/amd/ryzen_5_5600x/smp/worker.inc": "a4a1ac11ec8f78afb965f112d0a265fee50cf44d3467a7df1df268dfbb63c67b",
+    "kernel/cpu/amd/ryzen_5_5600x/diagnostics/timing.inc": "4e57255f215d96391abbdafc5c4f1499fd01281371e3a4dcb5fe16ab6a8a5990",
+    "kernel/cpu/amd/ryzen_5_5600x/diagnostics/timing_data.inc": "0f3ed2c81dc52a0ba3c66134fa7008ab5d54d876fd3b1b16131fd3aa29ce8a15",
+    "kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.ld": "2289c676b69332f4a427d50f2ab2d7ed31e2774fe570f7cfc5428915372526fb",
+    "kernel/entry/limine.inc": "f051bf2adbf2e6c56f63de48bd13cd4326b60ce21b88d691f7e1372ebe8eff3b",
+    "kernel/metal/display.inc": "94747566842eb2629e4c14e4e23176d19a7fac300980d385286fb9b00cf27e8d",
+    "kernel/metal/font.inc": "7af43162732e2cd0af6230d2649ac7e50be60c5715319bfd6465cf31b61fae12"
+  },
+  "media": {
+    "EFI/BOOT/BOOTX64.EFI": "fd626947031dda41f0c2f972c17d0efa8d703a4ca8098dbf10b9af55da564c68",
+    "limine.conf": "2314c6813bd5347200f6f782b3c2ee243e1a9d9ca5befcda4c15fb2ca0970677",
+    "EFI/BMO-X2/entry.elf": "d9468d4160a9f850a05ae16655a55d3265141becbf7818e53791b344636bb6c1"
+  },
+  "cases": {
+    "normal": {
+      "status": "M",
+      "screen_sha256": "933fe382ab1ea2e49cf4f0479823c126a167ae3b4220db4ef19ccb42a00348f0"
+    },
+    "repeat": {
+      "status": "M",
+      "screen_sha256": "f321b0c3b3dde5363dbd274bd956414876602ea3b81a3c11f5b94c9f15283da6"
+    },
+    "no_smt": {
+      "status": "C"
+    },
+    "bad_sum": {
+      "status": "E"
+    }
+  },
+  "physical_boot_verified": false
+}

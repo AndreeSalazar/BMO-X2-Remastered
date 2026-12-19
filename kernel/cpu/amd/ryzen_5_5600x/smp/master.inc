@@ -19,6 +19,11 @@
 %endif
 ; La macro destruye solo el registro destino y los flags.
 %macro master_width 2
+%ifdef AMD_TIMING
+    lea r11, [timed_widths]
+    movzx %1, byte [r11+r12-1]
+%2:
+%else
     mov %1, PRIMARY_ROUNDS
     bt %1, r12d
     jc %%primary
@@ -34,6 +39,7 @@
 %%primary:
     mov %1, PRIMARY
 %%done:
+%endif
 %endmacro
 %if TOTAL > 0x7fffffff
     %error "suma fuera de limites"
@@ -67,6 +73,12 @@ master_ready:
 ; MASTER QEMU alterna 5/10/11; AMD_LOCAL mantiene su politica de turnos.
 dispatch:
     inc r12d
+%ifdef AMD_TIMING
+    call timing_stamp
+    cmp rax, [timed_ended]
+    jbe timing_bad
+    mov [timed_started], rax
+%endif
 %ifdef AMD_LOCAL
     call replace_window
 %else
@@ -125,6 +137,12 @@ dispatch:
     inc edi
     cmp edi, THREADS
     jb .next
+%ifdef AMD_TIMING
+    call timing_stamp
+    cmp rax, [timed_started]
+    jbe timing_bad
+    mov [timed_issued], rax
+%endif
 
 ; Esperar READY antes de la primera ronda. Leer datos solo tras el acuse.
 ; Comprobar por AP la suma de cada progresion con la formula cerrada.
@@ -215,10 +233,16 @@ collect:
     mov [r9+r12*8+HISTORY-8], r14d
     mov [r9+r12*8+HISTORY-4], r15d
     mov [r9+ACK], r12d
+%ifdef AMD_TIMING
+    call timing_stamp
+    call timing_record
+%endif
     cmp r12d, ROUNDS
     jb dispatch
 %ifdef AMD_LOCAL
     jmp revoke
+%elifdef AMD_TIMING
+    jmp timing_finish
 %else
     mov al, 'M'
     jmp publish

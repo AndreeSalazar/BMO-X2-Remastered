@@ -5,6 +5,9 @@ default rel
 %define PAGE 4096
 %define THREADS 12
 %define H 0xffffffff80000000
+%ifdef AMD_TIMING
+    %include "entry/limine.inc"
+%endif
 %ifdef AMD_BOARD
 %include "cpu/amd/ryzen_5_5600x/services/entry.inc"
 %else
@@ -21,6 +24,11 @@ response: dq 0
     dq 0x71ba76863cc55f63, 0xb2644a48c516a487, 0
 exec_response: dq 0
 %endif
+%ifdef AMD_TIMING
+    dq 0xc7b1dd30df4c8b88, 0x0a82e883a194f07b
+    dq 0x9d5827dcd881dd75, 0xa3148604f6fab11b, 0
+timed_framebuffer: dq 0
+%endif
     dq 0xadc0e0531bb10d03, 0x9572709f31764c62
 
 section .text
@@ -31,6 +39,9 @@ _start:
     lea rsp, [stack_top]
     cmp qword [revision+16], 0
     jne reject
+%ifdef AMD_TIMING
+    call timing_display
+%endif
     mov rsi, [response]
     test rsi, rsi
     jz reject
@@ -127,6 +138,9 @@ reject:
 %else
 %include "cpu/amd/ryzen_5_5600x/diagnostics/work.inc"
 %endif
+%ifdef AMD_TIMING
+%include "cpu/amd/ryzen_5_5600x/diagnostics/timing.inc"
+%endif
 code_end:
 
 section .data align=8
@@ -165,6 +179,9 @@ boot_stack: resb PAGE
 stack_top:
 slots: resb THREADS*PAGE
 end_slots:
+%ifdef AMD_TIMING
+%include "cpu/amd/ryzen_5_5600x/diagnostics/timing_data.inc"
+%endif
 %endif
 
 %ifdef AMD_PAIR

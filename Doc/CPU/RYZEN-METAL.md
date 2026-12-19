@@ -55,3 +55,5 @@ IRQ física diferenciada del reloj y repetición desde arranque frío.
 Hasta correr este ensayo no hay ganador SMT en metal. No ampliar la puerta
 de Ring 0 para elegir el modo: el mecanismo sigue abajo y la política, cuando
 haya medidas, se puede expresar en Ring 3.
+
+El primer ELF de esta comparacion es la [sonda MASTER 5/10/11](../Metal/SONDA-MASTER.md).

@@ -30,19 +30,23 @@ RESTART=("restart","relocated_restart","combined","exhaust",*FORCED,*FAILED)
 
 def boot(case,image,observe,bridge=False,local=False,configure_machine=configure,parked=False,survey=False,interactive=False,interactive_title=None):
     esp=case/"esp"
-    loader=esp/("EFI/BMO-X2" if local else "EFI/BOOT")
+    timing=survey=="timing"
+    loader=esp/("EFI/BMO-X2" if local and not timing else "EFI/BOOT")
     loader.mkdir(parents=True)
     shutil.copyfile(ROOT/"build/limine/limine-binary/BOOTX64.EFI",loader/"BOOTX64.EFI")
-    target=loader if local else esp
+    target=loader if local and not timing else esp
     require(not parked or (bridge and not local),"perfil BSP exclusivo de Q35 con puente")
     config="ryzen_5_5600x.conf" if parked else "diagnostic.conf" if local else "limine.conf"
     if survey:
         require(local and not bridge and not parked,"sonda BSP local sin dispositivos")
         config={True:"ryzen_survey.conf","ap":"ryzen_ap.conf","ipi":"ryzen_ipi.conf",
-                "rust":"ryzen_rust.conf","recovery":"ryzen_recovery.conf"}[survey]
+                "rust":"ryzen_rust.conf","recovery":"ryzen_recovery.conf","timing":"ryzen_timing.conf"}[survey]
     shutil.copyfile(ROOT/"kernel/boot"/config,target/"limine.conf")
-    (target/"entry.elf").write_bytes(image)
-    if local:
+    payload=esp/"EFI/BMO-X2" if timing else target
+    if timing:
+        payload.mkdir(parents=True)
+    (payload/"entry.elf").write_bytes(image)
+    if local and not timing:
         (esp/"startup.nsh").write_bytes(b"fs0:\\EFI\\BMO-X2\\BOOTX64.EFI\r\n")
     q=LLVM.parent.parent/"qemu/qemu-system-x86_64.exe"
     for name,src in [("code","edk2-x86_64-code.fd"),("vars","edk2-i386-vars.fd")]:
