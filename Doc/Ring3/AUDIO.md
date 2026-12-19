@@ -57,6 +57,8 @@ del dispositivo antes de musica, efectos de escritorio o metal.
 
 ## Experimento: bloques de 1 ms
 
+El reloj vive en el crate `bmo-ring3-audio`; ver [Crates de Ring 3](CRATES.md).
+
 `python -B -m tools doom_usb_live --clock --audio-1ms` usa el reloj Rust
 `no_std` en CPL3 y bloques de 48 cuadros stereo (192 bytes). Este reloj
 usa HPET sin truncarlo a milisegundos, mantiene los vencimientos absolutos

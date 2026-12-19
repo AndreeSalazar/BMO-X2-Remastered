@@ -1,0 +1,3 @@
+[workspace]
+members = ["audio", "drivers/usb-hid-boot"]
+resolver = "3"

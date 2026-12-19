@@ -185,13 +185,16 @@ def build(folder, archive,audio=0):
                    for src in runtime)
     rust_sources=[]
     if audio==1:
-        source="ring3/audio/clock.rs"
         clock_obj=obj/"audio_clock.o"
-        run("rustc","--edition=2024","--target=x86_64-unknown-none","-Dwarnings",
-            "--crate-type=lib","--emit=obj","-Cpanic=abort","-Copt-level=2",
-            "-Cno-redzone=yes","-Crelocation-model=static",source,"-o",clock_obj)
+        run("cargo","rustc","--offline","--locked","--release","--lib",
+            "--manifest-path",ROOT/"ring3/Cargo.toml","--target-dir",obj/"cargo-target",
+            "-p","bmo-ring3-audio","--features","doom-ffi","--target","x86_64-unknown-none",
+            "--","-Dwarnings","-Cpanic=abort","-Copt-level=2","-Cno-redzone=yes",
+            "-Crelocation-model=static",f"--emit=obj={clock_obj.resolve()}")
+        require(clock_obj.read_bytes().startswith(ELF+b"\0"*9+b"\x01\0\x3e\0"),
+                "crates audio: objeto ELF64 relocatable requerido")
         objects.append(clock_obj)
-        rust_sources.append(source)
+        rust_sources.append("ring3/audio/src/lib.rs")
     out = folder/"doomcore.o"
     run(LLVM/"ld.lld.exe","-m","elf_x86_64","-r",*objects,"-o",out)
     imports = symbols([out])

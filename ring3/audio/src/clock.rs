@@ -1,5 +1,4 @@
 //! Reloj del servicio PCM. Tick HPET de 10 ns, sin reloj del anfitrion.
-#![no_std]
 
 const PERIOD: u64 = 100_000;
 const LIMIT: u64 = 8;
@@ -13,7 +12,9 @@ pub struct AudioClock {
 }
 
 impl AudioClock {
-    fn due(&mut self, now: u64) -> u32 {
+    /// Devuelve de cero a ocho bloques de 1 ms pendientes.
+    /// El llamador proporciona un contador monotono con ticks de 10 ns.
+    pub fn due(&mut self, now: u64) -> u32 {
         if self.next == 0 {
             self.next = now.saturating_add(PERIOD);
             return 0;
@@ -31,11 +32,6 @@ impl AudioClock {
         self.next = self.next.saturating_add(batch * PERIOD);
         batch as u32
     }
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn bmo_audio_clock_due(clock: &mut AudioClock, now: u64) -> u32 {
-    clock.due(now)
 }
 
 #[cfg(test)]

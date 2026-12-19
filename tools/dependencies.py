@@ -58,7 +58,9 @@ EXTERNAL = {
                                 "third_party/mangohud/fps_metrics.h","ring3/telemetry/mango_contract.h",
                                 "ring3/telemetry/mango_contract.c","ring3/telemetry/mango_overlay.c",
                                 "tools/doom/mangohud_probe.c"],
-    "tools.doom.audio_contract_check":["ring3/audio/pcm.c","ring3/audio/pcm.h","ring3/audio/clock.rs",
+    "tools.doom.audio_contract_check":["ring3/audio/pcm.c","ring3/audio/pcm.h","ring3/Cargo.toml",
+                                      "ring3/Cargo.lock","ring3/audio/Cargo.toml","ring3/audio/src/lib.rs",
+                                      "ring3/audio/src/clock.rs","ring3/audio/src/doom_ffi.rs",
                                       "tools/doom/audio_contract_probe.c"],
     "tools.doom.doom_audio_proof":["tools/doom/doom_audio.c","ring3/audio/pcm.c","ring3/audio/pcm.h"],
     "tools.doom.doom_usb_layout":["kernel/doom_usb/manifest.json","kernel/doom_usb/doom_usb_map.inc","kernel/doom_usb/doom_usb_payload.inc",
@@ -93,7 +95,8 @@ EXTERNAL = {
                           "tools/doom/doom_port.c","tools/doom/doom_port.h",
                           "tools/doom/boot_number.c","tools/doom/boot_storage.c","tools/doom/doom_pose.c",
                           "tools/doom/doom_audio.c","ring3/audio/pcm.c","ring3/audio/pcm.h",
-                          "ring3/audio/clock.rs"],
+                          "ring3/Cargo.toml","ring3/Cargo.lock","ring3/audio/Cargo.toml",
+                          "ring3/audio/src/lib.rs","ring3/audio/src/clock.rs","ring3/audio/src/doom_ffi.rs"],
     "tools.doom.doom_iwad":["kernel/display/read_asset.inc","kernel/display/display.ld",
                            "kernel/manifest.json","ring3/desktop/doom_iwad.rs",
                            "tools/doom/wad_stdio.c","tools/doom/wad_stdio.h",
@@ -113,7 +116,8 @@ EXTERNAL = {
     "tools.platform.inspect_acpi":["tools/platform/madt_host.rs","ring3/probes/madt.rs"],
     "tools.platform.pci_review":["tools/platform/usb_topology.ps1"],
     "tools.verify":["kernel/manifest.json","tools/line_exceptions.json"],
-    "tools.checkpoint":["tools/boot/wake.py","ring3/drivers/usb-hid-boot/Cargo.toml"],
+    "tools.checkpoint":["tools/boot/wake.py","ring3/Cargo.toml","ring3/Cargo.lock",
+                        "ring3/drivers/usb-hid-boot/Cargo.toml"],
 }
 
 

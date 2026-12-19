@@ -809,7 +809,12 @@
     "tools.doom.audio_contract_check": [
       "ring3/audio/pcm.c",
       "ring3/audio/pcm.h",
-      "ring3/audio/clock.rs",
+      "ring3/Cargo.toml",
+      "ring3/Cargo.lock",
+      "ring3/audio/Cargo.toml",
+      "ring3/audio/src/lib.rs",
+      "ring3/audio/src/clock.rs",
+      "ring3/audio/src/doom_ffi.rs",
       "tools/doom/audio_contract_probe.c"
     ],
     "tools.doom.doom_audio_proof": [
@@ -901,7 +906,12 @@
       "tools/doom/doom_audio.c",
       "ring3/audio/pcm.c",
       "ring3/audio/pcm.h",
-      "ring3/audio/clock.rs"
+      "ring3/Cargo.toml",
+      "ring3/Cargo.lock",
+      "ring3/audio/Cargo.toml",
+      "ring3/audio/src/lib.rs",
+      "ring3/audio/src/clock.rs",
+      "ring3/audio/src/doom_ffi.rs"
     ],
     "tools.doom.doom_iwad": [
       "kernel/display/read_asset.inc",
@@ -963,6 +973,8 @@
     ],
     "tools.checkpoint": [
       "tools/boot/wake.py",
+      "ring3/Cargo.toml",
+      "ring3/Cargo.lock",
       "ring3/drivers/usb-hid-boot/Cargo.toml"
     ]
   },
