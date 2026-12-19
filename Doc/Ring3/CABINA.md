@@ -108,3 +108,20 @@ medido en metal. El detalle VGA no afirma aceleracion. PCI no es un
 censo completo, y la RAM fisica, la GPU fisica y los sensores
 siguen desconocidos. `cabina_hw` conserva las preguntas del host por
 separado; no se presentan los datos de Windows como hechos de BMO.
+
+### Contar RAM sin sumar la apertura VGA
+
+`cabina_bench --hardware` compara las seis cargas ELF con la raiz
+activa y comprueba las hojas de la apertura VGA del invitado. Son
+23 paginas reservadas por la imagen: RX 8 KiB, solo lectura 24 KiB
+y RW 60 KiB. La apertura VGA se cuenta aparte (469 paginas
+mapeadas fuera de la RAM del invitado); no sumar esa direccion de
+dispositivo a la RAM de BMO. Los marcos reservados no miden uso
+dinamico, firmware, VRAM, RAM del anfitrion ni consumo en metal.
+
+```powershell
+python -B -m tools cabina_hw ram --run build/host/cabina-<id>/report.json
+```
+
+El comando vuelve a cotejar reserva, huella del ELF y tabla guardada
+del mismo ensayo, no ejecuta un test destructivo de memoria.

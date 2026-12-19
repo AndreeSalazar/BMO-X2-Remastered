@@ -65,6 +65,10 @@ impl Canvas<'_>{
         self.rect(244,276,506,1,CARD);
         self.label(244,311,1,"ESTADO DE VERIFICACION",DIM);
         self.label(244,347,2,detail[3],WAIT);
+        if page==1 {
+            self.label(244,389,1,"RESERVA DE IMAGEN BMO / 92 KIB",INK);
+            self.label(244,410,1,"APERTURA VGA / FUERA DE LA RAM BMO",DIM);
+        }
         self.label(244,470,1,"INVENTARIO DEL INVITADO / NO ES METAL",DIM);
         self.label(32,556,1,"F2 ABRIR / F7 SIGUIENTE / F8 ANTERIOR / ESC VOLVER",DIM);
     }

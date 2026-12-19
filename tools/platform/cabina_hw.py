@@ -4,8 +4,11 @@ from collections import Counter
 import json
 import re
 import subprocess
+import struct
+from pathlib import Path
 import sys
 
+from tools.desktop.cabina_ram import PHYS_MASK, record as record_ram
 from tools.platform.platform_contract import ROOT, require
 
 TOPICS=("resumen","cpu","ram","pci","usb","desconocidos")
@@ -100,6 +103,20 @@ def sample_qemu():
                       "La RAM reservada del ELF no es RAM instalada ni consumo del proceso QEMU."])
 
 
+def reviewed_run(path):
+    row=json.loads(path.read_bytes())
+    require(row.get("state")=="qemu" and row.get("hardware") is True and
+            row.get("physical_devices_verified") is False,"se requiere informe QEMU de Cabina Hardware")
+    image=(path.parent/"variant/entry.elf").read_bytes()
+    table=(path.parent/"run/ram-video-pt.bin").read_bytes()
+    require(len(table)>=8,"tabla incompleta")
+    base=struct.unpack_from("<Q",table)[0]&PHYS_MASK
+    ram=record_ram(image,table,base,row["vm_ram_bytes"])
+    require(ram==row["ram"] and ram["elf_sha256"]==row["variant_sha256"],
+            "artefactos RAM no coinciden con el informe")
+    return dict(source="qemu",scope="Reserva ELF y apertura VGA de un arranque Q35, no metal.",ram=ram)
+
+
 def human(row,topic):
     print("CABINA / HARDWARE / "+row["source"].upper())
     print(row["scope"])
@@ -122,11 +139,17 @@ def human(row,topic):
     elif topic=="ram":
         labels=dict(installed_bytes="RAM instalada",visible_bytes="RAM visible en Windows",
                     free_bytes="RAM libre segun Windows",guest_reservation_bytes="Reserva del ELF invitado",
-                    framebuffer_bytes="Framebuffer")
+                    framebuffer_bytes="Framebuffer (referencia)",
+                    image_reserved_bytes="RAM reservada por BMO",image_rx_bytes="RX supervisor",
+                    image_ro_bytes="Segmentos de solo lectura",image_rw_bytes="Segmentos de datos RW",
+                    vga_window_bytes="Apertura VGA fuera de la RAM BMO",
+                    framebuffer_pixels_bytes="Bytes visibles del framebuffer",
+                    vm_configured_ram_bytes="RAM asignada a QEMU",firmware_ram_bytes="RAM del firmware",
+                    metal_ram_bytes="RAM medida en metal")
         for key,title in labels.items():
             if key in row["ram"]:
                 value=row["ram"][key]
-                report="DESCONOCIDO" if value is None else f"{value/2**20:.2f} MiB"
+                report="DESCONOCIDO" if value is None else (f"{value/1024:.0f} KiB" if value<2**20 else f"{value/2**20:.2f} MiB")
                 print(f"{title}: {report}")
         if "state" in row["ram"]:
             print("Inventario:",row["ram"]["state"])
@@ -140,9 +163,12 @@ def main():
     p.add_argument("topic",nargs="?",choices=TOPICS,default="resumen")
     p.add_argument("--source",choices=("windows","qemu"),default="qemu")
     p.add_argument("--json",action="store_true")
+    p.add_argument("--run",type=Path,help="Cotejar el reporte RAM y sus artefactos del mismo banco")
     args=p.parse_args()
+    if args.run and (args.topic!="ram" or args.source!="qemu"):
+        p.error("--run requiere ram con fuente qemu")
     try:
-        row=sample_windows() if args.source=="windows" else sample_qemu()
+        row=reviewed_run(args.run) if args.run else sample_windows() if args.source=="windows" else sample_qemu()
         if args.json:
             print(json.dumps(row if args.topic=="resumen" else
                              dict(source=row["source"],scope=row["scope"],result=row[args.topic]),indent=2))

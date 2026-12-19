@@ -324,9 +324,13 @@
       "tools.platform.platform_contract"
     ],
     "tools.desktop.cabina_bench": [
+      "tools.desktop.cabina_ram",
       "tools.desktop.live_bench",
       "tools.input.input_bench",
       "tools.input.input_contract",
+      "tools.platform.platform_contract"
+    ],
+    "tools.desktop.cabina_ram": [
       "tools.platform.platform_contract"
     ],
     "tools.desktop.desktop_preview": [
@@ -414,6 +418,10 @@
       "tools.desktop.refresh",
       "tools.input.input_bench",
       "tools.input.input_contract",
+      "tools.platform.platform_contract"
+    ],
+    "tools.desktop.test_cabina_ram": [
+      "tools.desktop.cabina_ram",
       "tools.platform.platform_contract"
     ],
     "tools.desktop.tile_bench": [
@@ -643,6 +651,7 @@
       "tools.services.unified_bench"
     ],
     "tools.platform.cabina_hw": [
+      "tools.desktop.cabina_ram",
       "tools.platform.platform_contract"
     ],
     "tools.platform.dte_plan": [],
@@ -1095,6 +1104,7 @@
     "tools.amd.probe_versions",
     "tools.amd.resident_guard",
     "tools.desktop.apps_contract",
+    "tools.desktop.cabina_ram",
     "tools.desktop.desktop_preview",
     "tools.desktop.display_contract",
     "tools.desktop.intro_preview",
@@ -1109,7 +1119,6 @@
     "tools.input.input_inventory",
     "tools.metal.metal_cases",
     "tools.metal.metal_contract",
-    "tools.platform.cabina_hw",
     "tools.services.abi_lock",
     "tools.services.services_contract",
     "tools.amd.ryzen_contract",
@@ -1120,6 +1129,8 @@
     "tools.platform.platform_bench",
     "tools.amd.local_contract",
     "tools.services.unified_contract",
+    "tools.desktop.test_cabina_ram",
+    "tools.platform.cabina_hw",
     "tools.desktop.live_contract",
     "tools.amd.pair_contract",
     "tools.doom.doom_abi",
@@ -1132,8 +1143,8 @@
     "tools.services.driver_contract",
     "tools.amd.survey_contract",
     "tools.metal.metal_host",
-    "tools.platform.test_cabina_hw",
     "tools.review_ring0",
+    "tools.platform.test_cabina_hw",
     "tools.input.input_contract",
     "tools.doom.doom_elf",
     "tools.amd.ipi_contract",

@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 
 from tools.desktop.live_bench import build
+from tools.desktop.cabina_ram import record as record_ram
 from tools.input.input_bench import boot
 from tools.input.input_contract import analyze, assemble, dependencies
 from tools.platform.platform_contract import H, PAGE, ROOT, require, sha256
@@ -128,7 +129,7 @@ def check(m,c,labels,theme):
                 rgb=dict(home=home_hash,cabin=cabin_hash,pointer=move_hash,events=events_hash,
                          filtered=filtered_hash,burst=burst_hash,window=lost_hash,closed=closed_hash))
 
-def check_hardware(m,c,l,theme):
+def check_hardware(m,c,l,theme,image):
     memory=m.command("query-memory-size-summary")["base-memory"]
     cpus=len(m.command("query-cpus-fast"))
     require((memory,cpus)==(128*1024**2,1),"el rotulo no coincide con la VM")
@@ -164,6 +165,9 @@ def check_hardware(m,c,l,theme):
                 down=down,key=dict(type="qcode",data=code)))])
             wait(seen+pos,stamp)
     wait(3,1<<32|1)
+    require(l["paging_pt"]==8*PAGE,"tabla de video distinta del perfil")
+    m.command("pmemsave",val=base+l["paging_pt"],size=PAGE,filename="ram-video-pt.bin")
+    ram=record_ram(image,(c/"ram-video-pt.bin").read_bytes(),base,memory)
     order=[("f2","ram",1),("f8","cpu",0),("f8","desconocido",5),
            ("f8","gpu",4),("f8","usb",3),("f8","pci",2)]
     for i,(key,name,page) in enumerate(order,2):
@@ -176,7 +180,7 @@ def check_hardware(m,c,l,theme):
             "entrada USB o reposo de Hardware")
     return dict(vm_ram_bytes=memory,vm_vcpus=cpus,source="qemu_configuration",
                 keyboard_proof="17 guest messages matched",memory_test=False,
-                physical_devices_verified=False,idle_wait=True,rgb=rgb)
+                physical_devices_verified=False,idle_wait=True,ram=ram,rgb=rgb)
 
 
 def hardware_machine(args,name,bridge):
@@ -215,7 +219,7 @@ def main():
         boot((folder/"live").resolve(),image,None,interactive=True,
              interactive_title="BMO-X2_R / Cabina "+args.theme,**params)
         return
-    observe=(lambda m,c,p:check_hardware(m,c,labels,args.theme)) if args.hardware else (
+    observe=(lambda m,c,p:check_hardware(m,c,labels,args.theme,image)) if args.hardware else (
             lambda m,c,p:check(m,c,labels,args.theme))
     result=boot((folder/"run").resolve(),image,observe,**params)
     row=dict(state="qemu",theme=args.theme,hardware=args.hardware,ring3=True,kernel_feed=False,
