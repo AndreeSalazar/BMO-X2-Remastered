@@ -1,0 +1,201 @@
+{
+  "state": "qemu",
+  "same_boot": true,
+  "real_usb_model": true,
+  "engine_cpl": 3,
+  "scanout": true,
+  "dirty_rows": true,
+  "simulated_clock": false,
+  "game_clock": "hpet10ns",
+  "mango_hud": "hpet10ns",
+  "rx_critical": 4090,
+  "rx_aux": 4093,
+  "elf_sha256": "f2f2d24211dac83a5cd4ee0d0bc25b71570a911b00223425c892fb40662d26f0",
+  "result": {
+    "audio_recovery": {
+      "scope": "qemu_guest_to_host_pcm_capture",
+      "physical_audio": false,
+      "ac97_dma": false,
+      "same_boot": true,
+      "transport_generations": [
+        1,
+        2
+      ],
+      "stale_receipt_rejected": true,
+      "historic_loss_not_replayed": true,
+      "baseline": {
+        "voice": 1,
+        "guest": 4,
+        "first": 1434,
+        "last": 1533,
+        "bridge_read": 100,
+        "lost": 0,
+        "waiting_bridge": 0,
+        "unknown": 0,
+        "pending_capture": 0,
+        "captured": 100
+      },
+      "pending": {
+        "voice": 2,
+        "guest": 4,
+        "first": 1596,
+        "last": 1695,
+        "bridge_read": 0,
+        "lost": 0,
+        "waiting_bridge": 100,
+        "unknown": 0,
+        "pending_capture": 0,
+        "captured": 0
+      },
+      "lost": {
+        "voice": 2,
+        "guest": 4,
+        "first": 1596,
+        "last": 1695,
+        "bridge_read": 0,
+        "lost": 100,
+        "waiting_bridge": 0,
+        "unknown": 0,
+        "pending_capture": 0,
+        "captured": 0
+      },
+      "recovered": {
+        "voice": 3,
+        "guest": 4,
+        "first": 1748,
+        "last": 1847,
+        "bridge_read": 100,
+        "lost": 0,
+        "waiting_bridge": 0,
+        "unknown": 0,
+        "pending_capture": 0,
+        "captured": 100
+      },
+      "reference_motion": {
+        "before": {
+          "pose": [
+            -7704984,
+            -12581293,
+            9961472
+          ],
+          "keys": 4,
+          "frames": 411
+        },
+        "after": {
+          "pose": [
+            -7653791,
+            -12580528,
+            9961472
+          ],
+          "keys": 5,
+          "frames": 414
+        },
+        "qmp_to_guest_observation_us": 61103
+      },
+      "outage_motion": {
+        "before": {
+          "pose": [
+            -7135459,
+            -12572792,
+            9961472
+          ],
+          "keys": 7,
+          "frames": 426
+        },
+        "after": {
+          "pose": [
+            -7086469,
+            -12572063,
+            9961472
+          ],
+          "keys": 8,
+          "frames": 429
+        },
+        "qmp_to_guest_observation_us": 46712
+      },
+      "recovery_motion": {
+        "before": {
+          "pose": [
+            -6104845,
+            -12557532,
+            9961472
+          ],
+          "keys": 12,
+          "frames": 501
+        },
+        "after": {
+          "pose": [
+            -6053652,
+            -12556767,
+            9961472
+          ],
+          "keys": 13,
+          "frames": 503
+        },
+        "qmp_to_guest_observation_us": 45211
+      },
+      "phase_observations": {
+        "reference": {
+          "hpet_stamp": 794936550,
+          "window_frames": 120,
+          "p99_us": 36345,
+          "frame_receipt": 414
+        },
+        "outage": {
+          "hpet_stamp": 863619820,
+          "window_frames": 120,
+          "p99_us": 36132,
+          "frame_receipt": 454
+        },
+        "recovered": {
+          "hpet_stamp": 949110210,
+          "window_frames": 120,
+          "p99_us": 37145,
+          "frame_receipt": 503
+        }
+      },
+      "first_pcm_sha256": "b2aafb373f9d59d7e23ac681e4d701f780050d6a011bfcd94b24eee45b759d56",
+      "recovered_pcm_sha256": "b2aafb373f9d59d7e23ac681e4d701f780050d6a011bfcd94b24eee45b759d56",
+      "recovered_frames": 24000,
+      "capture_matches_guest_bytes": true,
+      "recovered_wav": "freedoom-audio-recuperado.wav"
+    },
+    "initial": {
+      "phase": 3,
+      "frames": 66,
+      "ready": 66,
+      "exit": 0,
+      "pose": [
+        -12582912,
+        -12582912,
+        0
+      ],
+      "focus": 0,
+      "last_word": 65539,
+      "waits": 225,
+      "events": [
+        0,
+        0
+      ]
+    },
+    "clock": {
+      "renderless_ticks": 4239170,
+      "quiet": {
+        "elapsed_hpet_ticks": 100048150,
+        "game_tics": 35,
+        "game_tics_per_second": 34.98,
+        "usb_received": 0,
+        "usb_injected": 0,
+        "qemu_process_cpu_s": 0.625
+      },
+      "burst": {
+        "elapsed_hpet_ticks": 100198710,
+        "game_tics": 35,
+        "game_tics_per_second": 34.93,
+        "usb_received": 42,
+        "usb_injected": 44,
+        "qemu_process_cpu_s": 0.625
+      }
+    }
+  }
+}

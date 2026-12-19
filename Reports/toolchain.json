@@ -60,6 +60,7 @@
     "frame_bands": "tools.doom.frame_bands",
     "mangohud_check": "tools.doom.mangohud_check",
     "test_audio_route": "tools.doom.test_audio_route",
+    "test_doom_audio_recovery": "tools.doom.test_doom_audio_recovery",
     "input_bench": "tools.input.input_bench",
     "input_review": "tools.input.input_review",
     "metal_bench": "tools.metal.metal_bench",
@@ -517,6 +518,10 @@
       "tools.doom.doom_iwad",
       "tools.platform.platform_contract"
     ],
+    "tools.doom.doom_audio_recovery": [
+      "tools.doom.doom_audio_stream",
+      "tools.platform.platform_contract"
+    ],
     "tools.doom.doom_audio_stream": [
       "tools.doom.doom_waveout",
       "tools.platform.platform_contract"
@@ -611,6 +616,7 @@
     "tools.doom.doom_usb_live": [
       "tools.core.resources",
       "tools.doom.doom_audio_proof",
+      "tools.doom.doom_audio_recovery",
       "tools.doom.doom_audio_stream",
       "tools.doom.doom_guest",
       "tools.doom.doom_launch",
@@ -636,6 +642,9 @@
     "tools.doom.test_audio_route": [
       "tools.doom.doom_audio_stream",
       "tools.platform.platform_contract"
+    ],
+    "tools.doom.test_doom_audio_recovery": [
+      "tools.doom.doom_audio_recovery"
     ],
     "tools.input.bridge_contract": [
       "tools.platform.platform_contract"
@@ -1284,11 +1293,13 @@
     "tools.platform.test_cabina_hw",
     "tools.input.input_contract",
     "tools.doom.doom_elf",
+    "tools.doom.doom_audio_recovery",
     "tools.doom.test_audio_route",
     "tools.amd.ipi_contract",
     "tools.input.input_bench",
     "tools.input.input_review",
     "tools.doom.doom_launch",
+    "tools.doom.test_doom_audio_recovery",
     "tools.amd.amd_bench",
     "tools.amd.audio_delegate",
     "tools.amd.ryzen_bench",

@@ -203,3 +203,28 @@ la palabra escrita en RAM como la posicion de la cola. Referencia:
 No es una instalacion fisica ni un controlador para la placa. Falta
 integrar audio continuo con el servicio residente y el juego, un censo
 seguro del grupo PCI real y las pruebas de dominio e IRQ en metal.
+
+## Recuperar el transporte mientras Freedoom sigue jugando
+
+    python -B -m tools doom_usb_live --audio --clock --hud --compositor --audio-recovery-test
+
+Banco Q35 en el mismo arranque con Doom CPL3, compositor, USB y mixer
+Rust. Usa un capturador diagnostico por QMP; no usa WinMM, el altavoz
+ni AC97 para esta variante. Se dejan de leer los bloques mientras el
+segundo disparo se mezcla, se comprueba su atraso y se reabre el
+capturador con otra generacion. Los bloques descartados no regresan
+al flujo. El tercer disparo se captura entero y se compara byte por byte
+con los bloques del anillo del invitado; se guarda en un WAV.
+
+El banco envia W antes, durante y despues del corte y exige que avance
+la pose, el contador de teclado y el cuadro. Conserva tres lecturas
+del p99 HPET del HUD, cuyas ventanas pueden solaparse. No convierten el
+retardo QMP hasta observar el cambio en latencia de teclado a monitor
+ni prueban una mejora estadistica, una reduccion de cortes fisicos o
+rendimiento del Ryzen. Ver [recibo](../../Reports/doom-audio-recovery.json).
+
+El control de revocacion AMD-Vi con AC97 sigue siendo un banco aparte.
+Aqui el fallo es del transporte diagnostico, no una revocacion DMA en
+una partida. Para cerrar ambos juntos falta el controlador de salida
+residente conectado al anillo del juego, aplicando el prestamo DMA y
+su acuse antes de reciclar cada bloque.
