@@ -192,8 +192,29 @@ Las paginas del IWAD siguen siendo R/NX y Ring 0 no cambia.
 `doom_elf` enlaza el adaptador C con el objeto del motor. El cargador
 futuro debe entregar el mismo IWAD al selector del motor y a stdio.
 No hay acceso al disco ni almacenamiento de configuracion o partidas.
-Aun faltan la salida de diagnostico, formatos, decimales y los
-callbacks de reloj, teclado y video antes de arrancar el motor.
+### Diagnostico sin disco (QEMU)
+
+`python -B -m tools doom_heap --diag` ejecuta en CPL3 nueve rutinas de
+salida y formato, incluidos los argumentos variables del ABI ELF SysV.
+`stdout` y `stderr` comparten un registro privado en RAM, no un archivo.
+El proceso liga un buffer de hasta 16 KiB. Una escritura que no cabe se
+rechaza completa; `fwrite` no reconoce handles de archivos. El banco usa
+24 bytes y verifica una secuencia exacta de 18, overflow, formato no
+admitido, handle ajeno y falta de espacio sin tocar el centinela. Verifica
+tambien la huella RGB y la limpieza de la concesion al retirarse.
+
+El formateador admite enteros, hex, punteros, cadenas y caracteres, con
+ancho y precision acotados. No admite flotantes, argumentos de ancho
+dinamico ni `%n`. `snprintf` limita el resultado logico a 4096 bytes y
+termina el prefijo cuando hay truncamiento normal. Cada mensaje al registro
+tiene hasta 511 bytes; uno mas largo se rechaza sin publicarlo. El banco
+C usa 3941 bytes RX, 928 bytes de pila comprobada y una sola puerta
+terminal ya existente; no agrega permisos ni modifica Ring 0.
+
+`doom_elf` baja de 24 a 13 importaciones pendientes. Aun faltan los seis
+callbacks de DoomGeneric, decimales/lectura de configuracion y la ruta
+explicita de salida y de operaciones no soportadas de archivos. Nada de
+esto ya inicia una partida ni publica cuadros del motor invitado.
 
 ## Orden para QEMU
 

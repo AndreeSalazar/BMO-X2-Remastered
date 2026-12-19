@@ -9,6 +9,8 @@ LIBC = {"memcpy","memmove","memset","memcmp","strlen","strcmp","strncmp","strcas
 PORTABLE = ("tools/doom/libc_memory.c","tools/doom/libc_text.c")
 
 
+DIAG = {"fwrite","fflush","putchar","puts","vfprintf","fprintf","printf","vsnprintf","snprintf"}
+DIAG_UNITS = ("tools/doom/diag_format.c","tools/doom/diag.c")
 WAD_STDIO = {"fopen","fread","fseek","ftell","fclose","__errno_location"}
 
 

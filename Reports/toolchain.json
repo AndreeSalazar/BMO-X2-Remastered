@@ -639,7 +639,12 @@
       "tools/doom/libc.h",
       "tools/doom/libc_memory.c",
       "tools/doom/libc_text.c",
-      "tools/doom/libc_probe.c"
+      "tools/doom/libc_probe.c",
+      "tools/doom/diag.h",
+      "tools/doom/diag.c",
+      "tools/doom/diag_format.c",
+      "tools/doom/diag_probe.c",
+      "tools/doom/wad_stdio.h"
     ],
     "tools.doom.doom_elf": [
       "tools/doom/wad_bridge.c",
@@ -653,7 +658,10 @@
       "tools/doom/libc_memory.c",
       "tools/doom/libc_text.c",
       "tools/doom/wad_stdio.c",
-      "tools/doom/wad_stdio.h"
+      "tools/doom/wad_stdio.h",
+      "tools/doom/diag.h",
+      "tools/doom/diag.c",
+      "tools/doom/diag_format.c"
     ],
     "tools.doom.doom_iwad": [
       "kernel/display/read_asset.inc",
