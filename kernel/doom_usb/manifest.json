@@ -6,6 +6,10 @@
     4076,
     3947
   ],
+  "video_rx_bytes": [
+    4080,
+    4085
+  ],
   "table_pages": 50,
   "syscalls_added": 0,
   "driver": "live Q35 sin cambios",
@@ -22,8 +26,12 @@
     "raton sin foco no llega al motor"
   ],
   "limits": [
-    "sin scanout",
     "tiempo de motor simulado",
-    "fallo del lector no se reabre en esta imagen"
-  ]
+    "fallo del lector no se reabre en esta imagen",
+    "video por filas, sin flip atomico ni compositor separado"
+  ],
+  "headless_limits": [
+    "sin scanout"
+  ],
+  "video_evidence": "python -B -m tools doom_usb_live --video"
 }

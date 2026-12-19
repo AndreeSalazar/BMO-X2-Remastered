@@ -69,7 +69,11 @@ selected captured events in a separate engine boot. It does not yet run
 the desktop and the game together. Run
 `python -B -m tools doom_usb_live` for the separate same-boot Q35 build:
 the driver receives live virtual USB input while the Ring 3 engine runs.
-It records the game's output from RAM; it does not display it on VGA.
+It records the game's output from RAM. Use `python -B -m tools doom_usb_live --video`
+to verify the VGA output pixel by pixel and `python -B -m tools doom_usb_live --show`
+to open the playable QEMU window. F4 focuses the game; F5 or Super releases
+game input. The engine still uses a simulated clock, and this profile
+does not replace the regular desktop.
 
 For a full-color reference, run `python -B -m tools doom_color --show`.
 This separate QEMU display test scales an unquantized 640x400 frame

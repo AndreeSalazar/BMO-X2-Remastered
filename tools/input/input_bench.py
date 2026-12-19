@@ -28,7 +28,7 @@ REBUILD=("renew_reader","renew_stall","reader_twice")
 RESTART=("restart","relocated_restart","combined","exhaust",*FORCED,*FAILED)
 
 
-def boot(case,image,observe,bridge=False,local=False,configure_machine=configure,parked=False,survey=False,interactive=False):
+def boot(case,image,observe,bridge=False,local=False,configure_machine=configure,parked=False,survey=False,interactive=False,interactive_title=None):
     esp=case/"esp"
     loader=esp/("EFI/BMO-X2" if local else "EFI/BOOT")
     loader.mkdir(parents=True)
@@ -49,7 +49,11 @@ def boot(case,image,observe,bridge=False,local=False,configure_machine=configure
         shutil.copyfile(q.parent/"share"/src,case/(name+".fd"))
     if interactive:
         require(case.name=="live" and not (local or bridge or parked or survey),"visor Q35 directo")
-        subprocess.run([*controller_args(q),"-global","hpet.msi=on","-name","BMO-X2_R / USB Desktop"],
+        visible_args=controller_args(q)
+        if interactive_title is not None:
+            visible_args=configure_machine(visible_args,case.name,False)
+        subprocess.run([*visible_args,"-global","hpet.msi=on","-name",
+                        interactive_title or "BMO-X2_R / USB Desktop"],
                        cwd=case,check=True)
         return
     with socket.socket() as sock:

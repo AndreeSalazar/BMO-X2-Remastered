@@ -4,16 +4,13 @@
 #include "doom_input.h"
 
 struct reply { int64_t status; uint64_t word; };
-extern struct reply bmo_live_wait(uint64_t);
+extern struct reply bmo_live_call(uint64_t,uint64_t,uint64_t,uint64_t);
 __asm__(".text\n"
-        ".globl bmo_live_wait\n"
-        "bmo_live_wait:\n"
+        ".globl bmo_live_call\n"
+        "bmo_live_call:\n"
         "push %r12\n"
         "mov %rsp,%r12\n"
         "mov $0x402ff8,%esp\n"
-        "mov $1,%esi\n"
-        "xor %edx,%edx\n"
-        "xor %ecx,%ecx\n"
         "mov $0x400000,%eax\n"
         "call *%rax\n"
         "mov %r12,%rsp\n"
@@ -45,11 +42,11 @@ void bmo_doom_wait_ms(uint32_t ms) { now+=ms; }
 
 void bmo_doom_pump(void)
 {
-    const struct reply r=bmo_live_wait(rx);
+    const struct reply r=bmo_live_call(rx,1,0,0);
     uint64_t word=r.word;
     if (r.status==0) {
         if (word==0x1013d && !input.focused) bmo_input_focus(&input,1);
-        else if (word==0x10003 || word==0x20003 || word==0x101e3 || word==0x101e7)
+        else if (word==0x10003 || word==0x20003 || word==0x101e3 || word==0x101e7 || word==0x1013e)
             bmo_input_focus(&input,0);
         else if ((word>>16)!=1 || ((word&255)!=0x3d && (word&255)!=0xe3 && (word&255)!=0xe7))
             bmo_input_word(&input,word);
@@ -79,6 +76,31 @@ int bmo_doom_take_mouse(int *buttons,int *dx,int *dy)
     return received;
 }
 
+#ifdef BMO_DOOM_VIDEO
+static void scanout(const uint32_t *pixels)
+{
+    static unsigned checked;
+    if (!checked) {
+        if (bmo_live_call((rx+4)^0x30000,8,0,1).status!=-2
+            || bmo_live_call(rx+4,8,600,1).status!=-3
+            || bmo_live_call(rx+4,8,0,0).status!=-3)
+            bmo_doom_retire(14);
+        checked=1;
+    }
+    volatile uint32_t *const line=(volatile uint32_t *)UINT64_C(0x402040);
+    for (unsigned y=0;y<600;++y) {
+        if (y<50 || y>=550) {
+            for (unsigned x=0;x<800;++x) line[x]=0;
+        } else {
+            const uint32_t *src=pixels+((y-50)*4/5)*BMO_DOOM_WIDTH;
+            for (unsigned x=0;x<800;++x) line[x]=src[x*4/5]&0x00ffffff;
+        }
+        const struct reply r=bmo_live_call(rx+4,8,y,1);
+        if (r.status || r.word) bmo_doom_retire(15);
+    }
+}
+#endif
+
 int bmo_doom_present(const uint32_t *pixels)
 {
     if (!pixels) return 0;
@@ -90,7 +112,13 @@ int bmo_doom_present(const uint32_t *pixels)
     bmo_doom_input_pose[0]=(uint32_t)x;
     bmo_doom_input_pose[1]=(uint32_t)y;
     bmo_doom_input_pose[2]=angle;
+#ifdef BMO_DOOM_VIDEO
+    bmo_doom_frame_ready=0; /* Sin recibo hasta completar las 600 lineas. */
+    scanout(pixels);
+    {
+#else
     if (frame%16==0) {
+#endif
         for (unsigned i=0;i<BMO_DOOM_WIDTH*BMO_DOOM_HEIGHT;++i)
             bmo_doom_frame_probe[i]=pixels[i]&0x00ffffff;
         bmo_doom_frame_ready=frame;

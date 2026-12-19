@@ -10,7 +10,7 @@ from pathlib import Path
 from tools.doom.doom_guest import png
 from tools.doom.doom_launch import launch
 from tools.doom.doom_usb_input import key, move
-from tools.doom.doom_usb_layout import RAM, TAGS, image
+from tools.doom.doom_usb_layout import NX, RAM, TAGS, image
 from tools.input.input_bench import boot
 from tools.platform.platform_contract import H, PAGE, ROOT, require, sha256
 
@@ -20,7 +20,7 @@ def machine(args,name,bridge):
     return args
 
 
-def verify_maps(ram,base,l,entries):
+def verify_maps(ram,base,l,entries,video=False):
     pdpt,=struct.unpack("<Q",ram(base+9*PAGE,8))
     require(pdpt&~0x20==(base+10*PAGE+7),"PD del driver no exclusiva en espera USB")
     pt=ram(base+l["doom_pts"],49*PAGE)
@@ -41,6 +41,12 @@ def verify_maps(ram,base,l,entries):
     require(not any(driver[1:]),"PDPT ajena al driver")
     driver_pd=struct.unpack("<512Q",ram(base+10*PAGE,PAGE))
     require(all(v==0 for i,v in enumerate(driver_pd) if i!=2),"PD del driver contiene otras ramas")
+    if video:
+        host=struct.unpack("<512Q",ram(base+8*PAGE,PAGE))
+        vga=host[32]&~(NX|0xfff)
+        require(vga>=RAM and vga+469*PAGE<=0xfec00000,"frontera RAM/VGA")
+        for page in range(469):
+            require(host[32+page]&~0x60==((vga+page*PAGE)|NX|0x1b),"VGA fuera del supervisor")
     return len(expected)
 
 
@@ -89,16 +95,40 @@ def observe(m,case,l,entries,plan):
 
     def send(events):
         m.command("input-send-event",events=events)
-    def frame(name,snap):
+    def pixels():
         data=ram(pointer("frame_probe"),640*400*4)
         color=bytearray(640*400*3)
         color[0::3],color[1::3],color[2::3]=data[2::4],data[1::4],data[0::4]
         require(len(set(struct.iter_unpack("<I",data)))>16,"captura sin MAP01")
-        (case/(name+".png")).write_bytes(png(color))
-        return dict(ready=snap["ready"],rgb_sha256=sha256(color))
+        return color
+
+    def frame(name,snap):
+        if not plan.get("scanout"):
+            color=pixels()
+            (case/(name+".png")).write_bytes(png(color))
+            return dict(ready=snap["ready"],rgb_sha256=sha256(color))
+        for attempt in range(6):
+            m.command("stop")
+            try:
+                receipt=int.from_bytes(ram(pointer("frame_ready"),4),"little")
+                if receipt<snap["ready"]:
+                    continue
+                color=pixels()
+                m.command("screendump",filename=name+".ppm")
+                shot=(case/(name+".ppm")).read_bytes()
+                header=b"P6\n800 600\n255\n"
+                require(shot.startswith(header) and len(shot)==len(header)+1440000,"VGA 800x600")
+                rgb=shot[len(header):]
+                require(rgb==scale(color),"VGA no coincide con el cuadro completo del motor")
+                (case/(name+"-vga.png")).write_bytes(png(rgb,800,600))
+                return dict(ready=receipt,rgb_sha256=sha256(rgb),pixels_verified=480000)
+            finally:
+                m.command("cont")
+                time.sleep(.035)
+        raise ValueError("sin recibo VGA estable")
 
     initial=wait("MAP01 inicial",lambda s:s["phase"]==3 and s["ready"]>=64,35)
-    mapped=verify_maps(ram,base,l,entries)
+    mapped=verify_maps(ram,base,l,entries,plan.get("scanout",False))
     before=frame("map01-inicio",initial)
     send(key("f4",True))
     focus=wait("foco",lambda s:s["focus"]==1)
@@ -127,6 +157,11 @@ def observe(m,case,l,entries,plan):
     end=wait("cuadro final",lambda s:s["ready"]>=turned["frames"]+3)
     after=frame("map01-giro",end)
     require(before["rgb_sha256"]!=after["rgb_sha256"],"cuadros sin diferencia")
+    if plan.get("scanout"):
+        send(key("f5",True))
+        wait("F5 devuelve foco",lambda s:s["focus"]==0 and s["last_word"]==0x1013e)
+        send(key("f5",False))
+        wait("f5 arriba",lambda s:s["last_word"]==0x1003e)
     total=m.memory(H+l["sent"])
     require(total==m.memory(H+l["received"]) and total>=13
             and m.memory(H+l["last_fault"])==0,"balance USB")
@@ -134,28 +169,49 @@ def observe(m,case,l,entries,plan):
         silent=silent,turned=turned,frames=[before,after],sent=total,received=total,pte_count=mapped)
 
 
+def scale(rgb):
+    """Oraculo de la salida: 800x500 centrados en un lienzo negro 800x600."""
+    def row(y):
+        off=(y*400//500)*640*3
+        return b"".join(rgb[off+x:off+x+3] for x in columns)
+    border=bytes(50*800*3)
+    columns=[(x*640//800)*3 for x in range(800)]
+    return border+b"".join(row(y) for y in range(500))+border
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--elf",type=Path,help="Usar un ELF usb-live de este mismo banco")
+    mode=p.add_mutually_exclusive_group()
+    mode.add_argument("--video",action="store_true",help="Verificar la salida VGA via QMP")
+    mode.add_argument("--show",action="store_true",help="Jugar en la ventana QEMU (F4 enfoca, F5 suelta)")
     args=p.parse_args()
+    video=args.video or args.show
     folder=Path(tempfile.mkdtemp(prefix="doom-usb-live-",dir=ROOT/"build/host")).relative_to(ROOT)
     print(folder,flush=True)
     app=args.elf
     if app is None:
         out=folder/"app"
         out.mkdir()
-        launch(out.resolve(),usb_live=True)
+        launch(out.resolve(),usb_live=True,video=video)
         app=out/"doom.elf"
     plan=json.loads(app.with_name("loader.json").read_bytes())
-    require(plan["keys"]=="usb","se requiere un ELF usb-live")
-    blob,l,entries,rx=image(folder/"kernel",app,plan)
+    require(plan["keys"]=="usb" and bool(plan.get("scanout"))==video,"ELF de otro modo")
+    blob,l,entries,rx=image(folder/"kernel",app,plan,video=video)
     print("RX",rx,flush=True)
+    if args.show:
+        print("F4 da foco; F5 o Super liberan la entrada. Cierra QEMU para salir.",flush=True)
+        boot((folder/"live").resolve(),blob,None,configure_machine=machine,
+             interactive=True,interactive_title="BMO-X2_R / Freedoom Q35")
+        return
     result=boot((folder/"run").resolve(),blob,lambda m,c,p:observe(m,c,l,entries,plan),
                 configure_machine=machine)
-    report=dict(state="qemu",same_boot=True,real_usb_model=True,engine_cpl=3,scanout=False,
+    report=dict(state="qemu",same_boot=True,real_usb_model=True,engine_cpl=3,scanout=video,
         simulated_clock=True,rx_critical=rx[0],rx_aux=rx[1],elf_sha256=sha256(blob),result=result)
     (folder/"report.json").write_text(json.dumps(report,indent=2)+"\n","ascii")
     print("GREEN Q35: Doom en CPL3 avanza, para y gira con USB vivo en el mismo arranque.")
+    if video:
+        print("GREEN VGA: 480000 pixeles cotejados en cada cuadro; sin flip atomico.")
 
 
 if __name__=="__main__":

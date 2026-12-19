@@ -781,7 +781,10 @@
       "kernel/input/pci.inc",
       "kernel/input/schedule.inc",
       "kernel/input/transfer.inc",
-      "kernel/input/rebuild.inc"
+      "kernel/input/rebuild.inc",
+      "kernel/input/lifetime.inc",
+      "kernel/live/video.inc",
+      "kernel/live/scanline.inc"
     ],
     "tools.doom.doom_usb_input": [
       "ring3/desktop/live_doom_input.rs",

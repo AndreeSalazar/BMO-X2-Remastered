@@ -92,12 +92,14 @@ def machine(args,name,bridge):
             if not drop(str(a)) and not (a=="-device" and drop(str(args[i+1])))]
 
 
-def png(rgb):
+def png(rgb,width=640,height=400):
+    stride=3*width
+    require(len(rgb)==stride*height,"tamano RGB")
     def chunk(tag,data):
         return struct.pack(">I",len(data))+tag+data+struct.pack(">I",zlib.crc32(tag+data))
-    lines=b"".join(b"\0"+rgb[i:i+1920] for i in range(0,len(rgb),1920))
+    lines=b"".join(b"\0"+rgb[i:i+stride] for i in range(0,len(rgb),stride))
     return (bytes.fromhex("89504e470d0a1a0a")+
-            chunk(b"IHDR",struct.pack(">IIBBBBB",640,400,8,2,0,0,0))+
+            chunk(b"IHDR",struct.pack(">IIBBBBB",width,height,8,2,0,0,0))+
             chunk(b"IDAT",zlib.compress(lines))+chunk(b"IEND",b""))
 
 

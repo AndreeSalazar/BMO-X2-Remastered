@@ -21,7 +21,7 @@ def put(path,data):
     path.write_text(data,"ascii",newline="\n")
 
 
-def overlay(folder):
+def overlay(folder,video=False):
     def patch(name,*pairs):
         raw=(ROOT/"kernel"/name).read_text("ascii")
         for a,b in pairs:
@@ -31,13 +31,23 @@ def overlay(folder):
         dst.parent.mkdir(parents=True,exist_ok=True)
         put(dst,raw)
 
+    video_inc="%ifdef INPUT_DESK\n    %include \"live/video.inc\""
+    scanline="%ifdef INPUT_DESK\n    %include \"live/scanline.inc\""
     patch("input/boot.asm",
-        ("%ifdef INPUT_DESK\n    %include \"live/video.inc\"","%ifdef INPUT_DESK\n    ; Sin scanout."),
-        ("%ifdef INPUT_DESK\n    %include \"live/scanline.inc\"",
+        (video_inc,"%ifdef INPUT_DESK\n    ; Solo Q35 experimental."),
+        (scanline,scanline+('\n    %include "live/video.inc"' if video else "")
+         +'\n    %include "doom_usb_map.inc"' if video else
          "%ifdef INPUT_DESK\n    %include \"doom_usb_map.inc\""),
         ('%include "input/state.inc"','%include "input/state.inc"\n%include "doom_usb_payload.inc"'))
-    patch("input/pci.inc",("%ifdef INPUT_DESK\n    jmp video_map","%ifdef INPUT_DESK\n    jmp doom_map"))
-    patch("input/gate.inc",("    jne scanline","    jne refuse"))
+    if video:
+        patch("live/video.inc",
+            ("    lea rsi, [driver_fx]\n    lea rdi, [reader_fx]\n    mov cl, 64\n    rep movsq",
+             "    ; doom_map inicializa el receptor."),
+            ("    cmp rax, 128*1024*1024","    cmp rax, 256*1024*1024"),
+            ("    jmp publish_domain","    jmp doom_map"))
+    else:
+        patch("input/pci.inc",("%ifdef INPUT_DESK\n    jmp video_map","%ifdef INPUT_DESK\n    jmp doom_map"))
+        patch("input/gate.inc",("    jne scanline","    jne refuse"))
     patch("input/transfer.inc",(
         "    mov rax, cr3\n    lea rdx, [rax+(14+DTE_EXTRA)*PAGE+5]",
         "    mov rax, cr3\n    lea rdx, [rax+doom_pd_delta+7]\n"
@@ -72,7 +82,13 @@ def overlay(folder):
     jnc .bad
 .doom_ip_ok:"""),(
         "    cmp qword [tick(reader_budget)], 16","    cmp qword [tick(reader_budget)], 128"))
-    patch("input/rebuild.inc",("    mov byte [closed], 4\n    jmp domain_fault","    jmp domain_fault"))
+    if video:
+        patch("input/lifetime.inc",("    je rebuild_reader","    je terminal"))
+        patch("input/rebuild.inc",(
+            (ROOT/"kernel/input/rebuild.inc").read_text("ascii"),
+            "reader_loss:\n    jmp domain_fault\n"))
+    else:
+        patch("input/rebuild.inc",("    mov byte [closed], 4\n    jmp domain_fault","    jmp domain_fault"))
     layout=(ROOT/"kernel/input/boot.ld").read_text("ascii")
     for a,b in (
         ("    aux PT_LOAD FLAGS(5);","""    aux PT_LOAD FLAGS(5);
@@ -139,7 +155,7 @@ def create_payload(folder,app,plan):
     return entries,len(stub)
 
 
-def image(folder,app,plan):
+def image(folder,app,plan,video=False):
     folder.mkdir()
     base=folder/"baseline"
     base.mkdir()
@@ -148,7 +164,7 @@ def image(folder,app,plan):
         (folder/name).write_bytes((base/"first"/name).read_bytes())
     driver=(folder/"driver.bin").read_bytes()
     entries,stub=create_payload(folder,app,plan)
-    overlay(folder)
+    overlay(folder,video)
     dbits=struct.unpack_from("<I",(folder/"driver.bits").read_bytes())[0]
     obj=folder/"boot.o"
     run("nasm","-f","elf64","-Wall","-Werror","-w-reloc-rel-dword","-w-reloc-abs-dword",
@@ -178,7 +194,8 @@ def image(folder,app,plan):
                 raw[off:off+files],va))==files,"RX supervisor no verificable")
             lengths.append(files)
     contract=json.loads((ROOT/"kernel/doom_usb/manifest.json").read_bytes())
-    require(lengths==contract["rx_bytes"] and sum(lengths)<=8192
+    expected=contract["video_rx_bytes" if video else "rx_bytes"]
+    require(lengths==expected and sum(lengths)<=8192
             and labels["doom_code"]-labels["doom_pd"]==contract["table_pages"]*PAGE,"presupuesto de la variante")
     require(raw[3*PAGE:4*PAGE]+raw[5*PAGE:5*PAGE+len(driver)-PAGE]
             ==driver,"driver no coincide con Q35")

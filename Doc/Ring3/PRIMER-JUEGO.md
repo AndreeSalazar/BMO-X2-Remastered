@@ -400,17 +400,36 @@ VGA. El reloj del motor es simulado aunque WAIT cede al driver en cada
 vuelta. No prueba FPS reales, recuperacion completa ni el escritorio
 normal. El ELF no se instala. No se agregaron syscalls.
 
-### Ruta para la primera partida
+### Primera partida visible en la ventana Q35
+
+`python -B -m tools doom_usb_live --show` abre la variante de juego en
+QEMU. F4 enfoca el juego; F5 o Super liberan la entrada. WASD o flechas
+mueven al jugador; el raton gira la vista. Cerrar QEMU termina la prueba.
+No se instala nada ni se modifica la imagen del escritorio normal.
+
+La imagen 640x400 se escala por vecino mas cercano a 800x500, centrada
+en 800x600 con bandas negras. Ring 3 prepara una fila y usa el INVOKE
+de pantalla ya existente. El framebuffer VGA RW/NX sigue siendo
+exclusivo del supervisor: ni Doom ni el driver xHCI mapean VGA.
+El recibo de cuadro solo se publica tras las 600 filas. No hay flip
+atomico ni pretension de medir FPS reales con el reloj simulado.
+
+`python -B -m tools doom_usb_live --video` coteja los 480000 pixeles de
+cada captura VGA con un oraculo independiente derivado del cuadro
+completo producido por Doom. El mismo arranque verifica teclado,
+perdida de foco y giro. Se rechazan un token incorrecto, la fila 600
+y el uso de pantalla con el selector de WAIT antes del primer cuadro.
+
+### Ruta despues de la primera partida visible
 
 1. **Servicio de juego.** Extraer el foco del proveedor experimental y
    dar a la app un canal del gestor separado del lector USB. Exigir
    prueba simultanea: el teclado va solo a la app enfocada y una
    segunda app mantiene su estado mientras Doom corre.
-2. **Video visible.** Integrar XRGB 640x400 en el compositor por
-   superficie prestada, con numero de cuadro y recibo antes de reusar
-   el buffer. Validar al menos dos cuadros de movimiento distintos en
-   la salida visible y el regreso al escritorio con Super. Mantener
-   el escalado sin deformar y F4 como atajo de prueba.
+2. **Video del compositor normal.** Sustituir la copia por filas
+   del banco por una superficie prestada, con numero de cuadro y
+   recibo antes de reusar el buffer. Verificar la vuelta al escritorio
+   con Super mientras otra app conserva su estado.
 3. **Reloj y carga.** Sustituir tiempo simulado por tiempo monotonico y
    espera con plazo. Medir tiempo de cuadro y latencia desde HID hasta
    presentacion, no contar cuadros simulados como FPS.
