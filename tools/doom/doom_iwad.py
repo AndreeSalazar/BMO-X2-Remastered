@@ -33,7 +33,7 @@ def asset_machine(args,name,bridge):
     return args
 
 
-def rust_client(folder, length, reader="rust"):
+def rust_client(folder, length, reader="rust", *, source=SOURCE):
     c_mode = [] if reader=="rust" else ["--cfg",{"c":"bmo_c_reader","stdio":"bmo_c_stdio"}[reader]]
     objects = [compile_wad(folder)] if c_mode else []
     if reader=="stdio":
@@ -44,7 +44,7 @@ def rust_client(folder, length, reader="rust"):
         os.environ["BMO_ASSET_BYTES"] = str(length)
         run("rustc",*c_mode,"--target=x86_64-unknown-none","--edition=2024","-Dwarnings",
             "--crate-type=staticlib","-Copt-level=s","-Cpanic=abort","-Crelocation-model=static",
-            "-Cno-redzone=yes","-Cjump-tables=no","-Clto=fat",SOURCE,"-o",folder/"user.a")
+            "-Cno-redzone=yes","-Cjump-tables=no","-Clto=fat",source,"-o",folder/"user.a")
     finally:
         if old is None:
             os.environ.pop("BMO_ASSET_BYTES",None)

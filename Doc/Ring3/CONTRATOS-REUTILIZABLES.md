@@ -54,10 +54,18 @@ evidencia, no se reserva selector, slot ni bytes del kernel.
   pixel por pixel. Liberar el destino, publicar C y confirmar su huella.
   Reutilizar el bufer origen tras la confirmacion y comprobar que C sigue
   intacto. Tras reabrir, rechazar una confirmacion de la generacion anterior.
-- **Evidencia actual:** el [banco de Doom](PRIMER-JUEGO.md) usa un proveedor
-  simulado y verifica todos los pixeles. El ensayo de la [salida real del
-  escritorio](PRESENTACION.md) queda pendiente; cambiar una referencia en
-  memoria no demuestra que la salida haya cambiado de frente.
+- **Evidencia actual:** `python -B -m tools doom_surface` ejecuta en CPL3
+  [el contrato Rust](../../ring3/desktop/present_contract.rs). Compone A,
+  rechaza B por destino ocupado, verifica A entero antes de aceptar C y
+  rechaza generacion anterior, dimensiones incompatibles y secuencia
+  repetida. QEMU captura los 480000 pixeles al final de cada uno de tres
+  arranques de display: A y despues de B son identicos, C coincide con un
+  cuadro Doom producido antes en el host. El banco host tambien comprueba
+  que modificar el origen consumido no altera el destino. Preparar ese
+  cuadro con `python -B -m tools doom_host --memory-wad` si no existe.
+  Aun falta conectar el callback C y probar la [salida persistente del
+  escritorio](PRESENTACION.md) en una sesion. No es un page flip atomico
+  ni una partida del motor invitado.
 
 ## Reloj monotono y espera
 

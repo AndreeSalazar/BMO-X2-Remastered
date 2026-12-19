@@ -54,6 +54,7 @@ EXTERNAL = {
                            "kernel/manifest.json","ring3/desktop/doom_iwad.rs",
                            "tools/doom/wad_stdio.c","tools/doom/wad_stdio.h",
                            "tools/doom/wad_stdio_probe.c"],
+    "tools.doom.doom_surface":["ring3/desktop/surface_abc.rs","ring3/desktop/present_contract.rs"],
     "tools.doom.doom_color":["ring3/desktop/doom_color.rs","ring3/desktop/display.ld"],
     "tools.doom.doom_abi":["tools/doom/wad_bridge.c","tools/doom/wad_bridge.h",
                           "tools/doom/wad_span.c","tools/doom/wad_span.h"],
