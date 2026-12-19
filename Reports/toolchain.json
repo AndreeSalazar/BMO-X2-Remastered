@@ -27,6 +27,7 @@
     "tile_bench": "tools.desktop.tile_bench",
     "workspace_bench": "tools.desktop.workspace_bench",
     "doom_host": "tools.doom.doom_host",
+    "doom_preview": "tools.doom.doom_preview",
     "input_bench": "tools.input.input_bench",
     "input_review": "tools.input.input_review",
     "metal_bench": "tools.metal.metal_bench",
@@ -347,6 +348,16 @@
     "tools.doom.doom_host": [
       "tools.platform.platform_contract"
     ],
+    "tools.doom.doom_preview": [
+      "tools.core.resources",
+      "tools.desktop.apps_qemu",
+      "tools.desktop.live_bench",
+      "tools.desktop.refresh",
+      "tools.doom.doom_host",
+      "tools.input.input_bench",
+      "tools.input.input_contract",
+      "tools.platform.platform_contract"
+    ],
     "tools.input.bridge_contract": [
       "tools.platform.platform_contract"
     ],
@@ -570,6 +581,9 @@
     "tools.amd.amd_bench": [
       "tools/amd/amd_threads.ps1"
     ],
+    "tools.doom.doom_preview": [
+      "Reports/apps-baseline.json"
+    ],
     "tools.doom.doom_host": [
       "tools/doom/host_smoke.c",
       "tools/doom/wad_span.c",
@@ -684,6 +698,7 @@
     "tools.amd.pair_bench",
     "tools.amd.test_master_scaling_plan",
     "tools.desktop.apps_bench",
+    "tools.doom.doom_preview",
     "tools.amd.survey_bench",
     "tools.metal.quarantine_bench",
     "tools.metal.usb_b_bench",

@@ -113,6 +113,8 @@ pub extern "C" fn run(reply: u64, cmd: u64) -> ! {
                     if (x/4+y/4)%2==0 { 0x272b51 } else { 0x383963 }
                 } else { bar(x,y,4+(x/4*7)%23) };
             }
+            #[cfg(app_doom_preview)]
+            if cmd==1 { doom_preview(buffer); }
         } else if cmd>=0x10000 {
             let col = (cmd as usize & 31)/4;
             let row = (cmd as usize>>8)&31;
@@ -130,6 +132,21 @@ pub extern "C" fn run(reply: u64, cmd: u64) -> ! {
         }
         let _ = request(reply,1,dirty as u64,1);
         core::arch::asm!("ud2",options(noreturn))
+    }
+}
+
+// Solo la variante de QEMU. Los datos se generan fuera del repositorio.
+#[cfg(app_doom_preview)]
+fn doom_preview(buffer: &mut [u32;1024]) {
+    let data: &[u8;352] = include_bytes!(env!("BMO_DOOM_PREVIEW"));
+    for (i,pixel) in buffer.iter_mut().enumerate() {
+        let x = (i%32)*3/4;
+        let y = (i/32)*3/4;
+        let sample = data.get(64+y*12+x/2).copied().unwrap_or(0) >> ((x%2)*4);
+        let palette = (sample as usize & 15)*4;
+        if let Some([blue,green,red,_]) = data.get(palette..palette+4) {
+            *pixel = u32::from_le_bytes([*blue,*green,*red,0]);
+        }
     }
 }
 

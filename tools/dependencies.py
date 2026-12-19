@@ -33,6 +33,7 @@ EXTERNAL = {
                                       "tools/desktop/preview.rs","ring3/desktop/frame.rs","ring3/desktop/tile.rs","ring3/desktop/lib.rs",
                                       "ring3/desktop/skyline.rs","ring3/desktop/typeface.rs"],
     "tools.amd.amd_bench":["tools/amd/amd_threads.ps1"],
+    "tools.doom.doom_preview":["Reports/apps-baseline.json"],
     "tools.doom.doom_host":["tools/doom/host_smoke.c","tools/doom/wad_span.c","tools/doom/wad_span.h",
                             "tools/doom/wad_bridge.c","tools/doom/wad_bridge.h",
                             "tools/doom/wad_host.c","tools/doom/wad_host.h"],

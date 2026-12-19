@@ -29,7 +29,7 @@ def canvas(kind,click,level=9):
     return tile,rgb
 
 
-def exercise(m,case,proc,l,name):
+def exercise(m,case,proc,l,name,preview=None):
     def regs():
         return m.command("human-monitor-command",**{"command-line":"info registers"})
     base = int(re.search(r"CR3=([0-9a-fA-F]+)",regs())[1],16)-5*PAGE
@@ -98,8 +98,9 @@ def exercise(m,case,proc,l,name):
     def slots():
         return struct.unpack_from("<9I",page(1),l["service_slots"]-PAGE)
 
-    def picture(kind,clicked,label=None,level=9):
-        _,rgb = canvas(kind,clicked,level)
+    def picture(kind,clicked,label=None,level=9,rgb=None):
+        if rgb is None:
+            _,rgb = canvas(kind,clicked,level)
         m.command("screendump",filename="view.ppm")
         data = (case/"view.ppm").read_bytes()
         require(data[:15]==b"P6\n800 600\n255\n" and len(data)==1440015,"pantalla")
@@ -166,6 +167,17 @@ def exercise(m,case,proc,l,name):
         empty = stable()
         require(key("f6")[2]==empty[2],"cierre sin instancia")
         result["changed_rows"] = after[4]
+    elif name=="doom_preview":
+        tile,rgb = preview
+        token = key("f4")[5]
+        require(token==0x10010 and page(24)==tile,"muestras de Doom en Ring 3")
+        send("rel",axis="x",value=112)
+        picture(1,False,"doom-en-ring3",rgb=rgb)
+        switch(1)
+        require(key("f5")[5]==0x10011,"alta del vecino")
+        require(switch(0)[5]==token and page(24)==tile,"cuadro perdido al volver")
+        picture(1,False,rgb=rgb)
+        require(key("f6")[5]==0 and not any(page(23,2)) and any(page(26)),"retirada del cuadro")
     elif name=="recovery_demo":
         pixel = key("f4")[5]
         require(pixel==0x10010,"alta Pixel")

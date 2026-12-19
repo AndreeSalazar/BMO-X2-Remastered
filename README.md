@@ -54,6 +54,12 @@ movement and frame output. `--play` opens the Windows build. This is
 a reference for the [Ring 3 port](Doc/Ring3/PRIMER-JUEGO.md), not Doom
 running inside BMO-X2_R or a MASTER scaling result.
 
+To check the BMO side, first run `python -B -m tools doom_host --memory-wad`,
+then `python -B -m tools doom_preview`. The QEMU guest presents a reduced
+frame from the reference game, keeps it across a workspace switch and
+clears it on close. Add `--show` and press F4 to see it in the guest.
+The engine still runs on Windows; this checks Ring 3 presentation only.
+
 ### What Ring 3 can change today
 
 The [v0.1 compatibility check](tools/services/abi_lock.py) protects both

@@ -48,6 +48,29 @@ El siguiente paso es prestar al cliente de Ring 3 una vista R/NX del
 IWAD desde el cargador, sin publicar direcciones supervisoras. La copia
 inicial de Windows no forma parte del adaptador invitado.
 
+## Primer cuadro presentado dentro de BMO-X2_R
+
+```powershell
+python -B -m tools doom_host --memory-wad
+python -B -m tools doom_preview
+python -B -m tools doom_preview --show
+```
+
+El motor de Windows genera un cuadro real de Freedoom. El banco prepara
+una muestra de 24 por 24 con paleta de 16 colores. En QEMU, la app Rust
+de prueba descomprime la muestra en su superficie de 32 por 32, con
+el mismo contrato de prestamo que Pixel. Con `--show`, F4 presenta el
+cuadro y F6 lo retira; F5 conserva la app Barras. El banco automatico
+comprueba la RAM y los pixeles, abre Barras en otro espacio, vuelve al
+cuadro anterior y valida su retirada sin borrar al vecino.
+
+El ELF normal de escritorio conserva su huella. Para la variante se
+regenera el mapa de retornos del cliente y se exige el mismo codigo de
+Ring 0 salvo el operando verificado del limite RX. No hay syscall nueva,
+GPU ni WAD instalado en el invitado. El codigo del motor sigue en Windows:
+lo que se prueba dentro de BMO es el camino del cuadro, su aislamiento
+y la revocacion. La captura PNG queda bajo `build/host/doom-preview-*`.
+
 ## Orden para QEMU
 
 1. **Superficie persistente.** El [escritorio](ESCRITORIO-QEMU.md)
