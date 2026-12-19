@@ -279,8 +279,9 @@ python -B -m tools audio_pair --isolated-voice
 
 La variante SMP usa el `DSPISTOL` completo del WAD fijado; no incluye una
 copia del WAD ni de sus muestras en Git. El productor de prueba manda una
-palabra con generacion, desplazamiento y longitud. El consumidor rechaza
-una generacion caduca y un rango fuera del banco. Acepta la tercera
+palabra versionada con generacion, indice de sonido, voz, volumen,
+paneo y pista. El consumidor rechaza una generacion caduca y un indice
+no concedido. Los offsets y las longitudes solo existen en su tabla. Acepta la tercera
 peticion y mezcla 104 bloques de 5 ms sin que el productor vuelva a llamar.
 Un oraculo independiente coteja todas las muestras por su testigo de PCM
 y se comprueba que la voz se agoto. Son 24 960 cuadros de audio, no un
@@ -298,3 +299,25 @@ heap real. Esta es la prueba del prestamo e IPC entre espacios de
 direcciones. El puente audible y el banco del atasco de la partida siguen
 siendo pruebas separadas hasta conectar el productor real al proceso de
 audio.
+
+## Reproducir la orden real de la partida en el proceso aislado
+
+```powershell
+python -B -m tools doom_usb_live --clock --audio --hud --compositor --replay-isolated
+```
+
+El primer arranque usa DoomGeneric y el USB virtual para disparar.
+El adaptador C construye una palabra de 64 bits de `VoiceOrder`. Rust
+valida su version, generacion y parametros y resuelve el indice usando
+su tabla de recursos. El reporte conserva los ocho bytes de la orden
+junto con la captura PCM de 420 ms. No se envian punteros de la app.
+
+El segundo arranque reproduce esa palabra exacta en el servicio del
+banco SMP. La raiz de audio tiene el sonido autorizado en tres paginas
+R/NX; el productor no recibe esas paginas. Se cotejan los 20 160 cuadros
+iniciales con el PCM del juego y se verifica la voz completa con un
+oraculo independiente. Tambien se rechazan generacion vieja e indice
+no concedido, y se verifica la revocacion. El comando no abre altavoces.
+
+Son **dos arranques de verificacion**, no IPC conectado a la partida en
+el mismo arranque. `--listen` sigue reproduciendo la ruta actual.

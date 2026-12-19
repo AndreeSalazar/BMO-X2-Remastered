@@ -790,6 +790,7 @@
     "tools.amd.audio_pair": [
       "ring3/services/audio_pair.rs",
       "ring3/audio/src/mixer.rs",
+      "ring3/audio/src/order.rs",
       "ring3/input/client.ld",
       "kernel/cpu/amd/ryzen_5_5600x/pair/entry.inc",
       "kernel/cpu/amd/ryzen_5_5600x/pair/context.inc",
@@ -844,6 +845,7 @@
       "ring3/audio/src/clock.rs",
       "ring3/audio/src/doom_ffi.rs",
       "ring3/audio/src/mixer.rs",
+      "ring3/audio/src/order.rs",
       "tools/doom/audio_contract_probe.c"
     ],
     "tools.doom.doom_audio_stream": [
@@ -946,6 +948,7 @@
       "ring3/audio/src/clock.rs",
       "ring3/audio/src/doom_ffi.rs",
       "ring3/audio/src/mixer.rs",
+      "ring3/audio/src/order.rs",
       "ring3/audio/mixer_ffi.h"
     ],
     "tools.doom.doom_iwad": [

@@ -4,6 +4,10 @@
 #[path = "../audio/src/mixer.rs"]
 mod mixer;
 use mixer::Mixer;
+#[cfg(voice_bank)]
+#[allow(dead_code)]
+#[path="../audio/src/order.rs"]
+mod order;
 #[cfg(not(voice_bank))]
 use mixer::Track;
 
@@ -112,7 +116,7 @@ fn two_tracks(channel:u64)->! {
 #[cfg(voice_bank)]
 const BANK_BYTES:usize=11034;
 #[cfg(voice_bank)]
-const VALID:u64=(1<<32)|((BANK_BYTES as u64)<<16);
+const VALID:u64=u64::from_le_bytes(*include_bytes!(env!("BMO_PAIR_ORDER")));
 
 #[cfg(voice_bank)]
 fn exchange(channel:u64, outbound:u64)->u64 {
@@ -126,14 +130,15 @@ fn exchange(channel:u64, outbound:u64)->u64 {
 
 #[cfg(voice_bank)]
 fn admit(m:&mut Mixer, bank:&[u8], word:u64)->bool {
-    if word>>32!=1 { return false; }
-    m.play(0,bank,(word & 0xffff) as usize,((word>>16)&0xffff) as usize,127,127)
+    let Some(order)=order::VoiceOrder::read(word,1) else { return false; };
+    if order.asset!=VALID as u16 { return false; }
+    order.play(m,bank,0,BANK_BYTES)
 }
 
 #[cfg(voice_bank)]
 fn isolated(channel:u64)->! {
     if channel&0xff==2 {
-        if exchange(channel,VALID^(3<<32))!=0 ||
+        if exchange(channel,VALID^(3<<16))!=0 ||
            exchange(channel+256,VALID|0xffff)!=0 ||
            exchange(channel+512,VALID)!=0 {
             fail();
@@ -161,8 +166,10 @@ fn isolated(channel:u64)->! {
             proof=(proof^u64::from(value as u16)).wrapping_mul(0x100000001b3);
         }
         witness(1,proof);
+        if block==83 { witness(5,proof); }
         witness(0,block+1);
     }
-    witness(3,m.voice(0).is_none() as u64);
+    witness(3,m.voice(((VALID>>32)&0xff) as usize).is_none() as u64);
+    witness(4,VALID);
     parked();
 }

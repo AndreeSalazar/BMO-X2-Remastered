@@ -208,7 +208,7 @@ def build(folder, archive,audio=0,audio_gain=100,audio_limit=False):
     exports = {"bmo_lend_iwad","bmo_wad_read","bmo_runtime_heap_bind","bmo_stdio_bind",
                "doomgeneric_Create","doomgeneric_Tick"} | DOOM_PORT
     if audio:
-        exports|={"bmo_mix_render","bmo_mix_play","bmo_mix_gain","bmo_mix_stop"}
+        exports|={"bmo_mix_render","bmo_mix_order","bmo_mix_submit","bmo_mix_gain","bmo_mix_stop"}
         require(not any(ln.endswith(" T bmo_audio_mix") for ln in defined.splitlines()),
                 "el mezclador C de referencia no debe entrar en el invitado")
     for name in sorted(exports):

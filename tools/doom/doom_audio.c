@@ -31,6 +31,7 @@ volatile int16_t bmo_audio_capture[CAPTURE_BLOCKS*BMO_AUDIO_SAMPLES];
 /* Disparos, bloques capturados, producidos, silencios por falta, clips,
    atraso maximo en ticks HPET, alias DSPISTOL, primera voz admitida. */
 volatile uint64_t bmo_audio_witness[18];
+volatile uint64_t bmo_audio_first_order;
 /* Picos locales sostenidos. El puente opcional no necesita leer cada bloque. */
 volatile uint64_t bmo_audio_meter[3];
 static uint64_t meter_started,meter_previous,meter_current;
@@ -131,14 +132,15 @@ static int start(sfxinfo_t *sfx,int channel,int vol,int pan)
 {
     if (sfx->lumpnum<0 || (uint32_t)sfx->lumpnum>=count || channel<0) return -1;
     const uint8_t *entry=wad+table+(size_t)sfx->lumpnum*16;
-    if (!bmo_mix_play(&mixer,(unsigned)channel,wad,wad_size,little32(entry),
-                        little32(entry+4),(unsigned)vol,(unsigned)pan)) return -1;
     static const uint8_t pistol[8]={'D','S','P','I','S','T','O','L'};
     unsigned j=0;
     while (j<8 && upper(entry[8+j])==pistol[j]) ++j;
-    if (j!=8) bmo_mix_route(&mixer,(unsigned)channel,1);
+    const uint64_t order=bmo_mix_order((unsigned)sfx->lumpnum,(unsigned)channel,
+                                       (unsigned)vol,(unsigned)pan,j==8?0:1);
+    if (!order || !bmo_mix_submit(&mixer,wad,wad_size,order)) return -1;
     if (j==8) {
         if (!bmo_audio_witness[0]) {
+            bmo_audio_first_order=order;
             capture_armed=1;
             bmo_audio_witness[16]=audio_stamp();
             bmo_audio_stream_trigger=bmo_audio_stream_head;

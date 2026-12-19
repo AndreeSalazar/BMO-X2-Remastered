@@ -1,9 +1,11 @@
 """Audio Ring 3 en dos contextos SMP, solo QEMU y sin Doom."""
 import argparse
 import json
+import os
 import struct
 import tempfile
 import time
+import wave
 from pathlib import Path
 
 import capstone as cs
@@ -20,7 +22,7 @@ PH=struct.Struct("<II6Q")
 USER=0x400000
 
 
-def build(folder,voice=None):
+def build(folder,voice=None,request=None):
     base,labels,deps,normal=assemble(folder/"baseline")
     analyze(base,labels,deps,normal)
     work=folder/"probe"
@@ -68,10 +70,21 @@ def build(folder,voice=None):
         run("nasm","-f","elf64","-I",work.as_posix()+"/","-o",bank_o,bank_source)
         extra_objects.append(bank_o)
     o=work/"audio.o"
-    run("rustc","--edition=2024","--target=x86_64-unknown-none","--crate-type=lib",
-        "-Copt-level=2","-Cpanic=abort","-Cno-redzone=yes","-Crelocation-model=static",
-        "-Cjump-tables=no","-Dwarnings",*(["--cfg","voice_bank"] if voice is not None else []),
-        f"--emit=obj={o}",SOURCE)
+    previous=os.environ.get("BMO_PAIR_ORDER")
+    try:
+        if request is not None:
+            artifact=work/"voice-order.bin"
+            artifact.write_bytes(request)
+            os.environ["BMO_PAIR_ORDER"]=str(artifact.resolve())
+        run("rustc","--edition=2024","--target=x86_64-unknown-none","--crate-type=lib",
+            "-Copt-level=2","-Cpanic=abort","-Cno-redzone=yes","-Crelocation-model=static",
+            "-Cjump-tables=no","-Dwarnings",*(["--cfg","voice_bank"] if voice is not None else []),
+            f"--emit=obj={o}",SOURCE)
+    finally:
+        if previous is None:
+            os.environ.pop("BMO_PAIR_ORDER",None)
+        else:
+            os.environ["BMO_PAIR_ORDER"]=previous
     elf=work/"client.elf"
     run(LLVM/"ld.lld.exe","-m","elf_x86_64","--defsym=base=0x400000","-T",CLIENT,
         "--gc-sections","--no-undefined",o,"-o",elf)
@@ -182,32 +195,63 @@ def pistol():
     wad=WAD.read_bytes()
     require(sha256(wad)==IWAD,"IWAD Freedoom fuera de la referencia")
     count,table=struct.unpack_from("<II",wad,4)
-    off,size=next((off,n) for i in range(count)
-                  for off,n,name in [struct.unpack_from("<II8s",wad,table+i*16)]
-                  if name==b"DSPISTOL")
+    idx,off,size=next((i,off,n) for i in range(count)
+                      for off,n,name in [struct.unpack_from("<II8s",wad,table+i*16)]
+                      if name==b"DSPISTOL")
     data=wad[off:off+size]
     require(len(data)==11034 and struct.unpack_from("<HHI",data)==(3,22050,11026),"DMX de pistola")
-    return data
+    return idx,data
 
 
-def mix_digest(bank):
+def voice_order(index,path):
+    if path is None:
+        return struct.pack("<2H4B",index,1,0,127,127,0x10)
+    report=json.loads(path.read_bytes())
+    audio=report["result"]["audio"]
+    require(report["state"]=="qemu" and report["engine_cpl"]==3 and
+            report["same_boot"] is True and audio["sound"]=="DSPISTOL" and
+            audio["master_gain"]==100 and not audio["limiter"] and audio["frames"]==20160,
+            "se requiere reporte de Doom Q35 a ganancia 100, sin limitador")
+    raw=bytes.fromhex(audio["voice_order"])
+    asset,generation,channel,vol,pan,encoding=struct.unpack("<2H4B",raw)
+    require(asset==index and generation==1 and channel<16 and vol<=127 and pan<=254
+            and encoding==0x10,"orden externa fuera de contrato")
+    return raw
+
+
+def mix_digest(bank,request,frames=104*240):
+    _,_,_,volume,pan,_=struct.unpack("<2H4B",request)
+    gains=(volume*(254-pan)*256//(127*254),volume*pan*256//(127*254))
     data=bank[24:-16]
     value=0xcbf29ce484222325
-    for i in range(104*240):
+    for i in range(frames):
         sample,frac=divmod(i*22050,48000)
         if sample<len(data):
             a,b=data[sample],data[min(sample+1,len(data)-1)]
             num=(b-a)*frac*2
             pcm=(a-128)*256+(abs(num)//375)*(-1 if num<0 else 1)
-            pcm=(abs(pcm)//2)*(-1 if pcm<0 else 1)
         else:
             pcm=0
-        for _ in range(2):
-            value=((value^(pcm&65535))*0x100000001b3)&((1<<64)-1)
+        for gain in gains:
+            scaled=(abs(pcm)*gain//256)*(-1 if pcm<0 else 1)
+            value=((value^(scaled&65535))*0x100000001b3)&((1<<64)-1)
     return value
 
 
-def inspect_bank(m,c,p,l,bank):
+def captured_digest(path):
+    info=json.loads(path.read_bytes())["result"]["audio"]
+    with wave.open(str(path.parent/"run/freedoom-disparo-ring3.wav"),"rb") as source:
+        require((source.getframerate(),source.getnchannels(),source.getsampwidth(),source.getnframes())==
+                (48000,2,2,20160),"formato oraculo PCM de la partida")
+        pcm=source.readframes(20160)
+    require(sha256(pcm)==info["pcm_sha256"],"WAV de partida distinto del reporte")
+    value=0xcbf29ce484222325
+    for (sample,) in struct.iter_unpack("<H",pcm):
+        value=((value^sample)*0x100000001b3)&((1<<64)-1)
+    return value
+
+
+def inspect_bank(m,c,p,l,bank,request,captured=None):
     limit=time.monotonic()+6
     read=lambda pos:m.memory(H+pos)
     while read(l["stack_b"]+24)!=1:
@@ -228,8 +272,12 @@ def inspect_bank(m,c,p,l,bank):
     pages(raw[:28*PAGE],base,True)
     for idx,root in ((2,13),(4,20)):
         require(f"CR3={base+root*PAGE:016x}" in registers(m,idx),"CR3 distinto al esperado")
-    n,digest,rejected,done=struct.unpack_from("<4Q",raw,l["stack_b"])
-    require((n,digest,rejected,done)==(104,mix_digest(bank),2,1),"PCM o peticion fuera de contrato")
+    n,digest,rejected,done,seen,prefix=struct.unpack_from("<6Q",raw,l["stack_b"])
+    require((n,digest,rejected,done,seen)==(104,mix_digest(bank,request),2,1,int.from_bytes(request,"little")),
+            "PCM o peticion fuera de contrato")
+    require(prefix==mix_digest(bank,request,20160),"prefijo PCM del proceso aislado")
+    require(captured is None or prefix==captured,
+            "el proceso aislado no reprodujo el mismo PCM que Doom")
     calls=lambda cpu:struct.unpack_from("<I",raw,l["slots"]+cpu*PAGE+152)[0]
     require(calls(2)==9 and calls(4)==114 and read(l["stack_a"])==0x50524f44,
             "el productor siguio enviando")
@@ -245,20 +293,26 @@ def inspect_bank(m,c,p,l,bank):
     return dict(state="qemu",game=False,source="Freedoom DSPISTOL",producer_calls=9,
                 consumer_waits=104,pcm_frames=24960,bank_pages=3,bank_a="absent",
                 bank_b="R/NX",separate_cr3=True,rejected_requests=rejected,
-                full_voice=True,bank_revoked=True,pcm_witness=f"{digest:016x}")
+                full_voice=True,bank_revoked=True,voice_order=request.hex(),matched_game_pcm=captured is not None,
+                pcm_witness=f"{digest:016x}")
 
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--isolated-voice",action="store_true",help="Banco real R/NX prestado solo al consumidor")
+    parser.add_argument("--from-doom",type=Path,help="Reproducir la orden capturada en report.json de Doom Q35")
     opts=parser.parse_args()
+    if opts.from_doom and not opts.isolated_voice:
+        parser.error("--from-doom requiere --isolated-voice")
     folder=Path(tempfile.mkdtemp(prefix="audio-pair-",dir=ROOT/"build/host")).relative_to(ROOT)
     print(folder,flush=True)
-    bank=pistol() if opts.isolated_voice else None
-    image,l,client=build(folder,bank)
-    check=(lambda m,c,p:inspect_bank(m,c,p,l,bank)) if bank else (lambda m,c,p:observe(m,c,p,l))
+    index,bank=pistol() if opts.isolated_voice else (None,None)
+    request=voice_order(index,opts.from_doom) if bank else None
+    image,l,client=build(folder,bank,request)
+    captured=captured_digest(opts.from_doom) if opts.from_doom else None
+    check=(lambda m,c,p:inspect_bank(m,c,p,l,bank,request,captured)) if bank else (lambda m,c,p:observe(m,c,p,l))
     row=boot((folder/"run").resolve(),image,check,configure_machine=machine)
-    row.update(elf_sha256=sha256(image),client_bytes=len(client),client_sha256=sha256(client))
+    row.update(game_order_replayed=bool(opts.from_doom),elf_sha256=sha256(image),client_bytes=len(client),client_sha256=sha256(client))
     (folder/"report.json").write_text(json.dumps(row,indent=2)+"\n","ascii")
     print("GREEN audio CPL3 con productor detenido",row)
 

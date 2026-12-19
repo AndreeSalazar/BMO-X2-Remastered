@@ -13,10 +13,10 @@ struct bmo_rust_mixer {
 };
 _Static_assert(sizeof(struct bmo_rust_mixer)==684,"contrato Rust de mezcla");
 void bmo_mix_open(struct bmo_rust_mixer *,unsigned,unsigned);
-void bmo_mix_route(struct bmo_rust_mixer *,unsigned,unsigned);
 void bmo_mix_track_gain(struct bmo_rust_mixer *,unsigned,unsigned);
 uint64_t bmo_mix_peaks(const struct bmo_rust_mixer *);
-int bmo_mix_play(struct bmo_rust_mixer *,unsigned,const uint8_t *,size_t,size_t,size_t,unsigned,unsigned);
+uint64_t bmo_mix_order(unsigned,unsigned,unsigned,unsigned,unsigned);
+int bmo_mix_submit(struct bmo_rust_mixer *,const uint8_t *,size_t,uint64_t);
 void bmo_mix_stop(struct bmo_rust_mixer *,unsigned);
 void bmo_mix_gain(struct bmo_rust_mixer *,unsigned,unsigned,unsigned);
 void bmo_mix_render(struct bmo_rust_mixer *,const uint8_t *,size_t,int16_t *,size_t);

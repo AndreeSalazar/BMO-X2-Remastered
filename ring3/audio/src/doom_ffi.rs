@@ -21,23 +21,74 @@ use core::slice;
 
 // El adaptador aporta el WAD inmutable y una ranura PCM disjunta.
 // Las vistas viven solo durante la llamada; el estado Rust guarda offsets.
+use crate::VoiceOrder;
+
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn bmo_mix_play(
-    mixer: &mut Mixer,
+pub extern "C" fn bmo_mix_order(
+    asset: u32,
     channel: u32,
-    bank: *const u8,
-    len: usize,
-    offset: usize,
-    size: usize,
     volume: u32,
     pan: u32,
+    track: u32,
+) -> u64 {
+    if asset > u16::MAX as u32 || channel > 15 || volume > 127 || pan > 254 || track > 1 {
+        return 0;
+    }
+    VoiceOrder {
+        asset: asset as u16,
+        generation: 1,
+        channel: channel as u8,
+        volume: volume as u8,
+        pan: pan as u8,
+        track: if track == 0 {
+            Track::Effects
+        } else {
+            Track::Secondary
+        },
+    }
+    .pack()
+    .unwrap_or(0)
+}
+
+fn wad_entry(wad: &[u8], asset: u16) -> Option<(usize, usize)> {
+    let [b'I', b'W', b'A', b'D', a, b, c, d, e, f, g, h, ..] = *wad else {
+        return None;
+    };
+    let count = u32::from_le_bytes([a, b, c, d]);
+    let table = u32::from_le_bytes([e, f, g, h]) as usize;
+    if u32::from(asset) >= count {
+        return None;
+    }
+    let entry = table + usize::from(asset) * 16;
+    let [a, b, c, d, e, f, g, h, ..] = *wad.get(entry..entry + 16)? else {
+        return None;
+    };
+    Some((
+        u32::from_le_bytes([a, b, c, d]) as usize,
+        u32::from_le_bytes([e, f, g, h]) as usize,
+    ))
+}
+
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn bmo_mix_submit(
+    mixer: &mut Mixer,
+    bank: *const u8,
+    len: usize,
+    word: u64,
 ) -> i32 {
     if bank.is_null() || len > isize::MAX as usize {
         return 0;
     }
-    let bank = unsafe { slice::from_raw_parts(bank, len) };
-    mixer.play(channel as usize, bank, offset, size, volume, pan) as i32
+    let Some(order) = VoiceOrder::read(word, 1) else {
+        return 0;
+    };
+    let wad = unsafe { slice::from_raw_parts(bank, len) };
+    let Some((offset, size)) = wad_entry(wad, order.asset) else {
+        return 0;
+    };
+    order.play(mixer, wad, offset, size) as i32
 }
 
 #[allow(unsafe_code)]
@@ -79,14 +130,6 @@ pub extern "C" fn bmo_mix_open(mixer: &mut Mixer, master_percent: u32, limiter: 
     *mixer = Mixer::default();
     mixer.master_gain(master_percent);
     mixer.limiter(limiter == 1);
-}
-
-#[allow(unsafe_code)]
-#[unsafe(no_mangle)]
-pub extern "C" fn bmo_mix_route(mixer: &mut Mixer, channel: u32, track: u32) {
-    if track == 1 {
-        mixer.route(channel as usize, Track::Secondary);
-    }
 }
 
 #[allow(unsafe_code)]

@@ -3,6 +3,8 @@ import argparse
 import json
 import re
 import struct
+import subprocess
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -405,6 +407,14 @@ def observe(m,case,l,entries,plan,proc=None,stall_negative=False):
         address=base+l["doom_data"]+marks["bmo_audio_capture"]-segment["va"]
         raw=ram(address,BYTES)
         audio_proof=verify_audio(raw,words,case,block_ms,plan.get("audio_gain",100),plan.get("audio_limit",False))
+        order_addr=base+l["doom_data"]+marks["bmo_audio_first_order"]-segment["va"]
+        order=ram(order_addr,8)
+        asset,generation,voice,vol,pan,flags=struct.unpack("<2H4B",order)
+        require((asset,generation,voice,flags)==(words[6],1,words[7]-1,0x10)
+                and vol<=127 and pan<=254 and
+                (vol*(254-pan)*256//(127*254),vol*pan*256//(127*254))==words[8:10],
+                "orden de voz distinta a la que recibio el mezclador")
+        audio_proof["voice_order"]=order.hex()
         audio_proof["track_controls"]=states
         audio_proof["observed_pistol_peak"]=meter_seen
         if pause_proof:
@@ -502,6 +512,7 @@ def main():
                        help="Atasco sin cesion: el temporizador entra al mezclador en otra pila")
     pause.add_argument("--pause-audio-test",action="store_true",
                    help="Pausar el motor 500 ms tras el primer disparo; requiere --audio --clock")
+    p.add_argument("--replay-isolated",action="store_true",help="Repetir la orden real en otra VM con audio aislado")
     p.add_argument("--meter",action="store_true",help="Medidores por pista y recortes en la consola; requiere --listen")
     p.add_argument("--limit",action="store_true",help="Limitar picos stereo; requiere audio")
     p.add_argument("--block-ms",type=int,choices=range(1,6),
@@ -521,6 +532,8 @@ def main():
         if not args.audio or (args.audio==1 and args.block_ms!=1):
             p.error("--block-ms requiere --listen o --audio; --audio-1ms queda fijo")
         args.audio=args.block_ms
+    if args.replay_isolated and (not args.audio or args.show or args.gain!=100 or args.limit):
+        p.error("--replay-isolated exige --audio --clock a 100% y sin limitador")
     if args.meter and not args.listen:
         p.error("--meter requiere --listen")
     if args.limit and not args.audio:
@@ -551,7 +564,7 @@ def main():
     require(bool(plan.get("audio_pause"))==args.pause_audio_test and
             bool(plan.get("audio_stall"))==args.stall_audio_test,"ELF de otro modo de pausa o atasco")
     require(bool(plan.get("audio_limit"))==args.limit,"ELF de otro modo de limitador")
-    require(not args.audio or plan.get("audio_stream_version")==3,
+    require(not args.audio or plan.get("audio_stream_version")==4,
             "ELF de audio anterior al flujo 1..5 ms; reconstruir sin --elf")
     require(bool(plan.get("compositor"))==args.compositor,"ELF de otro compositor")
     require(bool(plan.get("autofocus"))==autofocus,"ELF de otro modo de foco")
@@ -582,7 +595,11 @@ def main():
         report["stall_negative"]=boot((folder/"run-negative").resolve(),negative,
             lambda m,c,p:observe(m,c,nl,ne,plan,p,stall_negative=True),configure_machine=machine)
         print("GREEN control sin desvio:",report["stall_negative"],flush=True)
-    (folder/"report.json").write_text(json.dumps(report,indent=2)+"\n","ascii")
+    report_path=folder/"report.json"
+    report_path.write_text(json.dumps(report,indent=2)+"\n","ascii")
+    if args.replay_isolated:
+        subprocess.run([sys.executable,"-B","-m","tools","audio_pair","--isolated-voice",
+                        "--from-doom",report_path],cwd=ROOT,check=True)
     print("GREEN Q35: Doom en CPL3 avanza, para y gira con USB vivo en el mismo arranque.")
     if video:
         print("GREEN filas VGA:",result["frames"][-1]["scanout"])
