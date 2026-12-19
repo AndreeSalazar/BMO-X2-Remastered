@@ -85,15 +85,20 @@ DF a cero, sin llamadas ni retornos. No hay IPI ni despertar posterior.
 | ap_entry | 356 | Geometria sin SMT |
 | release | 49 | Entrega omitida |
 | dispatch | 63 | Posicion ajena |
-| collect | 204 | Suma incorrecta |
+| collect | 201 | Constante incorrecta o suma de AP incorrecta |
 | partition | 186 | Salto de generacion |
 
-El total es 1076 B criticos frente a 725 B del ensayo inicial.
+El total es 1073 B criticos frente a 725 B del ensayo inicial.
+La comprobacion de MASTER usa que `n*W=55` para los repartos de cinco y
+once trabajadores. Sustituye `(n-1)*W` por `55-W`, elimina una
+multiplicacion por acuse activo y pasa de 204 a 201 B en `collect`.
+No cambia el reparto ni los enteros que recorren los trabajadores.
+No se aplica al perfil `amd_local`; su ELF se conserva byte por byte.
 Se conservan 56 KiB de datos, 60 KiB de reserva y 8848 B de archivo.
 Una pagina para el estado global, una para la pila inicial y doce
 paginas de ejecutor. Los registros ocupan los primeros 192 B de cada
-pagina incluidos los huecos. Las dos corridas normales acumularon
-4.8125 y 5.2344 s de CPU del proceso QEMU, incluidos firmware y emulador.
+pagina incluidos los huecos. Consultar el informe para los tiempos de CPU del proceso QEMU,
+incluidos firmware y emulador.
 Sin medidas de vatios, temperatura ni ganancia de rendimiento en placa.
 
 Desde la raiz del proyecto ejecutar el [banco](../../tools/amd/master_bench.py).
@@ -109,9 +114,10 @@ acumulados por modo. Los totales del BSP son bloques comprobados.
 No sumarlos al trabajo de los AP. El motivo se deduce de la asignacion
 y del turno. No es un porcentaje de uso ni una lectura en vivo del Ryzen.
 
-- Verde en QEMU para dos enlaces, 16 mutaciones y 16 casos. Se contrasta
+- Verde en QEMU para dos enlaces, 17 mutaciones y 17 casos. Se contrasta
   cada pila, los doce estados HLT y las 96 respuestas por arranque valido.
   La prueba second_width confirma una ronda y rechaza la segunda.
+  wrong_total reduce la constante a 54 y debe rechazar la primera ronda.
 - Amarillo para el rendimiento, la ruta CPUID nativa y la recuperacion.
   El cargador presta paginas y traducciones. No hay guarda ni IDT privada.
 - Rojo para reemplazar [la sonda fisica](../Metal/SONDA-BSP.md), iniciar servicios

@@ -3,14 +3,14 @@
   "profile": "amd_master",
   "machine": "Q35 TCG 6x2, CPUID 0Bh",
   "bsp": 0,
-  "sha256": "89c345a9b7d7c910b16942ef849113bd40593ce41cbf29002dbabc5c713d8de6",
-  "bytes": 1076,
+  "sha256": "77a3e0488a748cfe6b999ebc97eb1d1ea1d5ab864ce660e84aa54575f76953a3",
+  "bytes": 1073,
   "data_bytes": 57344,
   "elf_bytes": 8848,
   "rounds": 8,
   "blocks": 55,
   "words": 256,
-  "mutations": 16,
+  "mutations": 17,
   "permissions": [],
   "frozen": false,
   "cpu_w": null,
@@ -18,7 +18,7 @@
   "cases": {
     "normal": {
       "debug": "M",
-      "cpu_seconds": 4.8125,
+      "cpu_seconds": 5.3906,
       "cpus": 12,
       "halted": 12,
       "completed": 8,
@@ -228,11 +228,11 @@
           ]
         }
       ],
-      "sha256": "89c345a9b7d7c910b16942ef849113bd40593ce41cbf29002dbabc5c713d8de6"
+      "sha256": "77a3e0488a748cfe6b999ebc97eb1d1ea1d5ab864ce660e84aa54575f76953a3"
     },
     "repeat": {
       "debug": "M",
-      "cpu_seconds": 5.2344,
+      "cpu_seconds": 5.2969,
       "cpus": 12,
       "halted": 12,
       "completed": 8,
@@ -442,11 +442,11 @@
           ]
         }
       ],
-      "sha256": "89c345a9b7d7c910b16942ef849113bd40593ce41cbf29002dbabc5c713d8de6"
+      "sha256": "77a3e0488a748cfe6b999ebc97eb1d1ea1d5ab864ce660e84aa54575f76953a3"
     },
     "single": {
       "debug": "N",
-      "cpu_seconds": 3.2031,
+      "cpu_seconds": 3.4062,
       "cpus": 1,
       "completed": 0,
       "master": [
@@ -473,11 +473,11 @@
         0,
         0
       ],
-      "sha256": "89c345a9b7d7c910b16942ef849113bd40593ce41cbf29002dbabc5c713d8de6"
+      "sha256": "77a3e0488a748cfe6b999ebc97eb1d1ea1d5ab864ce660e84aa54575f76953a3"
     },
     "no_smt": {
       "debug": "C",
-      "cpu_seconds": 8.1562,
+      "cpu_seconds": 8.1875,
       "cpus": 12,
       "completed": 0,
       "master": [
@@ -504,11 +504,11 @@
         0,
         0
       ],
-      "sha256": "89c345a9b7d7c910b16942ef849113bd40593ce41cbf29002dbabc5c713d8de6"
+      "sha256": "77a3e0488a748cfe6b999ebc97eb1d1ea1d5ab864ce660e84aa54575f76953a3"
     },
     "two_sockets": {
       "debug": "N",
-      "cpu_seconds": 7.7656,
+      "cpu_seconds": 8.2031,
       "cpus": 12,
       "completed": 0,
       "master": [
@@ -535,11 +535,11 @@
         0,
         0
       ],
-      "sha256": "89c345a9b7d7c910b16942ef849113bd40593ce41cbf29002dbabc5c713d8de6"
+      "sha256": "77a3e0488a748cfe6b999ebc97eb1d1ea1d5ab864ce660e84aa54575f76953a3"
     },
     "stepping": {
       "debug": "C",
-      "cpu_seconds": 7.5312,
+      "cpu_seconds": 8.0469,
       "cpus": 12,
       "completed": 0,
       "master": [
@@ -566,11 +566,11 @@
         0,
         0
       ],
-      "sha256": "89c345a9b7d7c910b16942ef849113bd40593ce41cbf29002dbabc5c713d8de6"
+      "sha256": "77a3e0488a748cfe6b999ebc97eb1d1ea1d5ab864ce660e84aa54575f76953a3"
     },
     "model": {
       "debug": "C",
-      "cpu_seconds": 7.375,
+      "cpu_seconds": 8.0156,
       "cpus": 12,
       "completed": 0,
       "master": [
@@ -597,11 +597,11 @@
         0,
         0
       ],
-      "sha256": "89c345a9b7d7c910b16942ef849113bd40593ce41cbf29002dbabc5c713d8de6"
+      "sha256": "77a3e0488a748cfe6b999ebc97eb1d1ea1d5ab864ce660e84aa54575f76953a3"
     },
     "vendor": {
       "debug": "C",
-      "cpu_seconds": 7.3281,
+      "cpu_seconds": 7.5781,
       "cpus": 12,
       "completed": 0,
       "master": [
@@ -628,11 +628,11 @@
         0,
         0
       ],
-      "sha256": "89c345a9b7d7c910b16942ef849113bd40593ce41cbf29002dbabc5c713d8de6"
+      "sha256": "77a3e0488a748cfe6b999ebc97eb1d1ea1d5ab864ce660e84aa54575f76953a3"
     },
     "no_topology": {
       "debug": "C",
-      "cpu_seconds": 7.75,
+      "cpu_seconds": 8.3906,
       "cpus": 12,
       "completed": 0,
       "master": [
@@ -659,11 +659,11 @@
         0,
         0
       ],
-      "sha256": "89c345a9b7d7c910b16942ef849113bd40593ce41cbf29002dbabc5c713d8de6"
+      "sha256": "77a3e0488a748cfe6b999ebc97eb1d1ea1d5ab864ce660e84aa54575f76953a3"
     },
     "duplicate": {
       "debug": "N",
-      "cpu_seconds": 7.5469,
+      "cpu_seconds": 7.7344,
       "cpus": 12,
       "completed": 0,
       "master": [
@@ -690,11 +690,11 @@
         0,
         0
       ],
-      "sha256": "a4dee62744fa86f2b31bc942c9ea0bb6aba99c51622883d955aee73d0955aa50"
+      "sha256": "d5868e828372bc17a0f8fa47fe7aa1e6b5d72fd002a41e078e312a043c6d8f2c"
     },
     "missing": {
       "debug": "T",
-      "cpu_seconds": 37.8594,
+      "cpu_seconds": 38.4844,
       "cpus": 12,
       "completed": 0,
       "master": [
@@ -721,11 +721,11 @@
         0,
         0
       ],
-      "sha256": "2043cac69144e171149f66d0b787fd10184dd48c58133fbaf1d95b5e95047f39"
+      "sha256": "bd224ac6345685db5bc00df19807849fa9e97a55f90886eb77ea5c6e15f738a2"
     },
     "wrong_rank": {
       "debug": "D",
-      "cpu_seconds": 4.875,
+      "cpu_seconds": 5.4844,
       "cpus": 12,
       "completed": 0,
       "master": [
@@ -752,11 +752,11 @@
         67071,
         66821
       ],
-      "sha256": "40101464ea8d17f1d8c569887a20527f67786f6fef3884c5e56701617f8080de"
+      "sha256": "40712c22639293ad1bbf634d17aa610f94aa4f3b5cbf7ed84310f9ab279e63ae"
     },
     "future": {
       "debug": "D",
-      "cpu_seconds": 5.0469,
+      "cpu_seconds": 5.3125,
       "cpus": 12,
       "completed": 0,
       "master": [
@@ -783,11 +783,11 @@
         132356,
         132607
       ],
-      "sha256": "405d86adcdb1cc97d7896e09b93011e975170862eb22e3e1175f1a8b3c6b7da6"
+      "sha256": "7c483a69016929797487e2d6d8a43ac19f854ea2049126a49dfaa8366ae0cc4f"
     },
     "second_width": {
       "debug": "D",
-      "cpu_seconds": 4.7969,
+      "cpu_seconds": 5.2188,
       "cpus": 12,
       "completed": 1,
       "master": [
@@ -814,11 +814,42 @@
         133641,
         133642
       ],
-      "sha256": "d63df796f0d8d7463542dc63337f6c4aa1702b9c688556788e16609247c380e6"
+      "sha256": "1effe8cd6ff562b5d75602c115d5f6aed9151ad38ec09448cd49f6fbf66e74a3"
+    },
+    "wrong_total": {
+      "debug": "E",
+      "cpu_seconds": 5.5156,
+      "cpus": 12,
+      "completed": 0,
+      "master": [
+        [0, 0],
+        [0, 0],
+        [0, 0],
+        [0, 0],
+        [0, 0],
+        [0, 0],
+        [0, 0],
+        [0, 0]
+      ],
+      "commands": [
+        0,
+        67071,
+        66816,
+        67071,
+        66817,
+        67071,
+        66818,
+        67071,
+        66819,
+        67071,
+        66820,
+        67071
+      ],
+      "sha256": "33a1df9fed98c71bfd71b02960d7aa59cf653330aa39a21151519e73cbb7c6fb"
     },
     "wrong_sum": {
       "debug": "E",
-      "cpu_seconds": 5.1094,
+      "cpu_seconds": 5.5312,
       "cpus": 12,
       "completed": 0,
       "master": [
@@ -845,11 +876,11 @@
         66820,
         67071
       ],
-      "sha256": "6a3cfb86155b42661ad563e315698e01b2ae14c534a33fa683807d22e4ddd44d"
+      "sha256": "d2f68a40b95d9e0d3b300e3f5fe8875191ddd1d6b9848c77d1be1dfdd1b95738"
     },
     "wrong_count": {
       "debug": "E",
-      "cpu_seconds": 5.0312,
+      "cpu_seconds": 5.3125,
       "cpus": 12,
       "completed": 0,
       "master": [
@@ -876,7 +907,7 @@
         66820,
         67071
       ],
-      "sha256": "84c61df422dd14b21db4d1cd96fa204b38c0ed6c5c4823b34fd753b69c49fd73"
+      "sha256": "f9c5d6f883f49c26350597f63320445160914f3d9e8bc09fca1b4d412d2c4ac6"
     }
   },
   "nasm": "NASM version 3.02 compiled on Jun 28 2026",

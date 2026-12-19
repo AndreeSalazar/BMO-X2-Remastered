@@ -82,7 +82,8 @@ def analyze(image,labels,hashes,master=False):
     writes,edges,special,refs = [],[],[],[]
     for i in ops:
         site = f"{i.address} {i.mnemonic} {i.op_str}".strip()
-        require(i.mnemonic in allowed,site)
+        compact_sub = master and i.address==labels["collect.sum_terms"]+4 and i.bytes.hex()=="29ea"
+        require(i.mnemonic in allowed or compact_sub,site)
         if i.group(cs.CS_GRP_JUMP) or i.mnemonic=="loop":
             arg = i.operands[0]
             require(arg.type==cs.CS_OP_IMM and arg.imm in starts,"destino "+site)
@@ -128,13 +129,15 @@ def check_master(ops,rx,l):
     # Orden completo, ancho, registro base y desplazamiento de cada store.
     stores = [i.bytes.hex() for i in ops if any(
         a.type==cs.CS_OP_MEM and a.access&cs.CS_AC_WRITE for a in i.operands)]
+    publish = (bytes.fromhex("8805")+struct.pack("<i",l["status"]-l["publish"]-6)).hex()
     require(stores==[
         "890515100000","48893cc2","41894104","41894108","4189590c","41894910",
         "41895108","4189510c","41c7411000000b00","49896118","48894710","894640",
-        "478974e178","47897ce17c","458921","8805070d0000","49896118","41c701ffffffff",
+        "478974e178","47897ce17c","458921",publish,"49896118","41c701ffffffff",
         "41895114","41897120","438954e178","438974e17c","458921","41c701feffffff"],
         "escrituras MASTER")
     for name,code in (("dispatch.pack","4489e2c1e21009d0894640"),
+                      ("collect.sum_terms","8d54003729ea"),
                       ("partition.changed","41ffc44439e27574"),
                       ("partition.done","4189511441897120438954e178438974e17c458921"),
                       ("partition.ack","4589214183fc08"),

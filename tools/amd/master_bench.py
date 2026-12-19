@@ -42,6 +42,8 @@ def probes(image,l):
                 wrong_rank=(patch("dispatch.next",2,"ffc8","9090"),"D"),
                 future=(patch("dispatch.pack",3,"c1e210","c1e211"),"D"),
                 second_width=(patch("dispatch.next",4,"b40b","b40a"),"D"),
+                **({"wrong_total":(patch("collect.sum_terms",3,"37","36"),"E")}
+                   if "collect.sum_terms" in l else {}),
                 wrong_sum=(patch("partition.sum",0,"01c2","29c2"),"E"),
                 wrong_count=(patch("partition.done",4,"41897120","0f1f4000"),"E"))
 
@@ -153,7 +155,7 @@ def main():
     cases = probes(image,l)
     require(all(m["negative"] in cases for m in pin["modules"].values()),"negativos")
     changes = [68,124,2*PAGE+72]+[PAGE+l[k] for k in (*pin["modules"],"release.send","dispatch.issue",
-               "collect.check","partition.changed","partition.done","partition.ack","park")]
+               "collect.check","collect.sum_terms","partition.changed","partition.done","partition.ack","park")]
     for pos in changes:
         altered = bytearray(image)
         altered[pos] ^= 1

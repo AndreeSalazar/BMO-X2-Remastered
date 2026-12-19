@@ -398,10 +398,10 @@ virtual hardware.
 | [Unified services](Reports/unified.json) | 8,164 B | 68 KiB | 73 Q35 cases and two worker memory captures. |
 | [Unified services with twelve LAPICs](Reports/parked.json) | 8,189 B | 68 KiB | 32 Q35 cases. One active boot processor and eleven halted peers sampled through QMP. |
 
-MASTER uses 351 additional code bytes over the first MP experiment and
+MASTER uses 348 additional code bytes over the first MP experiment and
 reuses its entire memory layout. Both reserve 60 KiB including the code
-page. The two successful MASTER runs accumulated 4.8125 and 5.2344 seconds
-of QEMU process CPU time including firmware.
+page. The coordinator avoids one multiplication per active acknowledgement.
+This is an instruction-count change, not a measured speedup on the Ryzen.
 
 The local SMP test reserves **68 KiB including code**. Twelve CPU pages
 and four page tables use the entire 64 KiB data allowance for this QEMU

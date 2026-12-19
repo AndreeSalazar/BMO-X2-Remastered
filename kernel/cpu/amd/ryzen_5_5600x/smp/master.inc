@@ -94,9 +94,16 @@ collect:
     mov ebx, ALL_AP
 .formula:
     ; n * (32640 + 32768 * (2*rank + (n-1)*step)).
+%ifdef AMD_LOCAL
     lea edx, [rbx-1]
     imul edx, ebp
     lea edx, [rdx+rax*2]
+%else
+    ; 5*11 = JOBS. (n-1)*step = JOBS-step para ambos repartos.
+.sum_terms:
+    lea edx, [rax+rax+JOBS]
+    sub edx, ebp
+%endif
     shl edx, 15
     add edx, 32640
     imul edx, ebx
