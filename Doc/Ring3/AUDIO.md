@@ -127,13 +127,57 @@ inmutable. Conserva hasta 16 voces sin punteros prestados ni asignaciones,
 interpola la entrada a 48 kHz, suma en 32 bits y satura una vez a S16.
 Una voz existente aplica los cambios de paneo y volumen por rampa de
 hasta 128 cuadros (2.67 ms para el cambio completo). El ataque inicial
-se conserva; no es un limitador, filtro 3D ni control maestro.
+se conserva; no es un limitador ni filtro 3D.
 Si el banco ofrecido no cubre una voz, la detiene sin leer fuera.
 
 La prueba de Rust cubre banco truncado, interpolacion, dos voces
 saturadas y continuidad de la rampa entre bloques. En Q35 el disparo
 completo de 400 ms conserva el mismo PCM del mezclador C. Rust no
-corrige los huecos de planificacion por si solo: Doom todavia llama al
-mezclador. Antes de agregar musica, 5.1 o 7.1, separar el consumidor
-y demostrar que una voz sigue sonando con Doom pausado. Luego exponer
-dos pistas con volumen y medidor propios para madurar La Mesa.
+corrige los huecos de planificacion por si solo: la partida todavia
+llama al mezclador. El siguiente apartado separa el consumidor en un
+banco, antes de integrar ese camino con el juego.
+
+## Dos pistas y ganancia maestra
+
+Haz la prueba con el puente de Windows y ganancia de 100% por defecto:
+
+```powershell
+python -B -m tools doom_usb_live --show --clock --hud --compositor --listen --gain 100
+```
+
+F9 silencia o habilita la pista de pistola; F10 hace lo mismo con los
+demas efectos (por ejemplo, puertas). Freedoom no declara una pista
+de pasos: no se inventa una. El mezclador Rust calcula el pico
+de cada pista luego de su propia ganancia y antes del maestro. La
+prueba Q35 verifica los cuatro estados de la mascara con el teclado
+USB; la de Rust verifica que silenciar una pista deje intacta la otra.
+
+`--gain 500` multiplica por cinco la suma al final, sin tocar Windows.
+Usa valores de 0 a 500. Si hay saturacion S16, el mezclador cuenta las
+muestras recortadas. No hay normalizador ni limitador de picos; subir
+de 100% no garantiza mayor fidelidad. Para medir sin parlantes:
+
+```powershell
+python -B -m tools doom_usb_live --clock --audio --gain 500
+```
+
+## Sonda de consumidor separado
+
+```powershell
+python -B -m tools audio_pair
+```
+
+El LAPIC 2 hace un intercambio inicial y deja de publicar. En el otro
+contexto el LAPIC 4 mantiene dos voces y entrega ocho bloques de 240
+cuadros, precedidos por ocho WAIT de 5 ms sobre un canal sin novedades.
+Los picos dan 32512 en cada pista; tras la rampa de silencio, la primera
+cae a 0 y la segunda sigue en 32512. El banco verifica las dos raices y
+sus pilas, llamadas del productor, los vencimientos y el PCM observado.
+
+Solo esta sonda ensambla en `build/` una copia del marco de entrada SMP
+con 3072 bytes de pila para su cliente. Las fuentes de Ring 0 y el
+perfil normal no cambian, y no se instala en metal. El productor del
+banco deja de enviar y espera activamente hasta el corte del ensayo;
+el consumidor usa WAIT, no espera activa. No es Doom pausado ni un
+driver de audio: falta conectar esta separacion a la partida antes
+de prometer continuidad audible o agregar musica y 7.1.

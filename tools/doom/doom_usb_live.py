@@ -337,6 +337,13 @@ def observe(m,case,l,entries,plan,proc=None):
         def audio_fields():
             where=base+l["doom_data"]+marks["bmo_audio_witness"]-segment["va"]
             return struct.unpack("<15Q",ram(where,120))
+        control=base+l["doom_data"]+marks["bmo_audio_track_controls"]-segment["va"]
+        states=[]
+        for name,expected in (("f9",1),("f10",3),("f9",2),("f10",0)):
+            send(key(name,True))
+            wait(name,lambda state:struct.unpack("<I",ram(control,4))[0]==expected)
+            send(key(name,False))
+            states.append(expected)
         require(not audio_fields()[0],"disparo antes de la entrada USB")
         send(key("ctrl",True))
         wait("disparo Doom",lambda state:audio_fields()[0]>=1)
@@ -345,7 +352,8 @@ def observe(m,case,l,entries,plan,proc=None):
         words=audio_fields()
         address=base+l["doom_data"]+marks["bmo_audio_capture"]-segment["va"]
         raw=ram(address,BYTES)
-        audio_proof=verify_audio(raw,words,case,block_ms)
+        audio_proof=verify_audio(raw,words,case,block_ms,plan.get("audio_gain",100))
+        audio_proof["track_controls"]=states
         if block_ms==5:
             # Los primeros 40 ms deben llegar por el mismo puente de juego.
             audio_proof["stream_blocks"]=Stream(m,case,base,l,plan).verify_capture(raw[:8*BLOCK_BYTES])
@@ -433,8 +441,11 @@ def main():
                       help="Capturar PCM con reloj Rust y bloques de 5 ms; requiere --clock")
     mode.add_argument("--audio-1ms",dest="audio",action="store_const",const=1,
                       help="Capturar PCM con reloj Rust y bloques de 1 ms; requiere --clock")
+    p.add_argument("--gain",type=int,default=100,help="Ganancia maestra 0..500%%; requiere audio")
     p.add_argument("--listen",action="store_true",help="Enviar PCM de QEMU a Windows; requiere --show --clock")
     args=p.parse_args()
+    if not 0<=args.gain<=500 or (args.gain!=100 and not (args.listen or args.audio)):
+        p.error("--gain admite 0 a 500 en modos de audio")
     if args.listen:
         if not (args.show and args.clock and not args.audio):
             p.error("--listen exige --show --clock sin perfil de captura")
@@ -451,13 +462,14 @@ def main():
         out=folder/"app"
         out.mkdir()
         launch(out.resolve(),usb_live=True,video=video,hud=args.hud,clock=args.clock,
-               autofocus=autofocus,full_rows=args.full_rows,compositor=args.compositor,audio=args.audio)
+               autofocus=autofocus,full_rows=args.full_rows,compositor=args.compositor,audio=args.audio,audio_gain=args.gain)
         app=out/"doom.elf"
     plan=json.loads(app.with_name("loader.json").read_bytes())
     require(plan["keys"]=="usb" and bool(plan.get("scanout"))==video
             and bool(plan.get("mango_hud"))==args.hud and bool(plan.get("game_clock"))==args.clock,
             "ELF de otro modo")
-    require(plan.get("audio_block_ms",0)==args.audio,"ELF de otro modo de audio")
+    require(plan.get("audio_block_ms",0)==args.audio and plan.get("audio_gain",100)==args.gain,
+            "ELF de otro modo de audio o ganancia")
     require(bool(plan.get("compositor"))==args.compositor,"ELF de otro compositor")
     require(bool(plan.get("autofocus"))==autofocus,"ELF de otro modo de foco")
     require(bool(plan.get("dirty_rows"))==(video and not args.full_rows),"ELF de otro modo de filas")
@@ -465,6 +477,10 @@ def main():
     print("RX",rx,flush=True)
     if args.show:
         print("Entrada activa al inicio. F5 o Super liberan; F4 reactiva. Cierra QEMU para salir.",flush=True)
+        if args.listen:
+            print(f"Audio: ganancia {args.gain}%. F9 silencia la pistola, F10 los otros efectos.",flush=True)
+            if args.gain>100:
+                print("Ganancia superior a 100%: algunos picos pueden saturar.",flush=True)
         if args.compositor:
             print("F6 mueve el panel; F7 retira Doom; F8 vuelve a mostrarlo.",flush=True)
         listener=(lambda m,c,p:listen(m,c,p,l,plan,RAM)) if args.listen else None

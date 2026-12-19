@@ -98,10 +98,10 @@ def usb_replay(report):
     return dict(WALK=walk["usb_word"],BLURRED=blur["usb_word"],TURN=turn["usb_word"])
 
 
-def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud=False,clock=False,autofocus=False,full_rows=False,compositor=False,audio=0):
+def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud=False,clock=False,autofocus=False,full_rows=False,compositor=False,audio=0,audio_gain=100):
     print(folder,flush=True)
     require(not audio or (usb_live and clock),"el audio necesita reloj HPET del invitado")
-    build(folder,headers,audio)
+    build(folder,headers,audio,audio_gain)
     core=folder/"doomcore.o"
     boot_flags=["-DBMO_DOOM_TICKS=4096","-DBMO_DOOM_LIVE"] if usb_live else []
     if clock:
@@ -178,8 +178,11 @@ def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud
     if audio:
         evidence["bmo_audio_witness"]=syms["bmo_audio_witness"]
         evidence["bmo_audio_capture"]=syms["bmo_audio_capture"]
+        evidence["bmo_audio_track_controls"]=syms["bmo_audio_track_controls"]
+        evidence["bmo_audio_tracks"]=syms["bmo_audio_tracks"]
         info["audio"]="pcm-probe"
         info["audio_block_ms"]=audio
+        info["audio_gain"]=audio_gain
         if audio==5:
             for key in ("stream","stream_head","stream_trigger"):
                 name="bmo_audio_"+key

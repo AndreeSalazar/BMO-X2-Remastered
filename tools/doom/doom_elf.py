@@ -82,7 +82,8 @@ def headers(folder, archive):
     (folder/"bits/alltypes.h").write_text("\n".join(lines)+"\n","ascii",newline="\n")
 
 
-def build(folder, archive,audio=0):
+def build(folder, archive,audio=0,audio_gain=100):
+    require(0<=audio_gain<=500,"ganancia maestra fuera de 0..500%")
     upstream = LAB/"upstream"
     git = ["git","-C",str(upstream)]
     require(run(*git,"rev-parse","HEAD")==PIN and not run(*git,"status","--porcelain","-uno"),
@@ -163,6 +164,8 @@ def build(folder, archive,audio=0):
              "-DNORMALUNIX","-D_DEFAULT_SOURCE","-DBMO_FREESTANDING","-std=gnu11","-O2",
              "-isystem",str(includes),"-I",str(core),"-Werror=implicit-function-declaration"]
 
+    if audio:
+        flags.append(f'-DBMO_AUDIO_GAIN={audio_gain}')
     if audio==1:
         flags.append('-DBMO_AUDIO_FRAMES=48')
 

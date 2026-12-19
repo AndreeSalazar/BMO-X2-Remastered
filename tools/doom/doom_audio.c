@@ -5,6 +5,9 @@
 #include "i_sound.h"
 #include "../../ring3/audio/mixer_ffi.h"
 
+#ifndef BMO_AUDIO_GAIN
+#define BMO_AUDIO_GAIN 100
+#endif
 enum { CAPTURE_BLOCKS=19200/BMO_AUDIO_FRAMES };
 _Static_assert(BMO_AUDIO_FRAMES==48 || BMO_AUDIO_FRAMES==240,"periodo PCM");
 struct bmo_audio_clock { uint64_t next,max_late_ticks,over_budget_calls,period; };
@@ -22,6 +25,15 @@ volatile int16_t bmo_audio_capture[CAPTURE_BLOCKS*BMO_AUDIO_SAMPLES];
 /* Disparos, bloques capturados, producidos, silencios por falta, clips,
    atraso maximo en ticks HPET, alias DSPISTOL, primera voz admitida. */
 volatile uint64_t bmo_audio_witness[15];
+volatile uint64_t bmo_audio_tracks;
+volatile uint32_t bmo_audio_track_controls;
+
+void bmo_doom_audio_toggle(unsigned track)
+{
+    if (track>=2 || !pipe.generation) return;
+    bmo_audio_track_controls^=1u<<track;
+    bmo_mix_track_gain(&mixer,track,bmo_audio_track_controls&(1u<<track)?0:256);
+}
 #if BMO_AUDIO_FRAMES == 240
 enum { STREAM_BLOCKS=128 };
 volatile int16_t bmo_audio_stream[STREAM_BLOCKS][BMO_AUDIO_SAMPLES];
@@ -50,6 +62,7 @@ int bmo_doom_audio_bind(const void *bytes,size_t n)
 static boolean init(boolean use_prefix)
 {
     prefix=use_prefix;
+    bmo_mix_open(&mixer,BMO_AUDIO_GAIN);
     return wad!=0 && bmo_pcm_open(&pipe,1);
 }
 
@@ -96,6 +109,7 @@ static int start(sfxinfo_t *sfx,int channel,int vol,int pan)
     static const uint8_t pistol[8]={'D','S','P','I','S','T','O','L'};
     unsigned j=0;
     while (j<8 && upper(entry[8+j])==pistol[j]) ++j;
+    if (j!=8) bmo_mix_route(&mixer,(unsigned)channel,1);
     if (j==8) {
         if (!bmo_audio_witness[0]) {
             capture_armed=1;
@@ -146,6 +160,7 @@ void bmo_doom_audio_service(uint64_t now)
         int16_t *out=bmo_pcm_begin(&pipe,&write);
         if (out) {
             bmo_mix_render(&mixer,wad,wad_size,out,BMO_AUDIO_SAMPLES);
+            bmo_audio_tracks=bmo_mix_peaks(&mixer);
             if (!bmo_pcm_publish(&pipe,write)) return;
             ++bmo_audio_witness[2];
         }

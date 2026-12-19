@@ -15,7 +15,7 @@ def trunc(a,b):
     return (-1 if a<0 else 1)*(abs(a)//b)
 
 
-def verify(raw,words,case,block_ms):
+def verify(raw,words,case,block_ms,gain=100):
     shots,blocks,produced,underflow,clipped,late,index,channel,left,right,n,rate,over,gap,elapsed=words
     block_frames=48*block_ms
     require(shots>=1 and blocks*block_frames==FRAMES and produced>=blocks and underflow==0
@@ -41,10 +41,16 @@ def verify(raw,words,case,block_ms):
         b=data[min(sample+1,n-1)]-128
         value=a*256+trunc((b-a)*frac*2,375)
         wanted.extend((trunc(value*left,256),trunc(value*right,256)))
-    require(tuple(wanted)==struct.unpack_from("<480h",raw),"PCM distinto del oraculo Freedoom")
+    boosted=[trunc(s*gain,100) for s in wanted]
+    expected=tuple(max(-32768,min(32767,s)) for s in boosted)
+    require(expected==struct.unpack_from("<480h",raw),"PCM distinto del oraculo Freedoom")
+    require(clipped>=sum(a!=b for a,b in zip(boosted,expected)),"faltan picos saturados")
     samples=struct.unpack(f"<{BYTES//2}h",raw)
     peak=max(map(abs,samples))
-    require(peak>500 and len(set(samples))>25,"captura sin forma de onda")
+    if gain>=20:
+        require(peak>500 and len(set(samples))>25,"captura sin forma de onda")
+    if gain==0:
+        require(peak==0,"ganancia cero no silenciada")
     with wave.open(str(case/"freedoom-disparo-ring3.wav"),"wb") as output:
         output.setnchannels(2)
         output.setsampwidth(2)
@@ -52,7 +58,7 @@ def verify(raw,words,case,block_ms):
         output.writeframes(raw)
     shutil.copyfile(WAD.with_name("COPYING.txt"),case/"Freedoom-COPYING.txt")
     return dict(sound="DSPISTOL",shots=shots,rate=48000,source_rate=rate,frames=FRAMES,block_frames=block_frames,block_ms=block_ms,
-                blocks=blocks,peak=peak,starved=underflow,clipped=clipped,
+                blocks=blocks,peak=peak,starved=underflow,clipped=clipped,master_gain=gain,
                 max_service_late_ms=late/100000,catchup_limit_calls=over,
                 max_service_gap_ms=gap/100000,capture_elapsed_ms=elapsed/100000,
                 clock='rust',mixer='rust',oracle_frames=ORACLE_FRAMES,pcm_sha256=sha256(raw),

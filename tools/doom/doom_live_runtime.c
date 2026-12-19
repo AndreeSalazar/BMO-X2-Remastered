@@ -30,6 +30,7 @@ volatile uint64_t bmo_doom_clock_witness[8];
 extern uint32_t bmo_doom_game_tic(void);
 #ifdef BMO_DOOM_AUDIO
 extern void bmo_doom_audio_service(uint64_t);
+extern void bmo_doom_audio_toggle(unsigned);
 #endif
 #else
 static uint64_t now;
@@ -97,6 +98,11 @@ static void pump(unsigned wait)
 #endif
             bmo_input_focus(&input,0);
         }
+#ifdef BMO_DOOM_AUDIO
+        else if ((word>>9)==0x80 && ((word&255)==0x42 || (word&255)==0x43)) {
+            if (input.focused && (word&256)) bmo_doom_audio_toggle((unsigned)(word&255)-0x42);
+        }
+#endif
         else if ((word>>16)!=1 || ((word&255)!=0x3d && (word&255)!=0xe3 && (word&255)!=0xe7))
             bmo_input_word(&input,word);
     } else if (r.status==-2 && rx==0x10005) {

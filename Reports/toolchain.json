@@ -1,6 +1,7 @@
 {
   "commands": {
     "amd_bench": "tools.amd.amd_bench",
+    "audio_pair": "tools.amd.audio_pair",
     "local_bench": "tools.amd.local_bench",
     "master_bench": "tools.amd.master_bench",
     "master_scaling_plan": "tools.amd.master_scaling_plan",
@@ -75,6 +76,13 @@
     ],
     "tools.amd.ap_controls": [
       "tools.core.qmp",
+      "tools.platform.platform_contract"
+    ],
+    "tools.amd.audio_pair": [
+      "tools.amd.pair_bench",
+      "tools.amd.pair_contract",
+      "tools.core.qmp",
+      "tools.input.input_bench",
       "tools.platform.platform_contract"
     ],
     "tools.amd.ipi_contract": [
@@ -778,6 +786,12 @@
     "tools.amd.amd_bench": [
       "tools/amd/amd_threads.ps1"
     ],
+    "tools.amd.audio_pair": [
+      "ring3/services/audio_pair.rs",
+      "ring3/audio/src/mixer.rs",
+      "ring3/input/client.ld",
+      "kernel/cpu/amd/ryzen_5_5600x/pair/entry.inc"
+    ],
     "tools.doom.doom_preview": [
       "Reports/apps-baseline.json"
     ],
@@ -1092,6 +1106,7 @@
     "tools.amd.survey_bench",
     "tools.metal.quarantine_bench",
     "tools.metal.usb_b_bench",
+    "tools.amd.audio_pair",
     "tools.amd.resident_bench",
     "tools.doom.doom_audio_proof",
     "tools.doom.doom_guest",

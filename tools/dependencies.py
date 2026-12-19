@@ -44,6 +44,8 @@ EXTERNAL = {
                                       "tools/desktop/preview.rs","ring3/desktop/frame.rs","ring3/desktop/tile.rs","ring3/desktop/lib.rs",
                                       "ring3/desktop/skyline.rs","ring3/desktop/typeface.rs"],
     "tools.amd.amd_bench":["tools/amd/amd_threads.ps1"],
+    "tools.amd.audio_pair":["ring3/services/audio_pair.rs","ring3/audio/src/mixer.rs",
+                           "ring3/input/client.ld","kernel/cpu/amd/ryzen_5_5600x/pair/entry.inc"],
     "tools.doom.doom_preview":["Reports/apps-baseline.json"],
     "tools.doom.native_c":["tools/doom/wad_span.c","tools/doom/wad_span.h"],
     "tools.doom.doom_heap":["ring3/desktop/doom_heap_entry.asm","ring3/desktop/display.ld",

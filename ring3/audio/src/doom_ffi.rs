@@ -13,7 +13,7 @@ pub extern "C" fn bmo_audio_clock_due(clock: &mut AudioClock, now: u64, frames: 
     clock.due(now, cadence)
 }
 
-use crate::Mixer;
+use crate::{Mixer, Track};
 use core::slice;
 
 // El adaptador aporta el WAD inmutable y una ranura PCM disjunta.
@@ -67,4 +67,37 @@ pub unsafe extern "C" fn bmo_mix_render(
     mixer.render(bank, out);
 }
 
-const _: () = assert!(core::mem::size_of::<Mixer>() == 580 && core::mem::align_of::<Mixer>() == 4);
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub extern "C" fn bmo_mix_open(mixer: &mut Mixer, master_percent: u32) {
+    *mixer = Mixer::default();
+    mixer.master_gain(master_percent);
+}
+
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub extern "C" fn bmo_mix_route(mixer: &mut Mixer, channel: u32, track: u32) {
+    if track == 1 {
+        mixer.route(channel as usize, Track::Secondary);
+    }
+}
+
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub extern "C" fn bmo_mix_track_gain(mixer: &mut Mixer, track: u32, gain: u32) {
+    let track = match track {
+        0 => Track::Effects,
+        1 => Track::Secondary,
+        _ => return,
+    };
+    mixer.track_gain(track, gain);
+}
+
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub extern "C" fn bmo_mix_peaks(mixer: &Mixer) -> u64 {
+    (u64::from(mixer.track_peak(Track::Secondary)) << 32)
+        | u64::from(mixer.track_peak(Track::Effects))
+}
+
+const _: () = assert!(core::mem::size_of::<Mixer>() == 672 && core::mem::align_of::<Mixer>() == 4);
