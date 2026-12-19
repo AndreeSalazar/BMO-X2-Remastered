@@ -63,6 +63,10 @@ The separate `doom_guest` test now boots the DoomGeneric engine in
 BMO Ring 3, verifies walking and turning with replayed keyboard and mouse
 input, and extracts a MAP01 frame. It is not an interactive desktop session.
 See [the guest test](Doc/Ring3/PRIMER-JUEGO.md#map01-generado-por-el-motor-invitado).
+Run `python -B -m tools doom_usb_input --with-doom` to verify virtual USB
+keyboard and mouse events through xHCI and the Ring 3 adapter, then replay
+selected captured events in a separate engine boot. It does not yet run
+the desktop and the game together.
 
 For a full-color reference, run `python -B -m tools doom_color --show`.
 This separate QEMU display test scales an unquantized 640x400 frame

@@ -81,16 +81,33 @@ def rejects(raw):
     return sorted(tests)
 
 
-def main():
-    p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--headers",type=Path,default=ARCHIVE)
-    args=p.parse_args()
-    folder=Path(tempfile.mkdtemp(prefix="doom-launch-",dir=ROOT/"build/host"))
+def usb_replay(report):
+    # Datos de prueba, nunca autoridad. Seleccionar solo las tres marcas de
+    # entrada que entiende este banco; no se ensamblan cadenas del reporte.
+    rows={row["name"]:row for row in report["events"]}
+    require(report["state"]=="qemu" and report["input_adapter_in_guest"] is True,
+            "se esperaba evidencia del adaptador Q35")
+    walk,blur,turn=(rows[name] for name in ("walk","mouse_while_blurred","turn_again"))
+    require(walk["usb_word"]==0x1011a and walk["route"]==3 and walk["keys"]==[0x1ad],
+            "W USB no llego al adaptador")
+    for row,route in ((blur,0),(turn,3)):
+        require(type(row["usb_word"]) is int and row["usb_word"]>>16==3
+                and row["usb_word"]&255 and row["route"]==route,"movimiento USB")
+    require(blur["mouse"]==0 and turn["usb_word"]&0xff00==0
+            and turn["mouse"]>>56==1,"foco USB o prueba de giro no horizontal")
+    return dict(WALK=walk["usb_word"],BLURRED=blur["usb_word"],TURN=turn["usb_word"])
+
+
+def launch(folder,headers=ARCHIVE,usb_report=None):
     print(folder,flush=True)
-    build(folder,args.headers)
+    build(folder,headers)
     core=folder/"doomcore.o"
     boot=compile_guest(folder,"tools/doom/doom_boot.c","-ffunction-sections","-fdata-sections")
-    fixture=compile_guest(folder,"tools/doom/doom_boot_fixture.c","-ffunction-sections","-fdata-sections")
+    fixture_flags=[]
+    if usb_report is not None:
+        replay=usb_replay(json.loads(usb_report.read_bytes()))
+        fixture_flags=[f"-DBMO_REPLAY_{name}={value}" for name,value in replay.items()]
+    fixture=compile_guest(folder,"tools/doom/doom_boot_fixture.c","-ffunction-sections","-fdata-sections",*fixture_flags)
     input_adapter=compile_guest(folder,"tools/doom/doom_input.c","-ffunction-sections","-fdata-sections")
     entry=folder/"entry.o"
     run("nasm","-f","elf64","-Wall","-w-reloc-rel-dword","-Werror","tools/doom/doom_start.asm","-o",entry)
@@ -125,9 +142,20 @@ def main():
     info=dict(state="host",format="ELF64 ET_EXEC x86-64",fixture=True,executed_in_bmo=False,
               simulated_clock=True,keys="replay",stack_bytes=STACK,heap_bytes=HEAP,needs_sse2=True,
               **spec,negative_controls=rejected,witnesses=evidence,sha256=sha256(raw))
+    if usb_report is not None:
+        info["usb_replay"]=dict(receipt_sha256=sha256(usb_report.read_bytes()),words=replay)
     (folder/"loader.json").write_text(json.dumps(info,indent=2)+"\n","ascii",newline="\n")
     print("GREEN ELF ejecutable: RX, R/NX, RW/NX; pila con guarda; 16 MiB heap; 6 rechazos.")
     print("No ejecutado; reloj, teclado, video y salida son proveedores de banco.")
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--headers",type=Path,default=ARCHIVE)
+    p.add_argument("--usb-report",type=Path,help="Reproducir evidencia del banco USB Q35")
+    args=p.parse_args()
+    folder=Path(tempfile.mkdtemp(prefix="doom-launch-",dir=ROOT/"build/host"))
+    launch(folder,args.headers,args.usb_report)
 
 
 if __name__=="__main__":

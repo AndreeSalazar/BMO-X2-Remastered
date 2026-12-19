@@ -52,6 +52,8 @@ EXTERNAL = {
                            "tools/doom/diag.h","tools/doom/diag.c","tools/doom/diag_format.c",
                            "tools/doom/diag_probe.c","tools/doom/wad_stdio.h",
                            "tools/doom/doom_port.c","tools/doom/doom_port.h","tools/doom/doom_port_probe.c"],
+    "tools.doom.doom_usb_input":["ring3/desktop/live_doom_input.rs",
+                                "tools/doom/doom_input.c","tools/doom/doom_input.h"],
     "tools.doom.doom_guest":["kernel/doom_guest/boot.asm","kernel/doom_guest/boot.ld",
                              "kernel/entry/limine.inc","kernel/entry/requests.inc",
                              "kernel/memory/paging_root.inc","kernel/memory/boot_stack.inc",

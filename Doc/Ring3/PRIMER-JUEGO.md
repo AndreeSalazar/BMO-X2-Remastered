@@ -363,8 +363,25 @@ inercia. Un movimiento de raton sin foco no cambia la vista. Al
 recuperar foco, un delta horizontal cambia el angulo sin trasladar al
 jugador. Se cotejan las posiciones, los angulos y el cuadro repetido
 y se reciben dos flancos de teclado y un evento de raton.
-Pendiente: conectar este adaptador al enrutamiento y prestamos del
-escritorio persistente, con entrada y tiempo reales.
+### USB virtual hasta el adaptador, en un arranque separado
+
+`python -B -m tools doom_usb_input` envia 19 eventos por QMP a los
+dispositivos USB del Q35. El controlador xHCI y el IPC existentes
+entregan las palabras a un lector de prueba en CPL3. F4 le da foco al
+destino; Super se queda en el gestor y libera W, A y el boton izquierdo
+en el mismo turno. Evento sin foco, vuelta al foco, giro con signo
+negativo y nueva pulsacion se comprueban contra los recibos del lector.
+La variante usa el adaptador C del motor. El driver queda identico y en
+Ring 0 solo cambia el inmediato que delimita el nuevo lector del banco.
+
+`python -B -m tools doom_usb_input --with-doom` guarda los recibos y pasa
+palabras seleccionadas al arranque instrumentado del motor. Se cotejan
+el avance, la parada tras soltar, el giro sin traslado y dos cuadros
+finales identicos. La huella del primer reporte queda en la prueba del
+motor. Son dos perfiles QEMU: USB y adaptador en el primero, motor y
+reproduccion en el segundo. Aun no hay una partida interactiva, reloj
+real ni prueba de desconexion en el motor. Falta conectar ambos por
+IPC en la misma sesion con el compositor persistente.
 
 ## Orden para QEMU
 

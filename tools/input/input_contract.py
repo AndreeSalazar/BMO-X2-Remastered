@@ -47,8 +47,9 @@ def resume_map(role,blob,end):
 
 def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False, live=False, apps=False,
              apps_recovery=False, apps_doom_preview=False, live_surface=False, apps_surface_ipc=False,
-             apps_surface_rows=False):
-    require(not live_surface or live,"fixture requiere escritorio directo")
+             apps_surface_rows=False, live_doom_input=False):
+    require(not (live_surface or live_doom_input) or live,"fixture requiere escritorio directo")
+    require(not (live_surface and live_doom_input),"fixtures live incompatibles")
     require(not (apps_recovery or apps_doom_preview) or apps,"fixture requiere el perfil apps")
     require(not (apps_surface_ipc or apps_surface_rows) or apps,"fixture requiere apps")
     require(sum((apps_recovery,apps_doom_preview,apps_surface_ipc,apps_surface_rows))<=1,
@@ -63,9 +64,14 @@ def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False
             require(unified and bridge and not parked,"perfil de escritorios")
             flags += ["--cfg","workspaces"]
         source = f"ring3/input/{role}.rs"
+        extra=[]
         if live and role=="reader":
             require(not (bridge or unified or parked or workspaces),"perfil de escritorio directo")
             source = "ring3/desktop/live_surface.rs" if live_surface else "ring3/desktop/live.rs"
+            if live_doom_input:
+                from tools.doom.native_c import compile_guest
+                source = "ring3/desktop/live_doom_input.rs"
+                extra.append(compile_guest(folder,"tools/doom/doom_input.c","-fno-jump-tables"))
             limits.append("-DINPUT_DESK=1")
         if apps and role=="reader":
             require(not (bridge or unified or parked or workspaces or live),"perfil de aplicaciones")
@@ -83,7 +89,7 @@ def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False
             f"--emit=dep-info={folder/(role+'.d')},obj={folder/(role+'.o')}",source)
         layout=folder/(role+".map")
         run(ld,"-m","elf_x86_64","-Map="+str(layout),f"--defsym=base={base}","-T","ring3/input/client.ld","--oformat=binary",
-            "--gc-sections",folder/(role+".o"),"-o",raw)
+            "--gc-sections",folder/(role+".o"),*extra,"-o",raw)
         clients[role]=raw.read_bytes()
         rows=[line.split() for line in layout.read_text().splitlines()]
         text=[r for r in rows if len(r)==5 and r[4]==".text"]

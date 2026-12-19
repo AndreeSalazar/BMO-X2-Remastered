@@ -1,4 +1,9 @@
-/* Solo banco: reloj simulado, sin teclas, captura del primer cuadro. */
+/* Solo banco: reloj simulado, eventos reproducidos y captura XRGB. */
+#ifndef BMO_REPLAY_WALK
+#define BMO_REPLAY_WALK 0x1011a
+#define BMO_REPLAY_BLURRED 0x30032
+#define BMO_REPLAY_TURN 0x3001b
+#endif
 #include <stdint.h>
 #include "doom_port.h"
 #include "doom_input.h"
@@ -58,18 +63,18 @@ int bmo_doom_present(const uint32_t *pixels)
     if (frame==64) {
         pose(0);
         bmo_input_focus(&input,1);
-        bmo_input_word(&input,0x1011a);
-        bmo_input_word(&input,0x1011a);
+        bmo_input_word(&input,BMO_REPLAY_WALK);
+        bmo_input_word(&input,BMO_REPLAY_WALK);
     } else if (frame==81) {
         pose(1);
         bmo_input_focus(&input,0); /* W aun presionada: exige soltarla. */
-        bmo_input_word(&input,0x30032);
+        bmo_input_word(&input,BMO_REPLAY_BLURRED);
     } else if (frame==130) {
         pose(2);
     } else if (frame==140) {
         pose(3);
         bmo_input_focus(&input,1);
-        bmo_input_word(&input,0x3001b);
+        bmo_input_word(&input,BMO_REPLAY_TURN);
     } else if (frame==150) {
         pose(4);
     }

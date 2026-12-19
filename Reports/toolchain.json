@@ -42,6 +42,7 @@
     "doom_preview": "tools.doom.doom_preview",
     "doom_runtime": "tools.doom.doom_runtime",
     "doom_surface": "tools.doom.doom_surface",
+    "doom_usb_input": "tools.doom.doom_usb_input",
     "input_bench": "tools.input.input_bench",
     "input_review": "tools.input.input_review",
     "metal_bench": "tools.metal.metal_bench",
@@ -460,6 +461,14 @@
       "tools.input.input_bench",
       "tools.platform.platform_contract"
     ],
+    "tools.doom.doom_usb_input": [
+      "tools.desktop.live_bench",
+      "tools.doom.doom_guest",
+      "tools.doom.doom_launch",
+      "tools.input.input_bench",
+      "tools.input.input_contract",
+      "tools.platform.platform_contract"
+    ],
     "tools.doom.native_c": [
       "tools.platform.platform_contract"
     ],
@@ -477,6 +486,7 @@
     "tools.input.input_contract": [
       "tools.desktop.apps_contract",
       "tools.desktop.live_contract",
+      "tools.doom.native_c",
       "tools.input.bridge_contract",
       "tools.platform.platform_contract",
       "tools.services.unified_contract"
@@ -745,6 +755,11 @@
       "tools/doom/doom_port.h",
       "tools/doom/doom_port_probe.c"
     ],
+    "tools.doom.doom_usb_input": [
+      "ring3/desktop/live_doom_input.rs",
+      "tools/doom/doom_input.c",
+      "tools/doom/doom_input.h"
+    ],
     "tools.doom.doom_guest": [
       "kernel/doom_guest/boot.asm",
       "kernel/doom_guest/boot.ld",
@@ -964,6 +979,7 @@
     "tools.amd.recovery_checks",
     "tools.desktop.surface_bench",
     "tools.desktop.tile_bench",
+    "tools.doom.doom_usb_input",
     "tools.amd.rust_probe",
     "tools.amd.test_recovery_retirement"
   ],

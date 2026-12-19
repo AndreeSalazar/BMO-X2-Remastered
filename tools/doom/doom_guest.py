@@ -166,14 +166,11 @@ def observe(m,case,labels,entries,plan,bad_wad=False):
                 terminal_cs=cs,boot=debug)
 
 
-def main():
-    p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("elf",type=Path,help="doom.elf verificado por doom_launch")
-    args=p.parse_args()
-    plan=json.loads(args.elf.with_name("loader.json").read_text("ascii"))
+def run_guest(app):
+    plan=json.loads(app.with_name("loader.json").read_text("ascii"))
     where=Path(tempfile.mkdtemp(prefix="doom-guest-",dir=ROOT/"build/host")).relative_to(ROOT)
     print(where,flush=True)
-    kernel,labels,entries,code=images(where/"build",args.elf,plan,WAD)
+    kernel,labels,entries,code=images(where/"build",app,plan,WAD)
     cases={}
     for name in ("run","repeat","bad_wad_pointer"):
         bad=name=="bad_wad_pointer"
@@ -191,8 +188,19 @@ def main():
     require(result==cases["repeat"],"primer cuadro no reproducible")
     (where/"report.json").write_text(json.dumps(dict(state="qemu",engine_in_guest=True,
         keyboard=False,input_replay=True,clock="fixture",display_device=False,supervisor_rx_bytes=code,
-        elf_sha256=plan["sha256"],guest_image_sha256=sha256(kernel),result=result,cases=cases),indent=2)+"\n","ascii")
+        usb_replay=plan.get("usb_replay"),elf_sha256=plan["sha256"],guest_image_sha256=sha256(kernel),
+        result=result,cases=cases),indent=2)+"\n","ascii")
     print("GREEN QEMU: cuadro producido por Doom en CPL3",result)
+
+
+    return where/"report.json"
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("elf",type=Path,help="doom.elf verificado por doom_launch")
+    args=p.parse_args()
+    run_guest(args.elf)
 
 
 if __name__=="__main__":
