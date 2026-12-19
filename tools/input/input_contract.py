@@ -1,5 +1,6 @@
 """Contrato del ELF integrado de entrada Q35. Los controles nunca se instalan."""
 import json
+import os
 import struct
 from pathlib import Path
 
@@ -47,7 +48,8 @@ def resume_map(role,blob,end):
 
 def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False, live=False, apps=False,
              apps_recovery=False, apps_doom_preview=False, live_surface=False, apps_surface_ipc=False,
-             apps_surface_rows=False, live_doom_input=False, live_cabina=False, cabina_theme="neon", cabina_hardware=False, cabina_tabs=False):
+             apps_surface_rows=False, live_doom_input=False, live_cabina=False, cabina_theme="neon", cabina_hardware=False, cabina_tabs=False, cabina_audio=None):
+    require(cabina_audio is None or cabina_tabs,"audio importado requiere pestanas de Cabina")
     require(not cabina_tabs or cabina_hardware,"pestanas requieren el perfil Hardware")
     require(not cabina_hardware or live_cabina,"hardware exclusivo de Cabina")
     require(cabina_theme in ("neon","grafito","menta") and
@@ -69,6 +71,7 @@ def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False
             flags += ["--cfg","workspaces"]
         source = f"ring3/input/{role}.rs"
         extra=[]
+        env=None
         if live and role=="reader":
             require(not (bridge or unified or parked or workspaces),"perfil de escritorio directo")
             source = "ring3/desktop/live_surface.rs" if live_surface else "ring3/desktop/live.rs"
@@ -76,6 +79,10 @@ def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False
                 source = "ring3/desktop/live_cabina_hw.rs" if cabina_hardware else "ring3/desktop/live_cabina.rs"
                 if cabina_tabs:
                     flags += ["--cfg","cabina_tabs"]
+                    if cabina_audio is not None:
+                        flags += ["--cfg","cabina_audio"]
+                        env = dict(os.environ,BMO_CABINA_DOOM=cabina_audio[0],
+                                   BMO_CABINA_MIXER=cabina_audio[1])
                 if cabina_theme!="neon":
                     flags += ["--cfg","cabina_"+cabina_theme]
             if live_doom_input:
@@ -96,7 +103,7 @@ def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False
             limits.append("-DINPUT_APPS=1")
         run("rustc",*flags,"--out-dir",folder,"--crate-type=lib","--edition=2024","--target","x86_64-unknown-none","-Dwarnings",
             "-Copt-level=z","-Cpanic=abort","-Crelocation-model=static",
-            f"--emit=dep-info={folder/(role+'.d')},obj={folder/(role+'.o')}",source)
+            f"--emit=dep-info={folder/(role+'.d')},obj={folder/(role+'.o')}",source,env=env)
         layout=folder/(role+".map")
         run(ld,"-m","elf_x86_64","-Map="+str(layout),f"--defsym=base={base}","-T","ring3/input/client.ld","--oformat=binary",
             "--gc-sections",folder/(role+".o"),*extra,"-o",raw)

@@ -148,3 +148,22 @@ El aviso queda fijo aunque su entrada salga de la ventana; el panel
 indica si se perdieron detalles. Una rafaga no repinta la lista si el
 lote ya existe. `--hardware` y el modo habitual quedan separados para
 cotejar sus contratos existentes.
+
+
+## Recibo de audio en Eventos
+
+```powershell
+python -B -m tools audio_pair --live-game --stream-check
+python -B -m tools cabina_bench --tabs --audio-report build/host/audio-pair-<id>/report.json --show
+```
+
+Sustituir `<id>` por la carpeta que imprime el primer comando.
+F2 abre Cabina; F7 dos veces llega a Eventos. Sin `--show`, el banco
+repite la navegacion y conserva las capturas y el reporte de QEMU.
+
+El importador vuelve a cotejar el WAV y los dos testigos intermedios.
+Solo proyecta el cuadro detenido y los bloques publicados y terminados.
+El filtro de puntero no oculta el recibo. Este aparece rotulado como
+un banco QEMU anterior: vive en el lector Rust de Cabina, no nace de
+la sesion actual ni demuestra audio en vivo de la partida visible.
+No agrega una puerta ni altera el perfil normal.

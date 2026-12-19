@@ -129,6 +129,14 @@ impl Canvas<'_>{
             }
             entries>>=2;
         }
+        #[cfg(cabina_audio)]
+        {
+            self.rect(48,372,704,1,LIVE);
+            self.label(48,386,2,"AUDIO / BANCO QEMU ANTERIOR",LIVE);
+            self.label(48,419,1,env!("BMO_CABINA_DOOM"),INK);
+            self.label(48,445,1,env!("BMO_CABINA_MIXER"),INK);
+            self.label(48,480,1,"RECIBO IMPORTADO / NO ES AUDIO EN VIVO",DIM);
+        }
     }
 }
 

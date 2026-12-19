@@ -47,8 +47,8 @@ def require(condition, why):
         raise ValueError(why)
 
 
-def run(*args):
-    return subprocess.check_output(args, cwd=ROOT, text=True).strip()
+def run(*args, env=None):
+    return subprocess.check_output(args, cwd=ROOT, text=True, env=env).strip()
 
 
 def compile_one(directory):

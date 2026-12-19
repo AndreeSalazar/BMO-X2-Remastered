@@ -72,6 +72,23 @@ def describe(path):
         limites="Explicacion de testigos verificados, no una traza continua ni una medicion del altavoz.")
 
 
+def panel_receipt(path):
+    """Entrega solo lineas tipadas de un banco con testigo intermedio verificable."""
+    result=describe(path)["detalle"]
+    delivery=result.get("delivery",{})
+    middle=delivery.get("while_mixing")
+    require(middle is not None,"falta el testigo durante la mezcla")
+    frame=result["motor_frames"]
+    require(0<frame<10**8,"cuadro fuera de rango para Cabina")
+    blocks=middle["pcm_blocks"]
+    # No pasar texto del JSON al visor; solo numeros comprobados.
+    lines=(f"DOOM DETENIDO / CUADRO {frame}",
+           f"RUST / {blocks} DE {game.PCM_BLOCKS} BLOQUES / COMPLETADO {game.PCM_BLOCKS}")
+    return dict(lines=lines,frame=frame,first_blocks=blocks,final_blocks=game.PCM_BLOCKS,
+                elf_sha256=result["elf_sha256"],pcm_sha256=result["pcm_sha256"],
+                source="previous_qemu_run",live=False)
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("report",type=Path,help="report.json de audio_pair --live-game")

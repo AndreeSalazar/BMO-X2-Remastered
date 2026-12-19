@@ -325,6 +325,7 @@
       "tools.platform.platform_contract"
     ],
     "tools.desktop.cabina_bench": [
+      "tools.amd.cabina_audio",
       "tools.desktop.cabina_ram",
       "tools.desktop.live_bench",
       "tools.input.input_bench",
@@ -1176,7 +1177,6 @@
     "tools.doom.doom_heap",
     "tools.doom.doom_iwad",
     "tools.desktop.apps_bench",
-    "tools.desktop.cabina_bench",
     "tools.desktop.live_surface",
     "tools.desktop.surface_ipc",
     "tools.desktop.surface_rows",
@@ -1201,7 +1201,8 @@
     "tools.amd.audio_pair",
     "tools.amd.cabina_audio",
     "tools.amd.test_audio_pair_stream",
-    "tools.doom.doom_usb_live"
+    "tools.doom.doom_usb_live",
+    "tools.desktop.cabina_bench"
   ],
   "profiles": {
     "platform": {
