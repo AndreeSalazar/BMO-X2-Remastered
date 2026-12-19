@@ -74,5 +74,8 @@ reject:
 %include "display/cpu.inc"
 %include "display/turn.inc"
 %include "display/present.inc"
+%ifdef ASSET_BYTES
+    %include "display/read_asset.inc"
+%endif
 code_end:
 %include "display/state.inc"

@@ -22,6 +22,12 @@ retire:
     lea rdi, [low_pt]
     mov ecx, 512
     rep stosq
+%ifdef ASSET_BYTES
+    ; Retirar toda la rama R/NX, incluso ante fallo o cancelacion.
+    lea rdi,[low_l2+4*8]
+    mov ecx,((ASSET_BYTES+0x1fffff)/0x200000)
+    rep stosq
+%endif
     mov rax, cr3
     mov cr3, rax
 .attach:

@@ -1,7 +1,11 @@
 ; Contrato de la sonda de escritorio. Limites exclusivos.
 %define H 0xffffffff80000000
 %define PAGE 4096
-%define RAM (128*1024*1024)
+%ifdef ASSET_BYTES
+    %define RAM (256*1024*1024)
+%else
+    %define RAM (128*1024*1024)
+%endif
 %define PIXELS (800*600)
 %define IMAGE_BYTES (PIXELS*4)
 %define FRAME_PAGES ((IMAGE_BYTES+PAGE-1)/PAGE)

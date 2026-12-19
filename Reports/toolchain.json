@@ -29,6 +29,7 @@
     "doom_abi": "tools.doom.doom_abi",
     "doom_color": "tools.doom.doom_color",
     "doom_host": "tools.doom.doom_host",
+    "doom_iwad": "tools.doom.doom_iwad",
     "doom_preview": "tools.doom.doom_preview",
     "input_bench": "tools.input.input_bench",
     "input_review": "tools.input.input_review",
@@ -362,6 +363,13 @@
     "tools.doom.doom_host": [
       "tools.platform.platform_contract"
     ],
+    "tools.doom.doom_iwad": [
+      "tools.desktop.display_bench",
+      "tools.desktop.display_contract",
+      "tools.doom.doom_host",
+      "tools.input.input_bench",
+      "tools.platform.platform_contract"
+    ],
     "tools.doom.doom_preview": [
       "tools.core.resources",
       "tools.desktop.apps_qemu",
@@ -598,6 +606,12 @@
     "tools.doom.doom_preview": [
       "Reports/apps-baseline.json"
     ],
+    "tools.doom.doom_iwad": [
+      "kernel/display/read_asset.inc",
+      "kernel/display/display.ld",
+      "kernel/manifest.json",
+      "ring3/desktop/doom_iwad.rs"
+    ],
     "tools.doom.doom_color": [
       "ring3/desktop/doom_color.rs",
       "ring3/desktop/display.ld"
@@ -723,6 +737,7 @@
     "tools.amd.pair_bench",
     "tools.amd.test_master_scaling_plan",
     "tools.doom.doom_color",
+    "tools.doom.doom_iwad",
     "tools.desktop.apps_bench",
     "tools.doom.doom_preview",
     "tools.amd.survey_bench",

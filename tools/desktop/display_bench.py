@@ -133,7 +133,7 @@ def final_map(raw,base):
         require(value&~(0x60 if expected[i] else 0)==expected[i],"PTE "+str(i))
 
 
-def observe(m,c,p,image,l,status):
+def observe(m,c,p,image,l,status,ram=128*1024*1024):
     until = time.monotonic()+15
     samples = {}
     while True:
@@ -161,7 +161,7 @@ def observe(m,c,p,image,l,status):
     if mark in ("B","F"):
         return row
     base = reg("CR3")-6*PAGE
-    require(PAGE<=base<=128*1024*1024-489*PAGE and not base%PAGE and reg("CR0")&65536
+    require(PAGE<=base<=ram-489*PAGE and not base%PAGE and reg("CR0")&65536
             and not reg("CR4")&0x61080 and reg("RSP")==H+502*PAGE,"raiz y pila")
     m.command("pmemsave",val=base,size=489*PAGE,filename="final.bin")
     raw = (c/"final.bin").read_bytes()
@@ -169,7 +169,7 @@ def observe(m,c,p,image,l,status):
             raw[14*PAGE:18*PAGE]==image[3*PAGE:7*PAGE],"identidad en RAM")
     final_map(raw,base)
     phys,video,token,count,scroll,reason = struct.unpack_from("<QQQIIB",raw,l["physical"])
-    require(phys==base and reason==ord(mark) and video>=128*1024*1024 and
+    require(phys==base and reason==ord(mark) and video>=ram and
             token==0 and not any(raw[18*PAGE:]),"limpieza terminal")
     m.command("screendump",filename="screen.ppm")
     ppm = (c/"screen.ppm").read_bytes()

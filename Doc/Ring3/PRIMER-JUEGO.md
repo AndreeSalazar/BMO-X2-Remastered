@@ -43,10 +43,9 @@ consumo 15366675 bytes. Los 110 tics, 152 cuadros y el RGB final coincidieron
 con el proveedor stdio. Los controles cubren fin de archivo, desplazamiento
 extremo, directorio fuera de rango y firma equivocada.
 
-Esto prueba el proveedor en Windows, no un mapeo protegido en el invitado.
-El siguiente paso es prestar al cliente de Ring 3 una vista R/NX del
-IWAD desde el cargador, sin publicar direcciones supervisoras. La copia
-inicial de Windows no forma parte del adaptador invitado.
+Esto prueba el proveedor en Windows. La sonda separada de Ring 3
+descrita abajo ya usa una vista R/NX del IWAD. No comparte la copia
+inicial ni el proveedor de Windows.
 
 ## Primer cuadro presentado dentro de BMO-X2_R
 
@@ -99,6 +98,25 @@ COFF x64 de objetos, no un enlace invitado. El informe separa los seis
 callbacks del motor (pantalla, entrada y tiempo, entre otros) y las
 referencias a biblioteca C que quedan por reemplazar en Ring 3.
 Ningun objeto COFF se carga en BMO.
+
+## MAP01 dibujado desde el IWAD en Ring 3
+
+`python -B -m tools doom_iwad` arranca un perfil Q35 de prueba y
+entrega el IWAD fijado de Freedoom al cliente Rust. El cliente valida
+la cabecera, los limites de sus 3610 entradas y las referencias de
+las lineas de MAP01. Lee 1189 vertices y dibuja 1274 segmentos en
+planta, sin imagen previa ni motor de Windows. El host solo verifica
+el resultado RGB y conserva el PNG bajo `build/host/doom-iwad-*`.
+
+El perfil optativo de presentacion usa 256 MiB en QEMU para el arranque
+de Limine con el ELF grande. No es un minimo de BMO ni consumo medido.
+El activo tiene 28787748 B; 14 tablas de 4 KiB lo separan como R/NX.
+No se permite ejecutar o escribir el activo, no se entrega a DMA y
+su rama se retira tras exito o rechazo. El banco lee las tablas
+durante el prestamo y comprueba su retirada. Rechaza directorio y
+entrada fuera de rango y un indice de vertice invalido sin publicar.
+No modifica las imagenes normales, no instala el IWAD en medios de
+arranque y no agrega llamadas. Este es un mapa estatico, no una partida.
 
 ## Orden para QEMU
 

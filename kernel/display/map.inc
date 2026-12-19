@@ -59,4 +59,8 @@ build_map:
     mov [low_pt+24], rax
     add rax, PAGE+2
     mov [low_pt+8*8], rax
+%ifdef ASSET_BYTES
+    jmp map_read_asset
+%else
     jmp tables
+%endif

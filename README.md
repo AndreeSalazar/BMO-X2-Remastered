@@ -61,7 +61,9 @@ switch. Add `--show` and press Super + 1 (number row) for full screen,
 then Esc to return to the desktop.
 For a full-color reference, run `python -B -m tools doom_color --show`.
 This separate QEMU display test scales an unquantized 640x400 frame
-to 800x600 in Ring 3. The engine still runs on Windows.
+to 800x600 in Ring 3. The engine still runs on Windows. Run
+`python -B -m tools doom_iwad` to verify a separate guest drawing MAP01
+from the actual Freedoom WAD in a read-only, non-executable mapping.
 
 ### What Ring 3 can change today
 
