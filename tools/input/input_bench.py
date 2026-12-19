@@ -28,8 +28,18 @@ REBUILD=("renew_reader","renew_stall","reader_twice")
 RESTART=("restart","relocated_restart","combined","exhaust",*FORCED,*FAILED)
 
 
-def boot(case,image,observe,bridge=False,local=False,configure_machine=configure,parked=False,survey=False,interactive=False,interactive_title=None):
+def stage_esp(case,image,bridge,local,parked,survey,prepared):
     esp=case/"esp"
+    if prepared is not None:
+        payload="EFI/BMO-X2/entry.elf"
+        require(survey=="timing" and local and not bridge and not parked and
+                set(prepared)=={payload,"limine.conf","EFI/BOOT/BOOTX64.EFI"} and
+                prepared[payload]==image,"ESP preparado solo para la sonda de tiempos")
+        for relative,raw in prepared.items():
+            target=esp/relative
+            target.parent.mkdir(parents=True,exist_ok=True)
+            target.write_bytes(raw)
+        return
     timing=survey=="timing"
     loader=esp/("EFI/BMO-X2" if local and not timing else "EFI/BOOT")
     loader.mkdir(parents=True)
@@ -48,6 +58,12 @@ def boot(case,image,observe,bridge=False,local=False,configure_machine=configure
     (payload/"entry.elf").write_bytes(image)
     if local and not timing:
         (esp/"startup.nsh").write_bytes(b"fs0:\\EFI\\BMO-X2\\BOOTX64.EFI\r\n")
+
+
+def boot(case,image,observe,bridge=False,local=False,configure_machine=configure,
+         parked=False,survey=False,interactive=False,interactive_title=None,prepared=None):
+    require(prepared is None or not interactive,"verificacion de ESP sin ventana")
+    stage_esp(case,image,bridge,local,parked,survey,prepared)
     q=LLVM.parent.parent/"qemu/qemu-system-x86_64.exe"
     for name,src in [("code","edk2-x86_64-code.fd"),("vars","edk2-i386-vars.fd")]:
         shutil.copyfile(q.parent/"share"/src,case/(name+".fd"))

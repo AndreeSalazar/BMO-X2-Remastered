@@ -1,0 +1,48 @@
+{
+  "state": "qemu",
+  "scope": "exact_esp_copy",
+  "physical_boot_verified": false,
+  "native_mwaitx_verified": false,
+  "variants": {
+    "spin": {
+      "files": {
+        "EFI/BMO-X2/entry.elf": "d9468d4160a9f850a05ae16655a55d3265141becbf7818e53791b344636bb6c1",
+        "EFI/BOOT/BOOTX64.EFI": "fd626947031dda41f0c2f972c17d0efa8d703a4ca8098dbf10b9af55da564c68",
+        "limine.conf": "2314c6813bd5347200f6f782b3c2ee243e1a9d9ca5befcda4c15fb2ca0970677"
+      },
+      "media_unchanged": true,
+      "copied_without_rebuilding": true,
+      "bounds": {
+        "rx_bytes": 2121,
+        "data_bytes": 57344
+      },
+      "screen_sha256": "7b8a33a19819a6fc1f59143558ffb6543163a2019bb4e53130efc2ffe4d9e3b2",
+      "title": "QEMU / SOLO CORRECCION / HEX",
+      "legend": "RESERVA ACTIVA / SIN IRQ",
+      "fin": "FIN / SIN USB AUDIO DMA",
+      "cpus": 12,
+      "parked_at_end": 12,
+      "rounds": 324
+    },
+    "rest": {
+      "files": {
+        "EFI/BMO-X2/entry.elf": "b80f40c35b93a3e1b40eb966c01fa67fc8c6ed6fd33a53b89bc3000e9918356a",
+        "EFI/BOOT/BOOTX64.EFI": "fd626947031dda41f0c2f972c17d0efa8d703a4ca8098dbf10b9af55da564c68",
+        "limine.conf": "2314c6813bd5347200f6f782b3c2ee243e1a9d9ca5befcda4c15fb2ca0970677"
+      },
+      "media_unchanged": true,
+      "copied_without_rebuilding": true,
+      "bounds": {
+        "rx_bytes": 2385,
+        "data_bytes": 57344
+      },
+      "screen_sha256": "1e5ba5d66023de125cf77f9a143943ba909191be715d653bb1746eea803a24c3",
+      "title": "QEMU / SOLO CORRECCION / HEX",
+      "legend": "REPOSO ACOTADO / SIN IRQ",
+      "fin": "FIN / SIN USB AUDIO DMA",
+      "cpus": 12,
+      "parked_at_end": 12,
+      "rounds": 324
+    }
+  }
+}

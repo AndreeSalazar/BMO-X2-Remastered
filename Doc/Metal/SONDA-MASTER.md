@@ -125,3 +125,39 @@ modo resume la mediana de los p50/p99 **de cada arranque** y su
 rango, no un percentil global. Si los rangos de p99 se solapan,
 dice **sin separacion**, aunque la mediana baje. Son ticks TSC de
 la carga sintetica, no FPS, latencia de entrada ni energia.
+
+
+## Ultima comprobacion antes de la placa
+
+```powershell
+python -B -m tools master_preflight --spin <esp-PAUSE> --rest <esp-REPOSO>
+```
+
+El verificador coteja los tres archivos con `master_compare`, copia
+sus bytes a otro directorio y arranca esas copias con QEMU. Vuelve a
+leer origen y copia al terminar. No sustituye el ELF con el del
+reenlace: ese reenlace solo coteja la huella y obtiene simbolos para
+verificar la memoria. Comprueba el titulo QEMU, el pie FIN y la leyenda
+que distingue ambos modos. Su informe no se puede usar como metal.
+
+### Primer par en metal, solo cuando decidas hacerlo
+
+1. Usa un medio FAT32 aparte y sin datos que reemplazar. No uses el
+   volumen de la Sonda 05. Para la primera prueba, copia **el contenido**
+   de `esp` de PAUSE a la raiz: quedan `EFI` y `limine.conf`. Deja
+   conectado un solo medio de prueba. Antes de reiniciar, `master_compare
+   media X:\` debe informar PAUSE (sustituye `X:` por la letra del USB).
+2. Apaga por completo y elige ese medio en el menu de arranque puntual
+   del firmware; no cambies el orden permanente, BIOS ni Secure Boot.
+   Cuando termine, fotografia la pantalla completa, incluido `FIN`.
+   Si no aparece FIN, conserva la foto o el mensaje: no lo cuentes.
+3. Repite en frio con el contenido `esp` de REPOSO y verifica que el
+   comparador diga REPOSO. La leyenda debe decir REPOSO ACOTADO. En
+   `NATIVO / NAP` esperamos mascara `FFE` y un contador mayor que cero;
+   en `PAUSE / MOD` esperamos `0 / 0` para comparar reposo puro.
+
+El primer par verifica el procedimiento. Para comparar p99 hacen
+falta tres arranques por variante en el orden del comparador.
+
+La [ultima pasada QEMU](../../Reports/amd-master-preflight.json) conserva
+las huellas de las dos carpetas EFI y los recibos de pantalla.

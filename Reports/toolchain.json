@@ -6,6 +6,7 @@
     "local_bench": "tools.amd.local_bench",
     "master_bench": "tools.amd.master_bench",
     "master_compare": "tools.amd.master_compare",
+    "master_preflight": "tools.amd.master_preflight",
     "master_scaling_plan": "tools.amd.master_scaling_plan",
     "master_timing": "tools.amd.master_timing",
     "pair_bench": "tools.amd.pair_bench",
@@ -142,6 +143,12 @@
       "tools.platform.platform_contract"
     ],
     "tools.amd.master_compare": [
+      "tools.platform.platform_contract"
+    ],
+    "tools.amd.master_preflight": [
+      "tools.amd.master_compare",
+      "tools.amd.master_timing",
+      "tools.input.input_bench",
       "tools.platform.platform_contract"
     ],
     "tools.amd.master_scaling_plan": [
@@ -880,6 +887,10 @@
       "kernel/cpu/amd/ryzen_5_5600x/diagnostics/timing_data.inc",
       "kernel/cpu/amd/ryzen_5_5600x/diagnostics/timing_wait.inc"
     ],
+    "tools.amd.master_preflight": [
+      "Reports/amd-master-timing.json",
+      "Reports/amd-master-rest.json"
+    ],
     "tools.amd.master_compare": [
       "Reports/amd-master-timing.json",
       "Reports/amd-master-rest.json"
@@ -1231,6 +1242,7 @@
     "tools.amd.survey_bench",
     "tools.metal.quarantine_bench",
     "tools.metal.usb_b_bench",
+    "tools.amd.master_preflight",
     "tools.amd.resident_bench",
     "tools.amd.audio_pair_game",
     "tools.doom.doom_audio_proof",
