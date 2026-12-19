@@ -10,6 +10,7 @@
     4080,
     4085
   ],
+  "hud_rx_bytes": [4095, 4093],
   "table_pages": 50,
   "syscalls_added": 0,
   "driver": "live Q35 sin cambios",

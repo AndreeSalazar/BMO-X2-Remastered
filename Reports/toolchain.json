@@ -44,6 +44,7 @@
     "doom_surface": "tools.doom.doom_surface",
     "doom_usb_input": "tools.doom.doom_usb_input",
     "doom_usb_live": "tools.doom.doom_usb_live",
+    "mangohud_check": "tools.doom.mangohud_check",
     "input_bench": "tools.input.input_bench",
     "input_review": "tools.input.input_review",
     "metal_bench": "tools.metal.metal_bench",
@@ -485,6 +486,10 @@
       "tools.input.input_bench",
       "tools.platform.platform_contract"
     ],
+    "tools.doom.mangohud_check": [
+      "tools.doom.native_c",
+      "tools.platform.platform_contract"
+    ],
     "tools.doom.native_c": [
       "tools.platform.platform_contract"
     ],
@@ -771,10 +776,20 @@
       "tools/doom/doom_port.h",
       "tools/doom/doom_port_probe.c"
     ],
+    "tools.doom.mangohud_check": [
+      "third_party/mangohud/UPSTREAM.json",
+      "third_party/mangohud/LICENSE",
+      "third_party/mangohud/fps_metrics.h",
+      "ring3/telemetry/mango_contract.h",
+      "ring3/telemetry/mango_contract.c",
+      "ring3/telemetry/mango_overlay.c",
+      "tools/doom/mangohud_probe.c"
+    ],
     "tools.doom.doom_usb_layout": [
       "kernel/doom_usb/manifest.json",
       "kernel/doom_usb/doom_usb_map.inc",
       "kernel/doom_usb/doom_usb_payload.inc",
+      "kernel/doom_usb/doom_hud_receipt.inc",
       "kernel/input/boot.asm",
       "kernel/input/boot.ld",
       "kernel/input/gate.inc",
@@ -817,7 +832,10 @@
       "tools/doom/wad_bridge.h",
       "tools/doom/doom_port.h",
       "tools/doom/doom_input.c",
-      "tools/doom/doom_input.h"
+      "tools/doom/doom_input.h",
+      "ring3/telemetry/mango_contract.h",
+      "ring3/telemetry/mango_contract.c",
+      "ring3/telemetry/mango_overlay.c"
     ],
     "tools.doom.doom_runtime": [
       "tools/doom/boot_number.c",
@@ -964,6 +982,7 @@
     "tools.doom.doom_abi",
     "tools.doom.doom_input_check",
     "tools.doom.doom_runtime",
+    "tools.doom.mangohud_check",
     "tools.services.driver_contract",
     "tools.amd.survey_contract",
     "tools.metal.metal_host",

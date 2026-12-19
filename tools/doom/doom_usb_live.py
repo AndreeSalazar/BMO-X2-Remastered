@@ -61,9 +61,10 @@ def observe(m,case,l,entries,plan):
         m.command("pmemsave",val=pa,size=n,filename="sample.bin")
         return (case/"sample.bin").read_bytes()
     marks=plan["witnesses"]
-    seg=plan["segments"][2]
+    segment=plan["segments"][2]
+    hud=plan.get("mango_hud")=="hpet10ns"
     def pointer(name):
-        return base+l["doom_data"]+marks["bmo_doom_"+name]-seg["va"]
+        return base+l["doom_data"]+marks["bmo_doom_"+name]-segment["va"]
     probe=("boot_phase","frames_after_create","frame_ready","input_pose","input_events","exit_probe")
     locations={name:pointer(name) for name in probe}
     # Algunos enlaces separan el framebuffer del estado. Solo capturar testigos.
@@ -102,6 +103,15 @@ def observe(m,case,l,entries,plan):
         require(len(set(struct.iter_unpack("<I",data)))>16,"captura sin MAP01")
         return color
 
+    def hud_probe(receipt):
+        addr=base+l["doom_data"]+marks["bmo_mango_witness"]-segment["va"]
+        ticks,prior,duration,count,total,fps,p95,p99,seq,rejected=struct.unpack("<10Q",ram(addr,80))
+        require(seq==receipt and not rejected and ticks>prior>0 and 20<=count<=120
+                and 0<(ticks-prior)//100==duration<=total and fps>0 and p95>0
+                and (not p99 or p99>=p95),"recibo/metricas MangoHud defectuosos")
+        return dict(ticks=ticks,previous_ticks=prior,frame_us=duration,samples=count,
+                    window_us=total,fps10=fps,p95_us=p95,p99_us=p99)
+
     def frame(name,snap):
         if not plan.get("scanout"):
             color=pixels()
@@ -119,9 +129,27 @@ def observe(m,case,l,entries,plan):
                 header=b"P6\n800 600\n255\n"
                 require(shot.startswith(header) and len(shot)==len(header)+1440000,"VGA 800x600")
                 rgb=shot[len(header):]
-                require(rgb==scale(color),"VGA no coincide con el cuadro completo del motor")
+                expected=scale(color)
+                stats=None
+                checked=480000
+                if hud:
+                    panel=[]
+                    for y in range(42):
+                        start=y*2400
+                        cut=start+576*3
+                        panel.append(rgb[start:cut])
+                        require(rgb[cut:start+2400]==expected[cut:start+2400],"HUD sale de su recorte")
+                    require(rgb[42*2400:]==expected[42*2400:],"HUD cambia pixeles del juego")
+                    panel=b"".join(panel)
+                    colors=set(panel[i:i+3] for i in range(0,len(panel),3))
+                    require({bytes.fromhex("10181f"),bytes.fromhex("f0f3f5")}<=colors
+                            and len(colors)>=3,"panel MangoHud invisible o sin FPS")
+                    stats=hud_probe(receipt)
+                    checked-=576*42
+                else:
+                    require(rgb==expected,"VGA no coincide con el cuadro completo del motor")
                 (case/(name+"-vga.png")).write_bytes(png(rgb,800,600))
-                return dict(ready=receipt,rgb_sha256=sha256(rgb),pixels_verified=480000)
+                return dict(ready=receipt,rgb_sha256=sha256(rgb),pixels_verified=checked,hud=stats)
             finally:
                 m.command("cont")
                 time.sleep(.035)
@@ -157,6 +185,9 @@ def observe(m,case,l,entries,plan):
     end=wait("cuadro final",lambda s:s["ready"]>=turned["frames"]+3)
     after=frame("map01-giro",end)
     require(before["rgb_sha256"]!=after["rgb_sha256"],"cuadros sin diferencia")
+    if hud:
+        require(after["hud"]["ticks"]>before["hud"]["ticks"] and after["hud"]["p99_us"]>0,
+                "reloj sin avance o P99 todavia no disponible")
     if plan.get("scanout"):
         send(key("f5",True))
         wait("F5 devuelve foco",lambda s:s["focus"]==0 and s["last_word"]==0x1013e)
@@ -185,19 +216,21 @@ def main():
     mode=p.add_mutually_exclusive_group()
     mode.add_argument("--video",action="store_true",help="Verificar la salida VGA via QMP")
     mode.add_argument("--show",action="store_true",help="Jugar en la ventana QEMU (F4 enfoca, F5 suelta)")
+    p.add_argument("--hud",action="store_true",help="Telemetria MangoHud por recibos HPET")
     args=p.parse_args()
-    video=args.video or args.show
+    video=args.video or args.show or args.hud
     folder=Path(tempfile.mkdtemp(prefix="doom-usb-live-",dir=ROOT/"build/host")).relative_to(ROOT)
     print(folder,flush=True)
     app=args.elf
     if app is None:
         out=folder/"app"
         out.mkdir()
-        launch(out.resolve(),usb_live=True,video=video)
+        launch(out.resolve(),usb_live=True,video=video,hud=args.hud)
         app=out/"doom.elf"
     plan=json.loads(app.with_name("loader.json").read_bytes())
-    require(plan["keys"]=="usb" and bool(plan.get("scanout"))==video,"ELF de otro modo")
-    blob,l,entries,rx=image(folder/"kernel",app,plan,video=video)
+    require(plan["keys"]=="usb" and bool(plan.get("scanout"))==video
+            and bool(plan.get("mango_hud"))==args.hud,"ELF de otro modo")
+    blob,l,entries,rx=image(folder/"kernel",app,plan,video=video,hud=args.hud)
     print("RX",rx,flush=True)
     if args.show:
         print("F4 da foco; F5 o Super liberan la entrada. Cierra QEMU para salir.",flush=True)
@@ -207,10 +240,12 @@ def main():
     result=boot((folder/"run").resolve(),blob,lambda m,c,p:observe(m,c,l,entries,plan),
                 configure_machine=machine)
     report=dict(state="qemu",same_boot=True,real_usb_model=True,engine_cpl=3,scanout=video,
-        simulated_clock=True,rx_critical=rx[0],rx_aux=rx[1],elf_sha256=sha256(blob),result=result)
+        simulated_clock=True,mango_hud=plan.get("mango_hud"),rx_critical=rx[0],rx_aux=rx[1],elf_sha256=sha256(blob),result=result)
     (folder/"report.json").write_text(json.dumps(report,indent=2)+"\n","ascii")
     print("GREEN Q35: Doom en CPL3 avanza, para y gira con USB vivo en el mismo arranque.")
-    if video:
+    if args.hud:
+        print("GREEN MangoHud: HPET medido, pixeles del juego intactos.",result["frames"][-1]["hud"])
+    elif video:
         print("GREEN VGA: 480000 pixeles cotejados en cada cuadro; sin flip atomico.")
 
 

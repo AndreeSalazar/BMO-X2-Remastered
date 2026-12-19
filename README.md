@@ -73,7 +73,10 @@ It records the game's output from RAM. Use `python -B -m tools doom_usb_live --v
 to verify the VGA output pixel by pixel and `python -B -m tools doom_usb_live --show`
 to open the playable QEMU window. F4 focuses the game; F5 or Super releases
 game input. The engine still uses a simulated clock, and this profile
-does not replace the regular desktop.
+does not replace the regular desktop. Add `--hud` to show the BMO port of
+MangoHud FPS and frame-time metrics. It uses the Q35 HPET after the last
+scanline copy, not the engine's simulated time; it does not measure the
+monitor refresh rate. See [the telemetry contract](Doc/Ring3/MANGOHUD.md).
 
 For a full-color reference, run `python -B -m tools doom_color --show`.
 This separate QEMU display test scales an unquantized 640x400 frame

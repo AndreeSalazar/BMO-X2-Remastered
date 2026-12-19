@@ -98,14 +98,21 @@ def usb_replay(report):
     return dict(WALK=walk["usb_word"],BLURRED=blur["usb_word"],TURN=turn["usb_word"])
 
 
-def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False):
+def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud=False):
     print(folder,flush=True)
     build(folder,headers)
     core=folder/"doomcore.o"
     boot_flags=["-DBMO_DOOM_TICKS=4096","-DBMO_DOOM_LIVE"] if usb_live else []
     boot=compile_guest(folder,"tools/doom/doom_boot.c","-ffunction-sections","-fdata-sections",*boot_flags)
-    require(not video or usb_live,"video exclusivo del banco USB vivo")
+    require((not video or usb_live) and (not hud or video) and (not usb_report or not usb_live),
+            "proveedores incompatibles")
     fixture_flags=["-DBMO_DOOM_VIDEO"] if video else []
+    hud_objects=[]
+    if hud:
+        fixture_flags.append("-DBMO_DOOM_HUD")
+        for source in ("mango_contract.c","mango_overlay.c"):
+            hud_objects.append(compile_guest(folder,"ring3/telemetry/"+source,
+                                             "-ffunction-sections","-fdata-sections"))
     if usb_report is not None:
         replay=usb_replay(json.loads(usb_report.read_bytes()))
         fixture_flags=[f"-DBMO_REPLAY_{name}={value}" for name,value in replay.items()]
@@ -118,7 +125,7 @@ def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False):
     ring3=0x00800000 if usb_live else RING3
     command=(LLVM/"ld.lld.exe","-m","elf_x86_64","-static","--no-undefined","--gc-sections",
              "-z","max-page-size=4096","--build-id=none","-T","tools/doom/doom_launch.ld",
-             f"--defsym=doom_base={ring3}",entry,boot,fixture,input_adapter,core)
+             f"--defsym=doom_base={ring3}",entry,boot,fixture,input_adapter,*hud_objects,core)
     second=folder/"repeat.elf"
     run(*command,"-o",app)
     run(*command,"-o",second)
@@ -146,6 +153,9 @@ def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False):
     info=dict(state="host",format="ELF64 ET_EXEC x86-64",fixture=True,executed_in_bmo=False,
               simulated_clock=True,keys="usb" if usb_live else "replay",scanout=video,stack_bytes=STACK,heap_bytes=HEAP,needs_sse2=True,
               **spec,negative_controls=rejected,witnesses=evidence,sha256=sha256(raw))
+    if hud:
+        evidence["bmo_mango_witness"]=syms["bmo_mango_witness"]
+        info["mango_hud"]="hpet10ns"
     if usb_report is not None:
         info["usb_replay"]=dict(receipt_sha256=sha256(usb_report.read_bytes()),words=replay)
     (folder/"loader.json").write_text(json.dumps(info,indent=2)+"\n","ascii",newline="\n")

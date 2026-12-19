@@ -21,7 +21,7 @@ def put(path,data):
     path.write_text(data,"ascii",newline="\n")
 
 
-def overlay(folder,video=False):
+def overlay(folder,video=False,hud=False):
     def patch(name,*pairs):
         raw=(ROOT/"kernel"/name).read_text("ascii")
         for a,b in pairs:
@@ -39,6 +39,17 @@ def overlay(folder,video=False):
          +'\n    %include "doom_usb_map.inc"' if video else
          "%ifdef INPUT_DESK\n    %include \"doom_usb_map.inc\""),
         ('%include "input/state.inc"','%include "input/state.inc"\n%include "doom_usb_payload.inc"'))
+    if hud:
+        original=(folder/"input/boot.asm").read_text("ascii")
+        instance='%include "doom_usb_map.inc"'
+        require(original.count(instance)==1,"inclusion del recibo")
+        put(folder/"input/boot.asm",original.replace(instance,
+            instance+'\n    %include "doom_hud_receipt.inc"'))
+        patch("live/scanline.inc",(
+            "    cmp rax, 1\n    jne pair_gate.invalid\n    cmp rsi, 8\n    jne pair_gate.invalid",
+            "    dec rax\n    sub rsi, 8\n    or rax, rsi\n    jne pair_gate.invalid"),(
+            "    rep movsq\n    jmp success",
+            "    rep movsq\n    cmp edx, 599\n    je doom_hud_receipt\n    jmp success"))
     if video:
         patch("live/video.inc",
             ("    lea rsi, [driver_fx]\n    lea rdi, [reader_fx]\n    mov cl, 64\n    rep movsq",
@@ -155,7 +166,7 @@ def create_payload(folder,app,plan):
     return entries,len(stub)
 
 
-def image(folder,app,plan,video=False):
+def image(folder,app,plan,video=False,hud=False):
     folder.mkdir()
     base=folder/"baseline"
     base.mkdir()
@@ -164,7 +175,8 @@ def image(folder,app,plan,video=False):
         (folder/name).write_bytes((base/"first"/name).read_bytes())
     driver=(folder/"driver.bin").read_bytes()
     entries,stub=create_payload(folder,app,plan)
-    overlay(folder,video)
+    require(not hud or video,"HUD requiere scanout")
+    overlay(folder,video,hud)
     dbits=struct.unpack_from("<I",(folder/"driver.bits").read_bytes())[0]
     obj=folder/"boot.o"
     run("nasm","-f","elf64","-Wall","-Werror","-w-reloc-rel-dword","-w-reloc-abs-dword",
@@ -194,7 +206,7 @@ def image(folder,app,plan,video=False):
                 raw[off:off+files],va))==files,"RX supervisor no verificable")
             lengths.append(files)
     contract=json.loads((ROOT/"kernel/doom_usb/manifest.json").read_bytes())
-    expected=contract["video_rx_bytes" if video else "rx_bytes"]
+    expected=contract["hud_rx_bytes" if hud else "video_rx_bytes" if video else "rx_bytes"]
     require(lengths==expected and sum(lengths)<=8192
             and labels["doom_code"]-labels["doom_pd"]==contract["table_pages"]*PAGE,"presupuesto de la variante")
     require(raw[3*PAGE:4*PAGE]+raw[5*PAGE:5*PAGE+len(driver)-PAGE]

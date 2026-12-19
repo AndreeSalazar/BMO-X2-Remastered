@@ -1,0 +1,12 @@
+{
+  "repository": "https://github.com/flightlessmango/MangoHud",
+  "commit": "e4535558afeb1a4bcad03968bf6af067afba58ab",
+  "license": "MIT",
+  "upstream_path": "src/fps_metrics.h",
+  "files": {
+    "LICENSE": "18503b2b95a4340a5c2a6854825e97a20f20a8ff06b971feb63654c45c9c482c",
+    "fps_metrics.h": "205ab8657d2b25e60dcd5c1481d5ec30a4e5de075df5c6b0480f1291064debf1"
+  },
+  "port": "ring3/telemetry/mango_contract.c",
+  "note": "Original de referencia; el banco compila el port freestanding, no el header con pthread ni el binario original."
+}

@@ -2,6 +2,9 @@
  * El tiempo de Doom sigue simulado; WAIT acotado cede al driver USB. */
 #include "doom_port.h"
 #include "doom_input.h"
+#ifdef BMO_DOOM_HUD
+#include "../../ring3/telemetry/mango_contract.h"
+#endif
 
 struct reply { int64_t status; uint64_t word; };
 extern struct reply bmo_live_call(uint64_t,uint64_t,uint64_t,uint64_t);
@@ -76,8 +79,33 @@ int bmo_doom_take_mouse(int *buttons,int *dx,int *dy)
     return received;
 }
 
+#ifdef BMO_DOOM_HUD
+static struct bmo_mango_window hud_window;
+static struct bmo_mango_view hud_view;
+volatile uint64_t bmo_mango_witness[10];
+
+static void hud_receipt(unsigned frame,uint64_t timestamp)
+{
+    struct bmo_mango_receipt r={timestamp,(uint32_t)(rx>>16),frame,BMO_CLOCK_HPET10NS};
+    if (!bmo_mango_accept(&hud_window,r)) {
+        ++bmo_mango_witness[9];
+        return;
+    }
+    if ((frame&7)==0 || hud_view.samples<20) hud_view=bmo_mango_read(&hud_window);
+    bmo_mango_witness[0]=timestamp;
+    bmo_mango_witness[1]=hud_window.prior_ticks;
+    bmo_mango_witness[2]=hud_window.last_us;
+    bmo_mango_witness[3]=hud_window.samples;
+    bmo_mango_witness[4]=hud_window.sum_us;
+    bmo_mango_witness[5]=hud_view.fps10;
+    bmo_mango_witness[6]=hud_view.p95_us;
+    bmo_mango_witness[7]=hud_view.p99_us;
+    bmo_mango_witness[8]=frame;
+}
+#endif
+
 #ifdef BMO_DOOM_VIDEO
-static void scanout(const uint32_t *pixels)
+static void scanout(const uint32_t *pixels,unsigned frame)
 {
     static unsigned checked;
     if (!checked) {
@@ -95,8 +123,18 @@ static void scanout(const uint32_t *pixels)
             const uint32_t *src=pixels+((y-50)*4/5)*BMO_DOOM_WIDTH;
             for (unsigned x=0;x<800;++x) line[x]=src[x*4/5]&0x00ffffff;
         }
+#ifdef BMO_DOOM_HUD
+        bmo_mango_paint(y,line,hud_view);
+#endif
         const struct reply r=bmo_live_call(rx+4,8,y,1);
-        if (r.status || r.word) bmo_doom_retire(15);
+        if (r.status) bmo_doom_retire(15);
+#ifdef BMO_DOOM_HUD
+        if (y==599 && r.word) hud_receipt(frame,r.word);
+        else if (y==599 || r.word) bmo_doom_retire(15);
+#else
+        (void)frame;
+        if (r.word) bmo_doom_retire(15);
+#endif
     }
 }
 #endif
@@ -114,7 +152,7 @@ int bmo_doom_present(const uint32_t *pixels)
     bmo_doom_input_pose[2]=angle;
 #ifdef BMO_DOOM_VIDEO
     bmo_doom_frame_ready=0; /* Sin recibo hasta completar las 600 lineas. */
-    scanout(pixels);
+    scanout(pixels,frame);
     {
 #else
     if (frame%16==0) {
