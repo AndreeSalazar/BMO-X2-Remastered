@@ -18,6 +18,8 @@ pub(super) struct Journal {
 }
 impl Journal {
     pub fn record(&mut self,kind:u8) {
+        // Una rafaga del puntero es un hecho, no n entradas competidoras.
+        if kind==1 && self.recent[0]==1 { return; }
         self.total=self.total.saturating_add(1);
         let [a,b,c,_]=self.recent;
         self.recent=[kind,a,b,c];
@@ -28,7 +30,7 @@ impl Journal {
 }
 
 fn caption(kind:u8)->&'static str {
-    if kind==1 {"PUNTERO"}
+    if kind==1 {"PUNTERO EN LOTE"}
     else if kind==2 {"ESPACIO"}
     else if kind==3 {"PANEL"}
     else if kind==4 {"INVOKE -2"}
@@ -72,8 +74,7 @@ impl Canvas<'_> {
                 seq=seq.saturating_sub(1);
             }
         } else {
-            self.rect(186,222,205,57,CARD);
-            self.rect(399,222,213,57,CARD);
+            self.rect(186,222,426,57,CARD);
             self.label(198,232,1,"CAMBIOS OBSERVADOS",DIM);
             self.label(410,232,1,"ULTIMO CAMBIO",DIM);
             self.value(198,250,2,j.total);
@@ -82,6 +83,6 @@ impl Canvas<'_> {
 
         }
 
-        self.label(186,349,1,"F7 CAMBIAR VISTA / ESC VOLVER",DIM);
+        self.label(186,349,1,"F7 VISTA / ESC",DIM);
     }
 }

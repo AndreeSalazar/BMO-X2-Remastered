@@ -36,7 +36,11 @@ python -B -m tools cabina_bench --show
 
 F2 abre Cabina y Esc vuelve. F7 cambia entre Resumen y Eventos;
 F8 alterna entre todos los tipos y ocultar puntero en Eventos.
-La ventana conserva los cuatro ultimos cambios. Los reemplazos se
+La ventana conserva los cuatro ultimos hechos. Los movimientos
+consecutivos del puntero se agrupan en una entrada hasta que se observe
+otro hecho (panel, espacio o recibo). No se usa un temporizador ni se
+filtran eventos antes de mover el cursor. Cambiar el filtro o la vista
+no corta la rafaga ni altera el historial. Los reemplazos se
 muestran en FUERA DE VENTANA aun bajo filtro. Los contadores saturan
 en 65535; la cifra no es una medida de perdidas de Ring 0 o USB.
 El banco comprueba apertura, filtro, reemplazo y retorno a WAIT en

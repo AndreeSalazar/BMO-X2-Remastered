@@ -85,30 +85,43 @@ def check(m,c,labels):
     require(filtered_hash!=events_hash,"no cambio el filtro")
     key("f8",False)
     waiting(10,5<<32|256,1<<16|3,mode=events_flag|filter_flag)
-    for i in (1,2):
-        m.command("input-send-event",events=[dict(type="rel",data=dict(axis="x",value=12))])
-        waiting(10+i,(5+i)<<32|256,1<<16|(3+i),96,mode=events_flag|filter_flag|(i-1),
-                history=[1,1,3,4] if i==1 else [1,1,1,3])
+    # Una rafaga de 16 movimientos adicionales mantiene el recibo INVOKE -2.
+    # Cada movimiento sigue publicando la posicion, aun con su fila oculta.
+    for i in range(1,17):
+        delta=12 if i%2 else -12
+        m.command("input-send-event",events=[dict(type="rel",data=dict(axis="x",value=delta))])
+        waiting(10+i,(5+i)<<32|256,1<<16|3,96,mode=events_flag|filter_flag,history=[1,3,4,0])
     key("f8",True)
-    waiting(13,8<<32|256,1<<16|5,mode=events_flag|1,history=[1,1,1,3])
-    _,lost_hash=shot("cabina-ventana")
-    require(lost_hash!=filtered_hash,"sin evidencia visual de ventana")
+    waiting(27,22<<32|256,1<<16|3,mode=events_flag,history=[1,3,4,0])
+    unfiltered,burst_hash=shot("cabina-rafaga")
+    require(burst_hash==events_hash and
+            all(unfiltered(x,286)==bytes.fromhex("e9f1ff") for x in range(252,257)),
+            "los movimientos cambiaron la lista o desplazaron INVOKE -2")
     key("f8",False)
-    waiting(14,8<<32|256,1<<16|5,mode=events_flag|1)
+    waiting(28,22<<32|256,1<<16|3,mode=events_flag)
     key("esc",True)
-    waiting(15,9<<32,3<<16|6,mode=events_flag|2,history=[3,1,1,1])
+    waiting(29,23<<32,3<<16|4,mode=events_flag,history=[3,1,3,4])
     closed,closed_hash=shot("cerrada")
     require(closed(166,151)==home(166,151) and closed_hash!=move_hash,"Cabina no cerro")
     key("esc",False)
-    waiting(16,9<<32,3<<16|6,mode=events_flag|2)
+    waiting(30,23<<32,3<<16|4,mode=events_flag)
+    # Un evento real de panel mas si desplaza el mas antiguo: la
+    # proteccion del puntero no oculta el desborde de la ventana.
+    key("f2",True)
+    waiting(31,24<<32|256,3<<16|5,mode=events_flag|1,history=[3,3,1,3])
+    _,lost_hash=shot("cabina-ventana")
+    require(lost_hash!=burst_hash,"no se actualizo la ventana")
+    key("f2",False)
+    waiting(32,24<<32|256,3<<16|5,mode=events_flag|1)
     require((c/"debug.log").read_text("ascii")=="K","falla en la VM")
     require(m.memory(H+labels["denied"])==denied and m.memory(H+labels["last_fault"])==0,
             "el visor reintento la prueba o hubo un fallo")
-    return dict(input_messages=16,repaints=9,observed_changes=6,history_capacity=4,
-                overwritten=2,filter_preserves_history=True,idle_wait=True,
-                supervisor_reply=-2,supervisor_denied=denied,
+    return dict(input_messages=32,repaints=24,observed_changes=5,history_capacity=4,
+                overwritten=1,pointer_moves=17,pointer_entries=1,receipt_survived_burst=True,
+                filter_preserves_history=True,idle_wait=True,supervisor_reply=-2,
+                supervisor_denied=denied,
                 rgb=dict(home=home_hash,cabin=cabin_hash,pointer=move_hash,events=events_hash,
-                         filtered=filtered_hash,window=lost_hash,closed=closed_hash))
+                         filtered=filtered_hash,burst=burst_hash,window=lost_hash,closed=closed_hash))
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
