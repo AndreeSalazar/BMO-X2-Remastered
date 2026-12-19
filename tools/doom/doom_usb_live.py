@@ -11,7 +11,7 @@ from pathlib import Path
 
 from tools.core.resources import process_seconds
 from tools.doom.doom_audio_proof import BYTES, FRAMES, verify as verify_audio
-from tools.doom.doom_audio_stream import Stream, listen
+from tools.doom.doom_audio_stream import Stream, format_route, listen, probe_route
 from tools.doom.doom_guest import png
 from tools.doom.doom_launch import launch
 from tools.doom.doom_usb_input import key, move
@@ -55,7 +55,7 @@ def verify_maps(ram,base,l,entries,video=False):
     return len(expected)
 
 
-def observe(m,case,l,entries,plan,proc=None,stall_negative=False):
+def observe(m,case,l,entries,plan,proc=None,stall_negative=False,route_test=False):
     def regs():
         return m.command("human-monitor-command",**{"command-line":"info registers"})
     state=regs()
@@ -73,7 +73,7 @@ def observe(m,case,l,entries,plan,proc=None,stall_negative=False):
     dirty_rows=plan.get("dirty_rows",False)
     compositor=plan.get("compositor",False)
     audio=plan.get("audio")=="pcm-probe"
-    live_events=plan.get("audio_events_version")==1
+    live_events=plan.get("audio_events_version") in (1,2)
     def audio_events():
         addr=base+l["doom_data"]+marks["bmo_audio_events"]-segment["va"]
         return tuple(struct.iter_unpack("<5Q",ram(addr,80)))
@@ -363,6 +363,16 @@ def observe(m,case,l,entries,plan,proc=None,stall_negative=False):
         require(not audio_fields()[0],"disparo antes de la entrada USB")
         if live_events:
             require(audio_events()==((0,)*5,)*2,"Cabina invento una voz antes de la entrada")
+        if route_test:
+            require(live_events,"el ensayo requiere Cabina Audio")
+            bridge=Stream(m,case,base,l,plan)
+            result=probe_route(bridge,lambda:send(key("ctrl",True)),lambda:send(key("ctrl",False)),
+                               lambda:int.from_bytes(ram(pointer("frames_after_create"),4),"little"))
+            for phase in ("normal","waiting","lost"):
+                print(format_route(result[phase]),flush=True)
+            require((case/"debug.log").read_text("ascii")=="K" and m.memory(H+l["last_fault"])==0,
+                    "fallo del invitado durante Ruta Audio")
+            return dict(audio_route=result)
         send(key("ctrl",True))
         if stall_negative:
             marker=base+l["doom_data"]+marks["bmo_audio_pause_witness"]-segment["va"]
@@ -566,7 +576,16 @@ def main():
                    help="Bloque PCM fijo del invitado; requiere --listen o --audio")
     p.add_argument("--gain",type=int,default=100,help="Ganancia maestra 0..500%%; requiere audio")
     p.add_argument("--listen",action="store_true",help="Enviar PCM de QEMU a Windows; requiere --show --clock")
+    route_mode=p.add_mutually_exclusive_group()
+    route_mode.add_argument("--audio-route",action="store_true",help="Mostrar Ruta Audio en esta consola con --listen")
+    route_mode.add_argument("--audio-route-test",action="store_true",
+                            help="Probar devolucion, espera y descarte con --audio --clock en Windows")
     args=p.parse_args()
+    if args.audio_route and not args.listen:
+        p.error("--audio-route requiere --listen")
+    if args.audio_route_test and (not args.audio or args.show or args.replay_isolated or
+                                   args.pause_audio_test or args.stall_audio_test):
+        p.error("--audio-route-test requiere --audio --clock sin otros ensayos de audio")
     if not 0<=args.gain<=500 or (args.gain!=100 and not (args.listen or args.audio)):
         p.error("--gain admite 0 a 500 en modos de audio")
     if args.listen:
@@ -613,6 +632,8 @@ def main():
     require(bool(plan.get("audio_limit"))==args.limit,"ELF de otro modo de limitador")
     require(not args.audio or plan.get("audio_stream_version")==4,
             "ELF de audio anterior al flujo 1..5 ms; reconstruir sin --elf")
+    require(not (args.audio_route or args.audio_route_test) or plan.get("audio_events_version")==2,
+            "ELF sin recibos de Cabina Audio: reconstruir sin --elf")
     require(bool(plan.get("compositor"))==args.compositor,"ELF de otro compositor")
     require(bool(plan.get("autofocus"))==autofocus,"ELF de otro modo de foco")
     require(bool(plan.get("dirty_rows"))==(video and not args.full_rows),"ELF de otro modo de filas")
@@ -620,7 +641,7 @@ def main():
     print("RX",rx,flush=True)
     if args.show:
         print("Entrada activa al inicio. F5 o Super liberan; F4 reactiva. Cierra QEMU para salir.",flush=True)
-        if plan.get("audio_events_version")==1:
+        if plan.get("audio_events_version") in (1,2):
             print("Cabina Audio: las dos ultimas voces de pistola aparecen debajo del juego.",flush=True)
         if args.listen:
             print(f"Audio: bloque fijo de {args.audio} ms, ganancia {args.gain}%. F9 pistola, F10 otros.",flush=True)
@@ -630,11 +651,11 @@ def main():
                 print("Ganancia superior a 100%: algunos picos pueden saturar.",flush=True)
         if args.compositor:
             print("F6 mueve el panel; F7 retira Doom; F8 vuelve a mostrarlo.",flush=True)
-        listener=(lambda m,c,p:listen(m,c,p,l,plan,RAM,meter=args.meter)) if args.listen else None
+        listener=(lambda m,c,p:listen(m,c,p,l,plan,RAM,meter=args.meter,show_route=args.audio_route)) if args.listen else None
         boot((folder/"live").resolve(),blob,listener,configure_machine=machine,
              interactive=True,interactive_title="BMO-X2_R / Freedoom Q35")
         return
-    result=boot((folder/"run").resolve(),blob,lambda m,c,p:observe(m,c,l,entries,plan,p),
+    result=boot((folder/"run").resolve(),blob,lambda m,c,p:observe(m,c,l,entries,plan,p,route_test=args.audio_route_test),
                 configure_machine=machine)
     report=dict(state="qemu",same_boot=True,real_usb_model=True,engine_cpl=3,scanout=video,
         dirty_rows=plan.get("dirty_rows",False),simulated_clock=not args.clock,game_clock=plan.get("game_clock"),mango_hud=plan.get("mango_hud"),rx_critical=rx[0],rx_aux=rx[1],elf_sha256=sha256(blob),result=result)
@@ -650,6 +671,9 @@ def main():
         subprocess.run([sys.executable,"-B","-m","tools","audio_pair","--isolated-voice",
                         "--from-doom",report_path],cwd=ROOT,check=True)
     print("GREEN Q35: Doom en CPL3 avanza, para y gira con USB vivo en el mismo arranque.")
+    if args.audio_route_test:
+        print("GREEN Cabina Ruta: Windows devolvio la primera voz; la segunda quedo pendiente y luego se descarto.")
+        return
     if video:
         print("GREEN filas VGA:",result["frames"][-1]["scanout"])
     if args.audio:

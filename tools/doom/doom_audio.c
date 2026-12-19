@@ -9,7 +9,7 @@ static struct bmo_rust_mixer mixer;
 #include "../../ring3/telemetry/cabina_doom_audio.h"
 volatile struct bmo_audio_event bmo_audio_events[2];
 uint64_t bmo_audio_event_revision;
-static uint64_t audio_event_id;
+static uint64_t audio_event_id,last_mixed[2];
 
 static void event_state(volatile struct bmo_audio_event *event,unsigned state)
 {
@@ -22,7 +22,10 @@ static void event_stop(unsigned channel)
     for (unsigned i=0;i<2;++i) {
         volatile struct bmo_audio_event *e=&bmo_audio_events[i];
         if ((e->state==CABINA_VOICE || e->state==CABINA_PCM) &&
-            ((e->order>>32)&255)==channel) event_state(e,CABINA_STOP);
+            ((e->order>>32)&255)==channel) {
+            e->last_block=e->first_block?last_mixed[i]:0;
+            event_state(e,CABINA_STOP);
+        }
     }
 }
 
@@ -31,6 +34,7 @@ static inline void event_published(uint64_t block)
     for (unsigned i=0;i<2;++i) {
         volatile struct bmo_audio_event *e=&bmo_audio_events[i];
         if (e->state!=CABINA_VOICE && e->state!=CABINA_PCM) continue;
+        last_mixed[i]=block;
         if (!e->first_block) {
             e->first_block=block;
             event_state(e,CABINA_PCM);
@@ -193,7 +197,12 @@ static int start(sfxinfo_t *sfx,int channel,int vol,int pan)
        la voz anterior si Rust lo rechaza. */
     volatile struct bmo_audio_event *event=id ? &bmo_audio_events[(id-1)&1] : 0;
     if (event) {
-        *event=(struct bmo_audio_event){id,order,CABINA_REQUEST,0,0};
+        event->id=0;
+        event->order=order;
+        event->state=CABINA_REQUEST;
+        event->first_block=0;
+        event->last_block=0;
+        event->id=id;
         ++bmo_audio_event_revision;
     }
     if (!bmo_mix_submit(&mixer,wad,wad_size,order)) {

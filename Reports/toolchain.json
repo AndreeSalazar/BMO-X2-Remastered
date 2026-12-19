@@ -50,6 +50,7 @@
     "doom_usb_input": "tools.doom.doom_usb_input",
     "doom_usb_live": "tools.doom.doom_usb_live",
     "mangohud_check": "tools.doom.mangohud_check",
+    "test_audio_route": "tools.doom.test_audio_route",
     "input_bench": "tools.input.input_bench",
     "input_review": "tools.input.input_review",
     "metal_bench": "tools.metal.metal_bench",
@@ -565,6 +566,9 @@
     ],
     "tools.doom.native_c": [
       "tools.platform.platform_contract"
+    ],
+    "tools.doom.test_audio_route": [
+      "tools.doom.doom_audio_stream"
     ],
     "tools.input.bridge_contract": [
       "tools.platform.platform_contract"
@@ -1151,6 +1155,7 @@
     "tools.platform.test_cabina_hw",
     "tools.input.input_contract",
     "tools.doom.doom_elf",
+    "tools.doom.test_audio_route",
     "tools.amd.ipi_contract",
     "tools.input.input_bench",
     "tools.input.input_review",

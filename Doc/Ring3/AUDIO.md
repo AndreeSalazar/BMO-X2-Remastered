@@ -443,3 +443,26 @@ dos filas en VGA y un giro posterior del jugador. El recibo es de
 la mezcla del invitado, no de la llegada al altavoz ni de un mezclador
 en otro espacio de memoria. El banco aislado y el recibo historico
 de Eventos de Cabina siguen siendo pruebas separadas.
+
+
+## Ruta Audio: mezcla, puente y Windows
+
+```powershell
+python -B -m tools doom_usb_live --show --clock --hud --compositor --listen --audio-route
+python -B -m tools doom_usb_live --clock --audio --hud --compositor --audio-route-test --gain 0
+```
+
+Cabina Audio sigue debajo de Freedoom. La Ruta Audio aparece en la
+consola que lanza el juego: el anfitrion coteja IDs y rangos con QMP
+y WaveOut. No escribe en el invitado ni agrega llamadas de Ring 0.
+
+Distingue pendientes del puente, leidos, en cola de Windows, devueltos
+por Windows, descartados por atraso y sin evidencia. Arrancar tarde
+o perder el historial de un rango no prueba que se perdio el audio.
+Los buffers cancelados por Reset al cerrar no cuentan como devueltos
+normalmente. Un buffer devuelto no prueba sonido en el altavoz.
+
+El banco sin ventana usa WaveOut real con ganancia cero opcional.
+Prueba una primera voz devuelta y una segunda mezclada mientras
+el puente esta pausado. Al reanudarlo la segunda voz queda fuera
+del presupuesto de atraso y se registra perdida, no entregada.

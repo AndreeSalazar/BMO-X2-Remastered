@@ -1,4 +1,5 @@
 """Puente de diagnostico QMP. Lee solo el anillo PCM conocido del invitado."""
+from collections import deque
 from json import JSONDecodeError
 import re
 import struct
@@ -31,6 +32,12 @@ class Stream:
         self.published = addr("stream_head",8)
         self.trigger = addr("stream_trigger",8)
         self.meter_addr = addr("meter",24)
+        self.events_addr = addr("events",80) if plan.get("audio_events_version")==2 else None
+
+    def events(self):
+        require(self.events_addr is not None,"se necesita el recibo de Cabina Audio")
+        return sorted((e for e in struct.iter_unpack("<5Q",self.read(self.events_addr,80)) if e[0]),
+                      key=lambda e:e[0])
 
     def read(self, address, size):
         self.monitor.command("pmemsave",val=address,size=size,filename="audio-bridge.bin")
@@ -66,6 +73,128 @@ class Stream:
         return count
 
 
+class AudioRoute:
+    """Rangos por arranque. Cursor 0-based; el testigo invitado numera desde 1."""
+    def __init__(self, stream, output, history=512):
+        self.stream,self.output=stream,output
+        self.cursor=stream.head()
+        self.submitted=self.dropped=self.chunks=0
+        self.ranges=deque(maxlen=history)
+
+    def pump(self):
+        space=self.output.available()
+        if not space:
+            return
+        head=self.stream.head()
+        require(head>=self.cursor,"el invitado reinicio el flujo PCM")
+        if head-self.cursor>self.stream.max_lag:
+            next_block=head-self.stream.max_lag
+            self.ranges.append((self.cursor,next_block,0))
+            self.dropped+=next_block-self.cursor
+            self.cursor=next_block
+        n=self.stream.chunk
+        if head-self.cursor>=n:
+            pcm=self.stream.get(self.cursor,head,n)
+            if pcm is not None:
+                self.output.push(pcm)
+                self.chunks+=1
+                self.ranges.append((self.cursor,self.cursor+n,self.chunks))
+                self.submitted+=n
+                self.cursor+=n
+
+    def explain(self,event,head):
+        seq,_,state,first,last=event
+        require(seq>0 and 1<=state<=6 and (not first or first<=head) and
+                (not last or 0<first<=last<=head) and
+                (not first or state not in (4,6) or last>0),"recibo de voz incoherente")
+        row=dict(voice=seq,guest=state,first=first,last=last,bridge_read=0,
+                 awaiting_windows=0,returned=0,lost=0,waiting_bridge=0,unknown=0)
+        if not first:
+            return row
+        start,end=first-1,last or head
+        row["waiting_bridge"]=max(0,end-max(start,self.cursor))
+        prior=max(0,min(end,self.cursor)-start)
+        for a,b,ticket in self.ranges:
+            n=max(0,min(end,b)-max(start,a))
+            if not n:
+                continue
+            if ticket:
+                row["bridge_read"]+=n
+                row["returned" if ticket<=self.output.completed else "awaiting_windows"]+=n
+            else:
+                row["lost"]+=n
+        row["unknown"]=prior-row["bridge_read"]-row["lost"]
+        require(row["unknown"]>=0,"rango PCM duplicado")
+        return row
+
+
+def format_route(row):
+    guest={1:"PEDIDO",2:"ACEPTADO",3:"MEZCLANDO",4:"MEZCLADO",5:"RECHAZADO",6:"CORTADO"}[row["guest"]]
+    return (f"Cabina Ruta | voz {row['voice']} {guest} | "
+            f"puente leyo {row['bridge_read']} | devueltos por Windows {row['returned']} | "
+            f"pendientes del puente {row['waiting_bridge']} | en Windows {row['awaiting_windows']} | "
+            f"perdidos {row['lost']} | sin evidencia {row['unknown']}")
+
+
+def probe_route(stream,press,release,frames):
+    """Mismo puente y WinMM. Solo se suspende el lector, nunca el invitado."""
+    def until(get,description,step=None):
+        deadline=time.monotonic()+12
+        while time.monotonic()<deadline:
+            if step is not None:
+                step()
+            value=get()
+            if value:
+                return value
+            time.sleep(.005)
+        raise ValueError("Cabina Ruta: "+description)
+
+    with WaveOut(stream.chunk*stream.block_bytes) as output:
+        route=AudioRoute(stream,output)
+        def voice(seq,done=False):
+            for event in stream.events():
+                if event[0]==seq and (not done or event[2]==4):
+                    return event
+            return None
+
+        def fire(seq,step=None):
+            press()
+            try:
+                return until(lambda:voice(seq),"no se registro la voz",step)
+            finally:
+                release()
+
+        fire(1,route.pump)
+        first=until(lambda:voice(1,True),"primera mezcla incompleta",route.pump)
+        def delivered():
+            row=route.explain(first,stream.head())
+            if row["lost"] or row["unknown"]:
+                raise ValueError("Cabina Ruta: se perdieron bloques durante la referencia")
+            return row if row["returned"]==first[4]-first[3]+1 else None
+        normal=until(delivered,"Windows no devolvio la voz completa",route.pump)
+        start=frames()
+        until(lambda:frames()>=start+10,"la partida no avanzo antes del segundo disparo",route.pump)
+        # No mandar ni consumir PCM mientras se produce la segunda voz.
+        start=frames()
+        fire(2)
+        second=until(lambda:voice(2,True),"segunda mezcla incompleta con puente pausado")
+        waiting=route.explain(second,stream.head())
+        expected=second[4]-second[3]+1
+        require(waiting["waiting_bridge"]==expected and not waiting["lost"] and
+                not waiting["returned"] and frames()>start,"mezcla pendiente no demostrada")
+        # Dejar intencionalmente a la voz completa fuera del presupuesto de atraso.
+        until(lambda:stream.head()>=second[4]+stream.max_lag,"no avanzo el productor")
+        until(lambda:route.cursor>=second[4],"no se reanudo el puente",route.pump)
+        lost=route.explain(second,stream.head())
+        require(lost["lost"]==expected and not lost["waiting_bridge"] and
+                not lost["bridge_read"] and not lost["returned"] and
+                route.explain(first,stream.head())==normal,
+                "Cabina atribuyo entrega a bloques descartados")
+        require([e[0] for e in stream.events()]==[1,2],"voces extra en el ensayo")
+        return dict(normal=normal,waiting=waiting,lost=lost,
+                    game_kept_running=True,windows_returned_buffers=True,output_scope="winmm_not_speaker")
+
+
 def format_meter(raw):
     peaks,clipped,limited=struct.unpack("<3Q",raw)
     bars=[]
@@ -75,7 +204,7 @@ def format_meter(raw):
     return "  ".join(bars)+f"  RECORTES {clipped}  LIMITADOS {limited}"
 
 
-def listen(monitor, case, proc, layout, plan, ram_limit, meter=False):
+def listen(monitor, case, proc, layout, plan, ram_limit, meter=False, show_route=False):
     registers = monitor.command("human-monitor-command",**{"command-line":"info registers"})
     match = re.search(r"CR3=([0-9a-fA-F]+)",registers)
     require(match is not None,"CR3 no visible en puente PCM")
@@ -84,25 +213,23 @@ def listen(monitor, case, proc, layout, plan, ram_limit, meter=False):
     require(base%PAGE==0 and PAGE<=base<ram_limit-layout["doom_end"],
             "base fisica del puente PCM")
     stream = Stream(monitor,case,base,layout,plan)
-    cursor, dropped, submitted = stream.head(), 0, 0
-    chunk=stream.chunk
-    meter_due=0.0
-    with WaveOut(chunk*stream.block_bytes) as output:
+    meter_due=route_due=0.0
+    last_view=()
+    with WaveOut(stream.chunk*stream.block_bytes) as output:
+        route=AudioRoute(stream,output)
         print("Audio Windows listo. WASD para moverse, Ctrl o clic para disparar.",flush=True)
         while proc.poll() is None:
             try:
-                if output.available():
+                route.pump()
+                if show_route and time.monotonic()>=route_due:
+                    events=stream.events()
                     head=stream.head()
-                    require(head>=cursor,"el invitado reinicio el flujo PCM")
-                    if head-cursor>stream.max_lag:
-                        dropped+=head-cursor-stream.max_lag
-                        cursor=head-stream.max_lag
-                    if head-cursor>=chunk:
-                        pcm=stream.get(cursor,head,chunk)
-                        if pcm is not None:
-                            output.push(pcm)
-                            submitted+=chunk
-                            cursor+=chunk
+                    view=tuple(format_route(route.explain(event,head)) for event in events)
+                    for line in view:
+                        if line not in last_view:
+                            print(("\n" if meter else "")+line,flush=True)
+                    last_view=view
+                    route_due=time.monotonic()+.20
                 if meter and time.monotonic()>=meter_due:
                     print("\r"+format_meter(stream.read(stream.meter_addr,24)).ljust(108),
                           end="",flush=True)
@@ -113,4 +240,4 @@ def listen(monitor, case, proc, layout, plan, ram_limit, meter=False):
             time.sleep(.008)
     if meter:
         print()
-    print(f"Audio Windows: {submitted} bloques enviados, {dropped} descartados por atraso.")
+    print(f"Audio Windows: {route.submitted} bloques enviados, {route.dropped} descartados por atraso.")

@@ -24,6 +24,7 @@ class WaveOut:
         self.max_buffers = max_buffers
         self.buffer_bytes = buffer_bytes
         self.pending = []
+        self.completed = 0
         self.handle = PTR()
         dll = c.WinDLL("winmm")
         self.api = {}
@@ -49,6 +50,7 @@ class WaveOut:
             header, _ = self.pending[0]
             self.call("UnprepareHeader",self.handle,c.byref(header),c.sizeof(header))
             self.pending.pop(0)
+            self.completed += 1
         return self.max_buffers-len(self.pending)
 
     def push(self, pcm):
