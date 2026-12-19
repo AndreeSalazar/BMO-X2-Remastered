@@ -25,6 +25,7 @@
     "live_bench": "tools.desktop.live_bench",
     "live_surface": "tools.desktop.live_surface",
     "surface_bench": "tools.desktop.surface_bench",
+    "surface_frame": "tools.desktop.surface_frame",
     "surface_ipc": "tools.desktop.surface_ipc",
     "surface_rows": "tools.desktop.surface_rows",
     "tile_bench": "tools.desktop.tile_bench",
@@ -340,6 +341,10 @@
       "tools.amd.resident_bench",
       "tools.amd.resident_guard",
       "tools.input.input_bench"
+    ],
+    "tools.desktop.surface_frame": [
+      "tools.desktop.surface_rows",
+      "tools.platform.platform_contract"
     ],
     "tools.desktop.surface_guard": [
       "tools.platform.platform_contract"
@@ -873,6 +878,7 @@
     "tools.metal.usb_b_bench",
     "tools.amd.resident_bench",
     "tools.doom.doom_surface",
+    "tools.desktop.surface_frame",
     "tools.amd.recovery_checks",
     "tools.desktop.surface_bench",
     "tools.desktop.tile_bench",

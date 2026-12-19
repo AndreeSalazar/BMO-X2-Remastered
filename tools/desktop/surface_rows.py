@@ -80,7 +80,13 @@ def observe(m,case,labels,wanted):
     require(c_rgb!=a_rgb and qwords(23,1)==(0,),"pendiente o imagen repetida")
     require(qwords(24,1)[0]&0xffffffff==0xde00ab,"ultimo prestamo no reutilizado")
     require((case/"debug.log").read_text("ascii")=="K","fallo del invitado")
-    return dict(rgb=[a_rgb,b_rgb,c_rgb],qmp_key_wait_ms=[ms_a,ms_b,ms_c])
+    png="bmo-qemu-640x400.png"
+    m.command("screendump",filename=png,format="png")
+    shot=(case/png).read_bytes()
+    require(shot.startswith(bytes.fromhex("89504e470d0a1a0a")) and
+            struct.unpack_from(">II",shot,16)==(800,600),"captura PNG")
+    return dict(rgb=[a_rgb,b_rgb,c_rgb],qmp_key_wait_ms=[ms_a,ms_b,ms_c],
+                capture=png,capture_sha256=sha256(shot))
 
 
 def main():

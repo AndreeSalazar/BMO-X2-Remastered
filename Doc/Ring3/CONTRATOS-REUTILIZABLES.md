@@ -136,6 +136,26 @@ La vida del origen y la del cuadro visible siguen siendo distintas:
 un prestamo mayor por si solo no sustituye una salida que confirme
 cuando cambio de frente.
 
+El banco `python -B -m tools surface_frame` prueba primero ese prestamo
+completo entre dos procesos del **host**. La app escribe 250 paginas
+compartidas y el consumidor las mapea solo para leer. Los mensajes
+llevan secuencia y estado, no los pixeles. El consumidor toma una
+copia completa antes de confirmar CONSUMED una vez; la app reusa las
+250 paginas y la copia conserva el RGB. Verifica ocupado B, acuse de
+otra secuencia, intento de reescribir antes del acuse y acuse repetido.
+Las huellas RGB son las mismas del banco por filas. Los tiempos host
+y QEMU no son una comparacion de rendimiento.
+
+En el invitado se mantiene el perfil existente de una pagina por
+instancia. Para un prestamo completo en QEMU falta una reserva de
+marcos y sus permisos por contexto: RW/NX para la escritura, R/NX
+durante la lectura, sin hojas para el driver; retirar ambas vistas,
+invalidar traducciones y limpiar las 250 paginas antes de reusar el
+objeto. El banco host no demuestra esa autoridad de Ring 0. Tampoco
+resuelve la presentacion atomica. `surface_rows` guarda una captura
+PNG de C junto al informe: es una imagen sintetica del invitado, no
+una partida de Doom.
+
 ## Reloj monotono y espera
 
 - **Quien proporciona tiempo:** el servicio expone milisegundos monotonos
