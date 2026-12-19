@@ -149,3 +149,25 @@ publicacion del evento hasta que el consumidor vuelve a ejecutar.
   normal. Falta probar servicios de larga duracion con dispositivos.
 - Rojo para trasladar el banco Q35 a metal, modificar limites electricos,
   conceder DMA sin aislamiento o prometer mas FPS sin mediciones.
+
+## Control de SMT del coordinador
+
+`python -B -m tools master_scaling_plan --bsp 0` lee la topologia del bloque
+host de `Reports/amd-mp.json` y prepara un reparto. Usar el LAPIC del BSP
+observado y evidencia actual de esa placa antes de tomar medidas. El comando
+no modifica Ring 0, no ejecuta el ensayo y no demuestra rendimiento.
+
+- 5: un hilo en cada nucleo de trabajo.
+- 10: ambos hilos de esos cinco nucleos, con el hermano del MASTER libre.
+- 11: agregar solo el hermano del MASTER.
+
+Mantener iguales los 110 bloques de 256 enteros y verificar el total
+`396478720`. La prueba de anfitrion coteja bloque y suma por LAPIC contra
+las dos corridas normales del [banco QEMU 5/10/11](MASTER-SMP.md).
+La variante de reposo [AMD_LOCAL](SMP-LOCAL.md) prueba aparte el despertar.
+Esto verifica el reparto, no determina el mas rapido en el Ryzen. En el futuro
+ejecutor, descartar el calentamiento y repetir todos los ordenes previstos.
+Registrar bloques por segundo, latencia p95 de lote y espera del MASTER.
+Separar tiempo de ejecucion de tiempo de arranque y conservar errores y
+huella del ELF. Un hermano sin trabajo no debe quedar en espera activa durante
+la medicion fisica. No usar tiempos de TCG como prueba de mejora en metal.

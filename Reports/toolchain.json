@@ -3,6 +3,7 @@
     "amd_bench": "tools.amd.amd_bench",
     "local_bench": "tools.amd.local_bench",
     "master_bench": "tools.amd.master_bench",
+    "master_scaling_plan": "tools.amd.master_scaling_plan",
     "pair_bench": "tools.amd.pair_bench",
     "parked_bench": "tools.amd.parked_bench",
     "resident_bench": "tools.amd.resident_bench",
@@ -83,6 +84,9 @@
       "tools.core.resources",
       "tools.input.input_bench",
       "tools.platform.platform_contract"
+    ],
+    "tools.amd.master_scaling_plan": [
+      "tools.amd.amd_bench"
     ],
     "tools.amd.pair_bench": [
       "tools.amd.master_bench",
@@ -179,6 +183,9 @@
     "tools.amd.survey_contract": [
       "tools.metal.metal_contract",
       "tools.platform.platform_contract"
+    ],
+    "tools.amd.test_master_scaling_plan": [
+      "tools.amd.master_scaling_plan"
     ],
     "tools.amd.test_ryzen": [
       "tools.amd.ryzen_inventory",
@@ -553,6 +560,12 @@
     "tools.amd.amd_bench": [
       "tools/amd/amd_threads.ps1"
     ],
+    "tools.amd.master_scaling_plan": [
+      "Reports/amd-mp.json"
+    ],
+    "tools.amd.test_master_scaling_plan": [
+      "Reports/amd-master.json"
+    ],
     "tools.amd.pair_bench": [
       "tools/amd/pair_order.asm"
     ],
@@ -641,6 +654,7 @@
     "tools.services.services_bench",
     "tools.services.unified_bench",
     "tools.amd.master_bench",
+    "tools.amd.master_scaling_plan",
     "tools.desktop.display_bench",
     "tools.desktop.live_bench",
     "tools.amd.parked_bench",
@@ -648,6 +662,7 @@
     "tools.metal.usb_b_controls",
     "tools.amd.local_bench",
     "tools.amd.pair_bench",
+    "tools.amd.test_master_scaling_plan",
     "tools.desktop.apps_bench",
     "tools.amd.survey_bench",
     "tools.metal.quarantine_bench",
