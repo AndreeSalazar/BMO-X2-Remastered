@@ -17,6 +17,8 @@ EXTERNAL = {
     "tools.desktop.apps_qemu":["kernel/boot/limine.conf"],
     "tools.desktop.live_bench":["tools/desktop/live_preview.rs","kernel/manifest.json",
         "Reports/live-home.png","Reports/live-cabin.png","Reports/live-system.png","Reports/live-pointer.png"],
+    "tools.desktop.surface_ipc":["ring3/desktop/live_surface_ipc.rs","ring3/desktop/surface_ipc.rs","ring3/desktop/present_contract.rs",
+                                  "Reports/apps-baseline.json"],
     "tools.desktop.live_surface":["ring3/desktop/live_surface.rs","ring3/desktop/present_contract.rs",
                                   "tools/desktop/live_preview.rs"],
     "tools.desktop.live_qemu":["kernel/boot/limine.conf"],

@@ -46,10 +46,11 @@ def resume_map(role,blob,end):
 
 
 def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False, live=False, apps=False,
-             apps_recovery=False, apps_doom_preview=False, live_surface=False):
+             apps_recovery=False, apps_doom_preview=False, live_surface=False, apps_surface_ipc=False):
     require(not live_surface or live,"fixture requiere escritorio directo")
     require(not (apps_recovery or apps_doom_preview) or apps,"fixture requiere el perfil apps")
-    require(not (apps_recovery and apps_doom_preview),"fixtures incompatibles")
+    require(not apps_surface_ipc or apps,"fixture requiere apps")
+    require(sum((apps_recovery,apps_doom_preview,apps_surface_ipc))<=1,"fixtures incompatibles")
     ld=LLVM/"ld.lld.exe"
     clients={}
     limits=[]
@@ -71,7 +72,7 @@ def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False
                 flags += ["--cfg","app_recovery_demo"]
             if apps_doom_preview:
                 flags += ["--cfg","app_doom_preview"]
-            source = "ring3/desktop/live.rs"
+            source = "ring3/desktop/live_surface_ipc.rs" if apps_surface_ipc else "ring3/desktop/live.rs"
             limits.append("-DINPUT_APPS=1")
         run("rustc",*flags,"--out-dir",folder,"--crate-type=lib","--edition=2024","--target","x86_64-unknown-none","-Dwarnings",
             "-Copt-level=z","-Cpanic=abort","-Crelocation-model=static",

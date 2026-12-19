@@ -82,6 +82,35 @@ evidencia, no se reserva selector, slot ni bytes del kernel.
   confirmado](PRESENTACION.md) y conectar Doom a esta sesion. La
   confirmacion de ultima fila no es un page flip atomico.
 
+## Prestamo entre app y compositor por INVOKE (QEMU)
+
+`python -B -m tools surface_ipc` arranca una variante del
+[perfil apps](APLICACIONES.md). El compositor pide a la aplicacion
+ofrecer un cuadro; la app responde con una secuencia escalar. Los
+pixeles van en la pagina prestada, no en el argumento de la llamada.
+El banco usa una superficie de 8 x 8 XRGB (256 B) y la escala a 160 x 160.
+Los comandos OFFER, DRAW y CONSUMED son datos del protocolo en Ring 3,
+no nuevas operaciones de la puerta supervisora.
+
+1. F4 pide A. Un segundo DRAW y una confirmacion de otra secuencia se
+   rechazan mientras el origen esta pendiente. El compositor copia a
+   memoria privada y luego confirma CONSUMED. La app reusa el origen
+   con otro color antes del primer scanline; la salida conserva la copia.
+2. F5 trae la oferta B. Se fuerza ocupado antes de autorizar dibujo.
+   El banco exige el mismo estado de presentacion y el mismo RGB que A.
+3. F7 acepta C y repite consumo y reutilizacion del prestamo. F6 retira
+   el handle y pone las dos paginas privadas en cero. Al reabrir con F4,
+   la confirmacion que usa el handle retirado se deniega; la nueva app
+   tambien rechaza una confirmacion sin cuadro pendiente.
+
+Las capturas y el informe se guardan bajo la carpeta indicada por el
+banco. Se verifican el prestamo R/NX del gestor, ausencia del marco en
+la tabla del driver, vaciado del turno y retorno al buzon de entrada.
+Es un intercambio sincrono solicitado por el compositor, no un canal
+autonomo de eventos. El escritorio normal no cambia. No equivale a
+cargar Doom, prestar un cuadro de 640 x 400 ni cambiar de frente
+atomicamente.
+
 ## Reloj monotono y espera
 
 - **Quien proporciona tiempo:** el servicio expone milisegundos monotonos

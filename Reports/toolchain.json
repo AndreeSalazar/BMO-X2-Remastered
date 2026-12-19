@@ -25,6 +25,7 @@
     "live_bench": "tools.desktop.live_bench",
     "live_surface": "tools.desktop.live_surface",
     "surface_bench": "tools.desktop.surface_bench",
+    "surface_ipc": "tools.desktop.surface_ipc",
     "tile_bench": "tools.desktop.tile_bench",
     "workspace_bench": "tools.desktop.workspace_bench",
     "doom_abi": "tools.doom.doom_abi",
@@ -342,6 +343,13 @@
     "tools.desktop.surface_guard": [
       "tools.platform.platform_contract"
     ],
+    "tools.desktop.surface_ipc": [
+      "tools.desktop.live_bench",
+      "tools.desktop.refresh",
+      "tools.input.input_bench",
+      "tools.input.input_contract",
+      "tools.platform.platform_contract"
+    ],
     "tools.desktop.tile_bench": [
       "tools.amd.pair_bench",
       "tools.amd.pair_contract",
@@ -581,6 +589,12 @@
       "Reports/live-cabin.png",
       "Reports/live-system.png",
       "Reports/live-pointer.png"
+    ],
+    "tools.desktop.surface_ipc": [
+      "ring3/desktop/live_surface_ipc.rs",
+      "ring3/desktop/surface_ipc.rs",
+      "ring3/desktop/present_contract.rs",
+      "Reports/apps-baseline.json"
     ],
     "tools.desktop.live_surface": [
       "ring3/desktop/live_surface.rs",
@@ -837,6 +851,7 @@
     "tools.doom.doom_iwad",
     "tools.desktop.apps_bench",
     "tools.desktop.live_surface",
+    "tools.desktop.surface_ipc",
     "tools.doom.doom_preview",
     "tools.amd.survey_bench",
     "tools.metal.quarantine_bench",
