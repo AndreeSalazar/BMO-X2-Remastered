@@ -33,6 +33,25 @@ pub fn event(view: &mut Spaces, word: u64, rx: u64) -> Damage {
     } else {
         Damage::PANEL
     };
+    #[cfg(app_doom_preview)]
+    let (page,word) = {
+        let full = view.page == 0 && view.active();
+        if page != view.page && (page == 0 || full) { damage = Damage::FULL; }
+        if word == 0x1011e && view.super_held() && view.page == 0 && !full {
+            (0, 0x1013d)
+        } else if page == view.page && full {
+            if word == 0x10129 || word == 0x1013f {
+                (page, 0x1013f)
+            } else {
+                return Damage::NONE;
+            }
+        } else if page == view.page && view.page == 0 && word == 0x1013e {
+            return damage;
+        } else {
+            (page,word)
+        }
+    };
+    #[cfg(not(app_doom_preview))]
     if page==view.page && view.seat().panel!=0 { return damage; }
     let x = view.seat().x as i32 - LEFT;
     let y = view.seat().y as i32 - TOP;
@@ -44,6 +63,8 @@ pub fn event(view: &mut Spaces, word: u64, rx: u64) -> Damage {
             0x1013d..=0x1013f => {
                 if *slot==0 && word==0x1013f { return Damage::NONE; }
                 damage = Damage::APP;
+                #[cfg(app_doom_preview)]
+                if index == 0 { damage = Damage::FULL; }
                 if *slot!=0 {
                     let stale = *slot as u64;
                     expect(request(stale,2,0,1),0);
@@ -101,6 +122,15 @@ pub extern "C" fn run(reply: u64, cmd: u64) -> ! {
         let kind = 0x402000 as *mut u64;
         let buffer = &mut *(TILE as *mut [u32;1024]);
         let mut dirty = 0u32;
+        #[cfg(app_doom_preview)]
+        if cmd == 1 && reply & 15 == 0 {
+            let data: &[u8;564] = include_bytes!(env!("BMO_DOOM_PREVIEW"));
+            core::arch::asm!("cld", "rep movsd",
+                inout("rsi") data.as_ptr()=>_, inout("rdi") buffer.as_mut_ptr()=>_,
+                inout("rcx") (data.len()/4)=>_, options(nostack));
+            let _ = request(reply,1,0,1);
+            core::arch::asm!("ud2",options(noreturn))
+        }
         if cmd==1 || cmd==2 {
             if kind.read_volatile()!=0 || buffer.iter().any(|v| *v!=0) {
                 core::arch::asm!("ud2",options(noreturn))
@@ -113,8 +143,6 @@ pub extern "C" fn run(reply: u64, cmd: u64) -> ! {
                     if (x/4+y/4)%2==0 { 0x272b51 } else { 0x383963 }
                 } else { bar(x,y,4+(x/4*7)%23) };
             }
-            #[cfg(app_doom_preview)]
-            if cmd==1 { doom_preview(buffer); }
         } else if cmd>=0x10000 {
             let col = (cmd as usize & 31)/4;
             let row = (cmd as usize>>8)&31;
@@ -135,18 +163,16 @@ pub extern "C" fn run(reply: u64, cmd: u64) -> ! {
     }
 }
 
-// Solo la variante de QEMU. Los datos se generan fuera del repositorio.
+// Una pagina R/NX: paleta XRGB y filas de 40 indices de cuatro bits.
 #[cfg(app_doom_preview)]
-fn doom_preview(buffer: &mut [u32;1024]) {
-    let data: &[u8;352] = include_bytes!(env!("BMO_DOOM_PREVIEW"));
-    for (i,pixel) in buffer.iter_mut().enumerate() {
-        let x = (i%32)*3/4;
-        let y = (i/32)*3/4;
-        let sample = data.get(64+y*12+x/2).copied().unwrap_or(0) >> ((x%2)*4);
-        let palette = (sample as usize & 15)*4;
-        if let Some([blue,green,red,_]) = data.get(palette..palette+4) {
-            *pixel = u32::from_le_bytes([*blue,*green,*red,0]);
-        }
+#[inline(never)]
+pub fn doom_full(line: &mut [u32;800], y: i32) {
+    let src = unsafe { &*(TILE as *const [u32;141]) };
+    let start = 16 + (y as usize / 24)*5;
+    for (x, run) in line.chunks_exact_mut(20).enumerate() {
+        let word = src.get(start+x/8).copied().unwrap_or(0);
+        let color = ((word >> ((x%8)*4)) & 15) as usize;
+        run.fill(src.get(color).copied().unwrap_or(0));
     }
 }
 

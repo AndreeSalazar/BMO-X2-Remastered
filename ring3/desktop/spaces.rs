@@ -36,6 +36,9 @@ impl Spaces {
         self.tokens.get(self.page as usize).copied().unwrap_or(0)!=0
     }
 
+    #[cfg(app_doom_preview)]
+    pub fn super_held(&self) -> bool { self.held & 0x600 != 0 }
+
     #[cfg(apps)]
     pub fn left_held(&self) -> bool { self.held & (1<<14) != 0 }
 
@@ -63,9 +66,13 @@ impl Spaces {
         } else if word >> 9 == 0x80 {
             match code {
                 0x59..=0x61 => code - 0x59,
+                #[cfg(app_doom_preview)]
+                0x1e => 15,
                 0xe3 => 9,
                 0xe7 => 10,
+                #[cfg(not(app_doom_preview))]
                 0x3b | 0x3c => code - 0x3b + 11,
+                #[cfg(not(app_doom_preview))]
                 0x29 => 13,
                 _ => return false,
             }
@@ -80,14 +87,19 @@ impl Spaces {
         if old & bit != 0 { return false; }
         let target = match id {
             0..=8 if old & 0x600 != 0 => id,
+            #[cfg(app_doom_preview)]
+            15 if old & 0x600 != 0 => 0,
             11..=13 => id,
+            #[cfg(not(app_doom_preview))]
             14 if s.y < 48 && (514..638).contains(&s.x) => 11,
+            #[cfg(not(app_doom_preview))]
             14 if s.y < 48 && (654..790).contains(&s.x) => 12,
             14 if (529..569).contains(&s.y) && (177..621).contains(&s.x) => {
                 let d = (s.x-177) as u16;
                 if d%50 >= 44 { return false; }
                 (d/50) as u8
             }
+            #[cfg(not(app_doom_preview))]
             14 if !(166..634).contains(&s.x) || !(167..375).contains(&s.y) => 13,
             _ => return false,
         };

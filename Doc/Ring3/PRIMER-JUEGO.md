@@ -56,13 +56,19 @@ python -B -m tools doom_preview
 python -B -m tools doom_preview --show
 ```
 
-El motor de Windows genera un cuadro real de Freedoom. El banco prepara
-una muestra de 24 por 24 con paleta de 16 colores. En QEMU, la app Rust
-de prueba descomprime la muestra en su superficie de 32 por 32, con
-el mismo contrato de prestamo que Pixel. Con `--show`, F4 presenta el
-cuadro y F6 lo retira; F5 conserva la app Barras. El banco automatico
-comprueba la RAM y los pixeles, abre Barras en otro espacio, vuelve al
-cuadro anterior y valida su retirada sin borrar al vecino.
+El motor de Windows genera un cuadro real de Freedoom. La app Rust de
+prueba conserva una muestra de 40 por 25 y 16 colores en una pagina
+prestada. El compositor corrige la proporcion original de Doom a 4:3
+y cubre los 800 por 600 pixeles del invitado sin recortar ni mostrar el
+escritorio. No cambia el modo de video.
+
+Con QEMU enfocado, **Super + 1** (fila superior del teclado; Super es la
+tecla Windows) abre el cuadro en el primer espacio. **Esc** o **F6**
+retiran su superficie y devuelven el escritorio. Si Windows intercepta
+Super, F4 abre el cuadro desde el primer espacio. Super y el teclado
+numerico conservan el cambio de espacio; F5 abre Barras en los demas.
+El banco comprueba los 480000 pixeles, el cambio de foco, ambos
+modificadores Super y la retirada sin borrar el espacio vecino.
 
 El ELF normal de escritorio conserva su huella. Para la variante se
 regenera el mapa de retornos del cliente y se exige el mismo codigo de

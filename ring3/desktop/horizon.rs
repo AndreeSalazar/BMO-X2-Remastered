@@ -60,6 +60,11 @@ impl Canvas<'_> {
 
     #[inline(never)]
     pub fn draw(&mut self, view: &Spaces) {
+        #[cfg(app_doom_preview)]
+        if view.page == 0 && view.active() {
+            crate::instances::doom_full(self.line, self.y);
+            return;
+        }
         let seat = view.seat();
         let y = self.y;
         let p = view.page as i32;
@@ -71,7 +76,10 @@ impl Canvas<'_> {
         self.rect(24,19,9,9,INK);
         #[cfg(apps)]
         {
+            #[cfg(not(app_doom_preview))]
             self.label(165,20,1,"F4 PIXEL / F5 BARRAS / F6 CERRAR",MINT);
+            #[cfg(app_doom_preview)]
+            self.label(165,20,1,"SUPER 1 DOOM / ESC VOLVER",MINT);
             if view.active() {
                 self.rect(304,168,192,220,INK);
                 self.rect(304,168,192,3,color);
@@ -80,7 +88,9 @@ impl Canvas<'_> {
             }
         }
         self.label(50,17,2,"BMO-X2_R",ICE);
+        #[cfg(not(app_doom_preview))]
         self.label(522,17,2,"F2 CABINA",if seat.panel==1 { MINT } else { ICE });
+        #[cfg(not(app_doom_preview))]
         self.label(662,17,2,"F3 SISTEMA",if seat.panel==2 { MINT } else { ICE });
         self.label(359,497,2,"ESPACIO",color);
         for n in 0..9 {
@@ -90,6 +100,7 @@ impl Canvas<'_> {
             self.rect(x,529,44,40,if on { color } else { 0x222240 });
             self.label(x+17,542,2,label,if on { INK } else { ICE });
         }
+        #[cfg(not(app_doom_preview))]
         if seat.panel != 0 {
             self.rect(166,167,468,208,INK);
             self.rect(166,167,468,4,color);

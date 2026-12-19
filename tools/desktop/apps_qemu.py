@@ -169,15 +169,48 @@ def exercise(m,case,proc,l,name,preview=None):
         result["changed_rows"] = after[4]
     elif name=="doom_preview":
         tile,rgb = preview
-        token = key("f4")[5]
-        require(token==0x10010 and page(24)==tile,"muestras de Doom en Ring 3")
+
+        def shot(pixels, label=None):
+            m.command("screendump",filename="view.ppm")
+            raw = (case/"view.ppm").read_bytes()
+            require(raw[:15]==b"P6\n800 600\n255\n" and (raw[15:]==rgb)==pixels,
+                    "cuadro completo de Doom")
+            if label:
+                m.command("screendump",filename=label+".png",format="png")
+                result["pictures"][label] = sha256((case/(label+".png")).read_bytes())
+                result["screens"].append(sha256(raw[15:]))
+
+        def super_one(side="meta_l"):
+            send("key",down=True,key=dict(type="qcode",data=side))
+            key("1")
+            return send("key",down=False,key=dict(type="qcode",data=side))
+
+        require(key("1")[5]==0 and not any(page(24)),"1 sin Super no lanza Doom")
+        require(switch(1)[2]&255==1 and key("f5")[5]==0x10011,"alta del vecino")
         send("rel",axis="x",value=112)
-        picture(1,False,"doom-en-ring3",rgb=rgb)
-        switch(1)
-        require(key("f5")[5]==0x10011,"alta del vecino")
-        require(switch(0)[5]==token and page(24)==tile,"cuadro perdido al volver")
-        picture(1,False,rgb=rgb)
-        require(key("f6")[5]==0 and not any(page(23,2)) and any(page(26)),"retirada del cuadro")
+        neighbor = page(26)
+        info = super_one()
+        token = info[5]
+        require(info[2]&255==0 and info[4]==600 and token==0x10010 and page(24)==tile,
+                "Super + 1 publica todas las filas")
+        pt = struct.unpack("<512Q",page(8))
+        require(pt[43]&4==0 and field("service_view")==0x8000000000000005|(base+24*PAGE),
+                "Doom R/NX, video solo supervisor")
+        send("rel",axis="x",value=112)
+        shot(True,"doom-pantalla-completa")
+        require(super_one()[5]==token and page(24)==tile,"atajo repetido cambia instancia")
+        require(switch(1)[5]==0x10011 and page(26)==neighbor,"vecino alterado")
+        picture(2,False)
+        info = super_one("meta_r")
+        require(info[5]==token and info[4]==600 and page(24)==tile,"cuadro perdido al volver")
+        shot(True)
+        info = key("esc")
+        require(info[5]==0 and info[4]==600 and not any(page(23,2)) and page(26)==neighbor,
+                "Escape restaura escritorio y retira la superficie")
+        shot(False)
+        require(super_one()[5]==0x20010,"reapertura de Doom")
+        shot(True)
+        require(key("f6")[5]==0 and not any(page(23,2)),"F6 retira Doom")
     elif name=="recovery_demo":
         pixel = key("f4")[5]
         require(pixel==0x10010,"alta Pixel")

@@ -56,8 +56,9 @@ running inside BMO-X2_R or a MASTER scaling result.
 
 To check the BMO side, first run `python -B -m tools doom_host --memory-wad`,
 then `python -B -m tools doom_preview`. The QEMU guest presents a reduced
-frame from the reference game, keeps it across a workspace switch and
-clears it on close. Add `--show` and press F4 to see it in the guest.
+frame from the reference game at 800x600 and keeps it across a workspace
+switch. Add `--show` and press Super + 1 (number row) for full screen,
+then Esc to return to the desktop.
 The engine still runs on Windows; this checks Ring 3 presentation only.
 
 ### What Ring 3 can change today

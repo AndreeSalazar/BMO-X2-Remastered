@@ -2,7 +2,6 @@
 import argparse
 import json
 import os
-import struct
 import tempfile
 from pathlib import Path
 
@@ -15,7 +14,7 @@ from tools.input.input_bench import boot, verify_trace
 from tools.input.input_contract import analyze, assemble, dependencies
 from tools.platform.platform_contract import PAGE, ROOT, require, sha256
 
-SIDE = 24
+WIDTH, HEIGHT = 40, 25
 
 
 def samples(data):
@@ -23,9 +22,9 @@ def samples(data):
     pixels = data[len(header):]
     require(data.startswith(header) and len(pixels)==640*400*3,"cuadro de referencia incorrecto")
     points = []
-    for y in range(SIDE):
-        for x in range(SIDE):
-            px,py = (2*x+1)*640//(2*SIDE),(2*y+1)*400//(2*SIDE)
+    for y in range(HEIGHT):
+        for x in range(WIDTH):
+            px,py = (2*x+1)*640//(2*WIDTH),(2*y+1)*400//(2*HEIGHT)
             idx = 3*(py*640+px)
             points.append(tuple(pixels[idx:idx+3]))
     return points
@@ -52,10 +51,10 @@ def encode(points):
     packed = bytes(ids[k]|ids[k+1]<<4 for k in range(0,len(ids),2))
     table = b"".join(bytes((b,g,r,0)) for r,g,b in palette)
     # Oraculo sin decodificar los nibbles: usa los indices calculados antes de empaquetar.
-    colors = [palette[ids[(y*SIDE//32)*SIDE+x*SIDE//32]] for y in range(32) for x in range(32)]
-    tile = b"".join(struct.pack("<I",r<<16|g<<8|b) for r,g,b in colors)
-    crop = b"".join(b"".join(bytes(p)*5 for p in colors[j:j+32])*5 for j in range(0,len(colors),32))
-    return table+packed,tile,crop
+    colors = [palette[n] for n in ids]
+    screen = b"".join(b"".join(bytes(p)*(800//WIDTH) for p in colors[j:j+WIDTH])*(600//HEIGHT)
+                      for j in range(0,len(colors),WIDTH))
+    return table+packed,screen
 
 
 def fixture(folder,image,normal_labels,preview):
@@ -86,7 +85,7 @@ def fixture(folder,image,normal_labels,preview):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--show",action="store_true",help="abrir QEMU; F4 presenta la muestra")
+    parser.add_argument("--show",action="store_true",help="abrir QEMU; Super+1 presenta la muestra")
     args = parser.parse_args()
     source_lines(ROOT)
     source = LAB/"ram-wad-output"
@@ -96,7 +95,7 @@ def main():
             and report.get("frame_sha256")==sha256(frame),"ejecutar primero doom_host --memory-wad")
     folder = Path(tempfile.mkdtemp(prefix="doom-preview-",dir=ROOT/"build/host"))
     print(folder,flush=True)
-    data,tile,crop = encode(samples(frame))
+    data,screen = encode(samples(frame))
     preview = folder/"preview.bin"
     preview.write_bytes(data)
     _,image,normal_labels = build(folder,apps=True)
@@ -105,7 +104,7 @@ def main():
         boot(folder/"live",blob,None,interactive=True)
         return
     def observe(m,case,proc):
-        return exercise(m,case,proc,l,"doom_preview",(tile,crop))
+        return exercise(m,case,proc,l,"doom_preview",(data.ljust(PAGE,b"\0"),screen))
     case = folder/"doom_preview"
     row = boot(case,blob,observe)
     verify_trace(case,case.name,row)
@@ -116,7 +115,7 @@ def main():
                source_frame_sha256=sha256(frame),sample_sha256=sha256(data),
                base_image_sha256=sha256(image),preview_image_sha256=sha256(blob),result=row)
     (folder/"report.json").write_text(json.dumps(out,indent=2)+"\n","ascii",newline="\n")
-    print("GREEN QEMU: cuadro Doom presentado, conservado y retirado en Ring 3.")
+    print("GREEN QEMU: cuadro Doom de 800x600 presentado, conservado y retirado en Ring 3.")
     print("El motor se ejecuto en Windows; el cliente invitado solo presenta su cuadro.")
 
 
