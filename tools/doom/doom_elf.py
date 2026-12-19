@@ -9,9 +9,10 @@ import tempfile
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 
-from tools.doom.doom_abi import PORT, symbols
+from tools.doom.doom_abi import symbols
 from tools.doom.doom_host import LAB, PIN
-from tools.doom.native_c import DIAG, DIAG_UNITS, LIBC, PORTABLE, WAD_STDIO, compile_guest, compiler
+from tools.doom.native_c import DIAG, DIAG_UNITS, DOOM_PORT, DOOM_SERVICES, LIBC, PORTABLE, WAD_STDIO
+from tools.doom.native_c import compile_guest, compiler
 from tools.platform.platform_contract import LLVM, ROOT, require, run, sha256
 
 MUSL = "musl-1.2.5"
@@ -105,16 +106,19 @@ def build(folder, archive):
 
     with ThreadPoolExecutor(max_workers=4) as pool:
         objects = list(pool.map(compile_one,units))
-    runtime = ("tools/doom/heap.c","tools/doom/heap_runtime.c","tools/doom/wad_stdio.c")+PORTABLE+DIAG_UNITS
+    runtime = ("tools/doom/heap.c","tools/doom/heap_runtime.c","tools/doom/wad_stdio.c")+PORTABLE+DIAG_UNITS+("tools/doom/doom_port.c",)
     objects.extend(compile_guest(obj,src) for src in runtime)
     out = folder/"doomcore.o"
     run(LLVM/"ld.lld.exe","-m","elf_x86_64","-r",*objects,"-o",out)
     imports = symbols([out])
-    require(PORT<=imports.keys() and "doomgeneric_Create" not in imports and
+    require(DOOM_SERVICES=={s for s in imports if s.startswith("bmo_doom_")}
+            and not DOOM_PORT & imports.keys() and "doomgeneric_Create" not in imports and
             "bmo_wad_read" not in imports,"ABI incompleta o lector faltante")
     require(not ({"malloc","calloc","realloc","free"}|LIBC|WAD_STDIO|DIAG|{"stdout","stderr"}) & imports.keys(),"rutinas C no resueltas")
     defined = run(LLVM/"llvm-nm.exe","--defined-only",out)
-    for name in ("bmo_lend_iwad","bmo_wad_read","bmo_runtime_heap_bind","bmo_stdio_bind","doomgeneric_Create","doomgeneric_Tick"):
+    exports = {"bmo_lend_iwad","bmo_wad_read","bmo_runtime_heap_bind","bmo_stdio_bind",
+               "doomgeneric_Create","doomgeneric_Tick"} | DOOM_PORT
+    for name in sorted(exports):
         require(any(ln.endswith(" T "+name) for ln in defined.splitlines()),"simbolo "+name)
     require(all(any(ln.endswith(" "+name) for ln in defined.splitlines()) for name in ("stdout","stderr")),
             "canales locales de diagnostico no enlazados")

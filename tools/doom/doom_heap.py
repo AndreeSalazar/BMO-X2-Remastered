@@ -1,4 +1,4 @@
-"""Prueba el asignador y sus cuatro funciones C dentro de CPL3, solo QEMU."""
+"""Prueba componentes C de Doom dentro de CPL3, solo QEMU."""
 import argparse
 import json
 import struct
@@ -8,7 +8,7 @@ from pathlib import Path
 import capstone as cs
 from tools.desktop.display_bench import build, machine, observe
 from tools.desktop.display_contract import CLIENT, USER, decode, inspect_ops, stack_depth
-from tools.doom.native_c import DIAG, DIAG_UNITS, LIBC, PORTABLE, compile_guest, display_client_script
+from tools.doom.native_c import DIAG, DIAG_UNITS, DOOM_PORT, LIBC, PORTABLE, compile_guest, display_client_script
 from tools.input.input_bench import boot
 from tools.platform.platform_contract import LLVM, PAGE, ROOT, require, run, sha256
 
@@ -17,11 +17,14 @@ GATE = "57524889f74889d64889cae85e5f89c2b8010000000f050f0b"
 WRAPPERS = {"malloc","calloc","realloc","free"}
 
 
-def client(folder, use_libc, use_diag=False):
-    target = "diag_probe" if use_diag else "libc_probe" if use_libc else "heap_probe"
+def client(folder, use_libc, use_diag=False, use_port=False):
+    target = "doom_port_probe" if use_port else "diag_probe" if use_diag else "libc_probe" if use_libc else "heap_probe"
     units = (f"tools/doom/{target}.c",)
     flags = ["-DBMO_HEAP_FIXTURE"]
-    if use_diag:
+    if use_port:
+        units += ("tools/doom/doom_port.c",)
+        flags += ["-DBMO_DG_FIXTURE","-ffunction-sections","-fno-jump-tables"]
+    elif use_diag:
         units += DIAG_UNITS+(PORTABLE[0],PORTABLE[1],"tools/doom/heap.c","tools/doom/heap_runtime.c")
         flags += ["-DBMO_DIAG_FIXTURE","-ffunction-sections","-fno-jump-tables"]
     else:
@@ -48,7 +51,7 @@ def client(folder, use_libc, use_diag=False):
             "seccion RX, constantes R/NX o puerta de CPL3")
     available = {ln.split()[-1] for ln in
                  run(LLVM/"llvm-nm.exe","--defined-only",elf).splitlines() if " T " in ln}
-    needed = DIAG if use_diag else LIBC|{"malloc","free"} if use_libc else WRAPPERS
+    needed = DOOM_PORT if use_port else DIAG if use_diag else LIBC|{"malloc","free"} if use_libc else WRAPPERS
     require(needed<=available,"rutas C descartadas")
     cpu = cs.Cs(cs.CS_ARCH_X86,cs.CS_MODE_64)
     cpu.detail = True
@@ -79,14 +82,15 @@ def candidate(base,data,mode,l):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     group = p.add_mutually_exclusive_group()
+    group.add_argument("--port",action="store_true",help="probar los seis callbacks contra servicios de prueba")
     group.add_argument("--diag",action="store_true",help="probar el registro privado con formatos acotados")
     group.add_argument("--libc",action="store_true",help="probar el subconjunto de memoria y cadenas")
     args = p.parse_args()
-    prefix = "doom-diag-" if args.diag else "doom-libc-" if args.libc else "doom-heap-"
+    prefix = "doom-port-" if args.port else "doom-diag-" if args.diag else "doom-libc-" if args.libc else "doom-heap-"
     folder = Path(tempfile.mkdtemp(prefix=prefix,dir=ROOT/"build/host")).relative_to(ROOT)
     print(folder,flush=True)
     stats,l,cases = build(folder)
-    data,client_pin = client(folder,args.libc,args.diag)
+    data,client_pin = client(folder,args.libc,args.diag,args.port)
     normal = cases["home"][0]
     good = candidate(normal,data,0,l)
     lean = candidate(normal,data,1,l)
@@ -99,6 +103,9 @@ def main():
     if args.diag:
         rgb = bytes.fromhex("c01742000018000012")+bytes(len(rgb)-9)
         trials = (("diag",good,"S",rgb,1014),)
+    if args.port:
+        rgb = bytes.fromhex("3f80c0000001000003")+bytes(len(rgb)-9)
+        trials = (("port",good,"S",rgb,1014),)
     for name,blob,mark,pixels,turns in trials:
         case = (folder/name).resolve()
         def watch(m,c,p):
@@ -110,10 +117,12 @@ def main():
         require("amdvi_" not in (case/"trace").read_text(),"DMA no esperado")
         print(name,mark,turns,flush=True)
     (folder/"report.json").write_text(json.dumps(dict(state="qemu",motor_in_guest=False,
-        normal_sha256=stats["sha256"],client=client_pin,arena=0 if args.diag else 64 if args.libc else 1024*1024,
+        normal_sha256=stats["sha256"],client=client_pin,arena=0 if args.diag or args.port else 64 if args.libc else 1024*1024,
         slots=128,cases=rows),
         indent=2)+"\n","ascii",newline="\n")
-    if args.diag:
+    if args.port:
+        print("GREEN QEMU: seis callbacks CPL3 con reloj, entrada y compositor simulados.")
+    elif args.diag:
         print("GREEN QEMU: diagnostico CPL3, formato SysV y rechazo de escritura fuera del registro.")
     elif args.libc:
         print("GREEN QEMU: 17 rutinas de memoria, cadenas y enteros ejercitadas en Ring 3.")

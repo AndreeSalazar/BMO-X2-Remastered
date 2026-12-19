@@ -216,6 +216,26 @@ callbacks de DoomGeneric, decimales/lectura de configuracion y la ruta
 explicita de salida y de operaciones no soportadas de archivos. Nada de
 esto ya inicia una partida ni publica cuadros del motor invitado.
 
+### Adaptador DoomGeneric (QEMU, servicios de prueba)
+
+`python -B -m tools doom_heap --port` ejecuta las seis funciones
+`DG_*` en CPL3, con un proveedor de reloj, teclado y video del banco.
+Prueba el retorno en 32 bits del reloj de 64 bits, una lectura anterior,
+y una espera delegada; pulsacion y liberacion sin consumir al recibir
+punteros nulos; y titulo ASCII acotado. El proveedor compara los 256000
+pixeles de un cuadro XRGB de 640 por 400 y rechaza un ultimo pixel
+incorrecto. Registra un cuadro consumido y tres descartes: sin buffer,
+compositor ocupado y cuadro incorrecto. Solo publica el recibo del banco.
+
+Cliente del banco: 1287 bytes RX y 208 bytes de pila verificada. Misma puerta
+terminal y supervisor del perfil display; sin nuevas syscalls.
+`doom_elf` enlaza los seis callbacks y deja 11 simbolos pendientes:
+cuatro del proveedor real de Ring 3 (leer reloj, ceder por plazo,
+consumir tecla, entregar cuadro) y siete del runtime C. El proveedor de
+prueba no entra en el ELF del motor. Sigue faltando enlazar/cargar el
+motor como proceso invitado con heap, pila y estado de CPU propios.
+No hay partida ni FPS medidos.
+
 ## Orden para QEMU
 
 1. **Superficie persistente.** El [escritorio](ESCRITORIO-QEMU.md)
