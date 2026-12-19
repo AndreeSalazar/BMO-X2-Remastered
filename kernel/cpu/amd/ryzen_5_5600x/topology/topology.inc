@@ -76,6 +76,24 @@ sample:
 .timed_clock:
     mov ecx, r11d
 %endif
+%ifdef AMD_REST
+    ; El bit describe la instruccion. El banco no la usa bajo hipervisor.
+    cmp r8d, [leader]
+    je .rest_checked
+    bt r10d, 31
+    jc .rest_virtual
+    bt ecx, 29
+    jnc .rest_checked
+    mov dword [r9+REST_MODE], 1
+    jmp .rest_checked
+.rest_virtual:
+%ifdef AMD_REST_MODEL
+    cmp r8d, 1
+    jne .rest_checked
+    mov dword [r9+REST_MODE], 2
+%endif
+.rest_checked:
+%endif
     bt ecx, 22
     jnc .virtual
     mov eax, 0x8000001e

@@ -21,6 +21,18 @@
 %define COUNT 32
 %define COMMAND 64
 %define HISTORY 128
+%ifdef AMD_REST
+    %ifndef AMD_TIMING
+        %error "reposo solo en la sonda de tiempos"
+    %endif
+    %define REST_MODE 36
+    %define REST_ENTERED 40
+    %define REST_RACES 44
+    %define REST_EMPTY 48
+    %define REST_FALLBACK 52
+    %define REST_ARMED 56
+    %define REST_CLOCKS 8192
+%endif
 %if THREADS != 12 || ROUNDS > 65535 || HISTORY+8*ROUNDS > PAGE || TOTAL > 0x7fffffff
     %error "perfil fuera de limites"
 %endif

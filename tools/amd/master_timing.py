@@ -18,6 +18,8 @@ from tools.input.input_bench import boot
 from tools.platform.platform_contract import H, LLVM, PAGE, ROOT, require, run, sha256
 
 CONFIG=ROOT/"kernel/boot/ryzen_timing.conf"
+REST_SOURCE=DIR+"diagnostics/timing_wait.inc"
+REST_FIELDS=struct.Struct("<6I")
 SOURCES=[DIR+p for p in ("bootstrap/boot.asm","identity/profile.inc","topology/topology.inc",
     "smp/master.inc","smp/worker.inc","diagnostics/timing.inc","diagnostics/timing_data.inc",
     "bootstrap/boot.ld")]+["kernel/entry/limine.inc","kernel/metal/display.inc","kernel/metal/font.inc"]
@@ -32,15 +34,21 @@ ALLOWED=set(("add and bt bts call cld cli cmovb cmp cpuid dec div hlt imul inc j
              "stosd sub test xor").split())
 
 
-def assemble(folder):
+def assemble(folder,rest=False,model=False):
+    require(not model or rest,"modelo solo con reposo")
     folder.mkdir()
     obj=folder/"timing.o"
+    flags=["-DAMD_REST=1"] if rest else []
+    if model:
+        flags.append("-DAMD_REST_MODEL=1")
     run("nasm","-Wall","-Werror","-w-reloc-rel-dword","-DAMD_MASTER=1","-DAMD_TIMING=1",
-        "-I","kernel/","-f","elf64","-MD",folder/"asm.d","-MT","timing.o",
+        *flags,"-I","kernel/","-f","elf64","-MD",folder/"asm.d","-MT","timing.o",
         DIR+"bootstrap/boot.asm","-o",obj)
     paths=(folder/"asm.d").read_text().replace("\\\n"," ").split()[2:]
-    require(set(paths)==set(SOURCES)-{DIR+"bootstrap/boot.ld"} and len(paths)==len(SOURCES)-1,
-            "dependencias NASM no previstas")
+    sources=set(SOURCES)-{DIR+"bootstrap/boot.ld"}
+    if rest:
+        sources.add(REST_SOURCE)
+    require(set(paths)==sources and len(paths)==len(sources),"dependencias NASM no previstas")
     args=[LLVM/"ld.lld.exe","-T",DIR+"bootstrap/boot.ld","-z","max-page-size=4096",
           "--build-id=none",obj]
     run(*args,"-o",folder/"symbols.elf")
@@ -53,7 +61,7 @@ def assemble(folder):
     return (folder/"entry.elf").read_bytes(),labels
 
 
-def inspect(image,l):
+def inspect(image,l,rest=False):
     size=l["code_end"]
     require(image[:7]==b"\x7fELF\x02\x01\x01" and l["_start"]==0 and 0<size<=PAGE
             and struct.unpack_from("<HHIQQ",image,16)==(2,62,1,H,64)
@@ -69,8 +77,19 @@ def inspect(image,l):
     ops=list(decoder.disasm(raw,0))
     starts={i.address for i in ops}
     require(sum(i.size for i in ops)==size,"RX no decodificable")
+    wait_ops=[i for i in ops if i.mnemonic in ("monitorx","mwaitx")]
+    require([i.bytes.hex() for i in wait_ops]==(["0f01fa","0f01fb"] if rest else []),
+            "instrucciones de espera distintas")
+    if rest:
+        monitor,wait=wait_ops
+        require(monitor.address==l["partition.rest_native"]+8
+                and monitor.address<l["partition.rest_recheck"]<wait.address<l["partition.rest_return"],
+                "armado, relectura y espera fuera de orden")
+        regs=raw[wait.address-12:wait.address]
+        require(regs.endswith(bytes.fromhex("31c0bb00200000b902000000")),"temporizador MWAITX sin cota")
     for i in ops:
-        require(i.mnemonic in ALLOWED|{"rep movsb"},i.mnemonic+" fuera del perfil")
+        allowed=ALLOWED|{"rep movsb","monitorx","mwaitx"} if rest else ALLOWED|{"rep movsb"}
+        require(i.mnemonic in allowed,i.mnemonic+" fuera del perfil")
         if i.group(cs.CS_GRP_JUMP) or i.mnemonic in ("call","loop"):
             a=i.operands[0]
             require(a.type==cs.CS_OP_IMM and a.imm in starts,"salto fuera del ELF")
@@ -81,14 +100,15 @@ def inspect(image,l):
     offset=PAGE+l["timed_widths"]
     require(image[offset:offset+ROUNDS]==bytes(WIDTHS),"orden de 6 permutaciones")
     return dict(rx_bytes=size,data_bytes=data[6],elf_bytes=len(image),rounds=ROUNDS,
-                samples_per_mode=SAMPLES,sources={f:sha256((ROOT/f).read_bytes()) for f in SOURCES})
+                samples_per_mode=SAMPLES,variant="rest" if rest else "spin",
+                sources={f:sha256((ROOT/f).read_bytes()) for f in SOURCES+([REST_SOURCE] if rest else [])})
 
 
 def rank(values):
     return sorted(values)[(len(values)-1)//2],sorted(values)[(99*len(values)+99)//100-1]
 
 
-def verify_slots(raw,l):
+def verify_slots(raw,l,rest=False,model=False):
     require(len(raw)==12*PAGE,"recibos de los 12 LAPIC")
     owners=[]
     for ap in range(12):
@@ -108,10 +128,18 @@ def verify_slots(raw,l):
             require(tail[-8:]==struct.pack("<Q",H+l["timing_finish.after_wait_quantiles"]),
                     "retorno del BSP fuera de la pila del ensayo")
             tail=tail[:-8]
-        require(stack==H+(4+ap)*PAGE and not any(slot[36:64]+slot[68:128]+tail),
+        unused=60 if rest else 36
+        require(stack==H+(4+ap)*PAGE and not any(slot[unused:64]+slot[68:128]+tail),
                 "pila o escritura ajena al registro")
-        owners.append(dict(lapic=ap,core=core&255,role="master" if ap==0 else "worker",
-                           smt_sibling=ap^1))
+        row=dict(lapic=ap,core=core&255,role="master" if ap==0 else "worker",smt_sibling=ap^1)
+        if rest:
+            mode,entered,races,empty,fallback,armed=REST_FIELDS.unpack_from(slot,36)
+            modeled=model and ap==1
+            require((mode,entered,races,empty,armed)==((2,0,1,1,1) if modeled else (0,0,0,0,0))
+                    and fallback<=sum(ap!=0 and ap not in WORKERS[w] for w in WIDTHS),
+                    "espera atribuida a un ejecutor o fuente incorrectos")
+            row.update(mode=mode,native_waits=entered,races=races,empty=empty,fallback_rounds=fallback)
+        owners.append(row)
     return owners
 
 
@@ -133,7 +161,7 @@ def machine(args,name,bridge):
     return args
 
 
-def capture(m,case,l,expected):
+def capture(m,case,l,expected,rest=False,model=False):
     require((case/"debug.log").read_bytes()==expected.encode(),"marca final de la sonda")
     m.command("stop")
     def read(name,size):
@@ -155,22 +183,27 @@ def capture(m,case,l,expected):
                 "Q35 sin los pares SMT de prueba")
         r=registers(m,i)
         require("HLT=1" in r and f"RIP={H+l['park']+1:016x}" in r,"no termino en HLT")
-    owners=verify_slots(read("slots",12*PAGE),l)
+    owners=verify_slots(read("slots",12*PAGE),l,rest,model)
     series=verify_trace(read("timed_bank",ROUNDS*STAMP.size))
     start,issue,end=struct.unpack("<3Q",read("timed_started",24))
     require(0<start<issue<end,"ultimo triple no monotono")
-    words=struct.unpack("<20I",read("results",80))
+    n=26 if rest else 20
+    words=struct.unpack(f"<{n}I",read("results",4*n))
     expected=(0,4095,0xa20f12,0xb0000,1,SAMPLES,*[n for _,a,_ in series for n in a],
               *[n for _,_,a in series for n in a],110,TOTAL)
+    if rest:
+        fallback=sum(e["fallback_rounds"] for e in owners)
+        require(fallback>0,"QEMU no ejercito PAUSE de reserva")
+        expected+=(0,0,int(model),int(model),fallback,2 if model else 0)
     require(words==expected,"estadisticas del BSP no coinciden")
     m.command("screendump",filename="screen.ppm")
     ppm=(case/"screen.ppm").read_bytes()
     prefix=b"P6\n800 600\n255\n"
     require(ppm.startswith(prefix) and len(ppm)==len(prefix)+800*600*3,"captura VGA")
-    # Cotejar los dos numeros de las 10 filas contra el bitmap de la sonda.
+    # Cotejar todos los numeros observados contra el bitmap de la sonda.
     font=read("glyphs",64*5)
     data=ppm[len(prefix):]
-    for row in range(10):
+    for row in range(n//2):
         values=f"{words[2*row]:08X} {words[2*row+1]:08X}"
         for col,char in enumerate(values,13):
             glyph=font[(ord(char)-32)*5:(ord(char)-31)*5]
@@ -181,7 +214,8 @@ def capture(m,case,l,expected):
                     require(data[off:off+3]==bytes.fromhex(ink if column&(1<<bit_y) else "090f20"),
                             "numeral VGA distinto del recibo")
     m.command("screendump",filename="screen.png",format="png")
-    return dict(status="M",bsp=0,owners=owners,parked_at_end=12,reserve_during_round="pause",
+    return dict(status="M",bsp=0,owners=owners,parked_at_end=12,
+                reserve_during_round="model_no_mwaitx" if model else "pause",
                 synthetic_ticks=[dict(workers=w,total=a,dispatch_end_to_confirmed=b) for w,a,b in series],
                 screen_sha256=sha256(data),no_audio_usb=True)
 
@@ -208,12 +242,13 @@ def prepare(folder,image,spec):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--prepare",action="store_true",help="Preparar carpeta ESP de prueba, no instalar")
+    p.add_argument("--rest",action="store_true",help="Variante de reserva con MONITORX/MWAITX acotado")
     args=p.parse_args()
     folder=Path(tempfile.mkdtemp(prefix="master-timing-",dir=ROOT/"build/host")).resolve()
     print(folder,flush=True)
-    image,l=assemble(folder/"first")
-    require((image,l)==assemble(folder/"repeat-build"),"doble enlace no reproducible")
-    spec=inspect(image,l)
+    image,l=assemble(folder/"first",args.rest)
+    require((image,l)==assemble(folder/"repeat-build",args.rest),"doble enlace no reproducible")
+    spec=inspect(image,l,args.rest)
     if args.prepare:
         print("PREPARADO, NO ARRANCADO:",prepare(folder,image,spec))
         return
@@ -223,11 +258,20 @@ def main():
     cases={}
     for name,blob,state in (("normal",image,"M"),("repeat",image,"M"),
                             ("no_smt",image,"C"),("bad_sum",corrupted,"E")):
-        cases[name]=boot(folder/name,blob,lambda m,c,p:capture(m,c,l,state),
+        cases[name]=boot(folder/name,blob,lambda m,c,p:capture(m,c,l,state,args.rest),
                          local=True,survey="timing",configure_machine=machine)
         print(name,state,flush=True)
+    model_sha256=None
+    if args.rest:
+        test,model_labels=assemble(folder/"race-model",rest=True,model=True)
+        inspect(test,model_labels,rest=True)
+        model_sha256=sha256(test)
+        cases["race_model"]=boot(folder/"race",test,
+            lambda m,c,p:capture(m,c,model_labels,"M",rest=True,model=True),
+            local=True,survey="timing",configure_machine=machine)
+        print("race_model M: relectura y despertar sin trabajo; sin MWAITX nativo",flush=True)
     (folder/"report.json").write_text(json.dumps(dict(state="qemu",elf_sha256=sha256(image),
-        cases=cases,**spec),indent=2)+"\n","ascii")
+        model_sha256=model_sha256,cases=cases,**spec),indent=2)+"\n","ascii")
     print("GREEN QEMU: 12 CPU, 324 rondas, 108 por modo; no es rendimiento en metal.")
 
 

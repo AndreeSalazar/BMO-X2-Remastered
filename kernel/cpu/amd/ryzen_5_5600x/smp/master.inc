@@ -73,6 +73,19 @@ master_ready:
 ; MASTER QEMU alterna 5/10/11; AMD_LOCAL mantiene su politica de turnos.
 dispatch:
     inc r12d
+%ifdef AMD_REST_MODEL
+    cmp r12d, 2
+    jne .model_ready
+    mov ecx, POLLS
+.model_wait:
+    cmp dword [slots+PAGE+REST_ARMED], 1
+    je .model_ready
+    pause
+    loop .model_wait
+    mov al, 'R'
+    jmp publish
+.model_ready:
+%endif
 %ifdef AMD_TIMING
     call timing_stamp
     cmp rax, [timed_ended]

@@ -1,5 +1,9 @@
 ; Sonda separada. IF=0, sin IRQ, DMA, cambios de reloj ni MSR.
-%define ROWS 14
+%ifdef AMD_REST
+    %define ROWS 17
+%else
+    %define ROWS 14
+%endif
 %define COLS 32
 %define FB_WIDTH (COLS*16)
 %define FB_HEIGHT (ROWS*24)
@@ -112,6 +116,32 @@ timing_finish:
     inc ebp
     cmp ebp, 3
     jb .next
+%ifdef AMD_REST
+    lea rsi, [slots+PAGE]
+    mov ecx, 1
+.rest_counts:
+    mov eax, [rsi+REST_MODE]
+    cmp eax, 1
+    jne .rest_model
+    bts dword [rest_results], ecx
+.rest_model:
+    cmp eax, 2
+    jne .rest_add
+    bts dword [rest_results+20], ecx
+.rest_add:
+    mov eax, [rsi+REST_ENTERED]
+    add [rest_results+4], eax
+    mov eax, [rsi+REST_RACES]
+    add [rest_results+8], eax
+    mov eax, [rsi+REST_EMPTY]
+    add [rest_results+12], eax
+    mov eax, [rsi+REST_FALLBACK]
+    add [rest_results+16], eax
+    add rsi, PAGE
+    inc ecx
+    cmp ecx, THREADS
+    jb .rest_counts
+%endif
     mov byte [stage], 9
     jmp finish
 

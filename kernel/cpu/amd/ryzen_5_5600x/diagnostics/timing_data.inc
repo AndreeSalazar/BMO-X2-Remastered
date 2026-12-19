@@ -11,6 +11,9 @@ results:
     dd 1,NSAMPLES
     times 12 dd 0
     dd JOBS,TOTAL
+%ifdef AMD_REST
+rest_results: times 6 dd 0
+%endif
 printed_widths: db 5,10,11
 timed_widths:
     times TIMED_REPEAT db 5,10,11,5,11,10,10,5,11,10,11,5,11,5,10,11,10,5
@@ -31,10 +34,21 @@ panel:
     timing_row 'ESP 10 50/99 -------- --------'
     timing_row 'ESP 11 50/99 -------- --------'
     timing_row 'BLOQ / SUMA  -------- --------'
+%ifdef AMD_REST
+    timing_row 'NATIVO / NAP -------- --------'
+    timing_row 'RACE / VACIO -------- --------'
+    timing_row 'PAUSE / MOD  -------- --------'
+    timing_row 'REPOSO ACOTADO / SIN IRQ'
+%else
     timing_row 'RESERVA ACTIVA / SIN IRQ'
+%endif
     timing_row 'PARADA / REVISAR'
 complete: timing_row 'FIN / SIN USB AUDIO DMA'
+%ifdef AMD_REST_MODEL
+virtual_title: timing_row 'QEMU / MODELO DE CARRERA'
+%else
 virtual_title: timing_row 'QEMU / SOLO CORRECCION / HEX'
+%endif
 %include "metal/font.inc"
 ; Pie de la pila de arranque, unico escritor BSP. Las llamadas
 ; usan la cima; el registro y el ordenamiento no amplian la reserva.

@@ -1,0 +1,44 @@
+{
+  "state": "qemu",
+  "elf_sha256": "b80f40c35b93a3e1b40eb966c01fa67fc8c6ed6fd33a53b89bc3000e9918356a",
+  "model_sha256": "45c9f3676db5fe15c81d30eab82d7c980147c2be83632ef003c11f1fc44e5a32",
+  "rx_bytes": 2385,
+  "data_bytes": 57344,
+  "elf_bytes": 10296,
+  "rounds": 324,
+  "samples_per_mode": 108,
+  "variant": "rest",
+  "sources": {
+    "kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.asm": "ea1f00fb5f07e6feb46ecc8168a9ac6fa7ee4fa36f3a551bc1fd9bbf60afd754",
+    "kernel/cpu/amd/ryzen_5_5600x/identity/profile.inc": "2a3312ffb4e2c384f9f9891cf636486084844155975bf74514a082d92b80b2a6",
+    "kernel/cpu/amd/ryzen_5_5600x/topology/topology.inc": "7016de8ae888044d7c026ec517b4fc704dcd3d4a7c51175eedf352dd2a90aec8",
+    "kernel/cpu/amd/ryzen_5_5600x/smp/master.inc": "295ca9e5f30770d8a263b5aab7e6e273930959bb96d2febf883b62ea081f3736",
+    "kernel/cpu/amd/ryzen_5_5600x/smp/worker.inc": "80744088c161cb3bef2f76f47918f4946835b06d8b91189832dffe33f9bc68a7",
+    "kernel/cpu/amd/ryzen_5_5600x/diagnostics/timing.inc": "55c3ff7d418c120357a379b8c0985b5b1a66248d87908a51a7b444036ddeee35",
+    "kernel/cpu/amd/ryzen_5_5600x/diagnostics/timing_data.inc": "8282de0f697487e2a36feac12dddf83fb7b994aedc7acfc61cc5843414cf78ae",
+    "kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.ld": "2289c676b69332f4a427d50f2ab2d7ed31e2774fe570f7cfc5428915372526fb",
+    "kernel/entry/limine.inc": "f051bf2adbf2e6c56f63de48bd13cd4326b60ce21b88d691f7e1372ebe8eff3b",
+    "kernel/metal/display.inc": "94747566842eb2629e4c14e4e23176d19a7fac300980d385286fb9b00cf27e8d",
+    "kernel/metal/font.inc": "7af43162732e2cd0af6230d2649ac7e50be60c5715319bfd6465cf31b61fae12",
+    "kernel/cpu/amd/ryzen_5_5600x/diagnostics/timing_wait.inc": "632d12656e7035e1eb3dd4083ed878fae4bfbf6e80c8547fa5a52823e7a3023a"
+  },
+  "package": {
+    "EFI/BOOT/BOOTX64.EFI": "fd626947031dda41f0c2f972c17d0efa8d703a4ca8098dbf10b9af55da564c68",
+    "limine.conf": "2314c6813bd5347200f6f782b3c2ee243e1a9d9ca5befcda4c15fb2ca0970677",
+    "EFI/BMO-X2/entry.elf": "b80f40c35b93a3e1b40eb966c01fa67fc8c6ed6fd33a53b89bc3000e9918356a"
+  },
+  "spin_baseline_sha256": "d9468d4160a9f850a05ae16655a55d3265141becbf7818e53791b344636bb6c1",
+  "metal_wait_verified": false,
+  "cases": {
+    "normal": "M",
+    "repeat": "M",
+    "no_smt": "C",
+    "bad_sum": "E",
+    "race_model": "M"
+  },
+  "race_model_apic1": {
+    "native_waits": 0,
+    "races": 1,
+    "empty": 1
+  }
+}

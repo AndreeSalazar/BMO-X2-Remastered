@@ -4,6 +4,9 @@ partition:
     mov [r9+STACK_PTR], rsp
     mov dword [r9+ACK], READY
     xor r12d, r12d
+%ifdef AMD_REST
+    xor r13d, r13d
+%endif
 .await:
 %ifdef AMD_LOCAL
     mov edi, LIMIT*2
@@ -20,6 +23,9 @@ partition:
     jne .changed
 %ifdef AMD_LOCAL
     call sleep_once
+%elifdef AMD_REST
+    jmp .rest_wait
+.rest_charge:
 %else
     pause
 %endif
@@ -27,6 +33,9 @@ partition:
     jnz .poll
     jmp .fail
 .changed:
+%ifdef AMD_REST
+    xor r13d, r13d
+%endif
     inc r12d
     cmp edx, r12d
     jne .fail
@@ -97,6 +106,9 @@ partition:
 .standby:
     cmp bl, 0xff
     jne .fail
+%ifdef AMD_REST
+    mov r13d, 1
+%endif
 %ifdef AMD_IDLE
     ; Antes del acuse de reserva, exigir que el reloj despierte este HLT.
     ; Solo toca la mascara privada; no cambia la ruta de irq ni de retiro.
@@ -131,3 +143,6 @@ partition:
 .fail:
     mov dword [r9+ACK], FAILED
     jmp park
+%ifdef AMD_REST
+%include "cpu/amd/ryzen_5_5600x/diagnostics/timing_wait.inc"
+%endif

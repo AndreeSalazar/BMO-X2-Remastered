@@ -869,7 +869,8 @@
       "kernel/cpu/amd/ryzen_5_5600x/smp/master.inc",
       "kernel/cpu/amd/ryzen_5_5600x/smp/worker.inc",
       "kernel/cpu/amd/ryzen_5_5600x/diagnostics/timing.inc",
-      "kernel/cpu/amd/ryzen_5_5600x/diagnostics/timing_data.inc"
+      "kernel/cpu/amd/ryzen_5_5600x/diagnostics/timing_data.inc",
+      "kernel/cpu/amd/ryzen_5_5600x/diagnostics/timing_wait.inc"
     ],
     "tools.amd.amd_bench": [
       "tools/amd/amd_threads.ps1"

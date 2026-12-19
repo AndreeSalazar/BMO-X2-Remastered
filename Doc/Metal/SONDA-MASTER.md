@@ -50,3 +50,42 @@ Registro [QEMU](../../Reports/amd-master-timing.json): ELF 10176 B,
 RX 2121 B y 56 KiB de datos. El registro y su espacio de
 ordenamiento reutilizan el pie de la pila de arranque; no reservan
 paginas adicionales. La huella coincide con el paquete preparado.
+
+
+## Variante de reposo por buzon
+
+```powershell
+python -B -m tools master_timing --rest
+python -B -m tools master_timing --rest --prepare
+```
+
+Conserva los 324 turnos y las mismas sumas de 5/10/11. Un AP solo es
+candidato a esperar despues de aceptar una reserva; en cuanto el MASTER
+le concede trabajo vuelve a ejecutar. Se lee CPUID 80000001h ECX bit 29
+por AP. MONITORX/MWAITX solo se ejecutan en ese carril si se anuncia el
+bit y no se detecta hipervisor. Si falta, PAUSE con presupuesto. El BSP
+no duerme por esta variante.
+
+El AP arma MONITORX sobre la linea exclusiva del buzon, relee estado y
+generacion antes de MWAITX, y vuelve a leer tras el retorno. MWAITX
+lleva temporizador de 8192 ticks, no es una orden de cambio de BIOS
+ni prueba de un estado electrico concreto. Hay limites de iteraciones
+separados del temporizador. Fuentes: [manual AMD64, CPUID](https://www.amd.com/content/dam/amd/en/documents/processor-tech-docs/programmer-references/24594.pdf#page=115)
+y [referencia de operandos del temporizador en Linux](https://github.com/torvalds/linux/blob/master/arch/x86/include/asm/mwait.h#L549-L605).
+
+| Fila adicional | Lectura |
+|---|---|
+| NATIVO / NAP | Mascara de AP que admitieron la instruccion y entradas a MWAITX; no prueba de ahorro energetico |
+| RACE / VACIO | Orden observada entre armar y esperar, y retornos donde aun no habia orden nueva |
+| PAUSE / MOD | Rondas de reserva que usaron respaldo y mascara del modelo artificial |
+
+QEMU no ejecuta la instruccion nativa. Ademas del respaldo, el banco
+ensambla un modelo aparte que fuerza exactamente un retorno sin orden
+y una publicacion durante el armado del APIC 1. La relectura impide
+saltar un turno. Ese ELF de modelo no entra en `--prepare --rest`.
+
+Windows anuncio MONITORX en los 12 hilos del equipo de referencia,
+con bit hipervisor activo. Eso no acredita que la variante haya usado
+la instruccion en BMO arrancado directamente ni que mejore el p99.
+Para decidir, comparar ambos ELF en arranques en frio y con el mismo
+trabajo, sin sustituir el medio de la Sonda 05.
