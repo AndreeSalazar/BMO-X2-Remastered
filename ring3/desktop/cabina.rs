@@ -1,46 +1,87 @@
-//! Vista previa del compositor. Solo cuenta decisiones que observo Ring 3.
+//! Vista de Cabina y ventana acotada de hechos del escritorio.
 #![forbid(unsafe_code)]
 use super::Canvas;
 
-const BG:u32=0x101729;
 const CARD:u32=0x1a2740;
 const INK:u32=0xe9f1ff;
 const DIM:u32=0x9aaecb;
 const LIVE:u32=0x5ef6dc;
 const WAIT:u32=0xffc580;
 
+// Un codigo por hecho admitido. No se guardan teclas ni coordenadas.
+#[derive(Default)]
+pub(super) struct Journal {
+    pub total:u16,
+    pub recent:[u8;4],
+    pub events:bool,
+    pub filter:bool,
+}
+impl Journal {
+    pub fn record(&mut self,kind:u8) {
+        self.total=self.total.saturating_add(1);
+        let [a,b,c,_]=self.recent;
+        self.recent=[kind,a,b,c];
+    }
+
+    pub fn lost(&self)->u16 { self.total.saturating_sub(4) }
+    pub fn visible(&self,kind:u8)->bool { kind!=0 && (!self.filter || kind!=1) }
+}
+
+fn caption(kind:u8)->&'static str {
+    if kind==1 {"PUNTERO"}
+    else if kind==2 {"ESPACIO"}
+    else if kind==3 {"PANEL"}
+    else if kind==4 {"SESION USB"}
+    else {"SIN CAMBIOS"}
+}
+
 impl Canvas<'_> {
     #[inline(never)]
-    pub(super) fn cabin(&mut self, count:u16, last:u8) {
-        self.rect(164,155,478,228,0x080c17);
-        self.rect(166,151,468,224,BG);
-        self.rect(166,151,468,3,LIVE);
-        self.label(186,169,3,"CABINA",INK);
-        self.rect(480,169,132,25,CARD);
-        self.label(491,177,1,"RING 3 / Q35",LIVE);
-        self.label(186,204,1,"OBSERVADOR DEL ESCRITORIO",DIM);
-
-        self.rect(186,222,205,57,CARD);
-        self.rect(399,222,213,57,CARD);
-        self.label(198,232,1,"CAMBIOS OBSERVADOS",DIM);
-        self.label(410,232,1,"ULTIMO CAMBIO",DIM);
-        if ((self.y-250) as u32) < 14 {
-            let digits=["0","1","2","3","4","5","6","7","8","9"];
-            let mut n=count;
-            for x in (0..5).rev() {
-                self.label(198+x*12,250,2,digits[(n%10) as usize],INK);
-                n/=10;
-            }
+    fn value(&mut self,x:i32,y:i32,k:i32,mut n:u16) {
+        if ((self.y-y) as u32)>=(7*k) as u32 {return;}
+        let digits="0123456789";
+        for i in (0..5).rev() {
+            let digit=(n%10) as usize;
+            if let Some(text)=digits.get(digit..digit+1) { self.label(x+i*6*k,y,k,text,INK); }
+            n/=10;
         }
-        let cause=if last==1 {"PUNTERO"}
-            else if last==2 {"ESPACIO"}
-            else if last==3 {"PANEL"}
-            else if last==4 {"INICIO USB"}
-            else {"SIN CAMBIOS"};
-        self.label(410,250,2,cause,INK);
-        self.label(186,298,1,"RING 0 / SIN FUENTE CONECTADA",WAIT);
-        self.label(186,319,1,"AUDIO Y GPU / FUERA DE ESTA VISTA",DIM);
-        self.rect(186,337,426,1,CARD);
-        self.label(186,349,1,"F2 / ESC VOLVER",DIM);
+    }
+
+    #[inline(never)]
+    pub(super) fn cabin(&mut self,j:&Journal) {
+        self.rect(166,151,468,224,0x101729);
+        self.rect(166,151,468,3,LIVE);
+        self.label(186,167,3,"CABINA",INK);
+        self.label(186,201,1,"RESUMEN",if j.events {DIM} else {LIVE});
+        self.label(260,201,1,"EVENTOS",if j.events {LIVE} else {DIM});
+        self.rect(if j.events {260} else {186},212,42,2,LIVE);
+
+        if j.events {
+            self.label(186,225,1,if j.filter {"F8 SIN PUNTERO"} else {"F8 TODOS"},DIM);
+            self.label(452,225,1,"FUERA DE VENTANA",if j.lost()!=0 {WAIT} else {DIM});
+            self.value(558,225,1,j.lost());
+            let mut y=241;
+            let mut seq=j.total;
+            for kind in j.recent {
+                if j.visible(kind) {
+
+                    self.value(198,y+5,1,seq);
+                    self.label(252,y+5,1,caption(kind),INK);
+                    y+=20;
+                }
+                seq=seq.saturating_sub(1);
+            }
+        } else {
+            self.rect(186,222,205,57,CARD);
+            self.rect(399,222,213,57,CARD);
+            self.label(198,232,1,"CAMBIOS OBSERVADOS",DIM);
+            self.label(410,232,1,"ULTIMO CAMBIO",DIM);
+            self.value(198,250,2,j.total);
+            self.label(410,250,2,caption(j.recent[0]),INK);
+            self.label(186,298,1,"RING 3 / SIN FUENTE DE RING 0",WAIT);
+
+        }
+
+        self.label(186,349,1,"F7 CAMBIAR VISTA / ESC VOLVER",DIM);
     }
 }

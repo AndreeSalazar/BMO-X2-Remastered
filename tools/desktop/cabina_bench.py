@@ -24,15 +24,16 @@ def check(m,c,labels):
     base=int(re.search(r"CR3=([0-9a-fA-F]+)",regs())[1],16)-5*PAGE
     require(base%PAGE==0 and 0<base<=128*1024*1024-23*PAGE,"base de escritorio")
 
-    def waiting(events,stamp,value,rows=600):
+    def waiting(events,stamp,value,rows=600,mode=0,history=None):
         end=time.monotonic()+8
         while time.monotonic()<end:
             state=regs()
             if "HLT=1" in state and f'RIP={H+labels["device_resume"]:016x}' in state:
-                m.command("pmemsave",val=base+20*PAGE,size=48,filename="cabina-reply.bin")
-                seen,_,what,_,note,copied=struct.unpack("<6Q",(c/"cabina-reply.bin").read_bytes())
+                m.command("pmemsave",val=base+20*PAGE,size=64,filename="cabina-reply.bin")
+                seen,_,what,_,note,copied,actual_mode,recent=struct.unpack("<8Q",(c/"cabina-reply.bin").read_bytes())
                 if seen==events:
-                    require((what,note,copied)==(stamp,value,rows),f"testigo de Cabina: {what:x}/{note:x}")
+                    require((what,note,copied,actual_mode)==(stamp,value,rows,mode),f"testigo de Cabina: {what:x}/{note:x}, filas={copied}, modo={actual_mode:x}")
+                    require(history is None or recent==int.from_bytes(bytes(history),"little"),"historial o descarte distinto")
                     return
             time.sleep(.01)
         raise ValueError(f"no volvio a WAIT con {events} mensajes")
@@ -61,16 +62,42 @@ def check(m,c,labels):
     waiting(6,3<<32|256,1<<16|3,40)
     _,move_hash=shot("cabina-puntero")
     require(move_hash!=cabin_hash,"la vista no actualizo el movimiento")
+    events_flag=1<<16
+    filter_flag=1<<17
+    key("f7",True)
+    waiting(7,4<<32|256,1<<16|3,mode=events_flag,history=[1,3,4,0])
+    events,events_hash=shot("cabina-eventos")
+    require(events(260,212)==bytes.fromhex("5ef6dc") and
+            events(186,212)!=bytes.fromhex("5ef6dc") and events_hash!=move_hash,"no cambio de vista")
+    key("f7",False)
+    waiting(8,4<<32|256,1<<16|3,mode=events_flag)
+    key("f8",True)
+    waiting(9,5<<32|256,1<<16|3,mode=events_flag|filter_flag,history=[1,3,4,0])
+    _,filtered_hash=shot("cabina-filtro")
+    require(filtered_hash!=events_hash,"no cambio el filtro")
+    key("f8",False)
+    waiting(10,5<<32|256,1<<16|3,mode=events_flag|filter_flag)
+    for i in (1,2):
+        m.command("input-send-event",events=[dict(type="rel",data=dict(axis="x",value=12))])
+        waiting(10+i,(5+i)<<32|256,1<<16|(3+i),96,mode=events_flag|filter_flag|(i-1),
+                history=[1,1,3,4] if i==1 else [1,1,1,3])
+    key("f8",True)
+    waiting(13,8<<32|256,1<<16|5,mode=events_flag|1,history=[1,1,1,3])
+    _,lost_hash=shot("cabina-ventana")
+    require(lost_hash!=filtered_hash,"sin evidencia visual de ventana")
+    key("f8",False)
+    waiting(14,8<<32|256,1<<16|5,mode=events_flag|1)
     key("esc",True)
-    waiting(7,4<<32,3<<16|4)
+    waiting(15,9<<32,3<<16|6,mode=events_flag|2,history=[3,1,1,1])
     closed,closed_hash=shot("cerrada")
     require(closed(166,151)==home(166,151) and closed_hash!=move_hash,"Cabina no cerro")
     key("esc",False)
-    waiting(8,4<<32,3<<16|4)
+    waiting(16,9<<32,3<<16|6,mode=events_flag|2)
     require((c/"debug.log").read_text("ascii")=="K","falla en la VM")
-    return dict(input_messages=8,repaints=4,observed_changes=4,pointer_rows=40,idle_wait=True,
-                rgb=dict(home=home_hash,cabin=cabin_hash,pointer=move_hash,closed=closed_hash))
-
+    return dict(input_messages=16,repaints=9,observed_changes=6,history_capacity=4,
+                overwritten=2,filter_preserves_history=True,idle_wait=True,
+                rgb=dict(home=home_hash,cabin=cabin_hash,pointer=move_hash,events=events_hash,
+                         filtered=filtered_hash,window=lost_hash,closed=closed_hash))
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)

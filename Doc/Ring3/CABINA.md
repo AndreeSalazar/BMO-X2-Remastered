@@ -30,9 +30,14 @@ python -B -m tools cabina_bench
 python -B -m tools cabina_bench --show
 ```
 
-F2 abre Cabina, mover el puntero actualiza el contador y Esc vuelve.
-El banco comprueba F2, puntero y Esc en el mismo arranque. El movimiento
-probado copia 40 filas en vez de 600; el compositor vuelve a WAIT.
+F2 abre Cabina y Esc vuelve. F7 cambia entre Resumen y Eventos;
+F8 alterna entre todos los tipos y ocultar puntero en Eventos.
+La ventana conserva los cuatro ultimos cambios. Los reemplazos se
+muestran en FUERA DE VENTANA aun bajo filtro. Los contadores saturan
+en 65535; la cifra no es una medida de perdidas de Ring 0 o USB.
+El banco comprueba apertura, filtro, reemplazo y retorno a WAIT en
+el mismo arranque. El movimiento probado copia 40 filas en Resumen,
+96 en Eventos y no vuelve a enviar un cuadro completo.
 Esta variante conserva el ELF del escritorio normal y reutiliza el
 supervisor Q35 con el limite RX ajustado al cliente de prueba. El visor para informes de
 audio sigue siendo `cabina_audio`; aun no alimenta este panel en vivo.
