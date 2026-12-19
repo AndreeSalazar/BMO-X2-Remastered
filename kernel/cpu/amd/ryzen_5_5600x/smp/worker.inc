@@ -38,6 +38,7 @@ partition:
     movzx ebx, al
     movzx ebp, ah
     mov edx, r8d
+%ifdef AMD_LOCAL
     test r12b, 1
     jz .all
     cmp ebp, PRIMARY
@@ -49,6 +50,23 @@ partition:
 .all:
     cmp ebp, ALL_AP
     jne .fail
+%else
+    master_width ecx, .width_ten
+    cmp ecx, ebp
+    jne .fail
+    cmp ebp, ALL_AP
+    je .rank
+    cmp ebp, SMT_AP
+    je .smt_without_master
+    test dl, 1
+    jnz .standby
+    shr edx, 1
+    jmp .rank
+.smt_without_master:
+    cmp edx, 1
+    je .standby
+    dec edx
+%endif
 .rank:
     dec edx
     cmp ebx, edx

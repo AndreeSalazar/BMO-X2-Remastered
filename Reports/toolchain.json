@@ -1067,7 +1067,7 @@
         "kernel/cpu/amd/ryzen_5_5600x/topology/topology.inc"
       ],
       "sites": "kernel/cpu/amd/ryzen_5_5600x/contracts/master-sites.json",
-      "elf_sha256": "77a3e0488a748cfe6b999ebc97eb1d1ea1d5ab864ce660e84aa54575f76953a3",
+      "elf_sha256": "ee35ded749327bca95bae6ffa4d72a15bcf29afae37098fe79da9b3b580aae6b",
       "reports": [
         "Reports/amd-master.json"
       ]

@@ -26,21 +26,30 @@ El banco comprueba ademas socket, nucleo e hilo por QMP.
 
 | Rondas | Trabajadores | Bloques por trabajador | Motivo |
 |---|---|---:|---|
-| 1, 3, 5, 7 | LAPIC 2, 4, 6, 8, 10 | 11 | Un hilo por nucleo restante |
-| 2, 4, 6, 8 | LAPIC 1 a 11 | 5 | Admitir tambien los hermanos SMT |
+| 1, 4 | LAPIC 2, 4, 6, 8, 10 | 22 | Un hilo por nucleo restante |
+| 2, 5, 7 | LAPIC 2 a 11 | 11 | SMT salvo el hermano de MASTER |
+| 3, 6, 8 | LAPIC 1 a 11 | 10 | Incluir al hermano de MASTER |
 
-En las rondas impares los seis hermanos confirman reserva con cuenta
-y suma a cero. Los doce ejecutores siguen presentes. Las ocho rondas
-son una politica fija para comprobar la correccion del reparto. Todavia
-no se decide la afinidad en funcion de la carga.
+El AP sin trabajo confirma reserva con cuenta y suma a cero.
+En modo 10, LAPIC 1 no recibe lotes, pero sigue en espera activa con PAUSE;
+este ensayo no lo duerme durante la ronda. Las ocho rondas son una
+politica fija de correccion, no afinidad adaptativa. Para comparar
+rendimiento quedan pendientes rotar el orden, medir en placa y separar
+reposo de espera activa.
 
-Una ronda tiene 55 bloques de 256 enteros. El bloque b empieza en
+Una ronda tiene 110 bloques de 256 enteros. El bloque b empieza en
 256*b. Con W trabajadores, el de posicion r procesa r, r+W y asi
-hasta el bloque 54. La suma por bloque es 65536*b + 32640. MASTER
+hasta el bloque 109. La suma por bloque es 65536*b + 32640. MASTER
 verifica por formula la cantidad y suma de cada AP, y despues los
-55 bloques y 99116160 de suma total. El banco calcula los valores
-recorriendo los enteros independientemente. Los 440 bloques de un
-arranque correcto repiten el mismo conjunto de entrada ocho veces.
+110 bloques y 396478720 de suma total. El banco recorre los enteros
+independientemente. Los 880 bloques de un arranque correcto repiten
+el mismo conjunto de entrada ocho veces.
+
+Para una maquina mayor se propone un maximo de 32 nucleos fisicos por
+dominio, no un limite del hardware ni de hilos logicos. Los dominios
+deben seguir la topologia de cache y memoria; varios MASTER locales
+deben recibir lotes de un coordinador global. Es diseno: este ELF
+solo admite el perfil fijo de 6 nucleos y 12 hilos.
 
 | Offset dentro de la pagina propia | Escritor | Contenido |
 |---|---|---|
@@ -84,15 +93,14 @@ DF a cero, sin llamadas ni retornos. No hay IPI ni despertar posterior.
 | _start | 218 | Identificador duplicado |
 | ap_entry | 356 | Geometria sin SMT |
 | release | 49 | Entrega omitida |
-| dispatch | 63 | Posicion ajena |
-| collect | 201 | Constante incorrecta o suma de AP incorrecta |
-| partition | 186 | Salto de generacion |
+| dispatch | 119 | Posicion o hermano SMT incorrectos |
+| collect | 211 | Constante incorrecta o suma de AP incorrecta |
+| partition | 239 | Salto de generacion o ancho incorrecto |
 
-El total es 1073 B criticos frente a 725 B del ensayo inicial.
-La comprobacion de MASTER usa que `n*W=55` para los repartos de cinco y
-once trabajadores. Sustituye `(n-1)*W` por `55-W`, elimina una
-multiplicacion por acuse activo y pasa de 204 a 201 B en `collect`.
-No cambia el reparto ni los enteros que recorren los trabajadores.
+El total es 1192 B criticos frente a los 1073 B del reparto de dos modos.
+Son 119 B adicionales por identificar y comprobar un tercer reparto.
+Como `n*W=110` en los tres, el coordinador conserva la formula corta
+`(n-1)*W=110-W` sin una multiplicacion adicional por acuse activo.
 No se aplica al perfil `amd_local`; su ELF se conserva byte por byte.
 Se conservan 56 KiB de datos, 60 KiB de reserva y 8848 B de archivo.
 Una pagina para el estado global, una para la pila inicial y doce
@@ -109,15 +117,15 @@ python -B -m tools master_bench --review --show
 ```
 
 La primera orden arranca QEMU. La segunda reconstruye el ELF y coteja
-el [registro](../../Reports/amd-master.json). El monitor muestra los bloques
-acumulados por modo. Los totales del BSP son bloques comprobados.
-No sumarlos al trabajo de los AP. El motivo se deduce de la asignacion
-y del turno. No es un porcentaje de uso ni una lectura en vivo del Ryzen.
+el [registro](../../Reports/amd-master.json). La tabla muestra bloques
+por ronda para cada modo. Los totales del BSP son bloques comprobados,
+no trabajo de los AP ni ocupacion del Ryzen.
 
-- Verde en QEMU para dos enlaces, 17 mutaciones y 17 casos. Se contrasta
+- Verde en QEMU para dos enlaces, 17 mutaciones y 18 casos. Se contrasta
   cada pila, los doce estados HLT y las 96 respuestas por arranque valido.
   La prueba second_width confirma una ronda y rechaza la segunda.
-  wrong_total reduce la constante a 54 y debe rechazar la primera ronda.
+  wrong_total cambia 110 por 109 y debe rechazar la primera ronda.
+  wrong_sibling ordena mal la reserva y se rechaza en la primera ronda de 10.
 - Amarillo para el rendimiento, la ruta CPUID nativa y la recuperacion.
   El cargador presta paginas y traducciones. No hay guarda ni IDT privada.
 - Rojo para reemplazar [la sonda fisica](../Metal/SONDA-BSP.md), iniciar servicios

@@ -1,3 +1,36 @@
+%ifndef AMD_LOCAL
+%define SMT_AP (ALL_AP-1)
+%undef JOBS
+%define JOBS (2*PRIMARY*ALL_AP)
+; Rondas 1..8: 5,10,11,5,10,11,10,11. Bit indexado por generacion.
+%define PRIMARY_ROUNDS 0x12
+%define SMT_ROUNDS 0xa4
+%if JOBS % PRIMARY || JOBS % SMT_AP || JOBS % ALL_AP
+    %error "repartos con carga desigual"
+%endif
+; La macro destruye solo el registro destino y los flags.
+%macro master_width 2
+    mov %1, PRIMARY_ROUNDS
+    bt %1, r12d
+    jc %%primary
+    mov %1, SMT_ROUNDS
+    bt %1, r12d
+    jnc %%all
+%2:
+    mov %1, SMT_AP
+    jmp %%done
+%%all:
+    mov %1, ALL_AP
+    jmp %%done
+%%primary:
+    mov %1, PRIMARY
+%%done:
+%endmacro
+%if TOTAL > 0x7fffffff
+    %error "suma fuera de limites"
+%endif
+%endif
+
 ; BSP 0. R9 pagina propia. Solo AMD_LOCAL usa CALL tras instalar tablas. GPR volatiles.
 ; Publicacion unica por AP. El directorio de Limine queda prestado.
 release:
@@ -22,24 +55,47 @@ master_ready:
     jmp collect
 
 ; R12D generacion, R13D acuse esperado. Un emisor por buzon.
-; Impares solo nucleos 1..5. Pares los once AP, incluido el hermano del BSP.
+; MASTER QEMU alterna 5/10/11; AMD_LOCAL mantiene su politica de turnos.
 dispatch:
     inc r12d
 %ifdef AMD_LOCAL
     call replace_window
+%else
+    master_width ebp, .width_ten
 %endif
     mov r13d, r12d
     lea rsi, [slots+PAGE]
     mov edi, 1
 .next:
     mov eax, edi
+%ifndef AMD_LOCAL
+.base_rank:
+%endif
     dec eax
+%ifdef AMD_LOCAL
     mov ah, ALL_AP
     test r12b, 1
     jz .pack
     mov ah, PRIMARY
     shr al, 1
     jc .pack
+%else
+    mov edx, ebp
+    mov ah, dl
+    cmp ebp, ALL_AP
+    je .pack
+    cmp ebp, SMT_AP
+    je .smt_without_master
+    shr al, 1
+    jc .pack
+    jmp .standby
+.smt_without_master:
+    cmp edi, 1
+    je .standby
+    dec al
+    jmp .pack
+.standby:
+%endif
     mov al, 0xff
 .pack:
     mov edx, r12d
@@ -88,10 +144,20 @@ collect:
     cmp al, 0xff
     je .check
     movzx ebp, byte [rsi+COMMAND+1]
+%ifdef AMD_LOCAL
     mov ebx, PRIMARY
     cmp ebp, ALL_AP
     je .formula
     mov ebx, ALL_AP
+%else
+    mov ebx, JOBS/ALL_AP
+    cmp ebp, ALL_AP
+    je .formula
+    mov ebx, JOBS/SMT_AP
+    cmp ebp, SMT_AP
+    je .formula
+    mov ebx, JOBS/PRIMARY
+%endif
 .formula:
     ; n * (32640 + 32768 * (2*rank + (n-1)*step)).
 %ifdef AMD_LOCAL
@@ -99,7 +165,7 @@ collect:
     imul edx, ebp
     lea edx, [rdx+rax*2]
 %else
-    ; 5*11 = JOBS. (n-1)*step = JOBS-step para ambos repartos.
+    ; n*step = JOBS. (n-1)*step = JOBS-step para los tres repartos.
 .sum_terms:
     lea edx, [rax+rax+JOBS]
     sub edx, ebp

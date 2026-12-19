@@ -18,6 +18,10 @@ ROUNDS = 8
 JOBS = 55
 WORDS = 256
 TOTAL = sum(range(JOBS*WORDS))
+SCALING_JOBS = 110
+SCALING_TOTAL = sum(range(SCALING_JOBS*WORDS))
+WIDTHS = (5,10,11,5,10,11,10,11)
+WORKERS = {5:tuple(range(2,12,2)),10:tuple(range(2,12)),11:tuple(range(1,12))}
 
 
 def machine(args,name,bridge):
@@ -34,26 +38,31 @@ def probes(image,l):
         end = pos+len(before)//2
         require(len(before)==len(after) and image[pos:end].hex()==before,key)
         return image[:pos]+bytes.fromhex(after)+image[end:]
+    scaling = "dispatch.width_ten" in l
     return dict(normal=(image,"M"),repeat=(image,"M"),single=(image,"N"),
                 no_smt=(image,"C"),two_sockets=(image,"N"),stepping=(image,"C"),
                 model=(image,"C"),vendor=(image,"C"),no_topology=(image,"C"),
                 duplicate=(patch("_start.unique",-8,"8b4704","31c090"),"N"),
                 missing=(patch("release.send",0,"48894710","0f1f4000"),"T"),
-                wrong_rank=(patch("dispatch.next",2,"ffc8","9090"),"D"),
+                wrong_rank=(patch("dispatch.base_rank" if scaling else "dispatch.next",
+                                  0 if scaling else 2,"ffc8","9090"),"D"),
                 future=(patch("dispatch.pack",3,"c1e210","c1e211"),"D"),
-                second_width=(patch("dispatch.next",4,"b40b","b40a"),"D"),
-                **({"wrong_total":(patch("collect.sum_terms",3,"37","36"),"E")}
-                   if "collect.sum_terms" in l else {}),
+                second_width=((patch("dispatch.width_ten",1,"0a","0b") if scaling else
+                               patch("dispatch.next",4,"b40b","b40a")),"D"),
+                **({"wrong_total":(patch("collect.sum_terms",3,"6e","6d"),"E"),
+                    "wrong_sibling":(patch("dispatch.smt_without_master",2,"01","02"),"D")}
+                   if scaling else {}),
                 wrong_sum=(patch("partition.sum",0,"01c2","29c2"),"E"),
                 wrong_count=(patch("partition.done",4,"41897120","0f1f4000"),"E"))
 
 
-def expected(lapic,turn):
+def expected(lapic,turn,scaling=False):
     # Modelo independiente. Recorrer cada entero por bloque y por propietario.
-    workers = list(range(2,12,2)) if turn%2 else list(range(1,12))
+    workers = WORKERS[WIDTHS[turn-1] if scaling else (5 if turn%2 else 11)]
+    jobs = SCALING_JOBS if scaling else JOBS
     if lapic==0:
-        return [TOTAL,JOBS]
-    blocks = [b for b in range(JOBS) if workers[b%len(workers)]==lapic]
+        return [SCALING_TOTAL if scaling else TOTAL,jobs]
+    blocks = [b for b in range(jobs) if workers[b%len(workers)]==lapic]
     return [sum(sum(range(b*WORDS,(b+1)*WORDS)) for b in blocks),len(blocks)]
 
 
@@ -101,29 +110,31 @@ def capture(m,c,p,l,status):
 
 
 def check(name,row,elf,status):
-    done = ROUNDS if status=="M" else int(name=="second_width")
+    done = ROUNDS if status=="M" else int(name in ("second_width","wrong_sibling"))
     require(row["debug"]==status and row["sha256"]==sha256(elf)
             and row["cpus"]==(1 if name=="single" else 12) and row["completed"]==done
-            and row["master"]==[[TOTAL,JOBS]]*done+[[0,0]]*(ROUNDS-done),name+" compromiso")
+            and row["master"]==[[SCALING_TOTAL,SCALING_JOBS]]*done+[[0,0]]*(ROUNDS-done),name+" compromiso")
     commands = row["commands"]
     require(len(commands)==12 and commands[0]==0,name+" buzon BSP")
     if status in ("N","C","T"):
         require(not any(commands),name+" despacho prematuro")
     if status=="M":
         require(row["halted"]==12 and len(row["threads"])==12,name)
+        width = WIDTHS[-1]
+        workers = WORKERS[width]
         for i,t in enumerate(row["threads"]):
-            require(t==dict(lapic=i,core=i//2,smt=i%2,history=[expected(i,n) for n in range(1,ROUNDS+1)])
-                    and commands[i]==(ROUNDS<<16|11<<8|(i-1) if i else 0),name+" reparto "+str(i))
+            last = ROUNDS<<16|width<<8|(workers.index(i) if i in workers else 255) if i else 0
+            require(t==dict(lapic=i,core=i//2,smt=i%2,
+                            history=[expected(i,n,True) for n in range(1,ROUNDS+1)])
+                    and commands[i]==last,name+" reparto "+str(i))
 
 
 def show(row):
-    print("LAPIC   CORE   SMT    SOLO NUCLEOS    CON SMT    MOTIVO")
+    print("LAPIC   CORE   SMT     5/RONDA    10/RONDA    11/RONDA")
     for t in row["threads"]:
-        i = t["lapic"]
-        jobs = [sum(item[1] for item in t["history"][j::2]) for j in range(2)]
-        reason = "MASTER, bloques comprobados" if not i else (
-            "hermano SMT, solo rondas pares" if i%2 else "primario, todas las rondas")
-        print(f'{i:5} {t["core"]:6} {t["smt"]:5} {jobs[0]:16} {jobs[1]:10}    {reason}')
+        counts = [t["history"][WIDTHS.index(width)][1] for width in (5,10,11)]
+        print(f'{t["lapic"]:5} {t["core"]:6} {t["smt"]:5} '+''.join(f'{n:12}' for n in counts))
+    print("LAPIC 0 comprueba bloques; no ejecuta los lotes.")
 
 
 def report_text(report):
@@ -166,7 +177,8 @@ def main():
         require(other!=pin,"mutacion aceptada")
     header = dict(state="qemu",profile="amd_master",machine="Q35 TCG 6x2, CPUID 0Bh",bsp=0,
                   sha256=pin["sha256"],bytes=pin["bytes"],data_bytes=pin["data_bytes"],
-                  elf_bytes=len(image),rounds=ROUNDS,blocks=JOBS,words=WORDS,mutations=len(changes),
+                  elf_bytes=len(image),rounds=ROUNDS,widths=list(WIDTHS),blocks=SCALING_JOBS,
+                  words=WORDS,mutations=len(changes),
                   permissions=[],frozen=False,cpu_w=None,cpu_c=None)
     if args.review:
         report = json.loads(REPORT.read_bytes())

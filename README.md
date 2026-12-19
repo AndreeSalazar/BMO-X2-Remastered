@@ -230,21 +230,21 @@ coordinates the work. Each of the other eleven processors validates its
 own assignment and executes a batch locally. A worker never has to call
 back to MASTER for every item.
 
-| Assignment | Physical cores first | With SMT siblings |
-|---|---|---|
-| Core 0, thread 0 | Coordinate and verify | Coordinate and verify |
-| Cores 1 through 5, thread 0 | 11 blocks each | 5 blocks each |
-| Cores 0 through 5, thread 1 | Acknowledge standby | 5 blocks each |
+| Assignment | 5 workers | 10 workers | 11 workers |
+|---|---|---|---|
+| Core 0, thread 0 | Verify | Verify | Verify |
+| Cores 1 through 5, thread 0 | 22 blocks each | 11 blocks each | 10 blocks each |
+| Cores 1 through 5, thread 1 | Standby | 11 blocks each | 10 blocks each |
+| Core 0, thread 1 | Standby | Standby | 10 blocks |
 
-The test alternates these assignments for eight rounds. Each round covers
-the same 14,080 integers in 55 blocks. MASTER checks every partial result
-before accepting the round. A missing response, bad assignment or incorrect
-sum stops the test. This establishes correctness in QEMU. Comparing the
-two scheduling policies under load on the Ryzen remains a separate test.
+Each of eight rounds covers the same 28,160 integers in 110 blocks.
+MASTER verifies every partial result. A missing response, incorrect
+assignment or bad sum stops the test. Standby still polls in QEMU.
+Comparing the three policies under load on the Ryzen is a separate test.
 
 Run `python -B -m tools master_bench --review --show` to see the recorded
-core, thread, block counts and reason for each assignment. Drop `--review`
-to rerun the 16 cases in QEMU. The [Ryzen directory](kernel/cpu/amd/ryzen_5_5600x/README.md)
+core, thread and blocks per round for each assignment. Drop `--review`
+to rerun the 18 cases in QEMU. The [Ryzen directory](kernel/cpu/amd/ryzen_5_5600x/README.md)
 separates boot, identity, topology, SMP, diagnostics and binary contracts.
 The physical BSP probe and the USB service image remain separate.
 
@@ -391,14 +391,14 @@ virtual hardware.
 | [Resident service test](Reports/amd-resident.json) | 5,613 B | 92 KiB | QEMU only. 25 boots, 48 mutations and 10 rejected NASM inputs. |
 | [USB B inventory](Reports/metal-e007276.json) | 4,516 B | 176 KiB | Physical inventory. Tables prepared privately, zero DMA grants. |
 | [AMD multiprocessing experiment](Reports/amd-mp.json) | 725 B | 56 KiB | Twelve virtual processors computed separate sums. |
-| [MASTER and SMP](Reports/amd-master.json) | 1,076 B | 56 KiB | Eight rounds, 440 blocks, 16 QEMU cases and 16 binary mutations. |
+| [MASTER and SMP](Reports/amd-master.json) | 1,192 B | 56 KiB | Eight rounds, 880 blocks, 18 QEMU cases and 17 binary mutations. |
 | [Local SMP](Reports/amd-local.json) | 4,015 B | 64 KiB | 24 context switches and 96 page tags per successful boot, 30 QEMU cases and 28 binary mutations. |
 | [Rust services on SMP](Reports/amd-pair.json) | 5,343 B | 92 KiB | Two sessions, 256 messages, 47 QEMU cases and 58 binary mutations. |
 | [MASTER with Rust jobs](Reports/amd-dispatch.json) | 5,349 B | 92 KiB | 126 jobs on two virtual cores, 157 critical bytes free. |
 | [Unified services](Reports/unified.json) | 8,164 B | 68 KiB | 73 Q35 cases and two worker memory captures. |
 | [Unified services with twelve LAPICs](Reports/parked.json) | 8,189 B | 68 KiB | 32 Q35 cases. One active boot processor and eleven halted peers sampled through QMP. |
 
-MASTER uses 348 additional code bytes over the first MP experiment and
+MASTER uses 467 additional code bytes over the first MP experiment and
 reuses its entire memory layout. Both reserve 60 KiB including the code
 page. The coordinator avoids one multiplication per active acknowledgement.
 This is an instruction-count change, not a measured speedup on the Ryzen.

@@ -137,13 +137,16 @@ def check_master(ops,rx,l):
         "41895114","41897120","438954e178","438974e17c","458921","41c701feffffff"],
         "escrituras MASTER")
     for name,code in (("dispatch.pack","4489e2c1e21009d0894640"),
-                      ("collect.sum_terms","8d54003729ea"),
-                      ("partition.changed","41ffc44439e27574"),
+                      ("collect.sum_terms","8d54006e29ea"),
+                      ("partition.changed","41ffc44439e2"),
                       ("partition.done","4189511441897120438954e178438974e17c458921"),
                       ("partition.ack","4589214183fc08"),
                       ("partition.fail","41c701feffffff")):
         pos = l[name]
         require(rx[pos:pos+len(code)//2].hex()==code,"protocolo "+name)
+    generation_reject = next(i for i in ops if i.address==l["partition.changed"]+6)
+    require(generation_reject.mnemonic=="jne" and
+            generation_reject.operands[0].imm==l["partition.fail"],"generacion de MASTER")
     require(rx.count(bytes.fromhex("3d120fa200"))==1 and
             rx.count(bytes.fromhex("4881c600100000"))==2 and
             [i.mnemonic for i in ops if i.mnemonic in ("pause","hlt","out")]==
