@@ -6,6 +6,15 @@ ring3_enter:
     push r14
     push r15
     mov [wait_ksp], rsp
+%ifdef REOPEN
+    cmp byte [r14+60], 2
+    jne .first
+    ; Continuar el mismo marco de usuario, sin recrear su pila.
+    mov eax, AUDIO_TOKEN+1
+    xor edx, edx
+    jmp ring3_gate.return
+.first:
+%endif
     mov edi, AUDIO_TOKEN
     xor esi, esi
 %ifdef WAIT_CANCEL
@@ -55,7 +64,13 @@ ring3_gate:
     test dword [wait_usp], 7
     jnz fail
     mov [wait_rip], rcx
+%ifdef REOPEN
+    movzx r8d, byte [r14+60]
+    add r8d, AUDIO_TOKEN-1
+    cmp rdi, r8
+%else
     cmp rdi, AUDIO_TOKEN
+%endif
     jne .old
     test rax, rax
     jz .wait

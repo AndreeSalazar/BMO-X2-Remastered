@@ -7,10 +7,14 @@ use call::{Reply,request};
 
 #[unsafe(no_mangle)]
 #[unsafe(link_section=".entry")]
-pub extern "C" fn start(handle:u64, cancel:u64)->! {
+pub extern "C" fn start(handle:u64, _cancel:u64)->! {
     // Un handle antiguo no puede consumir el recibo actual.
     if request(handle-1,0,0,0).0 != -2 { fail(); }
-    let Reply(code,detail)=if cancel==1 {
+    #[cfg(reuse_session)]
+    recover(handle);
+    #[cfg(not(reuse_session))]
+    {
+    let Reply(code,detail)=if _cancel==1 {
         request(handle,4,0,1)
     } else {
         request(handle,0,0,0)
@@ -22,6 +26,22 @@ pub extern "C" fn start(handle:u64, cancel:u64)->! {
         _ => fail(),
     };
     request(handle,3,event,1);
+    fail()
+    }
+}
+
+#[cfg(reuse_session)]
+fn recover(first:u64)->! {
+    let Reply(code,detail)=request(first,0,0,0);
+    if (code,detail)!=(-4,2) { fail() }
+    // El supervisor suspende esta continuacion y la reanuda con el
+    // nuevo permiso solo tras confirmar que el motor se detuvo.
+    let Reply(next,detail)=request(first,3,2,1);
+    if (next,detail)!=((first+1) as i64,0) { fail() }
+    if request(first,0,0,0).0!=-2 { fail() }
+    let fresh=next as u64;
+    if !matches!(request(fresh,0,0,0),Reply(0,1)) { fail() }
+    request(fresh,3,1,1);
     fail()
 }
 

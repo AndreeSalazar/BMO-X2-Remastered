@@ -58,9 +58,10 @@ def source(report):
     return raw
 
 
-def user_client(folder):
+def user_client(folder,reopen):
     obj,raw=folder/"audio-user.o",folder/"audio-user.bin"
-    run("rustc","--target=x86_64-unknown-none","--edition=2024","--crate-type=lib",
+    run("rustc",*(["--cfg","reuse_session"] if reopen else []),
+        "--target=x86_64-unknown-none","--edition=2024","--crate-type=lib",
         "-Dwarnings","-Cpanic=abort","-Copt-level=z","-Cno-redzone=yes",
         "-Crelocation-model=static",f"--emit=obj={obj}","tools/amd/audio_delegate_user.rs")
     run(LLVM/"ld.lld.exe","-m","elf_x86_64","--defsym=base=0x400000",
@@ -75,7 +76,7 @@ def build(folder, raw, send, irq=False, suppress=False, oneshot=False, reopen=Fa
           metadata=None, cancel=False):
     folder.mkdir()
     (folder/"pcm.bin").write_bytes(raw)
-    client=user_client(folder) if metadata is not None else None
+    client=user_client(folder,reopen) if metadata is not None else None
     obj,elf=folder/"audio.o",folder/"entry.elf"
     run("nasm","-Werror","-Wall","-w-reloc-rel-dword","-f","elf64",
         *(["-DSEND=1"] if send else []),*(["-DDELEGATE_IRQ=1"] if irq else []),
@@ -223,6 +224,12 @@ def observe(m,case,witness,send,irq=False,expect_device=False,oneshot=False,reop
                    retained_at_deadline=True,dma_halted_before_reuse=True,
                    pci_bus_master_disabled_before_reuse=True,
                    old_ticket_rejected=True,final_generation=epoch,same_bdl=True)
+    if metadata is not None and reopen:
+        first=m.memory(witness+88)
+        code=struct.unpack("<q",struct.pack("<Q",m.memory(witness+96)))[0]
+        require(first==0x0000000201010001 and code==-4,"no volvio del primer WAIT al mismo cliente")
+        row.update(ring3_first_reply=code,ring3_first_event=2,ring3_resumed_same_session=True,
+                   ring3_old_generation_denied=True)
     return row
 
 
@@ -234,28 +241,31 @@ def main():
     clock.add_argument("--oneshot",action="store_true",help="Esperar fin AC97 por IRQ con alarma RTC unica")
     clock.add_argument("--reopen",action="store_true",help="Vencer con DMA activa y probar una reapertura")
     clock.add_argument("--ring3",action="store_true",help="CPL3 recibe fin, plazo o cancelacion")
+    clock.add_argument("--ring3-reopen",action="store_true",help="Reanudar el mismo cliente Rust con otra generacion")
     opts=parser.parse_args()
     raw=source(opts.report)
     folder=Path(tempfile.mkdtemp(prefix="audio-delegate-",dir=ROOT/"build/host")).relative_to(ROOT)
     print(folder,flush=True)
     cases={}
     runs=[("run",True),("held",False)]
-    oneshot=opts.oneshot or opts.reopen or opts.ring3
+    reopen=opts.reopen or opts.ring3_reopen
+    ring3=opts.ring3 or opts.ring3_reopen
+    oneshot=opts.oneshot or reopen or ring3
     special=opts.irq or oneshot
-    if opts.reopen:
+    if reopen:
         runs=[("reopened",True)]
     elif special:
         runs.insert(1,("masked",True))
     if opts.ring3:
         runs.append(("cancelled",True))
     for label,send in runs:
-        meta={} if opts.ring3 else None
+        meta={} if ring3 else None
         cancel=label=="cancelled"
         image,witness,size=build(folder/(label+"-build"),raw,send,special,label=="masked",
-                                  oneshot,opts.reopen,meta,cancel)
+                                  oneshot,reopen,meta,cancel)
         case=(folder/label).resolve()
         row=boot(case,image,lambda m,c,p:observe(m,c,witness,send,special,label in ("run","reopened"),
-                                                  oneshot,opts.reopen,meta,cancel),
+                                                  oneshot,reopen,meta,cancel),
                  configure_machine=config)
         captured,header_rebuilt=capture(case/"capture.wav")
         if send and not cancel:
@@ -269,13 +279,13 @@ def main():
         cases[label]=dict(row,wav_frames=len(captured)//4,header_rebuilt=header_rebuilt,elf_sha256=sha256(image),rx_bytes=size)
         print(label,cases[label],flush=True)
     report=dict(state="qemu",device="AC97",board="Q35 TCG",real_hardware=False,
-                production_driver=False,ring3_wait=opts.ring3,window_audio_bridge=False,
+                production_driver=False,ring3_wait=ring3,window_audio_bridge=False,
                 pcm_reference_frames=FRAMES,reference_mixer_block_ms=5,dma_period_ms=20,
                 descriptors=PERIODS,cases=cases)
     if special:
         report.update(completion_mode="ac97_intx_or_rtc_alarm" if oneshot else "ac97_intx_or_pit_deadline",
-                      guest_wait="cpl3_wait_sti_hlt" if opts.ring3 else "sti_hlt", no_poll_in_wait=True)
-    if opts.reopen:
+                      guest_wait="cpl3_wait_sti_hlt" if ring3 else "sti_hlt", no_poll_in_wait=True)
+    if reopen:
         report.update(reopen=True, same_boot=True, iommu_revocation=False)
     (folder/"report.json").write_text(json.dumps(report,indent=2)+"\n","ascii")
     print("GREEN: DMA QEMU avanzo durante un lote CPU sin E/S intermedia")

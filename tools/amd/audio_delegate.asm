@@ -94,6 +94,10 @@ _start:
     mov al, 2
     out dx, al
 %ifdef REOPEN
+%ifdef RING3_WAIT
+    lea r14, [witness]
+    call ring3_stage
+%endif
     call reopen_probe
 %endif
     lea rdi, [bdl]
@@ -111,7 +115,9 @@ _start:
 
     lea r14, [witness]
 %ifdef RING3_WAIT
+%ifndef REOPEN
     call ring3_stage
+%endif
 %endif
     lea edx, [r13+0x10]
     lea rax, [bdl]
@@ -271,6 +277,9 @@ witness: resb 32
 %endif
 %ifdef RING3_WAIT
     resb 40
+%ifdef REOPEN
+    resb 16
+%endif
 %endif
 alignb 16
 stack: resb 2048

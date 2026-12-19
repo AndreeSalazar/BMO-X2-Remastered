@@ -153,3 +153,25 @@ Pendiente: unir la reapertura y revocacion del prestamo al cliente
 residente, programar un dominio IOMMU acotado y probarlo con audio
 continuo y el juego activo. El banco no es un driver de produccion
 ni una prueba del dispositivo fisico.
+
+## Reabrir y continuar el mismo cliente Rust
+
+    python -B -m tools audio_delegate --ring3-reopen --report build/host/audio-pair-rxuilpl9/report.json
+
+Un solo arranque Q35 y un solo cliente CPL3. En la primera generacion,
+WAIT devuelve -4: vence el plazo con el AC97 virtual leyendo el lote
+silenciado. El supervisor conserva el marco y la pila del cliente y
+no devuelve el prestamo. Verifica DCH, corta PCI Bus Master Enable,
+reinicia el canal, rearma la misma lista fisica y solo entonces habilita
+la siguiente generacion.
+
+El cliente continua despues de la llamada en la que quedo suspendido,
+recibe el permiso nuevo y prueba que el permiso *de su primer WAIT*
+se rechaza. El segundo WAIT devuelve 0 por la IRQ del dispositivo, sin
+alarma y con el PCM completo byte por byte. QMP verifica el mapa CPL3
+sin acceso al PCM ni a descriptores. [Recibo](../../Reports/amd-audio-delegate-ring3-reopen.json).
+
+El corte de Bus Master Enable del dispositivo virtual no sustituye la
+revocacion IOMMU. Queda probar la retirada de las traducciones y la
+recuperacion integrada con el mezclador y una partida, antes de pasar
+a una prueba de controlador fisico.

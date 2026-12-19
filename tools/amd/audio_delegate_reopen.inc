@@ -32,8 +32,20 @@ reopen_probe:
     lea edx, [r13+0x1b]
     mov al, 1 ; Sin permiso de avisar: el respaldo debe vencer.
     out dx, al
+%ifdef RING3_WAIT
+    call ring3_enter
+    push rax
+    mov r8, 0x0000000201010001
+    cmp [r14+72], r8
+    jne fail
+    cmp qword [r14+80], -4
+    jne fail
+    mov [r14+88], r8
+    mov qword [r14+96], -4
+%else
     call irq_wait
     push rax
+%endif
     lea edx, [r13+0x10]
     in eax, dx
     mov [r14+64], eax
@@ -111,6 +123,10 @@ reopen_probe:
     mov dword [r14+28], eax
     mov qword [r14+32], rax
     mov qword [r14+40], rax
+%ifdef RING3_WAIT
+    mov qword [r14+72], rax
+    mov qword [r14+80], rax
+%endif
     ret
 
 reopen_master_on:
