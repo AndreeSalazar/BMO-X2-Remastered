@@ -82,7 +82,7 @@ def headers(folder, archive):
     (folder/"bits/alltypes.h").write_text("\n".join(lines)+"\n","ascii",newline="\n")
 
 
-def build(folder, archive,audio=False):
+def build(folder, archive,audio=0):
     upstream = LAB/"upstream"
     git = ["git","-C",str(upstream)]
     require(run(*git,"rev-parse","HEAD")==PIN and not run(*git,"status","--porcelain","-uno"),
@@ -163,6 +163,9 @@ def build(folder, archive,audio=False):
              "-DNORMALUNIX","-D_DEFAULT_SOURCE","-DBMO_FREESTANDING","-std=gnu11","-O2",
              "-isystem",str(includes),"-I",str(core),"-Werror=implicit-function-declaration"]
 
+    if audio==1:
+        flags.extend(('-DBMO_AUDIO_1MS','-DBMO_AUDIO_FRAMES=48'))
+
     def compile_one(src):
         file = obj/src.with_suffix(".o").name
         r = subprocess.run([clang,*flags,"-c",src,"-o",file],cwd=ROOT,capture_output=True,timeout=30)
@@ -177,7 +180,18 @@ def build(folder, archive,audio=False):
     runtime = ("tools/doom/heap.c","tools/doom/heap_runtime.c","tools/doom/wad_stdio.c")+PORTABLE+DIAG_UNITS+("tools/doom/doom_port.c","tools/doom/boot_storage.c")
     if audio:
         runtime+=("ring3/audio/pcm.c",)
-    objects.extend(compile_guest(obj,src) for src in runtime)
+    pcm_flags=("-DBMO_AUDIO_FRAMES=48",) if audio==1 else ()
+    objects.extend(compile_guest(obj,src,*(pcm_flags if src=="ring3/audio/pcm.c" else ()))
+                   for src in runtime)
+    rust_sources=[]
+    if audio==1:
+        source="ring3/audio/clock.rs"
+        clock_obj=obj/"audio_clock.o"
+        run("rustc","--edition=2024","--target=x86_64-unknown-none","-Dwarnings",
+            "--crate-type=lib","--emit=obj","-Cpanic=abort","-Copt-level=2",
+            "-Cno-redzone=yes","-Crelocation-model=static",source,"-o",clock_obj)
+        objects.append(clock_obj)
+        rust_sources.append(source)
     out = folder/"doomcore.o"
     run(LLVM/"ld.lld.exe","-m","elf_x86_64","-r",*objects,"-o",out)
     imports = symbols([out])
@@ -206,7 +220,7 @@ def build(folder, archive,audio=False):
     data = dict(state="host",linked_relocatable=True,motor_in_guest=False,
                 compiler=run(clang,"--version").splitlines()[0],upstream=PIN,
                 format="ELF64 x86-64 (SysV)",linux_libc_linked=False,
-                header_sha256=MUSL_DIGEST,units=[p.name for p in units]+[Path(p).name for p in runtime],
+                header_sha256=MUSL_DIGEST,units=[p.name for p in units]+[Path(p).name for p in runtime+tuple(rust_sources)],
                 unresolved=sorted(imports),pending_contracts=groups,
                 raw_section_bytes=raw_sections,zone=memory,
                 engine_sha256=sha256(out.read_bytes()))

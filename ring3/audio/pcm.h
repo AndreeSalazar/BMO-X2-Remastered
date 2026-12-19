@@ -4,7 +4,10 @@
 #include <stddef.h>
 #include <stdint.h>
 
-enum { BMO_AUDIO_RATE=48000, BMO_AUDIO_FRAMES=240, BMO_AUDIO_SAMPLES=480,
+#ifndef BMO_AUDIO_FRAMES
+#define BMO_AUDIO_FRAMES 240
+#endif
+enum { BMO_AUDIO_RATE=48000, BMO_AUDIO_SAMPLES=2*BMO_AUDIO_FRAMES,
        BMO_AUDIO_BLOCKS=4, BMO_AUDIO_VOICES=16 };
 struct bmo_pcm_ticket { uint32_t generation,sequence; };
 struct bmo_pcm_pipe {

@@ -809,6 +809,7 @@
     "tools.doom.audio_contract_check": [
       "ring3/audio/pcm.c",
       "ring3/audio/pcm.h",
+      "ring3/audio/clock.rs",
       "tools/doom/audio_contract_probe.c"
     ],
     "tools.doom.doom_audio_proof": [
@@ -899,7 +900,8 @@
       "tools/doom/doom_pose.c",
       "tools/doom/doom_audio.c",
       "ring3/audio/pcm.c",
-      "ring3/audio/pcm.h"
+      "ring3/audio/pcm.h",
+      "ring3/audio/clock.rs"
     ],
     "tools.doom.doom_iwad": [
       "kernel/display/read_asset.inc",

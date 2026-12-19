@@ -19,7 +19,7 @@ int main(void)
     }
     assert(!bmo_pcm_begin(&pipe,&a));
     out=bmo_pcm_consume(&pipe,&b);
-    assert(out && b.generation==1 && b.sequence==0 && out[479]==100);
+    assert(out && b.generation==1 && b.sequence==0 && out[BMO_AUDIO_SAMPLES-1]==100);
     assert(!bmo_pcm_consume(&pipe,&a) && !bmo_pcm_begin(&pipe,&a));
     assert(!bmo_pcm_open(&pipe,2) && bmo_pcm_release(&pipe,b));
     old=b;
@@ -37,7 +37,9 @@ int main(void)
     assert(!bmo_audio_play(&m,16,dmx,sizeof(dmx),0,sizeof(dmx),127,0));
     assert(bmo_audio_play(&m,0,dmx,sizeof(dmx),0,sizeof(dmx),127,0));
     bmo_audio_mix(&m,stereo);
-    assert(stereo[0]==32512 && stereo[1]==0 && stereo[94]==32512 && stereo[96]==0);
+    assert(stereo[0]==32512 && stereo[1]==0 && stereo[94]==32512);
+    if (BMO_AUDIO_FRAMES==48) bmo_audio_mix(&m,stereo);
+    assert(stereo[BMO_AUDIO_FRAMES==48?0:96]==0);
     assert(!m.voices[0].pcm && m.clipped==0);
     assert(bmo_audio_play(&m,0,dmx,sizeof(dmx),0,sizeof(dmx),127,254));
     assert(bmo_audio_play(&m,1,dmx,sizeof(dmx),0,sizeof(dmx),127,254));

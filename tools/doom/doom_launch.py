@@ -98,7 +98,7 @@ def usb_replay(report):
     return dict(WALK=walk["usb_word"],BLURRED=blur["usb_word"],TURN=turn["usb_word"])
 
 
-def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud=False,clock=False,autofocus=False,full_rows=False,compositor=False,audio=False):
+def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud=False,clock=False,autofocus=False,full_rows=False,compositor=False,audio=0):
     print(folder,flush=True)
     require(not audio or (usb_live and clock),"el audio necesita reloj HPET del invitado")
     build(folder,headers,audio)
@@ -179,6 +179,7 @@ def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud
         evidence["bmo_audio_witness"]=syms["bmo_audio_witness"]
         evidence["bmo_audio_capture"]=syms["bmo_audio_capture"]
         info["audio"]="pcm-probe"
+        info["audio_block_ms"]=audio
     if compositor:
         evidence["bmo_compositor_witness"]=syms["bmo_compositor_witness"]
     if clock:

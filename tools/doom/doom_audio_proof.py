@@ -6,18 +6,19 @@ import wave
 from tools.doom.doom_iwad import WAD
 from tools.platform.platform_contract import require, sha256
 
-BLOCKS=80
-FRAMES=240
-BYTES=BLOCKS*FRAMES*4
+FRAMES=19200
+ORACLE_FRAMES=240
+BYTES=FRAMES*4
 
 
 def trunc(a,b):
     return (-1 if a<0 else 1)*(abs(a)//b)
 
 
-def verify(raw,words,case):
-    shots,blocks,produced,underflow,clipped,late,index,channel,left,right,n,rate=words
-    require(shots>=1 and blocks==BLOCKS and produced>=blocks and underflow==0
+def verify(raw,words,case,block_ms):
+    shots,blocks,produced,underflow,clipped,late,index,channel,left,right,n,rate,over,gap,elapsed=words
+    block_frames=48*block_ms
+    require(shots>=1 and blocks*block_frames==FRAMES and produced>=blocks and underflow==0
             and len(raw)==BYTES and channel and 0<left+right<=256,
             f"recibos de audio {words}")
     wad=WAD.read_bytes()
@@ -31,7 +32,7 @@ def verify(raw,words,case):
     data=wad[offset+24:offset+8+declared-16]
     require(len(data)==n,"extension de las muestras")
     wanted=[]
-    for i in range(FRAMES):
+    for i in range(ORACLE_FRAMES):
         sample,frac=divmod(i*rate,48000)
         if sample>=n:
             wanted.extend((0,0))
@@ -50,7 +51,9 @@ def verify(raw,words,case):
         output.setframerate(48000)
         output.writeframes(raw)
     shutil.copyfile(WAD.with_name("COPYING.txt"),case/"Freedoom-COPYING.txt")
-    return dict(sound="DSPISTOL",shots=shots,rate=48000,source_rate=rate,frames=blocks*FRAMES,
+    return dict(sound="DSPISTOL",shots=shots,rate=48000,source_rate=rate,frames=FRAMES,block_frames=block_frames,block_ms=block_ms,
                 blocks=blocks,peak=peak,starved=underflow,clipped=clipped,
-                max_service_late_ms=late,oracle_frames=FRAMES,pcm_sha256=sha256(raw),
+                max_service_late_ms=late/100000,catchup_limit_calls=over,
+                max_service_gap_ms=gap/100000,capture_elapsed_ms=elapsed/100000,
+                clock='rust' if block_ms==1 else 'c',oracle_frames=ORACLE_FRAMES,pcm_sha256=sha256(raw),
                 device=False,license="Freedoom COPYING.txt")

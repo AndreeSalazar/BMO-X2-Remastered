@@ -145,7 +145,7 @@ void bmo_doom_wait_ms(uint32_t ms)
     do {
         pump(1);
 #ifdef BMO_DOOM_AUDIO
-        bmo_doom_audio_service(bmo_doom_time_ms());
+        bmo_doom_audio_service(clock_ticks());
 #endif
     } while (clock_ticks()-started<duration);
     ++bmo_doom_clock_witness[5];
@@ -166,7 +166,7 @@ void bmo_doom_pump(void)
 {
     pump(0);
 #ifdef BMO_DOOM_AUDIO
-    bmo_doom_audio_service(bmo_doom_time_ms());
+    bmo_doom_audio_service(clock_ticks());
 #endif
 }
 #else

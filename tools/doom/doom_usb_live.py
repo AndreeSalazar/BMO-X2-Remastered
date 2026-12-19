@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 
 from tools.core.resources import process_seconds
-from tools.doom.doom_audio_proof import BLOCKS, BYTES, verify as verify_audio
+from tools.doom.doom_audio_proof import BYTES, FRAMES, verify as verify_audio
 from tools.doom.doom_guest import png
 from tools.doom.doom_launch import launch
 from tools.doom.doom_usb_input import key, move
@@ -70,6 +70,9 @@ def observe(m,case,l,entries,plan,proc=None):
     dirty_rows=plan.get("dirty_rows",False)
     compositor=plan.get("compositor",False)
     audio=plan.get("audio")=="pcm-probe"
+    if audio:
+        block_ms=plan["audio_block_ms"]
+        blocks=FRAMES//(48*block_ms)
     def pointer(name):
         return base+l["doom_data"]+marks["bmo_doom_"+name]-segment["va"]
     probe=("boot_phase","frames_after_create","frame_ready","input_pose","input_events","exit_probe")
@@ -332,15 +335,15 @@ def observe(m,case,l,entries,plan,proc=None):
     if audio:
         def audio_fields():
             where=base+l["doom_data"]+marks["bmo_audio_witness"]-segment["va"]
-            return struct.unpack("<12Q",ram(where,96))
+            return struct.unpack("<15Q",ram(where,120))
         require(not audio_fields()[0],"disparo antes de la entrada USB")
         send(key("ctrl",True))
         wait("disparo Doom",lambda state:audio_fields()[0]>=1)
         send(key("ctrl",False))
-        wait("PCM del disparo",lambda state:audio_fields()[1]==BLOCKS)
+        wait("PCM del disparo",lambda state:audio_fields()[1]==blocks)
         words=audio_fields()
         address=base+l["doom_data"]+marks["bmo_audio_capture"]-segment["va"]
-        audio_proof=verify_audio(ram(address,BYTES),words,case)
+        audio_proof=verify_audio(ram(address,BYTES),words,case,block_ms)
     if plan.get("scanout"):
         send(key("f5",True))
         wait("F5 devuelve foco",lambda s:s["focus"]==0 and s["last_word"]==0x1013e)
@@ -420,7 +423,11 @@ def main():
     p.add_argument("--autofocus",action="store_true",help="Verificar el foco inicial de la ventana de juego")
     p.add_argument("--full-rows",action="store_true",help="Referencia: volver a enviar 600 filas por cuadro")
     p.add_argument("--compositor",action="store_true",help="Dos superficies y recibos de doble bufer")
-    p.add_argument("--audio",action="store_true",help="Capturar PCM de Doom en QEMU; requiere --clock")
+    mode=p.add_mutually_exclusive_group()
+    mode.add_argument("--audio",dest="audio",action="store_const",const=5,default=0,
+                      help="Capturar PCM con bloques de 5 ms; requiere --clock")
+    mode.add_argument("--audio-1ms",dest="audio",action="store_const",const=1,
+                      help="Capturar PCM con reloj Rust y bloques de 1 ms; requiere --clock")
     args=p.parse_args()
     require(not args.audio or (args.clock and not args.show),"--audio solo captura PCM y requiere --clock")
     autofocus=args.autofocus or args.show
@@ -439,7 +446,7 @@ def main():
     require(plan["keys"]=="usb" and bool(plan.get("scanout"))==video
             and bool(plan.get("mango_hud"))==args.hud and bool(plan.get("game_clock"))==args.clock,
             "ELF de otro modo")
-    require(bool(plan.get("audio"))==args.audio,"ELF de otro modo de audio")
+    require(plan.get("audio_block_ms",0)==args.audio,"ELF de otro modo de audio")
     require(bool(plan.get("compositor"))==args.compositor,"ELF de otro compositor")
     require(bool(plan.get("autofocus"))==autofocus,"ELF de otro modo de foco")
     require(bool(plan.get("dirty_rows"))==(video and not args.full_rows),"ELF de otro modo de filas")

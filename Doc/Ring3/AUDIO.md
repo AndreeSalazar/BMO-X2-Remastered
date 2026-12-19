@@ -54,3 +54,35 @@ Siguiente hito: consumidor periodico que no dependa de que Doom vuelva
 de una llamada, backend de audio virtual con DMA contenido y una
 prueba audible de continuidad bajo carga. Medir primer sonido y cortes
 del dispositivo antes de musica, efectos de escritorio o metal.
+
+## Experimento: bloques de 1 ms
+
+`python -B -m tools doom_usb_live --clock --audio-1ms` usa el reloj Rust
+`no_std` en CPL3 y bloques de 48 cuadros stereo (192 bytes). Este reloj
+usa HPET sin truncarlo a milisegundos, mantiene los vencimientos absolutos
+y limita la recuperacion a ocho bloques por llamada. El mezclador C y
+`--audio` de 5 ms siguen disponibles como referencia. No agrega puertas
+ni cambia fuentes de Ring 0.
+
+Se compararon los 19 200 cuadros PCM capturados de cada modo, disparados
+por Ctrl del USB virtual. Los SHA-256 del PCM fueron iguales:
+`e9d41a7ddb14cd6559ac42225bc254c0063e8a3bd587073eacb6f9cf832e680f`.
+El oraculo del WAD verifico los primeros 240 cuadros en ambos modos.
+El banco de host prueba prestamos y mezcla de ambos tamanos, mas ausencia
+de deriva y recuperacion acotada tras una pausa simulada de 22 ms.
+
+| Modo Q35 | Bloques capturados | Hueco maximo entre llamadas | Atraso maximo de la cola |
+| --- | ---: | ---: | ---: |
+| C 5 ms | 80 | 23.68 ms | 20.01 ms |
+| Rust 1 ms | 400 | 25.23 ms | 529.33 ms |
+
+El hueco mide el intervalo real entre llamadas consecutivas al servicio
+en el invitado. El atraso mide la deuda respecto al siguiente bloque,
+no una pausa individual. La espera del lector de este perfil usa un
+quantum de 6.25 ms; el servicio sigue esperando que Doom lo llame. En
+estos ensayos los 400 ms de PCM se generaron por tandas, no con entregas
+estables cada 1 ms. El contador sin vacios mide el anillo local, no
+descarta cortes en un dispositivo, ya que este banco no tiene uno.
+Mantener 5 ms como referencia. Para aprobar el modo de 1 ms, medir un
+consumidor planificado de forma independiente, con Doom pausado y sin
+sondeo continuo, y luego medir continuidad y latencia en un dispositivo.

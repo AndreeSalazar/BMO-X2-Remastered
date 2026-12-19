@@ -5,19 +5,28 @@
 #include "i_sound.h"
 #include "../../ring3/audio/pcm.h"
 
-enum { CAPTURE_BLOCKS=80, BLOCK_MS=5, SERVICE_LIMIT=8 };
+enum { CAPTURE_BLOCKS=19200/BMO_AUDIO_FRAMES,
+       PERIOD_TICKS=BMO_AUDIO_FRAMES*100000/48, SERVICE_LIMIT=8 };
+_Static_assert(BMO_AUDIO_FRAMES==48 || BMO_AUDIO_FRAMES==240,"periodo PCM");
+#ifdef BMO_AUDIO_1MS
+struct bmo_audio_clock { uint64_t next,max_late_ticks,over_budget_calls; };
+extern uint32_t bmo_audio_clock_due(struct bmo_audio_clock *,uint64_t);
+static struct bmo_audio_clock audio_clock;
+#else
+static uint64_t next_due;
+#endif
 static struct bmo_audio_mixer mixer;
 static struct bmo_pcm_pipe pipe;
 static const uint8_t *wad;
 static size_t wad_size;
 static uint32_t count,table;
 static boolean prefix;
-static uint64_t next_due;
 static unsigned capture_armed;
+static uint64_t last_service;
 volatile int16_t bmo_audio_capture[CAPTURE_BLOCKS*BMO_AUDIO_SAMPLES];
 /* Disparos, bloques capturados, producidos, silencios por falta, clips,
-   atraso maximo ms, alias DSPISTOL, primera voz admitida. */
-volatile uint64_t bmo_audio_witness[12];
+   atraso maximo en ticks HPET, alias DSPISTOL, primera voz admitida. */
+volatile uint64_t bmo_audio_witness[15];
 
 static uint32_t little32(const uint8_t *p)
 {
@@ -123,10 +132,23 @@ sound_module_t bmo_sound_module={
 void bmo_doom_audio_service(uint64_t now)
 {
     if (!pipe.generation) return;
-    if (!next_due) next_due=now+BLOCK_MS;
-    if (now>=next_due && now-next_due>bmo_audio_witness[5])
-        bmo_audio_witness[5]=now-next_due;
-    for (unsigned i=0;i<SERVICE_LIMIT && now>=next_due;++i,next_due+=BLOCK_MS) {
+    if (last_service && now-last_service>bmo_audio_witness[13])
+        bmo_audio_witness[13]=now-last_service;
+    last_service=now;
+#ifdef BMO_AUDIO_1MS
+    const unsigned batch=bmo_audio_clock_due(&audio_clock,now);
+    bmo_audio_witness[5]=audio_clock.max_late_ticks;
+    bmo_audio_witness[12]=audio_clock.over_budget_calls;
+#else
+    if (!next_due) next_due=now+PERIOD_TICKS;
+    const uint64_t late=now>=next_due?now-next_due:0;
+    if (late>bmo_audio_witness[5]) bmo_audio_witness[5]=late;
+    const uint64_t due=now>=next_due?1+late/PERIOD_TICKS:0;
+    if (due>SERVICE_LIMIT) ++bmo_audio_witness[12];
+    const unsigned batch=due>SERVICE_LIMIT?SERVICE_LIMIT:(unsigned)due;
+    next_due+=batch*(uint64_t)PERIOD_TICKS;
+#endif
+    for (unsigned i=0;i<batch;++i) {
         struct bmo_pcm_ticket write,read;
         int16_t *out=bmo_pcm_begin(&pipe,&write);
         if (out) {
@@ -138,8 +160,10 @@ void bmo_doom_audio_service(uint64_t now)
         if (!pcm) return;
         if (capture_armed && bmo_audio_witness[1]<CAPTURE_BLOCKS) {
             const size_t off=(size_t)bmo_audio_witness[1]*BMO_AUDIO_SAMPLES;
+            if (!off) bmo_audio_witness[14]=now;
             for (unsigned j=0;j<BMO_AUDIO_SAMPLES;++j) bmo_audio_capture[off+j]=pcm[j];
-            ++bmo_audio_witness[1];
+            if (++bmo_audio_witness[1]==CAPTURE_BLOCKS)
+                bmo_audio_witness[14]=now-bmo_audio_witness[14];
         }
         if (read.generation && !bmo_pcm_release(&pipe,read)) return;
         bmo_audio_witness[3]=pipe.starved;
