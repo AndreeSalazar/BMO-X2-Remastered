@@ -33,6 +33,7 @@
     "doom_abi": "tools.doom.doom_abi",
     "doom_color": "tools.doom.doom_color",
     "doom_elf": "tools.doom.doom_elf",
+    "doom_guest": "tools.doom.doom_guest",
     "doom_heap": "tools.doom.doom_heap",
     "doom_host": "tools.doom.doom_host",
     "doom_iwad": "tools.doom.doom_iwad",
@@ -400,6 +401,12 @@
       "tools.doom.native_c",
       "tools.platform.platform_contract"
     ],
+    "tools.doom.doom_guest": [
+      "tools.doom.doom_iwad",
+      "tools.doom.doom_launch",
+      "tools.input.input_bench",
+      "tools.platform.platform_contract"
+    ],
     "tools.doom.doom_heap": [
       "tools.desktop.display_bench",
       "tools.desktop.display_contract",
@@ -733,6 +740,16 @@
       "tools/doom/doom_port.h",
       "tools/doom/doom_port_probe.c"
     ],
+    "tools.doom.doom_guest": [
+      "kernel/doom_guest/boot.asm",
+      "kernel/doom_guest/boot.ld",
+      "kernel/entry/limine.inc",
+      "kernel/entry/requests.inc",
+      "kernel/memory/paging_root.inc",
+      "kernel/memory/boot_stack.inc",
+      "kernel/cpu/early_tables.inc",
+      "kernel/manifest.json"
+    ],
     "tools.doom.doom_launch": [
       "tools/doom/doom_boot.c",
       "tools/doom/doom_boot_fixture.c",
@@ -927,6 +944,7 @@
     "tools.metal.quarantine_bench",
     "tools.metal.usb_b_bench",
     "tools.amd.resident_bench",
+    "tools.doom.doom_guest",
     "tools.doom.doom_surface",
     "tools.desktop.surface_frame",
     "tools.amd.recovery_checks",

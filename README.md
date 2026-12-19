@@ -59,6 +59,11 @@ then `python -B -m tools doom_preview`. The QEMU guest presents a reduced
 frame from the reference game at 800x600 and keeps it across a workspace
 switch. Add `--show` and press Super + 1 (number row) for full screen,
 then Esc to return to the desktop.
+The separate `doom_guest` test now boots the DoomGeneric engine in
+BMO Ring 3 and extracts a MAP01 frame from guest memory after 64 frames
+with a simulated clock. It is not an interactive desktop session.
+See [the guest test](Doc/Ring3/PRIMER-JUEGO.md#map01-generado-por-el-motor-invitado).
+
 For a full-color reference, run `python -B -m tools doom_color --show`.
 This separate QEMU display test scales an unquantized 640x400 frame
 to 800x600 in Ring 3. The engine still runs on Windows. Run

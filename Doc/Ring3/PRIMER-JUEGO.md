@@ -2,8 +2,9 @@
 
 El [motor DoomGeneric](https://github.com/ozkl/doomgeneric) y los datos de
 [Freedoom](https://freedoom.github.io/) ya tienen una prueba de referencia
-en Windows x64. **No ejecutan aun dentro de BMO-X2_R.** El codigo y los
-datos externos quedan en `build/host`, sin distribuirlos en este arbol.
+en Windows x64. El banco QEMU de este documento ya ejecuta el motor
+en CPL3 y captura MAP01 desde su memoria, sin teclado real. El codigo
+y los datos externos quedan en `build/host`, sin distribuirlos en este arbol.
 
 ## Referencia reproducible en Windows
 
@@ -310,10 +311,32 @@ RSP en el tope de la pila. El contrato entrega la vista R/NX del IWAD
 a 0x04000000 en RDI, y su longitud en RSI. El arranque liga el IWAD,
 el heap y el registro, llama a `doomgeneric_Create` y tiene una
 ruta acotada de ticks. El proveedor de prueba tiene reloj simulado,
-no proporciona teclas y reserva una captura XRGB para el primer
-cuadro que entregue el motor. Su salida termina con una marca de
-banco, no con la retirada real de un proceso. **No se ha ejecutado
-esta imagen en BMO**; la memoria del informe es un plan, no uso medido.
+no proporciona teclas y reserva una captura XRGB tras la transicion
+inicial. Su salida termina con una marca de banco, no con la retirada
+real de un proceso. El informe del enlace por si solo no mide memoria
+en uso ni acredita la ejecucion.
+
+## MAP01 generado por el motor invitado
+
+`python -B -m tools doom_launch` imprime el directorio del ejecutable.
+En QEMU ejecutar `python -B -m tools doom_guest <directorio>/doom.elf`.
+El banco aislado Limine/NASM instala el mapa, habilita SSE2 y presta
+el WAD verificado R/NX. El ejecutable entra en CPL3, termina
+`doomgeneric_Create` y genera 64 cuadros con reloj de prueba. Se
+ignora la transicion inicial de Create. El cuadro de MAP01 de
+640 x 400 se extrae con QMP desde la RAM del invitado; no se inyecta
+una imagen host ni se dibuja en VGA. Se repiten el arranque y la
+huella RGB. Un control con puntero IWAD nulo sale en fase 1 sin
+producir cuadro.
+
+El verificador coteja 11574 hojas de usuario (programa, memoria y WAD),
+sus ramas, guardas y ausencia de acceso de CPL3 en las hojas supervisoras.
+Este ELF experimental tiene 791 bytes RX supervisor; reserva aparte
+48 paginas de tablas para el cliente. La imagen normal y su ABI quedan
+sin cambios. No hay entrada real, cambio de frente, FPS ni prueba en
+metal. Las capturas PNG e informes no se agregan al repositorio.
+El paso siguiente es conectar reloj y teclado reales, presentar cuadros
+en el compositor persistente y comprobar avance y giro.
 
 ## Orden para QEMU
 

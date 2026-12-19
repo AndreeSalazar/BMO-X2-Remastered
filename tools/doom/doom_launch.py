@@ -119,7 +119,7 @@ def main():
             syms["__doom_stack_top"]==spec["stack_top"] and syms["_start"]==spec["entry"] and
             "doomgeneric_Create" in syms,"simbolos de arranque")
     evidence={name:syms[name] for name in ("bmo_doom_boot_phase","bmo_doom_frame_ready",
-              "bmo_doom_frame_probe","bmo_doom_exit_probe")}
+              "bmo_doom_frame_probe","bmo_doom_exit_probe","bmo_doom_frames_after_create")}
     info=dict(state="host",format="ELF64 ET_EXEC x86-64",fixture=True,executed_in_bmo=False,
               simulated_clock=True,keys=False,stack_bytes=STACK,heap_bytes=HEAP,needs_sse2=True,
               **spec,negative_controls=rejected,witnesses=evidence,sha256=sha256(raw))
