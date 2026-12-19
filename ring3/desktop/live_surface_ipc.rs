@@ -7,7 +7,8 @@ mod call;
 mod compositor;
 #[allow(dead_code)]
 mod damage;
-#[path="surface_ipc.rs"]
+#[cfg_attr(app_surface_rows,path="surface_rows.rs")]
+#[cfg_attr(not(app_surface_rows),path="surface_ipc.rs")]
 mod instances;
 
 use call::{Reply, request, expect};

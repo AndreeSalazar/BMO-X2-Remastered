@@ -111,6 +111,31 @@ autonomo de eventos. El escritorio normal no cambia. No equivale a
 cargar Doom, prestar un cuadro de 640 x 400 ni cambiar de frente
 atomicamente.
 
+### Escala a 640 x 400 sin cambiar la puerta
+
+`python -B -m tools surface_rows` hace que una app de prueba genere un
+cuadro sintetico XRGB de 640 x 400. El prestamo sigue siendo una pagina
+de 4096 B. La app entrega una fila fuente de 2560 B; el compositor
+la escala y copia a su fila privada de 3200 B antes de confirmar
+CONSUMED. La app reutiliza el origen y el compositor publica una o
+dos filas destino desde su copia. Se verifican los 480000 pixeles del
+destino de 800 x 600, A intacto cuando B se deniega antes de dibujar
+y C completo.
+
+Cada cuadro requiere 801 turnos al trabajador (1 oferta, 400 filas y
+400 confirmaciones) y 600 llamadas al scanline. El informe incluye
+tiempo de reloj del anfitrion desde el evento QMP hasta el reposo,
+incluidos USB y QMP. Es una muestra de costo del banco, no FPS ni
+rendimiento de metal. Una falla despues de la primera fila visible
+no tiene garantia de conservar el cuadro anterior: no hay flip.
+
+Esta ruta demuestra que el protocolo funciona a esa resolucion, no
+que copiar por filas sea la solucion final para Doom. Comparar con un
+prestamo completo de 1024000 B (250 paginas de 4096 B) y un solo acuse.
+La vida del origen y la del cuadro visible siguen siendo distintas:
+un prestamo mayor por si solo no sustituye una salida que confirme
+cuando cambio de frente.
+
 ## Reloj monotono y espera
 
 - **Quien proporciona tiempo:** el servicio expone milisegundos monotonos
