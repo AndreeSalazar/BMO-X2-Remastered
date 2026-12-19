@@ -23,6 +23,7 @@
     "desktop_preview": "tools.desktop.desktop_preview",
     "display_bench": "tools.desktop.display_bench",
     "live_bench": "tools.desktop.live_bench",
+    "live_surface": "tools.desktop.live_surface",
     "surface_bench": "tools.desktop.surface_bench",
     "tile_bench": "tools.desktop.tile_bench",
     "workspace_bench": "tools.desktop.workspace_bench",
@@ -317,6 +318,12 @@
       "tools.input.input_inventory",
       "tools.platform.platform_contract"
     ],
+    "tools.desktop.live_surface": [
+      "tools.desktop.live_bench",
+      "tools.input.input_bench",
+      "tools.input.input_contract",
+      "tools.platform.platform_contract"
+    ],
     "tools.desktop.pointer_qemu": [
       "tools.core.resources",
       "tools.platform.platform_contract"
@@ -575,6 +582,11 @@
       "Reports/live-system.png",
       "Reports/live-pointer.png"
     ],
+    "tools.desktop.live_surface": [
+      "ring3/desktop/live_surface.rs",
+      "ring3/desktop/present_contract.rs",
+      "tools/desktop/live_preview.rs"
+    ],
     "tools.desktop.live_qemu": [
       "kernel/boot/limine.conf"
     ],
@@ -824,6 +836,7 @@
     "tools.doom.doom_heap",
     "tools.doom.doom_iwad",
     "tools.desktop.apps_bench",
+    "tools.desktop.live_surface",
     "tools.doom.doom_preview",
     "tools.amd.survey_bench",
     "tools.metal.quarantine_bench",

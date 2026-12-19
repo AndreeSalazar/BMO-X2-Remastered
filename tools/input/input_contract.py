@@ -46,7 +46,8 @@ def resume_map(role,blob,end):
 
 
 def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False, live=False, apps=False,
-             apps_recovery=False, apps_doom_preview=False):
+             apps_recovery=False, apps_doom_preview=False, live_surface=False):
+    require(not live_surface or live,"fixture requiere escritorio directo")
     require(not (apps_recovery or apps_doom_preview) or apps,"fixture requiere el perfil apps")
     require(not (apps_recovery and apps_doom_preview),"fixtures incompatibles")
     ld=LLVM/"ld.lld.exe"
@@ -61,7 +62,7 @@ def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False
         source = f"ring3/input/{role}.rs"
         if live and role=="reader":
             require(not (bridge or unified or parked or workspaces),"perfil de escritorio directo")
-            source = "ring3/desktop/live.rs"
+            source = "ring3/desktop/live_surface.rs" if live_surface else "ring3/desktop/live.rs"
             limits.append("-DINPUT_DESK=1")
         if apps and role=="reader":
             require(not (bridge or unified or parked or workspaces or live),"perfil de aplicaciones")

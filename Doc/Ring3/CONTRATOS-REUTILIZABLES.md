@@ -69,9 +69,18 @@ evidencia, no se reserva selector, slot ni bytes del kernel.
   tambien el contador de descartes del callback y compara los mismos
   tres RGB que el cliente Rust. El puente se mantiene en el banco:
   el contexto vive solo durante la llamada sincrona y no cruza procesos.
-  Falta la [salida persistente del escritorio](PRESENTACION.md) en una
-  sesion, con autoridad real y confirmacion de frente. No es un
-  page flip atomico ni una partida del motor invitado.
+  El banco persistente `python -B -m tools live_surface` usa la misma
+  regla de admision, teclado USB real del invitado y la salida por filas
+  de BMO en una sola sesion QEMU. Presenta el escritorio A, F6 fuerza
+  ocupado antes de la primera fila y F7 acepta C (Cabina). La captura
+  despues de B es identica a A; la de C coincide con el oraculo de
+  escritorio y el recibo sale despues de 600 filas. El banco comprueba
+  que el lector vuelve a WAIT y que el perfil normal no cambia.
+  En la variante solo varia el inmediato que acota el nuevo lector
+  dentro del codigo RX supervisor; no hay syscall nueva ni cambios
+  a las fuentes de Ring 0. Aun falta una [salida con cambio de frente
+  confirmado](PRESENTACION.md) y conectar Doom a esta sesion. La
+  confirmacion de ultima fila no es un page flip atomico.
 
 ## Reloj monotono y espera
 

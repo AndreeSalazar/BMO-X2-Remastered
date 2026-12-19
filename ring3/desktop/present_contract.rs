@@ -21,6 +21,17 @@ pub struct Consumed {
     pub sequence: u64,
 }
 
+// Admission comun para el destino en memoria y la salida por filas.
+// "valid_layout" lo calcula cada proveedor, nunca el cliente remoto.
+pub fn admit(active: Grant, grant: Grant, sequence: u64, previous: u64,
+             valid_layout: bool, busy: bool) -> Result<(), Reject> {
+    if grant != active { return Err(Reject::Denied); }
+    if sequence <= previous { return Err(Reject::Sequence); }
+    if !valid_layout { return Err(Reject::Layout); }
+    if busy { return Err(Reject::Busy); }
+    Ok(())
+}
+
 pub struct Surface<'a> {
     grant: Grant,
     dst: &'a mut [u32],
@@ -57,18 +68,7 @@ impl<'a> Surface<'a> {
     // el handle del kernel. En Ok el proveedor no conserva el origen.
     pub fn present(&mut self, grant: Grant, sequence: u64, src: &[u32],
                    size: (usize, usize)) -> Result<Consumed, Reject> {
-        if grant != self.grant {
-            return Err(Reject::Denied);
-        }
-        if sequence <= self.sequence {
-            return Err(Reject::Sequence);
-        }
-        if area(size) != Some(src.len()) {
-            return Err(Reject::Layout);
-        }
-        if self.busy {
-            return Err(Reject::Busy);
-        }
+        admit(self.grant,grant,sequence,self.sequence,area(size)==Some(src.len()),self.busy)?;
         let (w,h)=self.size;
         let (sw,sh)=size;
         for y in 0..h {
