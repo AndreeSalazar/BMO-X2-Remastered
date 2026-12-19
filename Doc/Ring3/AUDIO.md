@@ -321,3 +321,25 @@ no concedido, y se verifica la revocacion. El comando no abre altavoces.
 
 Son **dos arranques de verificacion**, no IPC conectado a la partida en
 el mismo arranque. `--listen` sigue reproduciendo la ruta actual.
+
+## Cerrar y volver a abrir el proceso de audio
+
+```powershell
+python -B -m tools audio_pair --restart-voice
+```
+
+En un solo arranque SMP, dos sesiones abren y cierran el prestamo
+del mismo banco. La segunda recibe el token IPC del primer canal y la
+palabra de voz anterior; ambos se rechazan. Antes de la orden nueva el
+mezclador produce silencio. Luego mezcla la voz completa de la
+generacion 2 con mitad de volumen. Se cotejan los 24 960 cuadros de
+cada sesion con un oraculo y se comprueban las doce recargas finales
+y la retirada de las hojas del banco. Para repetir con una orden
+capturada en Doom, agrega `--from-doom ruta/al/report.json`.
+
+Esta sonda usa el cierre y reapertura existentes del perfil SMP.
+Las tres hojas solo se vuelven a prestar si estaban ausentes; se
+devuelven al cerrar. No cambia fuentes de Ring 0. Mide semantica de
+sesion y PCM, no entrega en tiempo real: la mezcla de esta sonda es
+offline y el productor no es la partida interactiva. Falta integrar
+el canal y la reproduccion en vivo de `--listen`.

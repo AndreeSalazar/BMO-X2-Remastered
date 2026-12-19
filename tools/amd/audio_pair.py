@@ -22,7 +22,7 @@ PH=struct.Struct("<II6Q")
 USER=0x400000
 
 
-def build(folder,voice=None,request=None):
+def build(folder,voice=None,request=None,restart=False):
     base,labels,deps,normal=assemble(folder/"baseline")
     analyze(base,labels,deps,normal)
     work=folder/"probe"
@@ -49,6 +49,20 @@ def build(folder,voice=None,request=None):
     mov [low_b+2*PAGE+40], rax
     add rax, PAGE
     mov [low_b+2*PAGE+48], rax"""))
+        if restart:
+            append_overlay(work,PAIR+"memory.inc",("    jmp release_second", """    mov rax, [rsi+32]
+    or rax, [rsi+40]
+    or rax, [rsi+48]
+    jnz unexpected
+    mov rax, [root_pa]
+    add rax, 17*PAGE+5
+    bts rax, 63
+    mov [rsi+32], rax
+    add rax, PAGE
+    mov [rsi+40], rax
+    add rax, PAGE
+    mov [rsi+48], rax
+    jmp release_second"""))
         overlay_source(work,PAIR+"gate.inc",("    mov [rdi+16], rax\n%ifdef AMD_SURFACE", """    mov [rdi+16], rax
     mov [rdi+32], rax
     mov [rdi+40], rax
@@ -79,6 +93,7 @@ def build(folder,voice=None,request=None):
         run("rustc","--edition=2024","--target=x86_64-unknown-none","--crate-type=lib",
             "-Copt-level=2","-Cpanic=abort","-Cno-redzone=yes","-Crelocation-model=static",
             "-Cjump-tables=no","-Dwarnings",*(["--cfg","voice_bank"] if voice is not None else []),
+            *(["--cfg","restart_voice"] if restart else []),
             f"--emit=obj={o}",SOURCE)
     finally:
         if previous is None:
@@ -148,6 +163,14 @@ def overlay_source(work,name,change):
     require(raw.count(old)==1,"fuente de aislamiento distinta: "+name)
     path=work/name.removeprefix("kernel/")
     path.parent.mkdir(parents=True,exist_ok=True)
+    path.write_text(raw.replace(old,new),"ascii",newline="\n")
+
+
+def append_overlay(work,name,change):
+    path=work/name.removeprefix("kernel/")
+    raw=path.read_text("ascii")
+    old,new=change
+    require(raw.count(old)==1,"fuente de reapertura distinta")
     path.write_text(raw.replace(old,new),"ascii",newline="\n")
 
 
@@ -297,20 +320,61 @@ def inspect_bank(m,c,p,l,bank,request,captured=None):
                 pcm_witness=f"{digest:016x}")
 
 
+def inspect_restart(m,c,p,l,bank,first):
+    limit=time.monotonic()+7
+    debug=c/"debug.log"
+    while debug.read_text("ascii")!="PR":
+        require(time.monotonic()<limit,"reapertura no concluyo: "+debug.read_text("ascii"))
+        time.sleep(.025)
+    m.command("stop")
+    base=m.memory(H+l["root_pa"])-13*PAGE
+    require(base%PAGE==0 and PAGE<=base<=128*1024*1024-33*PAGE,"base fisica de reapertura")
+    m.command("pmemsave",val=base,size=33*PAGE,filename="audio-restart.bin")
+    raw=(c/"audio-restart.bin").read_bytes()
+    pages(raw[:28*PAGE],base,False)
+    slot=lambda idx:l["slots"]+idx*PAGE
+    u32=lambda off:struct.unpack_from("<I",raw,off)[0]
+    u64=lambda off:struct.unpack_from("<Q",raw,off)[0]
+    require(all(u32(slot(i)+156)==2 for i in range(12)),"faltan recargas al cerrar")
+    require(all(u32(slot(i))==1 for i in (2,4)),"retiro sin cierre normal")
+    require(u32(l["slots"]+228)==0x40000,"no hubo nueva sesion")
+    require(u32(slot(2)+136)==1,"no se rechazo el token anterior")
+    require(not any(raw[l["stack_a"]:l["stack_b"]+PAGE]),"quedo estado de la pila retirada")
+    second=bytearray(first)
+    second[2]=2
+    second[5]//=2
+    old_a=l["slots"]+3248
+    old_b=old_a+128
+    require(u64(old_a+64)==int.from_bytes(first,"little") and
+            u64(slot(2)+128)==int.from_bytes(second,"little"),"ordenes no corresponden a cada sesion")
+    proofs=(u64(old_b+64),u64(slot(4)+128))
+    require(proofs==(mix_digest(bank,first),mix_digest(bank,second)) and proofs[0]!=proofs[1],
+            "PCM nuevo incorrecto o viejo reutilizado")
+    return dict(state="qemu",same_boot=True,game=False,source="Freedoom DSPISTOL",
+                session_generations=[1,2],stale_voice_orders_rejected=2,stale_ipc_token_rejected=True,
+                silence_before_voice=True,pcm_frames_each=24960,second_volume=second[5],
+                bank_revoked=True,final_tlb_acks=12,pcm_witness=[f"{v:016x}" for v in proofs])
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--isolated-voice",action="store_true",help="Banco real R/NX prestado solo al consumidor")
     parser.add_argument("--from-doom",type=Path,help="Reproducir la orden capturada en report.json de Doom Q35")
+    parser.add_argument("--restart-voice",action="store_true",help="Dos sesiones CPL3 en un solo arranque")
     opts=parser.parse_args()
+    if opts.restart_voice:
+        opts.isolated_voice=True
     if opts.from_doom and not opts.isolated_voice:
         parser.error("--from-doom requiere --isolated-voice")
     folder=Path(tempfile.mkdtemp(prefix="audio-pair-",dir=ROOT/"build/host")).relative_to(ROOT)
     print(folder,flush=True)
     index,bank=pistol() if opts.isolated_voice else (None,None)
     request=voice_order(index,opts.from_doom) if bank else None
-    image,l,client=build(folder,bank,request)
+    image,l,client=build(folder,bank,request,opts.restart_voice)
     captured=captured_digest(opts.from_doom) if opts.from_doom else None
     check=(lambda m,c,p:inspect_bank(m,c,p,l,bank,request,captured)) if bank else (lambda m,c,p:observe(m,c,p,l))
+    if opts.restart_voice:
+        check=lambda m,c,p:inspect_restart(m,c,p,l,bank,request)
     row=boot((folder/"run").resolve(),image,check,configure_machine=machine)
     row.update(game_order_replayed=bool(opts.from_doom),elf_sha256=sha256(image),client_bytes=len(client),client_sha256=sha256(client))
     (folder/"report.json").write_text(json.dumps(row,indent=2)+"\n","ascii")

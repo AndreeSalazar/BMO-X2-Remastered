@@ -56,6 +56,7 @@ fn call(h:u64,o:u64,d:u64,s:u64)->Reply {
     unsafe { timed(h,o,d,s) }
 }
 
+#[cfg(not(restart_voice))]
 fn witness(index:usize, value:u64) {
     unsafe { (0x402000 as *mut u64).add(index).write_volatile(value); }
 }
@@ -64,6 +65,7 @@ fn fail() -> ! {
     unsafe { core::arch::asm!("ud2",options(noreturn)); }
 }
 
+#[cfg(not(restart_voice))]
 fn parked() -> ! {
     // Banco finito: el watchdog de 500 ms termina estos contextos.
     loop { core::hint::spin_loop(); }
@@ -72,7 +74,9 @@ fn parked() -> ! {
 #[unsafe(no_mangle)]
 #[unsafe(link_section=".entry")]
 pub extern "C" fn start(channel:u64,_finish:u64) -> ! {
-    #[cfg(voice_bank)]
+    #[cfg(restart_voice)]
+    restarted(channel,_finish);
+    #[cfg(all(voice_bank,not(restart_voice)))]
     isolated(channel);
     #[cfg(not(voice_bank))]
     two_tracks(channel)
@@ -129,13 +133,13 @@ fn exchange(channel:u64, outbound:u64)->u64 {
 }
 
 #[cfg(voice_bank)]
-fn admit(m:&mut Mixer, bank:&[u8], word:u64)->bool {
-    let Some(order)=order::VoiceOrder::read(word,1) else { return false; };
+fn admit(m:&mut Mixer, bank:&[u8], word:u64,generation:u16)->bool {
+    let Some(order)=order::VoiceOrder::read(word,generation) else { return false; };
     if order.asset!=VALID as u16 { return false; }
     order.play(m,bank,0,BANK_BYTES)
 }
 
-#[cfg(voice_bank)]
+#[cfg(all(voice_bank,not(restart_voice)))]
 fn isolated(channel:u64)->! {
     if channel&0xff==2 {
         if exchange(channel,VALID^(3<<16))!=0 ||
@@ -149,9 +153,9 @@ fn isolated(channel:u64)->! {
     // Esta hoja R/NX se presta solo al consumidor, no al productor.
     let bank=unsafe { core::slice::from_raw_parts(0x404000 as *const u8,BANK_BYTES) };
     let mut m=Mixer::default();
-    if admit(&mut m,bank,exchange(channel,0)) ||
-       admit(&mut m,bank,exchange(channel+256,0)) ||
-       !admit(&mut m,bank,exchange(channel+512,0)) {
+    if admit(&mut m,bank,exchange(channel,0),1) ||
+       admit(&mut m,bank,exchange(channel+256,0),1) ||
+       !admit(&mut m,bank,exchange(channel+512,0),1) {
         fail();
     }
     witness(2,2);
@@ -172,4 +176,46 @@ fn isolated(channel:u64)->! {
     witness(3,m.voice(((VALID>>32)&0xff) as usize).is_none() as u64);
     witness(4,VALID);
     parked();
+}
+
+#[cfg(restart_voice)]
+fn restarted(channel:u64,finish:u64)->! {
+    let later=channel&0x40000!=0;
+    let generation=if later {2} else {1};
+    let volume=(VALID>>40)&127;
+    let requested=if later { ((VALID^(3<<16))&!(127<<40))|((volume/2)<<40) } else { VALID };
+    let stale=if later { VALID } else { VALID^(3<<16) };
+    let producer=channel&0xff==2;
+    let report;
+    if producer {
+        if later && call(channel-0x40000,1,VALID,1).0!=-2 { fail(); }
+        if exchange(channel,stale)!=0 ||
+           exchange(channel+256,requested|0xffff)!=0 ||
+           exchange(channel+512,requested)!=0 { fail(); }
+        report=requested;
+    } else {
+        let bank=unsafe { core::slice::from_raw_parts(0x404000 as *const u8,BANK_BYTES) };
+        let mut m=Mixer::default();
+        let mut pcm=[0i16;480];
+        if admit(&mut m,bank,exchange(channel,0),generation) ||
+           admit(&mut m,bank,exchange(channel+256,0),generation) { fail(); }
+        m.render(bank,&mut pcm);
+        if pcm.iter().any(|&s|s!=0) { fail(); }
+        if !admit(&mut m,bank,exchange(channel+512,0),generation) { fail(); }
+        let mut digest=0xcbf29ce484222325u64;
+        for _ in 0..104 {
+            m.render(bank,&mut pcm);
+            for &s in &pcm {
+                digest=(digest^u64::from(s as u16)).wrapping_mul(0x100000001b3);
+            }
+        }
+        if m.voice(((requested>>32)&0xff) as usize).is_some() { fail(); }
+        report=digest;
+    }
+    // Completar el cierre normal del canal, no falsear una salida del kernel.
+    for i in 3..64 {
+        if exchange(channel+i*256,0)!=0 { fail(); }
+    }
+    call(finish,3,report,1);
+    fail()
 }
