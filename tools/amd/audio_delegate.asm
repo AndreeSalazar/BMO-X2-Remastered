@@ -33,7 +33,12 @@ _start:
     jnz fail
     cmp r15, 0x100000
     jb fail
+%ifdef RING3_WAIT
+    extern __audio_image_end,__audio_control,__audio_bank,__audio_state
+    lea rax, [__audio_image_end]
+%else
     lea rax, [image_end]
+%endif
     sub rax, [rsi+16]
     add rax, r15
     cmp rax, 128*1024*1024
@@ -78,6 +83,9 @@ _start:
     xor eax, eax
     out dx, ax
     lea edx, [r12+2]
+%ifdef WAIT_CANCEL
+    mov ax, 0x8000
+%endif
     out dx, ax
     lea edx, [r12+0x18]
     xor eax, eax
@@ -102,6 +110,9 @@ _start:
     loop .descriptor
 
     lea r14, [witness]
+%ifdef RING3_WAIT
+    call ring3_stage
+%endif
     lea edx, [r13+0x10]
     lea rax, [bdl]
     lea r8, [_start]
@@ -148,7 +159,9 @@ _start:
     mov [r14+8], rax
     call position
     mov [r14+4], eax
-%ifdef DELEGATE_IRQ
+%ifdef RING3_WAIT
+    call ring3_enter
+%elifdef DELEGATE_IRQ
     call irq_wait
 %elifdef SEND
     mov ecx, 0x1000000
@@ -256,6 +269,9 @@ witness: resb 32
 %ifdef REOPEN
     resb 24
 %endif
+%ifdef RING3_WAIT
+    resb 40
+%endif
 alignb 16
 stack: resb 2048
 stack_top:
@@ -267,4 +283,9 @@ image_end:
 
 %ifdef REOPEN
 %include "audio_delegate_reopen.inc"
+%endif
+
+%ifdef RING3_WAIT
+%include "audio_delegate_wait_map.inc"
+%include "audio_delegate_wait_gate.inc"
 %endif

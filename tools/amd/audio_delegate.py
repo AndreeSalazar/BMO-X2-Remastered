@@ -58,16 +58,33 @@ def source(report):
     return raw
 
 
-def build(folder, raw, send, irq=False, suppress=False, oneshot=False, reopen=False):
+def user_client(folder):
+    obj,raw=folder/"audio-user.o",folder/"audio-user.bin"
+    run("rustc","--target=x86_64-unknown-none","--edition=2024","--crate-type=lib",
+        "-Dwarnings","-Cpanic=abort","-Copt-level=z","-Cno-redzone=yes",
+        "-Crelocation-model=static",f"--emit=obj={obj}","tools/amd/audio_delegate_user.rs")
+    run(LLVM/"ld.lld.exe","-m","elf_x86_64","--defsym=base=0x400000",
+        "-T","ring3/input/client.ld","--oformat=binary","--gc-sections",obj,"-o",raw)
+    data=raw.read_bytes()
+    require(16<len(data)<=PAGE and data[:6]==bytes.fromhex("4889c80f05c3") and
+            data.count(bytes.fromhex("0f05"))==1,"cliente Rust fuera de puerta fija")
+    return data
+
+
+def build(folder, raw, send, irq=False, suppress=False, oneshot=False, reopen=False,
+          metadata=None, cancel=False):
     folder.mkdir()
     (folder/"pcm.bin").write_bytes(raw)
+    client=user_client(folder) if metadata is not None else None
     obj,elf=folder/"audio.o",folder/"entry.elf"
     run("nasm","-Werror","-Wall","-w-reloc-rel-dword","-f","elf64",
         *(["-DSEND=1"] if send else []),*(["-DDELEGATE_IRQ=1"] if irq else []),
         *(["-DSUPPRESS_IRQ=1"] if suppress else []),*(["-DONE_SHOT=1"] if oneshot else []),
         *(["-DREOPEN=1"] if reopen else []),
+        *(["-DRING3_WAIT=1"] if client is not None else []),*(["-DWAIT_CANCEL=1"] if cancel else []),
         "-I",folder.as_posix()+"/","-I","kernel/","-I","tools/amd/","-o",obj,ASM)
-    run(LLVM/"ld.lld.exe","-T",LD,"-z","max-page-size=4096","--build-id=none",obj,"-o",elf)
+    run(LLVM/"ld.lld.exe","-T",LD if client is None else "tools/amd/audio_delegate_wait.ld",
+        "-z","max-page-size=4096","--build-id=none",obj,"-o",elf)
     symbols={name:int(addr,16) for line in run(LLVM/"llvm-nm.exe",elf).splitlines()
              if (p:=line.split()) and len(p)==3 for addr,_,name in [p]}
     image=elf.read_bytes()
@@ -77,11 +94,19 @@ def build(folder, raw, send, irq=False, suppress=False, oneshot=False, reopen=Fa
         require(h[:2]==(1,flag) and h[3]==h[4] and h[3]%PAGE==0 and h[7]==PAGE,"permisos de ELF")
     code,bank=segments[0],segments[2]
     rom=image[bank[2]:bank[2]+bank[5]]
-    require(len(rom)==PERIOD_BYTES*PERIODS and rom.startswith(raw) and not any(rom[len(raw):]),"PCM del ELF")
+    pcm_size=PERIOD_BYTES*PERIODS
+    require(rom.startswith(raw) and not any(rom[len(raw):pcm_size]),"PCM del ELF")
+    if client is not None:
+        at=symbols["audio_user_image"]-bank[3]
+        require(at%PAGE==0 and at>=pcm_size and not any(rom[pcm_size:at]) and
+                rom[at:]==client,"cliente no queda en una pagina de lectura")
+        metadata.update(symbols=symbols,client_bytes=len(client),client_sha256=sha256(client))
+    else:
+        require(len(rom)==pcm_size,"PCM con datos sobrantes")
     rx=image[code[2]:code[2]+code[5]]
     cpu=capstone.Cs(capstone.CS_ARCH_X86,capstone.CS_MODE_64)
     ops=list(cpu.disasm(rx,H))
-    require(sum(i.size for i in ops)==len(rx) and len(rx)<=(2048 if oneshot else (1536 if irq else 1024)),"cobertura de RX")
+    require(sum(i.size for i in ops)==len(rx) and len(rx)<=(3072 if client is not None else (2048 if oneshot else (1536 if irq else 1024))),"cobertura de RX")
     between=[i.mnemonic for i in ops if symbols["_start.work"]<=i.address<
              symbols["_start.work_end"]]
     require(between==["add","dec","jne"],"el bucle de trabajo toca el dispositivo")
@@ -99,7 +124,40 @@ def config(args,_name,bridge):
         "-audiodev","wav,id=capture,path=capture.wav,out.frequency=48000,out.channels=2,out.format=s16"]
 
 
-def observe(m,case,witness,send,irq=False,expect_device=False,oneshot=False,reopen=False):
+def verify_wait_maps(m,case,metadata):
+    s=metadata["symbols"]
+    root_low=m.memory(s["wait_root"])
+    base=(root_low&~0xfff)-(s["wait_u_pdpt"]-H)
+    require(0x100000<=base<128*1024*1024 and base%PAGE==0,"base de tablas CPL3")
+    start=base+s["wait_root"]-H
+    m.command("pmemsave",val=start,size=7*PAGE,filename="wait-maps.bin")
+    maps=(case/"wait-maps.bin").read_bytes()
+    require(len(maps)==7*PAGE,"tablas CPL3 incompletas")
+    nxt=lambda name:base+s[name]-H
+    tables={
+        "wait_root":{0:nxt("wait_u_pdpt")|7,511:nxt("wait_h_pdpt")|3},
+        "wait_h_pdpt":{510:nxt("wait_h_pd")|3},
+        "wait_h_pd":{0:nxt("wait_h_pt")|3},
+        "wait_u_pdpt":{0:nxt("wait_u_pd")|7},
+        "wait_u_pd":{2:nxt("wait_u_pt")|7},
+        "wait_u_pt":{0:nxt("audio_user_image")|5,2:nxt("audio_user_stack")|7|(1<<63)},
+    }
+    # Solo se admiten las hojas virtuales declaradas del ELF. PCM sin U/S.
+    high={}
+    for index,va in enumerate(range(H,s["__audio_image_end"],PAGE)):
+        flags=1
+        if va>=s["__audio_control"]: flags|=1<<63
+        if s["__audio_control"]<=va<s["__audio_bank"] or va>=s["__audio_state"]: flags|=2
+        high[index]=base+va-H|flags
+    tables["wait_h_pt"]=high
+    for table,wanted in tables.items():
+        got=struct.unpack_from("<512Q",maps,s[table]-s["wait_root"])
+        require(all((pte&~0x60 if i in wanted else pte)==wanted.get(i,0)
+                    for i,pte in enumerate(got)),"permisos fuera de perfil: "+table)
+
+
+def observe(m,case,witness,send,irq=False,expect_device=False,oneshot=False,reopen=False,
+            metadata=None,cancel=False):
     require((case/"debug.log").read_bytes()==b"A","fixture AC97 no completo")
     before_after=m.memory(witness)
     checksum=m.memory(witness+8)
@@ -108,7 +166,9 @@ def observe(m,case,witness,send,irq=False,expect_device=False,oneshot=False,reop
     before,after=before_after&0xffffffff,before_after>>32
     status,final=status_position&0xffff,status_position>>32
     require((done&0xffffffff)==1 and checksum==WORK*(WORK+1)//2,"lote CPU distinto")
-    if send:
+    if cancel:
+        require(before<after<=final<PERIOD_BYTES*PERIODS//2 and status&1,"no se cancelo DMA activa")
+    elif send:
         require(before<after<=final==PERIOD_BYTES*PERIODS//2 and status&5==5 and not status&16,
                 f"el dispositivo no avanzo durante computo: {before}/{after}/{final}, SR={status:#x}")
     else:
@@ -121,16 +181,31 @@ def observe(m,case,witness,send,irq=False,expect_device=False,oneshot=False,reop
         ticks=details&0xffffffff
         line=(details>>32)&0xff
         why=(details>>40)&0xff
-        clock_ok=ticks==(0 if expect_device else 1) if oneshot else (
+        clock_ok=ticks==(0 if expect_device or cancel else 1) if oneshot else (
             0<=ticks<100 if expect_device else ticks==100)
-        require(line in (10,11) and (why,device_irqs)==((1,1) if expect_device else (2,0))
-                and clock_ok,"fin por IRQ o plazo distinto")
+        require(line in (10,11) and (why,device_irqs)==((3,0) if cancel else (1,1) if expect_device else (2,0))
+                and clock_ok,"fin por IRQ, plazo o cancelacion distinto")
         row.update(device_irqs=device_irqs,clock_irqs=ticks,pci_irq_line=line,
-                   completion="device_irq" if expect_device else "clock_deadline")
+                   completion="cancelled" if cancel else "device_irq" if expect_device else "clock_deadline")
         if oneshot:
             flags=m.memory(witness+40)&0xff
-            require(flags==0 if expect_device else flags&0xa0==0xa0,"registro C no confirma alarma")
+            require(flags==0 if expect_device or cancel else flags&0xa0==0xa0,
+                    "registro C no confirma alarma")
             row["rtc_status_c"]=flags
+    if metadata is not None:
+        calls=m.memory(witness+72)
+        payload=m.memory(witness+80)
+        waits,cancels,closed,stale,receipt=struct.unpack("<BBBBI",struct.pack("<Q",calls))
+        code=struct.unpack("<q",struct.pack("<Q",payload))[0]
+        require((waits,cancels,closed,stale,receipt,code)==
+                ((0,1,1,1,3,-6) if cancel else (1,0,1,1,1,0) if expect_device else (1,0,1,1,2,-4)),
+                "recibo de Ring 3 incorrecto")
+        verify_wait_maps(m,case,metadata)
+        row.update(ring3_reply=code,ring3_event=receipt,ring3_wait_calls=waits,
+                   ring3_cancel_calls=cancels,stale_handle_rejected=True,
+                   ring3_dma_memory=False,ring3_user_pages=2,
+                   ring3_client_sha256=metadata["client_sha256"])
+
     if reopen:
         first=m.memory(witness+48)
         next_lot=m.memory(witness+56)
@@ -158,25 +233,32 @@ def main():
     clock.add_argument("--irq",action="store_true",help="Esperar fin AC97 por IRQ con plazo PIT periodico")
     clock.add_argument("--oneshot",action="store_true",help="Esperar fin AC97 por IRQ con alarma RTC unica")
     clock.add_argument("--reopen",action="store_true",help="Vencer con DMA activa y probar una reapertura")
+    clock.add_argument("--ring3",action="store_true",help="CPL3 recibe fin, plazo o cancelacion")
     opts=parser.parse_args()
     raw=source(opts.report)
     folder=Path(tempfile.mkdtemp(prefix="audio-delegate-",dir=ROOT/"build/host")).relative_to(ROOT)
     print(folder,flush=True)
     cases={}
     runs=[("run",True),("held",False)]
-    oneshot=opts.oneshot or opts.reopen
+    oneshot=opts.oneshot or opts.reopen or opts.ring3
     special=opts.irq or oneshot
     if opts.reopen:
         runs=[("reopened",True)]
     elif special:
         runs.insert(1,("masked",True))
+    if opts.ring3:
+        runs.append(("cancelled",True))
     for label,send in runs:
-        image,witness,size=build(folder/(label+"-build"),raw,send,special,label=="masked",oneshot,opts.reopen)
+        meta={} if opts.ring3 else None
+        cancel=label=="cancelled"
+        image,witness,size=build(folder/(label+"-build"),raw,send,special,label=="masked",
+                                  oneshot,opts.reopen,meta,cancel)
         case=(folder/label).resolve()
-        row=boot(case,image,lambda m,c,p:observe(m,c,witness,send,special,label in ("run","reopened"),oneshot,opts.reopen),
+        row=boot(case,image,lambda m,c,p:observe(m,c,witness,send,special,label in ("run","reopened"),
+                                                  oneshot,opts.reopen,meta,cancel),
                  configure_machine=config)
         captured,header_rebuilt=capture(case/"capture.wav")
-        if send:
+        if send and not cancel:
             at=captured.find(raw)
             require(at>=0 and at%4==0 and not any(captured[:at]+captured[at+len(raw):]),
                     "WAV distinto de la referencia o energia extra")
@@ -187,12 +269,12 @@ def main():
         cases[label]=dict(row,wav_frames=len(captured)//4,header_rebuilt=header_rebuilt,elf_sha256=sha256(image),rx_bytes=size)
         print(label,cases[label],flush=True)
     report=dict(state="qemu",device="AC97",board="Q35 TCG",real_hardware=False,
-                production_driver=False,ring3_wait=False,window_audio_bridge=False,
+                production_driver=False,ring3_wait=opts.ring3,window_audio_bridge=False,
                 pcm_reference_frames=FRAMES,reference_mixer_block_ms=5,dma_period_ms=20,
                 descriptors=PERIODS,cases=cases)
     if special:
         report.update(completion_mode="ac97_intx_or_rtc_alarm" if oneshot else "ac97_intx_or_pit_deadline",
-                      guest_wait="sti_hlt", no_poll_in_wait=True)
+                      guest_wait="cpl3_wait_sti_hlt" if opts.ring3 else "sti_hlt", no_poll_in_wait=True)
     if opts.reopen:
         report.update(reopen=True, same_boot=True, iommu_revocation=False)
     (folder/"report.json").write_text(json.dumps(report,indent=2)+"\n","ascii")

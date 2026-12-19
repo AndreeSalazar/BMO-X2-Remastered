@@ -124,3 +124,32 @@ entrega. Esto prueba el retiro para el AC97 emulado, no la revocacion
 IOMMU ni el drenaje en una placa real. La comprobacion de generacion
 es interna de la sonda; no es una IRQ vieja inyectada ni se ha conectado
 aun a un servicio CPL3 o a una partida en vivo.
+
+## Consumir el resultado desde Rust en Ring 3 (Q35)
+
+    python -B -m tools audio_delegate --ring3 --report build/host/audio-pair-rxuilpl9/report.json
+
+La sonda arranca el dispositivo en supervisor y entra a un cliente Rust
+CPL3 por IRET. El cliente solo recibe un handle fijo de prueba: ninguna
+pagina PCM, lista DMA, MMIO o puerto del dispositivo. QMP coteja el mapa
+completo al final: dos hojas de usuario, codigo RX y pila RW/NX.
+Se conserva la puerta WAIT (selector 0) e INVOKE (selector 1) en el
+banco, sin tocar el kernel normal. Se verifica el sitio de retorno, la
+pila y el handle; un handle distinto se rechaza antes de consumir nada.
+
+| Caso | Resultado Rust | Aviso de origen | WAV |
+| --- | ---: | --- | --- |
+| Fin de audio | 0 | IRQ AC97 | PCM exacto |
+| Audio sin aviso | -4 | RTC | PCM exacto, no acredita IRQ |
+| Motor sin RUN | -4 | RTC | Sin muestras |
+| Cancelar durante DMA | -6 | INVOKE de cancelacion | Silenciado para el control |
+
+En el caso de cancelacion el motor estaba avanzando, se retiro RUN y se
+confirmo DCH. No se devuelve ni se reutiliza el prestamo desde el cliente
+Rust. El recibo final verifica que el cliente vio el motivo correcto; no
+se infiere a partir del WAV. [Recibo de cuatro arranques](../../Reports/amd-audio-delegate-ring3.json).
+
+Pendiente: unir la reapertura y revocacion del prestamo al cliente
+residente, programar un dominio IOMMU acotado y probarlo con audio
+continuo y el juego activo. El banco no es un driver de produccion
+ni una prueba del dispositivo fisico.

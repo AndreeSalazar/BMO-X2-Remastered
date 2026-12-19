@@ -13,7 +13,10 @@ TARGET = ROOT/"Reports/toolchain.json"
 EXTERNAL = {
     "tools.amd.audio_delegate":["tools/amd/audio_delegate.asm","tools/amd/audio_delegate.ld",
                                 "tools/amd/audio_delegate_irq.inc","tools/amd/audio_delegate_rtc.inc",
-                                "tools/amd/audio_delegate_reopen.inc",
+                                "tools/amd/audio_delegate_reopen.inc","tools/amd/audio_delegate_wait_gate.inc",
+                                "tools/amd/audio_delegate_wait_map.inc","tools/amd/audio_delegate_user.rs",
+                                "tools/amd/audio_delegate_wait.ld",
+                                "ring3/input/client.ld","ring3/input/call.rs",
                                 "kernel/entry/limine.inc"],
     "tools.amd.frame_bands_smp":["ring3/services/frame_bands_smp.rs","ring3/services/band_share.rs",
                                   "ring3/desktop/doom/frame_bands.rs",
