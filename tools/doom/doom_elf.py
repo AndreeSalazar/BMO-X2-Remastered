@@ -1,0 +1,138 @@
+
+"""Prepara DoomGeneric como objetos ELF x86-64. No crea un proceso invitado."""
+import argparse
+import json
+import re
+import subprocess
+import tarfile
+import tempfile
+from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
+
+from tools.doom.doom_abi import PORT, symbols
+from tools.doom.doom_host import LAB, PIN
+from tools.doom.native_c import compiler
+from tools.platform.platform_contract import LLVM, ROOT, require, run, sha256
+
+MUSL = "musl-1.2.5"
+MUSL_DIGEST = "a9a118bbe84d8764da0ea0d28b3ab3fae8477fc7e4085d90102b8596fc7c75e4"
+ARCHIVE = ROOT/"build/host/doom-toolchain"/(MUSL+".tar.gz")
+ELF = b"\x7fELF\x02\x01\x01"
+
+
+def headers(folder, archive):
+    # Solo declaraciones de una referencia de libc, no se enlaza musl/Linux.
+    require(archive.is_file() and sha256(archive.read_bytes())==MUSL_DIGEST,"cabeceras musl sin fijar")
+    with tarfile.open(archive,"r:gz") as tree:
+        prefixes = [(MUSL+"/include/",""),(MUSL+"/arch/generic/bits/","bits/"),
+                    (MUSL+"/arch/x86_64/bits/","bits/")]
+        for prefix,target in prefixes:
+            for entry in tree.getmembers():
+                if entry.isfile() and entry.name.startswith(prefix) and entry.name.endswith(".h"):
+                    name = entry.name[len(prefix):]
+                    to = folder/target/name
+                    require(to.resolve().is_relative_to(folder.resolve()),"ruta de cabecera")
+                    to.parent.mkdir(parents=True,exist_ok=True)
+                    to.write_bytes(tree.extractfile(entry).read())
+        template = []
+        for name in ("/arch/x86_64/bits/alltypes.h.in","/include/alltypes.h.in"):
+            template.extend(tree.extractfile(MUSL+name).read().decode("ascii").splitlines())
+    # Equivalente acotado al mkalltypes.sed de esta version fijada.
+    lines = []
+    for ln in template:
+        if ln.startswith("TYPEDEF "):
+            declaration,key = ln[8:-1].rsplit(" ",1)
+            definition = "typedef "+declaration+" "+key+";"
+        elif ln.startswith(("STRUCT ","UNION ")):
+            kind,key,body = ln.split(maxsplit=2)
+            definition = f"{kind.lower()} {key} {body}"
+            key = kind.lower()+"_"+key
+        else:
+            lines.append(ln)
+            continue
+        require(re.fullmatch(r"[a-zA-Z_][a-zA-Z_0-9]*",key) is not None,"alltypes")
+        lines.extend((f"#if defined(__NEED_{key}) && !defined(__DEFINED_{key})",
+                      definition,f"#define __DEFINED_{key}","#endif"))
+    (folder/"bits/alltypes.h").write_text("\n".join(lines)+"\n","ascii",newline="\n")
+
+
+def build(folder, archive):
+    upstream = LAB/"upstream"
+    git = ["git","-C",str(upstream)]
+    require(run(*git,"rev-parse","HEAD")==PIN and not run(*git,"status","--porcelain","-uno"),
+            "DoomGeneric ascendente distinto")
+    core = upstream/"doomgeneric"
+    rules = (core/"Makefile").read_text("ascii")
+    line, = [ln for ln in rules.splitlines() if ln.startswith("SRC_DOOM = ")]
+    names = line.split()[2:]
+    removed = {"doomgeneric_xlib.o","w_file_stdc.o"}
+    require(removed<=set(names) and len(names)==len(set(names))
+            and all(re.fullmatch(r"\w+\.o",n) for n in names),"lista de motor")
+    units = [core/(Path(n).stem+".c") for n in names if n not in removed]
+    # Bajo el perfil invitado los errores usan stderr; no existe shell ni
+    # lanzador Zenity. Parche acotado solo en la copia de construccion.
+    original = core/"i_system.c"
+    native = folder/"i_system.c"
+    src = original.read_text("ascii")
+    guard = "#if !defined(_WIN32) && !defined(__MACOSX__) && !defined(__DJGPP__)"
+    dialog = "#else\n    {\n        ZenityErrorBox(msgbuf);\n    }"
+    require(src.count(guard)==1 and src.count(dialog)==1,"plataforma i_system distinta")
+    src = src.replace(guard,guard+" && !defined(BMO_FREESTANDING)")
+    src = src.replace(dialog,"#elif defined(BMO_FREESTANDING)\n    {\n        (void)msgbuf;\n    }\n"+dialog)
+    native.write_text(src,"ascii",newline="\n")
+    units[units.index(original)] = native
+    units.extend(ROOT/"tools/doom"/n for n in ("wad_span.c","wad_bridge.c"))
+    includes = folder/"headers"
+    includes.mkdir()
+    headers(includes,archive)
+    clang = compiler()
+    obj = folder/"obj"
+    obj.mkdir()
+    flags = ["--target=x86_64-unknown-linux-musl","-ffreestanding","-fno-builtin",
+             "-fno-stack-protector","-fno-pic","-mno-red-zone","-fno-unwind-tables",
+             "-fno-asynchronous-unwind-tables","-ffunction-sections","-fdata-sections",
+             "-DNORMALUNIX","-D_DEFAULT_SOURCE","-DBMO_FREESTANDING","-std=gnu11","-O2",
+             "-isystem",str(includes),"-I",str(core),"-Werror=implicit-function-declaration"]
+
+    def compile_one(src):
+        file = obj/src.with_suffix(".o").name
+        r = subprocess.run([clang,*flags,"-c",src,"-o",file],cwd=ROOT,capture_output=True,timeout=30)
+        (obj/(src.stem+".log")).write_bytes(r.stdout+r.stderr)
+        require(r.returncode==0,src.name+"\n"+(r.stdout+r.stderr)[-1700:].decode("utf-8","replace"))
+        b = file.read_bytes()
+        require(b.startswith(ELF) and b[16:20]==b"\x01\0\x3e\0","objeto ELF64 relocatable")
+        return file
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        objects = list(pool.map(compile_one,units))
+    out = folder/"doomcore.o"
+    run(LLVM/"ld.lld.exe","-m","elf_x86_64","-r",*objects,"-o",out)
+    imports = symbols([out])
+    require(PORT<=imports.keys() and "doomgeneric_Create" not in imports and
+            "bmo_wad_read" not in imports,"ABI incompleta o lector faltante")
+    defined = run(LLVM/"llvm-nm.exe","--defined-only",out)
+    for name in ("bmo_lend_iwad","bmo_wad_read","doomgeneric_Create","doomgeneric_Tick"):
+        require(any(ln.endswith(" T "+name) for ln in defined.splitlines()),"simbolo "+name)
+    require(not any(s.startswith("__imp_") or s in ("syscall","ioctl","system","popen") for s in imports),
+            "importacion directa al SO anfitrion")
+    data = dict(state="host",linked_relocatable=True,motor_in_guest=False,
+                compiler=run(clang,"--version").splitlines()[0],upstream=PIN,
+                format="ELF64 x86-64 (SysV)",linux_libc_linked=False,
+                header_sha256=MUSL_DIGEST,units=[p.name for p in units],
+                unresolved=sorted(imports),engine_sha256=sha256(out.read_bytes()))
+    (folder/"abi.json").write_text(json.dumps(data,indent=2)+"\n","ascii",newline="\n")
+    print("GREEN DoomGeneric ELF:",len(objects),"unidades;",len(imports),"simbolos pendientes.")
+    print("Objeto relocatable, no ejecutable ni partida en el invitado.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--headers",type=Path,default=ARCHIVE,help="musl-1.2.5.tar.gz verificado")
+    args = parser.parse_args()
+    folder = Path(tempfile.mkdtemp(prefix="doom-elf-",dir=ROOT/"build/host"))
+    print(folder,flush=True)
+    build(folder,args.headers)
+
+
+if __name__=="__main__":
+    main()

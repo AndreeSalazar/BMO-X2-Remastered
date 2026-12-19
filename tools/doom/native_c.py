@@ -1,0 +1,22 @@
+"""Compila clientes C x86-64 ELF; Ring 0 sigue siendo NASM."""
+import os
+from pathlib import Path
+
+from tools.platform.platform_contract import LLVM,require,run
+
+
+def compiler():
+    clang = Path(os.environ.get("BMO_CLANG",LLVM/"clang.exe")).resolve()
+    require(clang.is_file(),"falta clang.exe; ver Doc/Ring3/PRIMER-JUEGO.md")
+    info = run(clang,"--version").splitlines()[0]
+    require(info.lower().startswith("clang version "),"compilador C no reconocido")
+    return clang
+
+
+def compile_wad(folder):
+    obj = folder/"wad_span.o"
+    run(compiler(),"--target=x86_64-unknown-none-elf","-std=c11","-Os",
+        "-ffreestanding","-fno-builtin","-fno-stack-protector","-fno-unwind-tables",
+        "-fno-asynchronous-unwind-tables","-mno-red-zone","-mno-sse","-mno-sse2","-mno-mmx",
+        "-fno-pic","-Wall","-Wextra","-Werror","-c","tools/doom/wad_span.c","-o",obj)
+    return obj

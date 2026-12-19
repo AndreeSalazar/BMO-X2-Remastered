@@ -28,6 +28,7 @@
     "workspace_bench": "tools.desktop.workspace_bench",
     "doom_abi": "tools.doom.doom_abi",
     "doom_color": "tools.doom.doom_color",
+    "doom_elf": "tools.doom.doom_elf",
     "doom_host": "tools.doom.doom_host",
     "doom_iwad": "tools.doom.doom_iwad",
     "doom_preview": "tools.doom.doom_preview",
@@ -360,6 +361,12 @@
       "tools.input.usb_bench",
       "tools.platform.platform_contract"
     ],
+    "tools.doom.doom_elf": [
+      "tools.doom.doom_abi",
+      "tools.doom.doom_host",
+      "tools.doom.native_c",
+      "tools.platform.platform_contract"
+    ],
     "tools.doom.doom_host": [
       "tools.platform.platform_contract"
     ],
@@ -367,6 +374,7 @@
       "tools.desktop.display_bench",
       "tools.desktop.display_contract",
       "tools.doom.doom_host",
+      "tools.doom.native_c",
       "tools.input.input_bench",
       "tools.platform.platform_contract"
     ],
@@ -378,6 +386,9 @@
       "tools.doom.doom_host",
       "tools.input.input_bench",
       "tools.input.input_contract",
+      "tools.platform.platform_contract"
+    ],
+    "tools.doom.native_c": [
       "tools.platform.platform_contract"
     ],
     "tools.input.bridge_contract": [
@@ -606,6 +617,16 @@
     "tools.doom.doom_preview": [
       "Reports/apps-baseline.json"
     ],
+    "tools.doom.native_c": [
+      "tools/doom/wad_span.c",
+      "tools/doom/wad_span.h"
+    ],
+    "tools.doom.doom_elf": [
+      "tools/doom/wad_bridge.c",
+      "tools/doom/wad_bridge.h",
+      "tools/doom/wad_span.c",
+      "tools/doom/wad_span.h"
+    ],
     "tools.doom.doom_iwad": [
       "kernel/display/read_asset.inc",
       "kernel/display/display.ld",
@@ -692,6 +713,7 @@
     "tools.desktop.refresh",
     "tools.desktop.surface_guard",
     "tools.doom.doom_host",
+    "tools.doom.native_c",
     "tools.input.bridge_contract",
     "tools.input.input_dma",
     "tools.input.input_inventory",
@@ -715,6 +737,7 @@
     "tools.metal.metal_host",
     "tools.review_ring0",
     "tools.input.input_contract",
+    "tools.doom.doom_elf",
     "tools.amd.ipi_contract",
     "tools.input.input_bench",
     "tools.input.input_review",

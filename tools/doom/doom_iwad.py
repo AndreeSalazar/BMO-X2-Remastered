@@ -1,4 +1,5 @@
 """IWAD real R/NX: primer consumidor dentro de Ring 3, solo QEMU."""
+import argparse
 import json
 import os
 import re
@@ -12,6 +13,7 @@ from tools.desktop.display_bench import machine, observe
 from tools.desktop.display_contract import (CLIENT, KERNEL, USER, assemble, analyze, decode,
                                             inspect_ops, stack_depth)
 from tools.doom.doom_host import LAB, IWAD
+from tools.doom.native_c import compile_wad
 from tools.input.input_bench import boot
 from tools.platform.platform_contract import H, LLVM, PAGE, ROOT, require, run, sha256
 
@@ -31,11 +33,13 @@ def asset_machine(args,name,bridge):
     return args
 
 
-def rust_client(folder, length):
+def rust_client(folder, length, use_c=False):
+    c_mode = ["--cfg","bmo_c_reader"] if use_c else []
+    objects = [compile_wad(folder)] if use_c else []
     old = os.environ.get("BMO_ASSET_BYTES")
     try:
         os.environ["BMO_ASSET_BYTES"] = str(length)
-        run("rustc","--target=x86_64-unknown-none","--edition=2024","-Dwarnings",
+        run("rustc",*c_mode,"--target=x86_64-unknown-none","--edition=2024","-Dwarnings",
             "--crate-type=staticlib","-Copt-level=s","-Cpanic=abort","-Crelocation-model=static",
             "-Cno-redzone=yes","-Cjump-tables=no","-Clto=fat",SOURCE,"-o",folder/"user.a")
     finally:
@@ -44,14 +48,18 @@ def rust_client(folder, length):
         else:
             os.environ["BMO_ASSET_BYTES"] = old
     run(LLVM/"ld.lld.exe","-m","elf_x86_64","-T","ring3/desktop/display.ld","--gc-sections",
-        "--build-id=none",folder/"user.a","-o",folder/"user.elf")
+        "--build-id=none",folder/"user.a",*objects,"-o",folder/"user.elf")
     run(LLVM/"llvm-objcopy.exe","-O","binary",folder/"user.elf",folder/"user.bin")
     raw = (folder/"user.bin").read_bytes()
     cpu = cs.Cs(cs.CS_ARCH_X86,cs.CS_MODE_64)
     cpu.detail = True
-    require(29<len(raw)<=PAGE and raw[:29].hex()==
-            "57524889f74889d64889cae80d0000005e5f89c2b8010000000f050f0b","cliente RX")
+    require(29<len(raw)<=PAGE and (raw[:12]+raw[16:29]).hex()==
+            "57524889f74889d64889cae85e5f89c2b8010000000f050f0b","cliente RX")
     ops = decode(cpu,raw,USER,CLIENT|{"setb","adc","setl"})
+    if use_c:
+        symbols = run(LLVM/"llvm-nm.exe","--defined-only",folder/"user.elf")
+        require(all(any(line.endswith(" T "+name) for line in symbols.splitlines())
+                    for name in ("bmo_wad_bind","bmo_wad_read")),"proveedor C no enlazado")
     sites,edges = inspect_ops(ops,True,raw)
     require(stack_depth(ops,edges)<PAGE and
             [i.address for i in ops if i.mnemonic=="syscall"]==[USER+25],"salida de usuario")
@@ -198,6 +206,9 @@ def pixel_words(raw):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--c-reader",action="store_true",help="usar el lector C del motor en Ring 3")
+    args = parser.parse_args()
     wad = WAD.read_bytes()
     require(sha256(wad)==IWAD,"IWAD no fijado")
     expected,screen = oracle(wad)
@@ -210,7 +221,7 @@ def main():
             (ROOT/pin["sites"]).read_bytes()==sites.encode(),"perfil normal distinto")
     stage = work/"link"
     stage.mkdir()
-    client,client_sites = rust_client(stage,len(wad))
+    client,client_sites = rust_client(stage,len(wad),args.c_reader)
     rows = {}
     # Conserva la longitud y el layout para que el rechazo dependa del invitado.
     at = struct.unpack_from("<I",wad,8)[0]
@@ -240,6 +251,7 @@ def main():
         print(name,row["debug"],row["turns"],flush=True)
     (work/"report.json").write_text(json.dumps(dict(state="qemu",motor_in_guest=False,
         logical_bytes=len(wad),asset_sha256=IWAD,words=expected,contract=pin,
+        wad_reader="c" if args.c_reader else "rust",
         client_sha256=sha256(client),client_sites=client_sites,results=rows),indent=2)+"\n","ascii",newline="\n")
     print("GREEN QEMU: WAD real R/NX, MAP01 y tres corrupciones rechazadas.",expected)
 

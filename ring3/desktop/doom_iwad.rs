@@ -39,10 +39,48 @@ pub extern "C" fn start() -> ! {
     )
 }
 
+#[cfg(bmo_c_reader)]
+#[repr(C)]
+struct WadSpan {
+    data: *const u8,
+    length: usize,
+}
+
+#[cfg(bmo_c_reader)]
+unsafe extern "C" {
+    fn bmo_wad_bind(span: *mut WadSpan, bytes: *const u8, length: usize) -> core::ffi::c_int;
+    fn bmo_wad_read(span: *const WadSpan, off: usize, dst: *mut u8, len: usize) -> usize;
+}
+
+// El subconjunto C usa exactamente el lector de memoria del motor.
+#[cfg(bmo_c_reader)]
+fn c_bind() -> bool {
+    let mut span = WadSpan {data: core::ptr::null(),length: 0};
+    let mut tail = [0x55u8;4];
+    unsafe {
+        bmo_wad_bind(&mut span, ASSET, LEN) == 1
+            && span.data == ASSET && span.length == LEN
+            && bmo_wad_read(&span,LEN-1,tail.as_mut_ptr(),4) == 1
+            && tail[1] == 0x55 && tail[2] == 0x55 && tail[3] == 0x55
+            && bmo_wad_read(&span,usize::MAX,tail.as_mut_ptr(),4) == 0
+            && bmo_wad_read(&span,LEN,tail.as_mut_ptr(),1) == 0
+    }
+}
+
+#[cfg(not(bmo_c_reader))]
 fn word(at: usize) -> Option<u32> {
     if at > LEN - 4 { return None; }
     // Lectura R/NX, validada antes de formar la direccion.
     Some(u32::from_le(unsafe { ASSET.add(at).cast::<u32>().read_unaligned() }))
+}
+
+#[cfg(bmo_c_reader)]
+fn word(at: usize) -> Option<u32> {
+    let span = WadSpan {data: ASSET,length: LEN};
+    let mut bytes = [0u8;4];
+    // Solo referencias a la pila privada y un puntero const al activo R/NX.
+    let n = unsafe {bmo_wad_read(&span,at,bytes.as_mut_ptr(),4)};
+    if n == 4 { Some(u32::from_le_bytes(bytes)) } else { None }
 }
 
 fn directory() -> Option<(usize,usize)> {
@@ -145,6 +183,8 @@ extern "C" fn render(step: usize, operation: u64, _: i32) -> u32 {
     if (operation == 6 || operation == 7) && step < 475 { return 0; }
     if operation != 8 || step >= 64 { return 1; }
     if step == 0 {
+        #[cfg(bmo_c_reader)]
+        if !c_bind() { return 1; }
         let Some(map) = scan() else { return 1; };
         if plot(&map).is_none() { return 1; }
         // Dos pixeles por u32: los 24 bits bajos y los 8 bits altos.

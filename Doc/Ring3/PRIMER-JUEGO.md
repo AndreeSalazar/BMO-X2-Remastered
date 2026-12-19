@@ -118,6 +118,31 @@ entrada fuera de rango y un indice de vertice invalido sin publicar.
 No modifica las imagenes normales, no instala el IWAD en medios de
 arranque y no agrega llamadas. Este es un mapa estatico, no una partida.
 
+### El lector C en el mismo mapa
+
+Con `clang.exe` junto a las otras herramientas LLVM (o indicar su ruta
+con `BMO_CLANG`), ejecutar `python -B -m tools doom_iwad --c-reader`.
+Compila `wad_span.c`, el lector de memoria empleado por DoomGeneric,
+como objeto ELF x86-64 sin CRT de Windows. La app Rust invoca su ABI C
+en Ring 3 y coteja los mismos 480000 pixeles y los tres rechazos.
+Prueba EOF, un pedido parcialmente fuera del archivo y un offset
+extremo. El WAD conserva su vista R/NX; el perfil NASM no cambia.
+Se ejecuta el lector C, no el motor completo.
+
+### Objetos ELF del motor (previo al cargador)
+
+Guardar [musl-1.2.5.tar.gz](https://musl.libc.org/releases/musl-1.2.5.tar.gz)
+en `build/host/doom-toolchain` y ejecutar `python -B -m tools doom_elf`.
+El banco verifica la huella del archivo y solo extrae declaraciones C:
+no enlaza ni ejecuta musl o Linux. Compila el motor fijado sin el
+adaptador Xlib ni el lector stdio original; agrega el lector de RAM.
+Los errores pasan por stderr: se excluye el lanzador Zenity y se
+rechaza cualquier referencia a una shell. No se modifica el upstream.
+`doomcore.o` es ELF64 relocatable SysV, no un ejecutable. El informe
+`abi.json` enumera los simbolos que todavia exige. Los callbacks
+`DG_*`, el asignador y la salida C deben resolverse en Ring 3 antes
+del enlace final. El motor completo aun no arranca en el invitado.
+
 ## Orden para QEMU
 
 1. **Superficie persistente.** El [escritorio](ESCRITORIO-QEMU.md)
