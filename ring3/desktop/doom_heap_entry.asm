@@ -3,14 +3,17 @@ bits 64
 default rel
 section .entry progbits alloc exec nowrite align=1
 global start
-extern heap_probe
+%ifndef CLIENT_PROBE
+    %define CLIENT_PROBE heap_probe
+%endif
+extern CLIENT_PROBE
 start:
     push rdi
     push rdx
     mov rdi,rsi
     mov rsi,rdx
     mov rdx,rcx
-    call heap_probe
+    call CLIENT_PROBE
     pop rsi
     pop rdi
     mov edx,eax

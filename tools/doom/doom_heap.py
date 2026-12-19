@@ -1,4 +1,5 @@
 """Prueba el asignador y sus cuatro funciones C dentro de CPL3, solo QEMU."""
+import argparse
 import json
 import struct
 import tempfile
@@ -7,7 +8,7 @@ from pathlib import Path
 import capstone as cs
 from tools.desktop.display_bench import build, machine, observe
 from tools.desktop.display_contract import CLIENT, USER, decode, inspect_ops, stack_depth
-from tools.doom.native_c import compile_guest
+from tools.doom.native_c import LIBC, PORTABLE, compile_guest
 from tools.input.input_bench import boot
 from tools.platform.platform_contract import LLVM, PAGE, ROOT, require, run, sha256
 
@@ -16,30 +17,46 @@ GATE = "57524889f74889d64889cae85e5f89c2b8010000000f050f0b"
 WRAPPERS = {"malloc","calloc","realloc","free"}
 
 
-def client(folder):
-    objects = [compile_guest(folder,p,"-DBMO_HEAP_FIXTURE")
-               for p in ("tools/doom/heap.c","tools/doom/heap_runtime.c","tools/doom/heap_probe.c")]
+def client(folder, use_libc):
+    units = ("tools/doom/heap.c","tools/doom/heap_runtime.c")
+    target = "libc_probe" if use_libc else "heap_probe"
+    units += (f"tools/doom/{target}.c",)
+    if use_libc:
+        units += PORTABLE
+    objects = [compile_guest(folder,p,"-DBMO_HEAP_FIXTURE") for p in units]
     entry = folder/"entry.o"
-    run("nasm","-f","elf64","-Wall","-Werror","-w-reloc-rel-dword",ENTRY,"-o",entry)
+    run("nasm","-f","elf64","-Wall","-Werror","-w-reloc-rel-dword",f"-DCLIENT_PROBE={target}",ENTRY,"-o",entry)
     elf = folder/"user.elf"
-    run(LLVM/"ld.lld.exe","-m","elf_x86_64","-T","ring3/desktop/display.ld","--gc-sections",
+    script = folder/"client.ld"
+    layout = (ROOT/"ring3/desktop/display.ld").read_text("ascii")
+    needle = "    . = ALIGN(4096);"
+    require(layout.count(needle)==1,"layout de display distinto")
+    script.write_text(layout.replace(needle,"    . = 0x403000;"),"ascii",newline="\n")
+    run(LLVM/"ld.lld.exe","-m","elf_x86_64","-T",script,"--gc-sections",
         "--build-id=none",entry,*objects,"-o",elf)
     run(LLVM/"llvm-objcopy.exe","-O","binary",elf,folder/"user.bin")
     raw = (folder/"user.bin").read_bytes()
     sizes = {p[0]:list(map(int,p[1:])) for line in run(LLVM/"llvm-size.exe","-A",elf).splitlines()
              if (p:=line.split()) and p[0].startswith(".") and not p[0].startswith(".debug")}
-    require(len(raw)<=PAGE and sizes=={".text":[len(raw),USER]} and
-            (raw[:12]+raw[16:29]).hex()==GATE,"seccion RX o puerta de CPL3")
-    exports = run(LLVM/"llvm-nm.exe","--defined-only",elf).splitlines()
-    require(WRAPPERS<={ln.split()[-1] for ln in exports if " T " in ln},"rutas C descartadas")
+    text_n = sizes.get(".text",[0,0])[0]
+    sections = {".text":[text_n,USER]}
+    if ".rodata" in sizes:
+        sections[".rodata"] = [len(raw)-3*PAGE,USER+3*PAGE]
+    require(29<=text_n<=3*PAGE and len(raw)<=12904 and sizes==sections and
+            not any(raw[text_n:3*PAGE]) and (raw[:12]+raw[16:29]).hex()==GATE,
+            "seccion RX, constantes R/NX o puerta de CPL3")
+    available = {ln.split()[-1] for ln in
+                 run(LLVM/"llvm-nm.exe","--defined-only",elf).splitlines() if " T " in ln}
+    needed = LIBC|{"malloc","free"} if use_libc else WRAPPERS
+    require(needed<=available,"rutas C descartadas")
     cpu = cs.Cs(cs.CS_ARCH_X86,cs.CS_MODE_64)
     cpu.detail = True
-    ops = decode(cpu,raw,USER,CLIENT|{"setb","seta","adc","cmova","cmovbe"})
+    ops = decode(cpu,raw[:text_n],USER,CLIENT|{"setb","seta","adc","cmova","cmovbe","jno"})
     sites,edges = inspect_ops(ops,True,raw)
     depth = stack_depth(ops,edges)
     require(depth<PAGE and [i.address for i in ops if i.mnemonic=="syscall"]==[USER+25],
             "pila o puerta adicional")
-    return raw,dict(stack_bytes=depth,sites=sites,rx_bytes=len(raw))
+    return raw,dict(stack_bytes=depth,sites=sites,rx_bytes=text_n,exports=sorted(needed))
 
 
 def candidate(base,data,mode,l):
@@ -56,17 +73,24 @@ def candidate(base,data,mode,l):
 
 
 def main():
-    folder = Path(tempfile.mkdtemp(prefix="doom-heap-",dir=ROOT/"build/host")).relative_to(ROOT)
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--libc",action="store_true",help="probar el subconjunto de memoria y cadenas")
+    args = p.parse_args()
+    prefix = "doom-libc-" if args.libc else "doom-heap-"
+    folder = Path(tempfile.mkdtemp(prefix=prefix,dir=ROOT/"build/host")).relative_to(ROOT)
     print(folder,flush=True)
     stats,l,cases = build(folder)
-    data,client_pin = client(folder)
+    data,client_pin = client(folder,args.libc)
     normal = cases["home"][0]
     good = candidate(normal,data,0,l)
     lean = candidate(normal,data,1,l)
     rgb = bytes.fromhex("b01280100000000080") + bytes(800*600*3-9)
     rows = {}
-    for name,blob,mark,pixels,turns in (("heap",good,"S",rgb,1014),
-                                        ("quota",lean,"D",bytes(len(rgb)),950)):
+    trials = (("heap",good,"S",rgb,1014),("quota",lean,"D",bytes(len(rgb)),950))
+    if args.libc:
+        rgb = bytes.fromhex("c01742000040000011")+bytes(len(rgb)-9)
+        trials = (("libc",good,"S",rgb,1014),)
+    for name,blob,mark,pixels,turns in trials:
         case = (folder/name).resolve()
         def watch(m,c,p):
             row = observe(m,c,p,blob,l,mark)
@@ -77,9 +101,13 @@ def main():
         require("amdvi_" not in (case/"trace").read_text(),"DMA no esperado")
         print(name,mark,turns,flush=True)
     (folder/"report.json").write_text(json.dumps(dict(state="qemu",motor_in_guest=False,
-        normal_sha256=stats["sha256"],client=client_pin,arena=1024*1024,slots=128,cases=rows),
+        normal_sha256=stats["sha256"],client=client_pin,arena=64 if args.libc else 1024*1024,
+        slots=128,cases=rows),
         indent=2)+"\n","ascii",newline="\n")
-    print("GREEN QEMU: malloc/free/calloc/realloc en Ring 3; agotamiento sin publicar.")
+    if args.libc:
+        print("GREEN QEMU: 17 rutinas de memoria, cadenas y enteros ejercitadas en Ring 3.")
+    else:
+        print("GREEN QEMU: malloc/free/calloc/realloc en Ring 3; agotamiento sin publicar.")
 
 
 if __name__=="__main__":

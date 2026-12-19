@@ -163,6 +163,25 @@ limpia la memoria de la sonda. No se modifica el supervisor RX.
 Este MiB es un presupuesto del banco, no una medida del heap que requiere
 una partida de Doom.
 
+### Operaciones C sin servicios del sistema
+
+`python -B -m tools doom_heap --libc` verifica en CPL3 el subconjunto
+de memoria, cadenas y enteros: copias exactas, solapamiento en
+`memmove`, comparaciones ASCII, busqueda, duplicacion con falta de
+memoria y conversion decimal. `atoi` satura fuera del rango de
+`int` en esta biblioteca de proposito acotado; no es la politica
+de todas las bibliotecas C. Se mantienen las fronteras RX para
+codigo, R/NX para constantes y RW/NX para la reserva. No se enlaza
+la libc de Windows ni musl: las cabeceras externas solo sirven para
+las declaraciones del motor. `doom_elf` excluye estos simbolos de
+su lista de pendientes y no permite invocar una shell.
+
+Esto no provee aun la E/S del motor: faltan las llamadas de archivo
+y consola, formatos de salida y decimales, y los callbacks de reloj,
+teclado y video. El proximo puente de archivo debe abrir solo el WAD
+prestado; no debe simular permisos de escritura de configuracion
+o guardado que el invitado aun no ha recibido.
+
 ## Orden para QEMU
 
 1. **Superficie persistente.** El [escritorio](ESCRITORIO-QEMU.md)

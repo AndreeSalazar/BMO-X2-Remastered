@@ -4,6 +4,10 @@ from pathlib import Path
 
 from tools.platform.platform_contract import LLVM,require,run
 
+LIBC = {"memcpy","memmove","memset","memcmp","strlen","strcmp","strncmp","strcasecmp","strncasecmp",
+        "strchr","strrchr","strstr","strncpy","strdup","toupper","abs","atoi"}
+PORTABLE = ("tools/doom/libc_memory.c","tools/doom/libc_text.c")
+
 
 def compiler():
     clang = Path(os.environ.get("BMO_CLANG",LLVM/"clang.exe")).resolve()
