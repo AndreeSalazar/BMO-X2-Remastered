@@ -568,7 +568,8 @@
       "tools.platform.platform_contract"
     ],
     "tools.doom.test_audio_route": [
-      "tools.doom.doom_audio_stream"
+      "tools.doom.doom_audio_stream",
+      "tools.platform.platform_contract"
     ],
     "tools.input.bridge_contract": [
       "tools.platform.platform_contract"

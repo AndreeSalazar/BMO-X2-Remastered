@@ -1,7 +1,9 @@
 """Conservacion de bloques entre mezcla, puente y WaveOut."""
+import re
 import unittest
 
-from tools.doom.doom_audio_stream import AudioRoute
+from tools.doom.doom_audio_stream import AudioRoute, CABINA_CONTRACT, VOICE_PHASES, format_route
+from tools.platform.platform_contract import ROOT
 
 
 class Stream:
@@ -78,6 +80,22 @@ class AudioRouteTest(unittest.TestCase):
         self.route.pump()
         row=self.explain(101,102,state=6)
         self.assertEqual(row["awaiting_windows"],2)
+
+    def test_v01_reasons_dont_turn_into_delivery_loss(self):
+        self.stream.published=112
+        self.route.pump()
+        self.output.completed=1
+        stable={6:"MOTIVO NO REGISTRADO",7:"DETENIDA POR DOOM",8:"CANAL REUTILIZADO"}
+        for state,name in stable.items():
+            row=self.explain(101,104,state=state)
+            self.assertIn(name,format_route(row))
+            self.assertEqual((row["returned"],row["lost"]),(4,0))
+        self.assertEqual(CABINA_CONTRACT,"cabina/0.1")
+        header=(ROOT/"ring3/telemetry/cabina_doom_audio.h").read_text("ascii")
+        meanings="REQUEST VOICE PCM FIN REJECT STOP DOOM_STOP REUSED".split()
+        wire={name:int(value) for name,value in re.findall(r"CABINA_(\w+)=([1-8])\b",header)}
+        self.assertEqual(wire,{name:i for i,name in enumerate(meanings,1)})
+        self.assertEqual(set(VOICE_PHASES),set(wire.values()))
 
     def test_stale_or_inconsistent_receipt(self):
         self.stream.published=104

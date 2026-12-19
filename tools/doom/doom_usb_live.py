@@ -73,7 +73,7 @@ def observe(m,case,l,entries,plan,proc=None,stall_negative=False,route_test=Fals
     dirty_rows=plan.get("dirty_rows",False)
     compositor=plan.get("compositor",False)
     audio=plan.get("audio")=="pcm-probe"
-    live_events=plan.get("audio_events_version") in (1,2)
+    live_events=plan.get("audio_events_version") in (1,2,3)
     def audio_events():
         addr=base+l["doom_data"]+marks["bmo_audio_events"]-segment["va"]
         return tuple(struct.iter_unpack("<5Q",ram(addr,80)))
@@ -370,6 +370,7 @@ def observe(m,case,l,entries,plan,proc=None,stall_negative=False,route_test=Fals
                                lambda:int.from_bytes(ram(pointer("frames_after_create"),4),"little"))
             for phase in ("normal","waiting","lost"):
                 print(format_route(result[phase]),flush=True)
+            print("Cabina Ruta | rafaga:",result["burst"],flush=True)
             require((case/"debug.log").read_text("ascii")=="K" and m.memory(H+l["last_fault"])==0,
                     "fallo del invitado durante Ruta Audio")
             return dict(audio_route=result)
@@ -632,7 +633,7 @@ def main():
     require(bool(plan.get("audio_limit"))==args.limit,"ELF de otro modo de limitador")
     require(not args.audio or plan.get("audio_stream_version")==4,
             "ELF de audio anterior al flujo 1..5 ms; reconstruir sin --elf")
-    require(not (args.audio_route or args.audio_route_test) or plan.get("audio_events_version")==2,
+    require(not (args.audio_route or args.audio_route_test) or plan.get("audio_events_version") in (2,3),
             "ELF sin recibos de Cabina Audio: reconstruir sin --elf")
     require(bool(plan.get("compositor"))==args.compositor,"ELF de otro compositor")
     require(bool(plan.get("autofocus"))==autofocus,"ELF de otro modo de foco")
@@ -641,7 +642,7 @@ def main():
     print("RX",rx,flush=True)
     if args.show:
         print("Entrada activa al inicio. F5 o Super liberan; F4 reactiva. Cierra QEMU para salir.",flush=True)
-        if plan.get("audio_events_version") in (1,2):
+        if plan.get("audio_events_version") in (1,2,3):
             print("Cabina Audio: las dos ultimas voces de pistola aparecen debajo del juego.",flush=True)
         if args.listen:
             print(f"Audio: bloque fijo de {args.audio} ms, ganancia {args.gain}%. F9 pistola, F10 otros.",flush=True)

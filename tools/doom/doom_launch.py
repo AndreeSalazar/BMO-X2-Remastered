@@ -201,7 +201,7 @@ def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud
         info["audio"]="pcm-probe"
         info["audio_block_ms"]=audio
         info["audio_stream_version"]=4
-        info["audio_events_version"]=2
+        info["audio_events_version"]=3
         evidence["bmo_audio_events"]=syms["bmo_audio_events"]
         evidence["bmo_audio_first_order"]=syms["bmo_audio_first_order"]
         info["audio_limit"]=audio_limit

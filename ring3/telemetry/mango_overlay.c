@@ -118,8 +118,10 @@ void bmo_cabina_audio_paint(unsigned y,volatile uint32_t *line)
              state==CABINA_PCM?"ACEPTADO PCM":
              state==CABINA_VOICE?"ACEPTADO":
              state==CABINA_REQUEST?"SOLICITADO":
-             state==CABINA_STOP?"CORTADO":"RECHAZADO",
-             state==CABINA_STOP || state==CABINA_REJECT?0xe9b86e:0xd5cde4);
+             state==CABINA_DOOM_STOP?"DETENIDA POR DOOM":
+             state==CABINA_REUSED?"CANAL REUTILIZADO":
+             state==CABINA_STOP?"FIN ANTICIPADO":"RECHAZADO",
+             state==CABINA_REJECT?0xe9b86e:0xd5cde4);
     }
 }
 #endif

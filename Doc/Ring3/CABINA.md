@@ -167,3 +167,6 @@ El filtro de puntero no oculta el recibo. Este aparece rotulado como
 un banco QEMU anterior: vive en el lector Rust de Cabina, no nace de
 la sesion actual ni demuestra audio en vivo de la partida visible.
 No agrega una puerta ni altera el perfil normal.
+
+
+Ver el [contrato congelado de Cabina v0.1](CABINA-V01.md).

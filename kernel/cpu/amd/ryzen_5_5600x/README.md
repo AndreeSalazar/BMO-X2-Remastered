@@ -32,3 +32,5 @@ Cada fila describe una dependencia del perfil y el motivo de conservarla.
 El [manifiesto](../../../manifest.json) enlaza cada perfil con su contrato.
 El [banco MASTER](../../../../tools/amd/master_bench.py) comprueba el reparto
 sin incluir Python en el destino. Ver [MASTER y SMP](../../../../Doc/CPU/MASTER-SMP.md).
+
+Ver [topologia medida y prioridades para metal](../../../../Doc/CPU/RYZEN-METAL.md).

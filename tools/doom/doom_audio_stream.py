@@ -8,6 +8,13 @@ import time
 from tools.doom.doom_waveout import WaveOut
 from tools.platform.platform_contract import PAGE, require
 
+CABINA_CONTRACT="cabina/0.1"
+VOICE_PHASES={
+    1:"PEDIDO",2:"ACEPTADO",3:"MEZCLANDO",4:"MEZCLADO",5:"RECHAZADO",
+    6:"FIN ANTICIPADO: MOTIVO NO REGISTRADO",7:"DETENIDA POR DOOM",
+    8:"CANAL REUTILIZADO",
+}
+
 def stream_geometry(ms):
     require(type(ms) is int and 1<=ms<=5,"periodo del flujo PCM")
     return 192*ms, 640//ms, (20+ms-1)//ms
@@ -32,7 +39,7 @@ class Stream:
         self.published = addr("stream_head",8)
         self.trigger = addr("stream_trigger",8)
         self.meter_addr = addr("meter",24)
-        self.events_addr = addr("events",80) if plan.get("audio_events_version")==2 else None
+        self.events_addr = addr("events",80) if plan.get("audio_events_version") in (2,3) else None
 
     def events(self):
         require(self.events_addr is not None,"se necesita el recibo de Cabina Audio")
@@ -104,9 +111,9 @@ class AudioRoute:
 
     def explain(self,event,head):
         seq,_,state,first,last=event
-        require(seq>0 and 1<=state<=6 and (not first or first<=head) and
+        require(seq>0 and state in VOICE_PHASES and (not first or first<=head) and
                 (not last or 0<first<=last<=head) and
-                (not first or state not in (4,6) or last>0),"recibo de voz incoherente")
+                (not first or state not in (4,6,7,8) or last>0),"recibo de voz incoherente")
         row=dict(voice=seq,guest=state,first=first,last=last,bridge_read=0,
                  awaiting_windows=0,returned=0,lost=0,waiting_bridge=0,unknown=0)
         if not first:
@@ -129,7 +136,7 @@ class AudioRoute:
 
 
 def format_route(row):
-    guest={1:"PEDIDO",2:"ACEPTADO",3:"MEZCLANDO",4:"MEZCLADO",5:"RECHAZADO",6:"CORTADO"}[row["guest"]]
+    guest=VOICE_PHASES[row["guest"]]
     return (f"Cabina Ruta | voz {row['voice']} {guest} | "
             f"puente leyo {row['bridge_read']} | devueltos por Windows {row['returned']} | "
             f"pendientes del puente {row['waiting_bridge']} | en Windows {row['awaiting_windows']} | "
@@ -191,7 +198,15 @@ def probe_route(stream,press,release,frames):
                 route.explain(first,stream.head())==normal,
                 "Cabina atribuyo entrega a bloques descartados")
         require([e[0] for e in stream.events()]==[1,2],"voces extra en el ensayo")
-        return dict(normal=normal,waiting=waiting,lost=lost,
+        # Una rafaga real puede terminar la voz anterior antes del final
+        # de la muestra. Pedir una nueva pareja despues de la prueba de perdida.
+        until(lambda:frames()>=start+40,"enfriamiento antes de rafaga",route.pump)
+        fire(4,route.pump)
+        interrupted=voice(3)
+        require(interrupted is not None and interrupted[2] in (7,8) and
+                0<interrupted[3]<=interrupted[4],"rafaga sin causa de fin anticipado")
+        return dict(contract=CABINA_CONTRACT,normal=normal,waiting=waiting,lost=lost,
+                    burst=dict(voice=3,reason=VOICE_PHASES[interrupted[2]],state=interrupted[2]),
                     game_kept_running=True,windows_returned_buffers=True,output_scope="winmm_not_speaker")
 
 

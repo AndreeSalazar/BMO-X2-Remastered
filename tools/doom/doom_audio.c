@@ -17,14 +17,14 @@ static void event_state(volatile struct bmo_audio_event *event,unsigned state)
     ++bmo_audio_event_revision;
 }
 
-static void event_stop(unsigned channel)
+static void event_stop(unsigned channel,unsigned reason)
 {
     for (unsigned i=0;i<2;++i) {
         volatile struct bmo_audio_event *e=&bmo_audio_events[i];
         if ((e->state==CABINA_VOICE || e->state==CABINA_PCM) &&
             ((e->order>>32)&255)==channel) {
             e->last_block=e->first_block?last_mixed[i]:0;
-            event_state(e,CABINA_STOP);
+            event_state(e,reason);
         }
     }
 }
@@ -139,7 +139,7 @@ static void stop(int i)
 {
     if (i<0) return;
 #ifndef BMO_PAIRED_DOOM
-    event_stop((unsigned)i);
+    event_stop((unsigned)i,CABINA_DOOM_STOP);
 #endif
     bmo_mix_stop(&mixer,(unsigned)i);
 }
@@ -209,7 +209,7 @@ static int start(sfxinfo_t *sfx,int channel,int vol,int pan)
         if (event) event_state(event,CABINA_REJECT);
         return -1;
     }
-    event_stop((unsigned)channel);
+    event_stop((unsigned)channel,CABINA_REUSED);
     if (event) event_state(event,CABINA_VOICE);
     if (j==8) {
         if (!bmo_audio_witness[0]) {
