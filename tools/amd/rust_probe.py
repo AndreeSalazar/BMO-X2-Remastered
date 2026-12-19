@@ -11,7 +11,7 @@ from tools.amd.pair_bench import audit_first, machine, pages, total
 from tools.amd.pair_contract import A, H, PAGE, ROOT, analyze, assemble
 from tools.amd.survey_bench import verify_media
 from tools.amd.probe_versions import versions
-from tools.amd.recovery_checks import check_recovery
+from tools.amd.recovery_checks import check_recovery, retirement_receipts
 from tools.amd.resident_bench import history
 from tools.amd.resident_guard import compile_fail
 from tools.core.qmp import registers
@@ -121,24 +121,37 @@ def inspect(m,c,p,image,l,read_history=None):
     require(base%PAGE==0 and 0x100000<=base<=128*1024*1024-28*PAGE,"direccion")
     m.command("pmemsave",val=base,size=28*PAGE,filename="final.bin")
     ram = (c/"final.bin").read_bytes()
-    pages(ram,base,False)
-    require(not any(ram[25*PAGE:27*PAGE]) and
-            ram[24*PAGE:25*PAGE]==image[6*PAGE:7*PAGE] and
-            ram[:l["code_end"]]==image[PAGE:PAGE+l["code_end"]] and
-            ram[A:l["policy_end"]]==image[7*PAGE:pos(l["policy_end"])],"imagen final")
-    if read_history:
-        row["epoch"] = struct.unpack_from("<I",ram,l["slots"]+228)[0]
-        if row["epoch"]==0x40000:
-            row["first"] = read_history(ram,l)
-    elif row["values"][1]==82:
-        row["first"] = audit_first(ram,l)
-    row["workers"] = []
+    from_ram,actual_base = final_snapshot(ram,image,l,read_history,row["values"][1])
+    require(actual_base==base,"raiz de RAM distinta")
+    row.update(from_ram)
     for i in range(12):
         regs = registers(m,i)
         root = struct.unpack_from("<Q",ram,l["old_root"])[0] if not i else base+(20 if i==4 else 13)*PAGE
         require("HLT=1" in regs and "CPL=0" in regs and
                 int(re.search("CR3=([0-9a-fA-F]+)",regs)[1],16)==root and
                 not int(re.search("RFL=([0-9a-fA-F]+)",regs)[1],16)&0x600,"retiro "+str(i))
+    return row
+
+
+def final_snapshot(ram,image,l,read_history,exit_code):
+    require(len(ram)==28*PAGE,"tamano del volcado final")
+    base = struct.unpack_from("<Q",ram,l["root_pa"])[0]-13*PAGE
+    require(base%PAGE==0 and 0x100000<=base<=128*1024*1024-28*PAGE,"direccion del volcado")
+    pages(ram,base,False)
+    require(not any(ram[25*PAGE:27*PAGE]) and
+            ram[24*PAGE:25*PAGE]==image[6*PAGE:7*PAGE] and
+            ram[:l["code_end"]]==image[PAGE:PAGE+l["code_end"]] and
+            ram[A:l["policy_end"]]==image[7*PAGE:pos(l["policy_end"])],"imagen final")
+    row = {}
+    if read_history:
+        retirement_receipts(ram,l["slots"])
+        row["epoch"] = struct.unpack_from("<I",ram,l["slots"]+228)[0]
+        if row["epoch"]==0x40000:
+            row["first"] = read_history(ram,l)
+    elif exit_code==82:
+        row["first"] = audit_first(ram,l)
+    row["workers"] = []
+    for i in range(12):
         slot = l["slots"]+i*PAGE
         def word(n,kind="I"):
             return struct.unpack_from("<"+kind,ram,slot+n)[0]
@@ -152,7 +165,7 @@ def inspect(m,c,p,image,l,read_history=None):
                 event=word(64),trap=word(140),proof=word(128,"Q"),ticks=word(200),halts=word(68),
                 wait_ipi=word(84),wait_start=word(232),wait_ticks=word(204),enter=word(160,"Q"),exit=word(168,"Q"),
                 first_wait_ipi=struct.unpack_from("<I",ram,l["slots"]+3248+128*(i==4)+20)[0]))
-    return row
+    return row,base
 
 
 def check(name,row,blob,status,recovery=False):
@@ -332,6 +345,7 @@ def main():
     else:
         report = dict(**header,**versions(),cases={})
     require(report["nasm"].startswith("NASM version 3.02 "),"NASM")
+    audited_cpus = 0
     for name,(blob,status) in cases.items():
         if not reviewing:
             def observe(m,c,p):
@@ -351,6 +365,13 @@ def main():
                 capture = case/"screen.png"
                 require(capture.is_file() and sha256(capture.read_bytes())==row["screen_sha256"],
                         "captura distinta o ausente: "+name)
+            if recovery and "workers" in row:
+                dump = case/"final.bin"
+                require(dump.is_file(),"volcado final ausente: "+name)
+                snapshot,_ = final_snapshot(dump.read_bytes(),blob,l,history,row["values"][1])
+                require(snapshot=={k:row[k] for k in ("epoch","first","workers") if k in row},
+                        "evidencia de retirada distinta: "+name)
+                audited_cpus += 12
     if not reviewing:
         if args.record:
             shutil.copyfile(folder/"normal/screen.png",screen)
@@ -361,6 +382,9 @@ def main():
     if review_run is not None:
         captures = sum("screen_sha256" in row for row in report["cases"].values())
         print("Evidencia local QEMU:",len(cases),"marcas y",captures,"capturas verificadas.")
+        if recovery:
+            print("Retirada final:",audited_cpus//12,"volcados y",audited_cpus,
+                  "acuses por LAPIC cotejados; no es evidencia de metal.")
     print("GREEN QEMU SONDA","05" if recovery else "04B",len(cases),"casos.")
 
 

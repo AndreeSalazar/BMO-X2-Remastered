@@ -1,6 +1,30 @@
 """Oraculo de la SONDA 05. Valores leidos de la RAM y el panel."""
 from tools.amd.resident_bench import interrupted, SECOND
-from tools.platform.platform_contract import require
+from tools.platform.platform_contract import PAGE, require
+
+
+RELOADED = 156
+FLUSH = 180
+LAPIC_TAG = 192
+FINAL_GENERATION = 2
+CPU_COUNT = 12
+
+
+def retirement_receipts(ram,slots):
+    """Acta final de Sonda 05: nunca inferir los acuses del panel."""
+    require(len(ram)==28*PAGE and slots%PAGE==480 and 0<=slots
+            and slots+(CPU_COUNT-1)*PAGE+LAPIC_TAG+4<=len(ram),
+            "retirada: volcado incompleto")
+    require(ram[slots+FLUSH]==FINAL_GENERATION,"retirada: generacion final distinta")
+    result = []
+    for cpu in range(CPU_COUNT):
+        pos = slots+cpu*PAGE
+        tag = int.from_bytes(ram[pos+LAPIC_TAG:pos+LAPIC_TAG+4],"little")
+        generation = int.from_bytes(ram[pos+RELOADED:pos+RELOADED+4],"little")
+        require(tag==cpu,"retirada: identidad LAPIC "+str(cpu))
+        require(generation==FINAL_GENERATION,"retirada: acuse LAPIC "+str(cpu))
+        result.append((tag,generation))
+    return result
 
 
 def check_recovery(name,row):

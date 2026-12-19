@@ -77,6 +77,11 @@ Para revisar una corrida local sin volver a arrancar las maquinas virtuales,
 usar `python -B -m tools rust_probe --recovery --review-run build/host/rust05-<id>`
 con la carpeta que imprime el banco. El revisor vuelve a enlazar y compara
 el perfil, los resultados de los casos, las marcas y las capturas originales.
+En los casos con retirada concluida, tambien exige `final.bin` y contrasta
+la imagen, los estados de los dos servicios y el acuse de generacion final
+de cada uno de los doce LAPIC, incluido el BSP. No basta la mascara del
+panel. Los casos bloqueados no cuentan como acuse confirmado cuando no
+hay captura de RAM.
 Una captura, marca o informe faltante o distinto impide dar verde. No cambia
 `Reports/` ni instala archivos de arranque. El resultado sigue siendo QEMU.
 
