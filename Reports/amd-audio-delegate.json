@@ -1,0 +1,43 @@
+{
+  "state": "qemu",
+  "device": "AC97",
+  "board": "Q35 TCG",
+  "real_hardware": false,
+  "production_driver": false,
+  "ring3_wait": false,
+  "window_audio_bridge": false,
+  "pcm_reference_frames": 24960,
+  "reference_mixer_block_ms": 5,
+  "dma_period_ms": 20,
+  "descriptors": 30,
+  "cases": {
+    "run": {
+      "position_before_words": 0,
+      "position_after_work_words": 8478,
+      "position_final_words": 57600,
+      "cpu_iterations": 32000000,
+      "cpu_sum": 512000016000000,
+      "device_status": 7,
+      "pcm_offset_frames": 0,
+      "pcm_exact": true,
+      "pcm_sha256": "3b559db120415a17ae7f9c02ab7424c29cea30a0b250efceaeb5d57351af7259",
+      "wav_frames": 28508,
+      "header_rebuilt": true,
+      "elf_sha256": "6c7f72372526e71cfeb1eb4d8a6415bec5ea775622b1a50080ec0dcc1febc348",
+      "rx_bytes": 636
+    },
+    "held": {
+      "position_before_words": 1920,
+      "position_after_work_words": 1920,
+      "position_final_words": 1920,
+      "cpu_iterations": 32000000,
+      "cpu_sum": 512000016000000,
+      "device_status": 1,
+      "pcm_exact": false,
+      "wav_frames": 0,
+      "header_rebuilt": true,
+      "elf_sha256": "b2b793609c20753fae89ccb6e8d942377352ddb8edbe7be31286bf0a966e74cd",
+      "rx_bytes": 596
+    }
+  }
+}

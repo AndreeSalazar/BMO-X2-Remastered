@@ -466,3 +466,5 @@ El banco sin ventana usa WaveOut real con ganancia cero opcional.
 Prueba una primera voz devuelta y una segunda mezclada mientras
 el puente esta pausado. Al reanudarlo la segunda voz queda fuera
 del presupuesto de atraso y se registra perdida, no entregada.
+
+- [Banco de delegacion AC97 en QEMU](AUDIO-DELEGADO.md).

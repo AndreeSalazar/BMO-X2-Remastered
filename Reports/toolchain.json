@@ -1,6 +1,7 @@
 {
   "commands": {
     "amd_bench": "tools.amd.amd_bench",
+    "audio_delegate": "tools.amd.audio_delegate",
     "audio_pair": "tools.amd.audio_pair",
     "cabina_audio": "tools.amd.cabina_audio",
     "frame_bands_smp": "tools.amd.frame_bands_smp",
@@ -87,6 +88,10 @@
     ],
     "tools.amd.ap_controls": [
       "tools.core.qmp",
+      "tools.platform.platform_contract"
+    ],
+    "tools.amd.audio_delegate": [
+      "tools.input.input_bench",
       "tools.platform.platform_contract"
     ],
     "tools.amd.audio_pair": [
@@ -779,6 +784,11 @@
     ]
   },
   "external": {
+    "tools.amd.audio_delegate": [
+      "tools/amd/audio_delegate.asm",
+      "tools/amd/audio_delegate.ld",
+      "kernel/entry/limine.inc"
+    ],
     "tools.amd.frame_bands_smp": [
       "ring3/services/frame_bands_smp.rs",
       "ring3/services/band_share.rs",
@@ -1260,6 +1270,7 @@
     "tools.input.input_review",
     "tools.doom.doom_launch",
     "tools.amd.amd_bench",
+    "tools.amd.audio_delegate",
     "tools.amd.ryzen_bench",
     "tools.desktop.apps_qemu",
     "tools.desktop.live_qemu",

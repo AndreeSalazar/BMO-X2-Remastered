@@ -1,0 +1,231 @@
+; Banco AC97 exclusivo de Q35. No es un controlador para metal.
+bits 64
+default rel
+global _start, witness
+%include "entry/limine.inc"
+
+%define CONFIG 0x8000d800
+%define IO_CFG 0xcf8
+%define WORK 32000000
+%define PERIOD_BYTES 3840
+%define NUM_PERIODS 30
+%define PERIOD_WORDS (PERIOD_BYTES/2)
+%define DCH 1
+%define LVBCI 4
+%define FIFOE 16
+
+section .text progbits alloc exec nowrite align=16
+_start:
+    cli
+    cld
+    lea rsp, [stack_top]
+    call vm_guard
+    cmp qword [base_revision + LIMINE_REV_ACK], 0
+    jne fail
+    mov rsi, [executable_address_response]
+    test rsi, rsi
+    jz fail
+    lea rax, [_start]
+    cmp [rsi+16], rax
+    jne fail
+    mov r15, [rsi+8]
+    test r15d, 4095
+    jnz fail
+    cmp r15, 0x100000
+    jb fail
+    lea rax, [image_end]
+    sub rax, [rsi+16]
+    add rax, r15
+    cmp rax, 128*1024*1024
+    ja fail
+
+    mov eax, CONFIG
+    call pci_read
+    cmp eax, 0x24158086
+    jne fail
+    mov eax, CONFIG+0x10
+    call pci_read
+    test al, 1
+    jz fail
+    and eax, 0xffffff00
+    cmp eax, 0x1000
+    jb fail
+    cmp eax, 0xff00
+    ja fail
+    mov r12d, eax
+    mov eax, CONFIG+0x14
+    call pci_read
+    test al, 1
+    jz fail
+    and eax, 0xffffffc0
+    cmp eax, 0x1000
+    jb fail
+    cmp eax, 0xffc0
+    ja fail
+    mov r13d, eax
+    mov eax, CONFIG+4
+    mov dx, IO_CFG
+    out dx, eax
+    mov dx, 0xcfc
+    in ax, dx
+    or ax, 5
+    out dx, ax
+
+    lea edx, [r13+0x2c]
+    mov eax, 2
+    out dx, eax
+    mov edx, r12d
+    xor eax, eax
+    out dx, ax
+    lea edx, [r12+2]
+    out dx, ax
+    lea edx, [r12+0x18]
+    xor eax, eax
+    out dx, ax
+    lea edx, [r13+0x1b]
+    mov al, 2
+    out dx, al
+    lea rdi, [bdl]
+    lea rax, [pcm]
+    lea r8, [_start]
+    sub rax, r8
+    add rax, r15
+    mov ecx, NUM_PERIODS
+.descriptor:
+    mov [rdi], eax
+    mov dword [rdi+4], PERIOD_WORDS
+    add eax, PERIOD_BYTES
+    add rdi, 8
+    loop .descriptor
+
+    lea r14, [witness]
+    lea edx, [r13+0x10]
+    lea rax, [bdl]
+    lea r8, [_start]
+    sub rax, r8
+    add rax, r15
+    out dx, eax
+    lea edx, [r13+0x15]
+    mov al, NUM_PERIODS-1
+    out dx, al
+    lea edx, [r13+0x1b]
+%ifdef SEND
+    mov al, 1
+%else
+    xor eax, eax
+%endif
+    out dx, al
+    call position
+    mov [r14], eax
+    ; En todo este lote el CPU no toca el dispositivo ni su bufer.
+    mov ecx, WORK
+    xor eax, eax
+.work:
+    add rax, rcx
+    dec ecx
+    jnz .work
+.work_end:
+    mov [r14+8], rax
+    call position
+    mov [r14+4], eax
+%ifdef SEND
+    mov ecx, 0x1000000
+.wait:
+    lea edx, [r13+0x16]
+    in ax, dx
+    test ax, FIFOE
+    jnz fail
+    test ax, DCH
+    jnz .done
+    pause
+    loop .wait
+    jmp fail
+.done:
+    test ax, LVBCI
+    jz fail
+%else
+    lea edx, [r13+0x16]
+    in ax, dx
+%endif
+    mov [r14+16], ax
+    call position
+    mov [r14+20], eax
+    lea edx, [r13+0x1b]
+    xor eax, eax
+    out dx, al
+    mov byte [r14+24], 1
+    mov al, 'A'
+    jmp stop
+
+section .text.device progbits alloc exec nowrite align=1
+vm_guard:
+    mov eax, 1
+    cpuid
+    bt ecx, 31
+    jnc fail
+    mov eax, 0x40000000
+    cpuid
+    cmp ebx, 0x54474354
+    jne fail
+    cmp ecx, 0x43544743
+    jne fail
+    cmp edx, 0x47435447
+    jne fail
+    ret
+
+pci_read:
+    mov dx, IO_CFG
+    out dx, eax
+    mov dx, 0xcfc
+    in eax, dx
+    ret
+
+; CIV/PICB/CIV: no componer una muestra de dos periodos distintos.
+position:
+    mov ecx, 256
+.again:
+    lea edx, [r13+0x14]
+    in al, dx
+    movzx r8d, al
+    lea edx, [r13+0x18]
+    in ax, dx
+    movzx r9d, ax
+    lea edx, [r13+0x14]
+    in al, dx
+    cmp r8b, al
+    je .stable
+    loop .again
+    jmp fail
+.stable:
+    cmp r8d, NUM_PERIODS
+    jae fail
+    cmp r9d, PERIOD_WORDS
+    ja fail
+    lea eax, [r8+1]
+    imul eax, PERIOD_WORDS
+    sub eax, r9d
+    ret
+
+fail:
+    mov al, 'X'
+stop:
+    out 0xe9, al
+.park:
+    hlt
+    jmp .park
+
+limine_requests
+
+section .pcm progbits alloc noexec nowrite align=4096
+pcm:
+incbin "pcm.bin"
+times NUM_PERIODS*PERIOD_BYTES-($-pcm) db 0
+
+section .bss nobits alloc noexec write align=4096
+bdl: resb 32*8
+alignb 16
+witness: resb 32
+alignb 16
+stack: resb 2048
+stack_top:
+image_end:

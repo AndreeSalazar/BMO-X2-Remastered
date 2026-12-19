@@ -1,0 +1,43 @@
+# Delegacion de audio: motor AC97 emulado
+
+Primer banco de dispositivo, separado del arranque normal y del mezclador
+en Ring 3. No usa el puente WinMM, ni los altavoces, ni ejecuta Doom vivo.
+La sonda carga el mismo PCM que se verifico en el banco independiente de
+Freedoom. Se arranca solo en Q35 con QEMU TCG; comprueba la firma del
+hipervisor, el ID del dispositivo y la ubicacion de la imagen antes de
+programar los puertos. Sin IOMMU del invitado en esta sonda aislada, sin
+driver nativo y sin instrucciones nuevas en Ring 0 de BMO.
+
+    python -B -m tools audio_delegate --report build/host/audio-pair-rxuilpl9/report.json
+
+La ruta apunta al recibo del banco local de audio existente; puede
+sustituirse por otro recibo con los mismos 24960 marcos de referencia
+y su WAV. El banco comprueba su SHA, 48000 Hz, dos canales y PCM de 16
+bits. Los bloques del mezclador eran de 5 ms; son distintos de los
+periodos DMA de 20 ms de este ensayo. El dispositivo recibe 30 periodos:
+26 de PCM y cuatro de silencio como guarda. El descriptor y el audio
+salen de la imagen de prueba, no de un disco fisico.
+
+## Que prueba
+
+- Tras armar el motor, una lectura obtiene su posicion inicial. El CPU
+  ejecuta 32000000 pasos de un lote de aritmetica, sin E/S dentro del
+  bucle, y guarda una suma verificable. Una segunda lectura confirma
+  que el dispositivo avanzo mientras el CPU hacia ese otro trabajo.
+- Con RUN apagado, se repiten el lote y las lecturas sin avance y sin
+  muestras WAV. Con RUN activo, la captura contiene los 24960 marcos
+  de referencia bit por bit. El banco no mide latencia ni ahorro CPU.
+- Para este QEMU, al cerrar quedaron a cero las longitudes RIFF y data.
+  Se conserva el original; solo si el encabezado y el alineamiento
+  coinciden se reconstruyen ambas longitudes en una copia. No se
+  modifica el PCM. Ver [recibo](../../Reports/amd-audio-delegate.json).
+
+El diseno toma el modelo [AC97 de QEMU](https://github.com/qemu/qemu/blob/master/hw/audio/ac97.c)
+como dispositivo de ensayo, no como especificacion de la placa Ryzen.
+El arranque experimental programa por E/S y luego comprueba el
+agotamiento por sondeo acotado. Todavia no hay WAIT desde Ring 3,
+interrupcion de fin, revocacion DMA por IOMMU ni alimentacion en vivo.
+La siguiente prueba es mover la preparacion a un servicio Ring 3,
+entregar un prestamo DMA acotado, esperar el acuse del dispositivo y,
+solo entonces, reciclar el bufer. Separar siempre avance de la DMA,
+consumo del bufer y reproduccion fisica.
