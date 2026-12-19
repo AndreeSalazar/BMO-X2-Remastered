@@ -1,13 +1,27 @@
 # SONDA 05 / cancelacion y reapertura de servicios
 
-**Estado qemu.** La [04B](SONDA-RUST.md) ya tiene evidencia de un
-arranque en Ryzen. La 05 necesita su propia foto. Solo para Ryzen 5
-5600X de referencia. Sin DMA, USB, control de GPU ni escritorio.
+**Estado: un arranque fisico observado y banco QEMU.**
+Solo para Ryzen 5 5600X de referencia. Sin DMA, USB, control de GPU
+ni escritorio. La [04B](SONDA-RUST.md) es otra imagen.
 
 El [perfil del proyecto](../../kernel/boot/ryzen_recovery.conf) salta
 el menu de Limine con `timeout: 0` y `quiet: yes`. La seleccion de UEFI
 pertenece al firmware. El medio con el menu anterior sigue siendo distinto
 hasta una instalacion explicita. La animacion pertenece a otro perfil.
+
+## Resultado en Ryzen
+
+El panel fotografiado en un arranque fisico del 18 de diciembre de 2026
+(hora local) muestra `FASE ESTADO 09 52`, `ALTA BAJA FFF FFF`,
+`BAJA FASE 40 04`, `RECHAZOS 2 2` y
+`FIN / REINICIO 255 LOTES OK`. Ambos servicios muestran `7C000080`
+y `303` llamadas. El HPET indica `0429B17E` y el identificador ACPI
+coincide con el de MMIO (`10228201`). La comprobacion posterior en
+Windows cotejo los tres archivos del medio con el manifiesto.
+
+Es una observacion de pantalla en un equipo. No equivale a una
+captura del estado interno en metal, a una prueba de repetibilidad
+ni al cierre del perfil integrado. La captura de abajo sigue siendo QEMU.
 
 ## Lectura en la placa
 
@@ -59,7 +73,7 @@ tiene su propio contrato de recuperacion. Nunca instalarlo en la placa.
   12 KiB de usuario con 727 B de Rust. 112 KiB totales con ambas RX.
   El panel prestado usa 688128 B por dibujo. El [manifiesto](../../kernel/manifest.json)
   registra costes y casos negativos por modulo bajo ryzen_recovery.
-- Amarillo para metal y repetibilidad. CPU de los dos procesos QEMU
+- Amarillo para repetibilidad y alcance fuera de este arranque. CPU de los dos procesos QEMU
   normales, 10.5469 y 10.4531 s incluido el firmware. Sin medida de
   consumo electrico, temperatura ni latencia fisica. Rojo para congelar
   o transferir el framebuffer. El [escritorio Rust](../Ring3/ESCRITORIO-QEMU.md)

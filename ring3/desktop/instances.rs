@@ -90,6 +90,11 @@ pub fn event(view: &mut Spaces, word: u64, rx: u64) -> Damage {
 #[inline(never)]
 #[unsafe(export_name="app_worker")]
 pub extern "C" fn run(reply: u64, cmd: u64) -> ! {
+    // Solo fixture QEMU: Barras, espacio 2, generacion 1, al recibir un clic.
+    #[cfg(app_recovery_demo)]
+    if reply == 0x10021 && cmd >= 0x10000 {
+        loop { core::hint::spin_loop(); }
+    }
     // El kernel sustituye pila, prestamo y FX antes de entrar.
     // Ningun puntero sobrevive a la respuesta.
     unsafe {

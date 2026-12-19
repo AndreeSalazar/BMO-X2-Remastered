@@ -45,7 +45,9 @@ def resume_map(role,blob,end):
     return struct.pack("<I",end)+bits
 
 
-def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False, live=False, apps=False):
+def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False, live=False, apps=False,
+             apps_recovery=False):
+    require(not apps_recovery or apps,"fixture requiere el perfil apps")
     ld=LLVM/"ld.lld.exe"
     clients={}
     limits=[]
@@ -63,6 +65,8 @@ def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False
         if apps and role=="reader":
             require(not (bridge or unified or parked or workspaces or live),"perfil de aplicaciones")
             flags += ["--cfg","apps"]
+            if apps_recovery:
+                flags += ["--cfg","app_recovery_demo"]
             source = "ring3/desktop/live.rs"
             limits.append("-DINPUT_APPS=1")
         run("rustc",*flags,"--out-dir",folder,"--crate-type=lib","--edition=2024","--target","x86_64-unknown-none","-Dwarnings",

@@ -544,7 +544,7 @@
     "ring3/desktop/compositor.rs": "1f3d995083acff037ccbc5b5958b8855bbd3b044f469ef332ac9532ef9a75349",
     "ring3/desktop/damage.rs": "9fbe191408fe0e1cd7c6d2d0570aaa3c107847a92dfc1f84b2d55f8cc493c44b",
     "ring3/desktop/horizon.rs": "6f6802965d66451103438748e885411afc6df41d6771726b18a26391b4785a3b",
-    "ring3/desktop/instances.rs": "ce72049d6a73b7acdcb261367766715a4728320033b846ed1ff225322da2d177",
+    "ring3/desktop/instances.rs": "0068662baf5d1be4c5c6bd2dc87ce30c778e32f086bc3e8c84db4848ebe4f27f",
     "ring3/desktop/live.rs": "8023c87f930d2efc9693ec200fbda86a6586f15e53ef6e3d92072b5727e9e9e6",
     "ring3/desktop/spaces.rs": "f174f682169e2b9aabeb6dcd1ed65fa9f516954ea29d3c058691f754452c9525",
     "ring3/desktop/typeface.rs": "124e5786dad622913d8951ffd762c8e2653aae628c7a6448d088bc5ed25451af",

@@ -22,6 +22,21 @@ aplicaciones estan compiladas en la imagen Rust y comparten codigo RX.
 Hay nueve pares privados y un turno de ejecucion a la vez. No hay carga
 de ejecutables externos, ventanas libres ni ejecucion paralela.
 
+## Demo de recuperacion
+
+`python -B -m tools apps_bench --recovery-demo` lanza un solo invitado
+Q35. Pixel conserva su celda modificada y su handle al vencer el plazo
+de Barras en otro espacio. El banco exige que las paginas privadas de
+Barras queden en cero, que su handle anterior sea rechazado durante la
+reapertura, y que la generacion nueva responda a un clic.
+
+Solo la variante Rust de ensayo fuerza el plazo de la primera instancia
+de Barras al recibir un clic. El banco vuelve a generar su mapa de
+retorno, comprueba los mismos limites de NASM y compara el codigo
+privilegiado salvo el limite RX del lector. El ELF del escritorio normal
+no cambia. El informe y tres capturas quedan en `build/host`. No hay
+binarios externos ni prueba de que dos aplicaciones ejecuten en paralelo.
+
 ## Autoridad
 
 El driver original de [live](ESCRITORIO-USB.md) alimenta al compositor

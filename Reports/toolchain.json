@@ -254,6 +254,7 @@
       "tools.desktop.live_bench",
       "tools.desktop.refresh",
       "tools.input.input_bench",
+      "tools.input.input_contract",
       "tools.platform.platform_contract"
     ],
     "tools.desktop.apps_contract": [

@@ -166,6 +166,39 @@ def exercise(m,case,proc,l,name):
         empty = stable()
         require(key("f6")[2]==empty[2],"cierre sin instancia")
         result["changed_rows"] = after[4]
+    elif name=="recovery_demo":
+        pixel = key("f4")[5]
+        require(pixel==0x10010,"alta Pixel")
+        for down in (True,False):
+            send("btn",button="left",down=down)
+        send("rel",axis="x",value=112)
+        picture(1,True,"01-pixel-before")
+        before = page(24)
+        require(before==canvas(1,True)[0],"estado Pixel antes del timeout")
+        switch(1)
+        old = key("f5")[5]
+        require(old==0x10011 and page(26)==canvas(2,False)[0],"alta Barras")
+        info = send("btn",button="left",down=True)
+        error = struct.unpack("<q",struct.pack("<Q",info[7]))[0]
+        require(error==-5 and info[5]==0 and not field("service_view")
+                and not any(page(25,2)) and slots()[:2]==(pixel,0x10000),
+                "Barras no se limpio tras el plazo")
+        send("btn",button="left",down=False)
+        require(switch(0)[5]==pixel and page(24)==before,"Pixel perdio estado")
+        picture(1,True,"02-pixel-survived")
+        switch(1)
+        denied = field("denied")
+        reopened = key("f5")
+        require(reopened[5]==0x20011 and field("denied")==denied+6
+                and page(26)==canvas(2,False)[0],"Barras no abrio con nueva generacion")
+        for down in (True,False):
+            send("btn",button="left",down=down)
+        send("rel",axis="x",value=112)
+        picture(2,True,"03-bars-reopened")
+        require(page(24)==before and page(26)==canvas(2,True)[0] and slots()[:2]==(pixel,0x20011),
+                "Barras nueva no responde o Pixel cambio")
+        result.update(error=error,pixel=pixel,retired=old,reopened=reopened[5],
+                      unchanged_pixel_sha256=sha256(before))
     elif name!="apps":
         info = key("f4")
         error = struct.unpack("<q",struct.pack("<Q",info[7]))[0]
@@ -229,6 +262,19 @@ def exercise(m,case,proc,l,name):
     for k in ("sent","received","denied","irq_count","expired","last_fault"):
         result[k] = field(k)
     return result
+
+
+def recovery_demo(folder,image,fixture,l):
+    def observe(m,case,proc):
+        return exercise(m,case,proc,l,"recovery_demo")
+    case = folder/"recovery_demo"
+    row = boot(case,fixture,observe)
+    verify_trace(case,case.name,row)
+    require(not row["rejected_dma"] and not row["invalidations"] and row["debug"]=="K"
+            and row["irq_count"]>0 and row["idle_ticks"]>0
+            and row["events"]==row["sent"]==row["received"],"continuidad del invitado")
+    return dict(state="qemu",frozen=False,base_image_sha256=sha256(image),
+                demo_image_sha256=sha256(fixture),result=row)
 
 
 def trials(folder,image,l):

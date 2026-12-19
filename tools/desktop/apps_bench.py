@@ -6,10 +6,11 @@ from pathlib import Path
 
 from tools.core.resources import source_lines
 from tools.desktop.apps_contract import probes
-from tools.desktop.apps_qemu import trials, canvas
+from tools.desktop.apps_qemu import trials, canvas, recovery_demo
 from tools.desktop.live_bench import build
-from tools.desktop.refresh import compare, swap_test
+from tools.desktop.refresh import compare, swap_test, unchanged_kernel
 from tools.input.input_bench import boot
+from tools.input.input_contract import analyze, assemble, dependencies
 from tools.platform.platform_contract import LLVM, ROOT, PAGE, run, require, sha256
 
 REPORT = ROOT/"Reports/apps.json"
@@ -62,13 +63,43 @@ def verify(rows,image,l):
     require(row["screens"]==expected and set(row["pictures"])=={"pixel","bars"},"capturas")
 
 
+def build_recovery_demo(folder,image,original_labels):
+    baseline = json.loads((ROOT/"Reports/apps-baseline.json").read_bytes())
+    unchanged_kernel(image,baseline)
+    cases = []
+    for name in ("demo-first","demo-repeat"):
+        stage = folder/name
+        stage.mkdir()
+        candidate,clients,labels = assemble(stage,apps=True,apps_recovery=True)
+        pin,_ = analyze(candidate,clients,labels,dependencies(stage))
+        require(pin["critical_bytes"]==PAGE and pin["bytes"]==8176 and pin["data_bytes"]==57344,
+                "presupuesto Ring 0 de la demo")
+        require(labels["reader_limit"]==original_labels["reader_limit"],"posicion del lector distinta")
+        unchanged_kernel(candidate,baseline)
+        cases.append((candidate,labels))
+    require(cases[0]==cases[1],"demo no reproducible")
+    return cases[0]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group()
     for name in ("show","review","record"):
         group.add_argument("--"+name,action="store_true")
+    group.add_argument("--recovery-demo",action="store_true",
+                       help="una app vence su plazo y la vecina conserva su superficie")
     args = parser.parse_args()
     source_lines(ROOT)
+    if args.recovery_demo:
+        folder = Path(tempfile.mkdtemp(prefix="ring3-recovery-",dir=ROOT/"build/host"))
+        _,image,original_labels = build(folder,apps=True)
+        fixture,l = build_recovery_demo(folder,image,original_labels)
+        demo = recovery_demo(folder,image,fixture,l)
+        out = folder/"report.json"
+        out.write_text(json.dumps(demo,indent=2)+"\n","ascii",newline="\n")
+        print("GREEN QEMU: Pixel conserva su estado, Barras reabre y responde.")
+        print(out)
+        return
     with tempfile.TemporaryDirectory(dir=ROOT/"build/host") as tmp:
         folder = Path(tmp)
         report,image,l = build(folder,apps=True)

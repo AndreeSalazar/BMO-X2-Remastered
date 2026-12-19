@@ -28,9 +28,24 @@ different virtual cores with private stacks. On the reference Ryzen,
 [probe 03](Reports/metal-ff64e32.json) brought all twelve threads online
 and confirmed 88 targeted interrupts in one boot. [Probe 04B](Reports/metal-4e53616.json)
 then completed 126 batches across two sessions on the same board.
-[Recovery after cancellation](Doc/Ring3/RESIDENTE.md) has passed in QEMU.
-**Ring 0 v0.1 is a QEMU milestone.** The [v1.0 release criteria](Doc/Arquitectura/CIERRE-V1.md)
+[Probe 05](Doc/Metal/SONDA-05.md#resultado-en-ryzen) also recorded one
+successful cancellation and restart on the reference Ryzen, without USB or DMA.
+**The integrated Ring 0 v0.1 is a QEMU milestone.** The [v1.0 release criteria](Doc/Arquitectura/CIERRE-V1.md)
 require six more checks on the same Ryzen image before a freeze.
+
+## Start here: Ring 3 on QEMU
+
+```powershell
+python -B -m tools apps_bench --recovery-demo
+```
+
+The demo edits **Pixel** in workspace 1, then makes **Bars** miss its
+deadline in workspace 2. Pixel keeps its edited surface and handle.
+Bars is cleared, gets a fresh handle and responds to another click.
+The test saves three screenshots and a report under `build/host`.
+Only the test build of the Rust app stalls; the normal desktop ELF is unchanged.
+This [demo](Doc/Ring3/APLICACIONES.md#demo-de-recuperacion) uses built-in
+applications and the existing ABI, not a new syscall or external loader.
 
 ### What Ring 3 can change today
 
@@ -115,6 +130,12 @@ row buffer. The bridged image retains its own 120 KiB reservation.
 
 ### Driver contracts v0.1
 
+Keep Ring 0 small and let Ring 3 implement driver policy. A driver gets
+handles to specific resources, with bounded rights and a way to revoke
+them. There is no general physical-memory access operation. Add a
+privileged mechanism only when a device demonstrates that it needs one,
+with a byte budget and a test that rejects invalid use.
+
 The [xHCI request](ring3/drivers/xhci/contract.json) declares a device,
 memory, MMIO, interrupt, DMA, channel, timer and reset requirements.
 The Rust HOST checks the version, driver digest and exact resource set.
@@ -163,7 +184,8 @@ the two-second menu and will differ in the configuration check.
 [Probe 05](Doc/Metal/SONDA-05.md) cancels one channel after 32 exchanges,
 waits for all twelve processors to release the old mappings and starts
 a fresh pair of Rust services. Each service must reject both old handles
-and finish 255 batches. QEMU passed. Physical confirmation is pending.
+and finish 255 batches. QEMU passed; one [physical run](Doc/Metal/SONDA-05.md#resultado-en-ryzen)
+showed the same completion marker. This is not the integrated USB image.
 
 **Photograph the entire panel**, including the last line, then reset
 the machine. Look for `FIN / REINICIO 255 LOTES OK`. A stop is useful
@@ -548,10 +570,11 @@ and [test output cleanup](tools/README.md#limpieza-de-ejecuciones).
 
 ### Next steps
 
-1. Add per-workspace application surfaces and route clicks through revocable handles. Test atomic
-   frame replacement, cancellation and restart before integrating SMP.
-2. Confirm probe 05 on the board before planning a separate Ryzen display test.
-   Check cancellation, rejected handles and the second session.
+1. Build on the Ring 3 recovery demo: show which app stopped and make
+   reopening it an explicit desktop action. Keep the existing ABI.
+2. Confirm a device-backed page flip before promising atomic frames.
+3. Bring the physical recovery rule into the integrated Ryzen profile
+   and test it separately from the QEMU desktop.
 
 Physical keyboard and mouse input additionally need PCI isolation, protected
 DMA and interrupt delivery. The [freeze report](Reports/closure.json) lists
@@ -564,5 +587,7 @@ satisfy those checks.
 | [PROTON-X and CASA](Doc/Ring3/PROTON-X-CASA.md) | Load supported Win64 binaries and implement selected application APIs through permitted services. |
 | [VERRANO](Doc/Ring3/VERRANO.md) | Develop the native graphics API, BMO Shader Format (`.BSF`) and GPU service. Keep games and Steam in user space. |
 
-The on-device desktop and these compatibility paths are design goals. The next
-hardware milestone is a board-specific service test with DMA still disabled.
+VERRANO and PROTON-X are later work, after the Ring 0 contracts mature.
+An AMD GPU driver will depend on evidence from the actual board. The
+current work is the Ring 3 desktop in QEMU and a separate, staged path
+to the integrated Ryzen image.
