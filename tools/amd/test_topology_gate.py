@@ -9,7 +9,7 @@ from tools.amd.retirement import trace_users
 from tools.platform.platform_contract import H, PAGE
 
 from tools.amd.parked_bench import topology
-from tools.amd.topology_gate import check_branch, check_retirement, identities, read
+from tools.amd.topology_gate import check_branch, check_owner, check_retirement, identities, read
 from tools.input.input_bench import verify_rejection
 
 
@@ -63,6 +63,20 @@ class TopologyTest(unittest.TestCase):
             obs = dict(record["observed"],**{key:["00000000","00000000"]})
             with self.subTest(key=key), self.assertRaises(ValueError):
                 check_branch(dict(record,observed=obs),manifest,seen)
+
+    def test_owner_metal(self):
+        record = read("metal-f80698e")
+        manifest = {"ryzen_owner":{"sha256":read("ryzen-owner")["files"]["entry.elf"]}}
+        self.assertEqual(check_owner(record,manifest),dict(master=0x108,decode=0x108,
+                         intx_unmasked=0x11b,pending=0,unknown=0))
+        for key,value in (("permissions",["usb"]),("exclusive",True),("isolated",True),
+                          ("frozen",True),("photo_sha256",""),("files_checked_after_boot",{})):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                check_owner(dict(record,**{key:value}),manifest)
+        for field in ("group_cmd","irqp_unknown","rounds_ack","scanned_reason"):
+            obs = dict(record["observed"],**{field:["00000000","00000000"]})
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                check_owner(dict(record,observed=obs),manifest)
 
     def test_owner_sample(self):
         baseline = [0x11b,0x10b0108,0x1030010,0x1,257,0]

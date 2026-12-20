@@ -8,6 +8,25 @@ Maximo 4096 B RX criticos y 57344 B RW. Rechazar identidad distinta,
 cambios entre pasadas y ausencia de acuses. Una muestra limpia tampoco
 prueba propiedad ni drenaje. Probar el cierre activo solo en Q35.
 
+## Resultado en metal
+
+[Foto original](../../Reports/metal-f80698e.png) e [informe](../../Reports/metal-f80698e.json)
+del Ryzen 5 5600X con la revision f80698e. Se cotejaron los siete archivos
+del menu despues del arranque. La fase 9 registra doce acuses sin error y
+dos recorridos coincidentes de 257 consultas cada uno.
+
+GRUPO 11B identifica los cinco miembros. CMD 01080108 indica que el
+puente 00:08.1 y el xHCI 2B:00.3 conservan bus master y al menos una
+forma de decodificacion. IRQP 011B0000 indica que los cinco tienen INTx
+sin enmascarar en Command. No se observaron transacciones pendientes ni
+miembros con estado desconocido. La medicion no acredita que se haya
+entregado una IRQ, que haya trafico DMA ni que se haya drenado la rama.
+
+El resultado valida la denegacion en esta sonda. Para avanzar hay que
+establecer como entregar y retirar la rama completa sin permisos heredados
+ni propietarios simultaneos. El candidato debe demostrarlo junto a la
+retirada por CPU con servicios activos. Otra lectura identica no basta.
+
 ## Como probar
 
 En la entrada UEFI habitual de BMO buscar el menu manual. Desde PAUSE

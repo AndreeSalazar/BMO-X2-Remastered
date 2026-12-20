@@ -6,7 +6,8 @@ from pathlib import Path
 
 from tools.amd.amd_bench import host_check, physical
 from tools.amd.parked_bench import machine, parked, topology
-from tools.amd.retire_media import BRANCH_ELF, ELF, expected
+from tools.amd.retire_media import BRANCH_ELF, ELF, OWNER_ELF, expected
+from tools.amd.group_reservation import decode
 from tools.amd.ryzen_inventory import review
 from tools.core.qmp import registers
 from tools.input.input_bench import boot, verify_rejection
@@ -73,6 +74,25 @@ def check_branch(record,manifest,seen):
             and record["isolated"] is False and record["frozen"] is False,"alcance de USB B 07")
 
 
+def check_owner(record,manifest):
+    files = expected(True,True)
+    require(record["state"]=="metal" and record["profile"]=="ryzen_owner"
+            and record["commit"]=="f80698e9159e577888ea58660b26e0a4b4a6bc9e"
+            and record["photo"]=="metal-f80698e.png"
+            and sha256((ROOT/"Reports"/record["photo"]).read_bytes())==record["photo_sha256"]
+            =="01e92589cee5be763fec4078ddbb567d25738e1c2ca5f4d72f215378d3ea677c"
+            and record["files_checked_after_boot"]==files==read("ryzen-owner-menu")["files"]
+            and files[OWNER_ELF]==manifest["ryzen_owner"]["sha256"]==read("ryzen-owner")["files"]["entry.elf"],
+            "procedencia de USB B 08")
+    obs = record["observed"]
+    require(obs==dict(read("metal-377bee4")["observed"],group_cmd=["0000011B","01080108"],
+                      irqp_unknown=["011B0000","00000000"],scanned_reason=["00000101","00000000"])
+            and record["final"]=="FIN / 12 BAJAS / USB B BLOQ"
+            and record["policy"]=="USB B DENEGADO / SIN DMA" and record["permissions"]==[]
+            and all(record[k] is False for k in ("isolated","exclusive","frozen")),"alcance de USB B 08")
+    return decode([int(x,16) for k in ("group_cmd","irqp_unknown","scanned_reason") for x in obs[k]])
+
+
 def reference(manifest, live):
     host = read("amd-mp")["host"]
     if live:
@@ -91,6 +111,7 @@ def reference(manifest, live):
     branch = review()["branches"][1]
     seen = metal(manifest)
     check_branch(read("metal-65b8eb4"),manifest,seen)
+    check_owner(read("metal-f80698e"),manifest)
     require(branch["members"]==seen["group"]==[branch["port"]]+[0x2b00+fn for fn in GROUPS["usb_b"]]
             and not seen["isolated"] and not seen["permissions"],"grupo B de referencia")
     return dict(madt_order=host["madt_order"], apic_ids=ids, usb_b=seen)

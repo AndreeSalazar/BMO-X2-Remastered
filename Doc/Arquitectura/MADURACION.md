@@ -48,8 +48,9 @@ con 3404 B RX y 49152 B RW. Queda cerrado el ensayo de CPU sin dispositivos.
 La [sonda 07](../Metal/SONDA-07.md) combina la retirada con dos lecturas
 del grupo. El [ensayo de placa](../../Reports/metal-65b8eb4.json) confirma
 los doce acuses y la denegacion del grupo. Queda demostrar el control
-exclusivo o aislamiento y repetir la retirada con servicios activos. La [sonda 08](../Metal/SONDA-08.md) mide los permisos heredados y las
-transacciones pendientes antes de considerar una reserva. El modelo de
+exclusivo o aislamiento y repetir la retirada con servicios activos. La [sonda 08](../Metal/SONDA-08.md)
+registro en placa cero pendientes observados y BME heredado en el puente
+y el xHCI. Los cinco miembros conservan INTx sin enmascarar en Command. El modelo de
 reserva solo vive en el anfitrion. Mantener el grupo sin DMA ni reset hasta demostrar
 aislamiento o una concesion exclusiva. En unified
 quedan 28 bytes de codigo y 6 del subconjunto critico ya incluido. El
