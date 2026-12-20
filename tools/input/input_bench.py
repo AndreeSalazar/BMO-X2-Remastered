@@ -75,8 +75,9 @@ def boot(case,image,observe,bridge=False,local=False,configure_machine=configure
         visible_args=controller_args(q)
         if interactive_title is not None:
             visible_args=configure_machine(visible_args,case.name,False)
-        visible_args += ["-global","hpet.msi=on","-name",
-                         interactive_title or "BMO-X2_R / USB Desktop"]
+        # QEMU usa comas dentro de -name aunque el argumento sea unico.
+        title = (interactive_title or "BMO-X2_R / USB Desktop").replace(",", ",,")
+        visible_args += ["-global","hpet.msi=on","-name",title]
         if observe is None:
             subprocess.run(visible_args,cwd=case,check=True)
             return

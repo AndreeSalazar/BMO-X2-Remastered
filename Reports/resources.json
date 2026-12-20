@@ -454,7 +454,7 @@
     "tools/host/src/main.rs": 124,
     "tools/input/__init__.py": 0,
     "tools/input/bridge_contract.py": 63,
-    "tools/input/input_bench.py": 661,
+    "tools/input/input_bench.py": 662,
     "tools/input/input_contract.py": 833,
     "tools/input/input_dma.py": 51,
     "tools/input/input_inventory.py": 190,
