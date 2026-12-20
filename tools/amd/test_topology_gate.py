@@ -8,7 +8,7 @@ from tools.amd.retirement import trace_users
 from tools.platform.platform_contract import H, PAGE
 
 from tools.amd.parked_bench import topology
-from tools.amd.topology_gate import check_retirement, identities, read
+from tools.amd.topology_gate import check_branch, check_retirement, identities, read
 from tools.input.input_bench import verify_rejection
 
 
@@ -48,6 +48,20 @@ class TopologyTest(unittest.TestCase):
             identities(host,probe,dict(variant,ap_ids=[1]*11))
         with self.assertRaises(ValueError):
             identities(dict(host,madt_order=[0]*12),probe,variant)
+
+    def test_branch_metal(self):
+        record = read("metal-65b8eb4")
+        manifest = {"ryzen_branch":{"sha256":read("ryzen-branch")["files"]["entry.elf"]}}
+        seen = read("topology-gate")["reference"]["usb_b"]
+        check_branch(record,manifest,seen)
+        for key,value in (("permissions",["usb"]),("isolated",True),("frozen",True),
+                          ("photo_sha256","0"*64),("files_checked_after_boot",{})):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                check_branch(dict(record,**{key:value}),manifest,seen)
+        for key in ("rounds_ack","group_bme","gap_acs","scanned_reason"):
+            obs = dict(record["observed"],**{key:["00000000","00000000"]})
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                check_branch(dict(record,observed=obs),manifest,seen)
 
     def test_branch_routes(self):
         group = [65,11008,11009,11011,11012]

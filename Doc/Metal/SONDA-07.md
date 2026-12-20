@@ -8,6 +8,20 @@ Reutilizar la PT existente con una ventana UC RO NX temporal. Maximo 4096 B
 de codigo critico y 57344 B RW. Si falta un acuse no abrir la ventana.
 Si faltan o sobran miembros, o cambia una identidad, rechazar la muestra.
 
+## Resultado en metal
+
+[Foto](../../Reports/metal-65b8eb4.png) e [informe](../../Reports/metal-65b8eb4.json)
+de un arranque en el Ryzen 5 5600X de la revision 65b8eb4. Tras el
+arranque se cotejaron los seis archivos del menu. Fase 9, hoja 8000001E,
+doce acuses y cero errores. Los dos recorridos concordaron. La ultima
+pasada conto 101 en hexadecimal, 257 consultas, con codigo cero.
+
+El grupo 11B incluye cinco miembros. BME 108 corresponde al puente
+00:08.1 y al xHCI 2B:00.3. El permiso heredado no acredita trafico DMA.
+HUECO 11B y ACS 00000003 dejan a los cinco sin aislamiento demostrado.
+La sonda mantuvo el grupo denegado. El candidato con servicios activos
+sigue pendiente. Revisar con `python -B -m tools topology_gate --review`.
+
 ## Limites y criterio
 
 El ELF ryzen_branch ocupa 4065 B RX, todos criticos, y 49152 B RW. La

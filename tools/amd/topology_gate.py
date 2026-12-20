@@ -6,7 +6,7 @@ from pathlib import Path
 
 from tools.amd.amd_bench import host_check, physical
 from tools.amd.parked_bench import machine, parked, topology
-from tools.amd.retire_media import ELF, expected
+from tools.amd.retire_media import BRANCH_ELF, ELF, expected
 from tools.amd.ryzen_inventory import review
 from tools.core.qmp import registers
 from tools.input.input_bench import boot, verify_rejection
@@ -54,6 +54,25 @@ def check_retirement(record,ids,manifest):
             "acuses de retirada 06")
 
 
+def check_branch(record,manifest,seen):
+    files = expected(True)
+    require(record["state"]=="metal" and record["profile"]=="ryzen_branch"
+            and record["commit"]=="65b8eb4a13aafed783b9bc59e7fc878b23fc5e6e"
+            and record["photo"]=="metal-65b8eb4.png"
+            and sha256((ROOT/"Reports"/record["photo"]).read_bytes())==record["photo_sha256"]
+            =="f39b8d0355f5e7d4ca1dad83e0ec73552c6a654cdea3c1a0ce7e4ee8a29c1f52"
+            and record["files_checked_after_boot"]==files==read("ryzen-branch-menu")["files"]
+            and files[BRANCH_ELF]==manifest["ryzen_branch"]["sha256"]==read("ryzen-branch")["files"]["entry.elf"],
+            "procedencia de USB B 07")
+    def mask(key):
+        return f"{sum(1 << (8 if rid==65 else rid&7) for rid in seen[key]):08X}"
+    require(record["observed"]==dict(read("metal-377bee4")["observed"],
+            group_bme=[mask("group"),mask("inherited")],gap_acs=[mask("acs_incomplete"),"00000003"],
+            scanned_reason=["00000101","00000000"]) and record["final"]=="FIN / 12 BAJAS / USB B BLOQ"
+            and record["policy"]=="USB B DENEGADO / SIN DMA" and record["permissions"]==[]
+            and record["isolated"] is False and record["frozen"] is False,"alcance de USB B 07")
+
+
 def reference(manifest, live):
     host = read("amd-mp")["host"]
     if live:
@@ -71,6 +90,7 @@ def reference(manifest, live):
     check_retirement(read("metal-377bee4"),ids,manifest)
     branch = review()["branches"][1]
     seen = metal(manifest)
+    check_branch(read("metal-65b8eb4"),manifest,seen)
     require(branch["members"]==seen["group"]==[branch["port"]]+[0x2b00+fn for fn in GROUPS["usb_b"]]
             and not seen["isolated"] and not seen["permissions"],"grupo B de referencia")
     return dict(madt_order=host["madt_order"], apic_ids=ids, usb_b=seen)

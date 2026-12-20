@@ -125,8 +125,9 @@ del panel. El perfil carece de permisos incluso con muestras iguales.
 La denegacion por BMO no detiene un bus master heredado del firmware.
 
 Para cerrar 0.2 se necesita demostrar aislamiento o control exclusivo
-del grupo en el mismo perfil. Si la placa confirma ACS incompleto,
-mantener el grupo indivisible. Verificar propiedad y ausencia de actividad
+del grupo en el mismo perfil. El [ensayo 07](../../Reports/metal-65b8eb4.json)
+confirma ACS incompleto en los cinco miembros y BME heredado en dos.
+Mantener el grupo indivisible. Verificar propiedad y ausencia de actividad
 pendiente de todos sus miembros antes de estudiar una entrega. Una
 funcion ajena, un permiso heredado o una lectura desconocida bloquean
 la entrega. No llevar FENCE a la placa.

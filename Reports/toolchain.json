@@ -885,6 +885,7 @@
     "tools.metal.metal_status": [
       "tools.amd.master_compare",
       "tools.amd.retire_media",
+      "tools.amd.topology_gate",
       "tools.platform.platform_contract"
     ],
     "tools.metal.quarantine_bench": [
@@ -1535,7 +1536,6 @@
     "tools.doom.test_doom_audio_recovery",
     "tools.amd.retire_media",
     "tools.input.input_bench",
-    "tools.metal.metal_status",
     "tools.amd.amd_bench",
     "tools.amd.audio_delegate",
     "tools.amd.ryzen_bench",
@@ -1594,6 +1594,7 @@
     "tools.doom.doom_ac97_live",
     "tools.doom.doom_usb_input",
     "tools.amd.branch_bench",
+    "tools.metal.metal_status",
     "tools.amd.test_master_compare",
     "tools.amd.rust_probe",
     "tools.amd.test_recovery_retirement",

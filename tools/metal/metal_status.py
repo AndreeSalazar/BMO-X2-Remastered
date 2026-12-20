@@ -54,16 +54,19 @@ def main():
                 ==manifest[profile]["image_sha256"],"perfiles de prueba distintos")
         print(profile,"CPU ejecutoras registradas",proof["executors"],"en reposo",len(proof["parked"]))
     usb = gate["reference"]["usb_b"]
+    from tools.amd.topology_gate import check_branch, read
+    check_branch(read("metal-65b8eb4"),manifest,usb)
+    print("Metal 07. Doce acuses, USB B denegado, BME heredado en",usb["inherited"])
     print("USB B, miembros sin ACS verificado",usb["acs_incomplete"])
     if not local["remote_ack_verified"]:
-        print("Falta acuse remoto en el perfil con USB.")
+        print("Falta acuse remoto en el candidato con servicio USB activo.")
     if not usb["isolated"]:
         print("Falta demostrar aislamiento o concesion exclusiva del grupo.")
     for name in data["blockers"]:
         print("Pendiente",name)
     # No hay verificador de instalacion para una sonda integrada 0.2.
     # Ni un JSON editado ni el exito en QEMU pueden autorizar escritura.
-    print("ROJO 0.2. Falta una sonda integrada para Ryzen verificada antes del arranque.")
+    print("ROJO 0.2. Falta verificar el candidato con control del grupo USB B.")
     print("Conservar la EFI actual. No instalar unified, parked ni quarantine.")
     raise SystemExit(2)
 
