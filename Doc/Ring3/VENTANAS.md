@@ -91,3 +91,32 @@ cliente y compositor; [i3](https://i3wm.org/screenshots/) para espacios.
   en QEMU. La fuente y derivados no se suben a Git; el banco conserva
   el aviso OFL junto al atlas. El codigo de Ring 0 no cambia.
 - Cabina sigue siendo la vista rapida; Texto y sus fuentes no cambian.
+
+
+## Sesion integrada: Texto y Barras
+
+- `python -B -m tools apps_bench --workspace --show`. Abrir Texto
+  con F4, cambiar al espacio 2 con Super + Num 2 (o el selector de la
+  barra), abrir Barras con F5 y regresar con Super + Num 1. F6 o
+  Cerrar retira la app activa. Los botones superiores hacen lo mismo.
+- Tambien se puede probar sin `--show`. Si no hay IBM Plex local,
+  agrega `--fetch-fonts`. La licencia OFL permanece junto al atlas.
+- El compositor pinta el marco y entrega el teclado solo al slot
+  activo. Texto guarda las celdas y la seleccion en el estado privado
+  de su instancia; publica celdas y posicion en una hoja que el
+  compositor lee. Al salir se limpian los modificadores pendientes
+  sin borrar texto, cursor ni seleccion. Barras mantiene su propia
+  superficie y no recibe caracteres.
+- Se usa el mismo perfil de aplicaciones: dos paginas de codigo
+  compartido y estado y superficie privados por instancia. No se
+  agregan llamadas ni se cambia el codigo del supervisor. Los ELF
+  de dos enlaces se cotejan entre si y el supervisor con su referencia.
+- El ensayo escribe castellano con tildes, deja una seleccion,
+  edita las barras del otro espacio, vuelve y verifica la seleccion
+  tanto en memoria como en pantalla. Cerrar y reabrir Texto cambia
+  su generacion sin tocar Barras.
+- Esta es la primera sesion integrada, no un cambio de escritorio
+  por defecto. Usa la paleta de Grafito e IBM Plex en los titulos.
+  El contenido escrito usa el atlas compacto; el modo separado
+  de Texto conserva JetBrains Mono y la repeticion sostenida.
+  CABINA completa y Doom aun no arrancan desde esta sesion.

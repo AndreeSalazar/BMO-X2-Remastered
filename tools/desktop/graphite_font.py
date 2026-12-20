@@ -10,7 +10,7 @@ LABELS = ("BMO","Pixel","Barras","Cabina","Sistema","Espacios","Vista r\u00e1pid
 HEIGHT=14
 
 
-def prepare(folder,fetch=False):
+def prepare(folder,fetch=False,labels=LABELS):
     try:
         from PIL import Image,ImageDraw,ImageFont
     except ImportError as e:
@@ -18,7 +18,7 @@ def prepare(folder,fetch=False):
     FONT_DIR.mkdir(parents=True,exist_ok=True)
     raw,license=(source(*entry,fetch) for entry in SOURCES[2:])
     font=ImageFont.truetype(io.BytesIO(raw),14)
-    texts=sorted(set("".join(LABELS)))
+    texts=sorted(set("".join(labels)))
     records=[]
     data=bytearray()
     for c in texts:
@@ -41,7 +41,7 @@ def prepare(folder,fetch=False):
     out=folder/"graphite-font.rs"
     ends=[0]
     letters=[]
-    for label in LABELS:
+    for label in labels:
         letters.extend(texts.index(c) for c in label)
         ends.append(len(letters))
     require(ends[-1]<256,"indices de etiquetas")

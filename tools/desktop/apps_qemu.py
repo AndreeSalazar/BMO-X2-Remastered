@@ -211,6 +211,70 @@ def exercise(m,case,proc,l,name,preview=None):
         require(super_one()[5]==0x20010,"reapertura de Doom")
         shot(True)
         require(key("f6")[5]==0 and not any(page(23,2)),"F6 retira Doom")
+    elif name=="session":
+        from tools.input.typing_bench import EXPECTED, KEYS
+
+        def physical(code,down):
+            return send("key",down=down,key=dict(type="qcode",data=code))
+
+        def text_sample(value,at,anchor):
+            raw=page(24)
+            length,point,mark,pad=struct.unpack_from("<4B",raw)
+            actual=raw[4:4+length*2].decode("utf-16-le")
+            require((actual,point,mark,pad)==(value,at,anchor,0),"contenido o seleccion del editor")
+            return raw
+
+        def tile_alias(frame):
+            expected=(1<<63)|(base+frame*PAGE)|5
+            require(field("service_view")==expected,"prestamo R/NX reservado para volver al compositor")
+
+        require(key("f4")[5]==0x10010,"Texto en espacio 1")
+        tile_alias(24)
+        for action in KEYS[:-1]:
+            if action[0] in "+-": physical(action[1:],action[0]=="+")
+            else: key(action)
+        value=EXPECTED.rstrip("\n")
+        n=len(value)
+        text_sample(value,n,n)
+        key("home")
+        first=value.index("Per\u00fa")
+        last=first+4
+        for _ in range(first): key("right")
+        physical("shift",True)
+        for _ in range(4): key("right")
+        original=text_sample(value,last,first)
+        saved=sha256(original)
+        require(switch(1)[5]==0,"espacio 2 inicia sin app")
+        require(key("f5")[5]==0x10011,"Barras en espacio 2")
+        tile_alias(26)
+        key("z")
+        require(page(24)==original and page(26)==canvas(2,False)[0],"teclado enviado a la app equivocada")
+        physical("shift",False)
+        send("btn",button="left",down=True)
+        send("btn",button="left",down=False)
+        send("rel",axis="x",value=112)
+        bars=page(26)
+        require(bars==canvas(2,True)[0],"Barras editada en su espacio")
+        picture(2,True,"02-barras")
+        require(switch(0)[5]==0x10010,"Texto mantiene su instancia")
+        tile_alias(24)
+        require(text_sample(value,last,first)==original and page(26)==bars,"estado perdido al volver")
+        m.command("screendump",filename="texto.ppm")
+        raw=(case/"texto.ppm").read_bytes()
+        lo=15+3*(250*800+164+12*first+1)
+        require(raw[lo:lo+9]==bytes.fromhex("345061")*3,
+                "seleccion conservada pero no dibujada")
+        m.command("screendump",filename="01-texto-seleccion.png",format="png")
+        result["pictures"]["01-texto-seleccion"]=sha256((case/"01-texto-seleccion.png").read_bytes())
+        key("x")
+        text_sample(value[:first]+"x"+value[last:],first+1,first+1)
+        require(page(26)==bars,"editar Texto altero Barras")
+        require(key("f6")[5]==0 and not any(page(23,2)) and page(26)==bars,
+                "cerrar Texto no limpio solo su instancia")
+        require(key("f4")[5]==0x20010,"reabrir Texto no cambia generacion")
+        text_sample("",0,0)
+        result.update(spanish_input=True, selection_preserved=True, blur_cleared_modifier=True,
+                      independent_surfaces=True, selection_sha256=saved, neighbor_sha256=sha256(bars))
     elif name in ("night","graphite"):
         modern = name=="graphite"
         focus=bytes.fromhex("52f2ed")

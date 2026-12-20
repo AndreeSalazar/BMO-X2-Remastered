@@ -49,7 +49,7 @@ def resume_map(role,blob,end):
 def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False, live=False, apps=False,
              apps_recovery=False, apps_doom_preview=False, live_surface=False, apps_surface_ipc=False,
              apps_surface_rows=False, live_doom_input=False, live_text=False, live_cabina=False, cabina_theme="neon", cabina_hardware=False, cabina_tabs=False,
-             cabina_audio=None, cabina_delegate=None, breeze_cursor=None, text_atlas=None, night=False, graphite_atlas=None):
+             cabina_audio=None, cabina_delegate=None, breeze_cursor=None, text_atlas=None, night=False, graphite_atlas=None, desktop_session=None):
     require(cabina_tabs or (cabina_audio is None and cabina_delegate is None),
             "recibo importado requiere pestanas de Cabina")
     require(cabina_audio is None or cabina_delegate is None,"un solo recibo por panel")
@@ -70,6 +70,8 @@ def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False
     require(not night or (apps and text_atlas is None and not any((apps_recovery,apps_doom_preview,apps_surface_ipc,apps_surface_rows))),
             "Noche solo en el escritorio de aplicaciones")
     require(graphite_atlas is None or night,"Grafito requiere el perfil visual de apps")
+    require(not desktop_session or (apps and not any((text_atlas,night,apps_recovery,apps_doom_preview,apps_surface_ipc,apps_surface_rows))),
+            "sesion integrada solo en el escritorio de apps")
     ld=LLVM/"ld.lld.exe"
     clients={}
     limits=[]
@@ -130,6 +132,10 @@ def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False
                 source=overlay(folder,graphite=graphite_atlas is not None)
                 if graphite_atlas is not None:
                     env=dict(os.environ,BMO_GRAPHITE_FONT=os.path.relpath(graphite_atlas,ROOT/"ring3/desktop/style").replace("\\","/"))
+            if desktop_session:
+                source="ring3/desktop/qemu/workspace_session.rs"
+                flags += ["-Cjump-tables=no"]
+                env=dict(os.environ,BMO_WORKSPACE_FONT=os.path.relpath(desktop_session,ROOT/"ring3/desktop/qemu").replace("\\","/"))
             limits.append("-DINPUT_APPS=1")
         run("rustc",*flags,"--out-dir",folder,"--crate-type=lib","--edition=2024","--target","x86_64-unknown-none","-Dwarnings",
             "-Copt-level=z","-Cpanic=abort","-Crelocation-model=static",

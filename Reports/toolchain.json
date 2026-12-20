@@ -404,6 +404,7 @@
       "tools.input.input_bench",
       "tools.input.input_dma",
       "tools.input.input_inventory",
+      "tools.input.typing_bench",
       "tools.platform.platform_contract"
     ],
     "tools.desktop.breeze_assets": [
@@ -980,7 +981,12 @@
     "tools.desktop.apps_bench": [
       "kernel/manifest.json",
       "Reports/apps-pixel.png",
-      "Reports/apps-bars.png"
+      "Reports/apps-bars.png",
+      "ring3/desktop/qemu/workspace_session.rs",
+      "ring3/desktop/qemu/text_glyph.rs",
+      "ring3/input/text/src/keyboard.rs",
+      "ring3/input/text/src/layout.rs",
+      "ring3/input/text/src/field.rs"
     ],
     "tools.desktop.apps_qemu": [
       "kernel/boot/limine.conf"
@@ -1444,7 +1450,6 @@
     "tools.amd.amd_bench",
     "tools.amd.audio_delegate",
     "tools.amd.ryzen_bench",
-    "tools.desktop.apps_qemu",
     "tools.desktop.live_qemu",
     "tools.desktop.workspace_bench",
     "tools.input.typing_bench",
@@ -1459,6 +1464,7 @@
     "tools.desktop.cabina_delegate",
     "tools.doom.doom_ac97_queue",
     "tools.desktop.live_bench",
+    "tools.desktop.apps_qemu",
     "tools.amd.parked_bench",
     "tools.closure",
     "tools.metal.usb_b_controls",
@@ -1470,13 +1476,13 @@
     "tools.doom.doom_heap",
     "tools.doom.doom_iwad",
     "tools.desktop.test_cabina_delegate",
-    "tools.desktop.apps_bench",
     "tools.desktop.breeze_cursor",
     "tools.desktop.live_surface",
     "tools.desktop.surface_ipc",
     "tools.desktop.surface_rows",
-    "tools.doom.doom_preview",
     "tools.input.text_live",
+    "tools.desktop.apps_bench",
+    "tools.doom.doom_preview",
     "tools.amd.survey_bench",
     "tools.metal.quarantine_bench",
     "tools.metal.usb_b_bench",

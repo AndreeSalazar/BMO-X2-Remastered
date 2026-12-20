@@ -95,6 +95,30 @@ def build_night(folder,graphite_atlas=None):
     return seq[0]
 
 
+def session_demo(folder,show=False,fetch=False):
+    from tools.desktop.graphite_font import prepare
+    atlas,font_sha=prepare(folder,fetch,labels=("BMO","Texto","Barras","Cerrar"))
+    base=json.loads((ROOT/"Reports/apps-baseline.json").read_bytes())
+    candidates=[]
+    for name in ("first","repeat"):
+        stage=folder/name
+        stage.mkdir()
+        image,clients,labels=assemble(stage,apps=True,desktop_session=atlas)
+        pin,sites=analyze(image,clients,labels,dependencies(stage))
+        unchanged_kernel(image,base)
+        candidates.append((image,labels,pin,json.loads(sites)["user"]["stack_bytes"]))
+    require(candidates[0][:2]==candidates[1][:2],"enlace de sesion distinto")
+    image,l,pin,stack=candidates[0]
+    if show:
+        boot(folder/"live",image,None,interactive=True,interactive_title="BMO-X2_R / Texto y Barras")
+        return
+    stats=boot(folder/"session",image,lambda m,c,p:exercise(m,c,p,l,"session"))
+    require(stats["events"]==stats["sent"]==stats["received"] and not stats["last_fault"]
+            and stats["debug"]=="K" and stats["idle_ticks"]>0,"continuidad de la sesion")
+    report=dict(state="qemu",same_boot=True,clients=pin["clients"], stack_bytes=stack,font_atlas_sha256=font_sha,**stats)
+    (folder/"report.json").write_text(json.dumps(report,indent=2)+"\n","ascii",newline="\n")
+    print("GREEN Q35: Texto y Barras aislados en una sola sesion.")
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group()
@@ -105,7 +129,15 @@ def main():
     parser.add_argument("--night",action="store_true",help="Estilo Noche opcional en el escritorio de apps")
     parser.add_argument("--graphite",action="store_true",help="Grafito con IBM Plex Sans")
     parser.add_argument("--fetch-fonts",action="store_true",help="Descargar IBM Plex y su licencia")
+    parser.add_argument("--workspace",action="store_true",help="Texto y Barras en el mismo arranque")
     args = parser.parse_args()
+    if args.workspace:
+        if any((args.night,args.graphite,args.review,args.record,args.recovery_demo)):
+            parser.error("--workspace solo se combina con --show y --fetch-fonts")
+        folder=Path(tempfile.mkdtemp(prefix="desktop-session-",dir=ROOT/"build/host"))
+        print(folder,flush=True)
+        session_demo(folder,args.show,args.fetch_fonts)
+        return
     if (args.night and args.graphite) or (args.fetch_fonts and not args.graphite):
         parser.error("elige un estilo; --fetch-fonts requiere --graphite")
     if args.night or args.graphite:
