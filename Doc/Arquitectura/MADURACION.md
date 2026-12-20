@@ -52,7 +52,9 @@ exclusivo o aislamiento y repetir la retirada con servicios activos. La [sonda 0
 registro en placa cero pendientes observados y BME heredado en el puente
 y el xHCI. Los cinco miembros conservan INTx sin enmascarar en Command. El modelo de
 reserva solo vive en el anfitrion. Mantener el grupo sin DMA ni reset hasta demostrar
-aislamiento o una concesion exclusiva. En unified
+aislamiento o una concesion exclusiva. La [sonda 09](../Metal/SONDA-09.md)
+prueba la retirada de una ventana de configuracion por CPU. Su prueba en
+placa sigue pendiente. En unified
 quedan 28 bytes de codigo y 6 del subconjunto critico ya incluido. El
 presupuesto de datos Q35 con puente esta agotado. No trasladar esa
 excepcion a otro perfil ni sumar coberturas.

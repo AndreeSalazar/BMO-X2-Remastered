@@ -3,7 +3,23 @@
 global retire_probe
 retire_probe:
 open_local:
+%ifdef CPU_REVOKE
+    test r8d, r8d
+    jz observe_b
+    mov ecx, 0x800000
+.wait_map:
+    cmp byte [reason], 0
+    je .identify
+    pause
+    loop .wait_map
+    jmp terminal
+.identify:
+    invlpg [loan]
+    mov eax, [loan]
+    cmp eax, [models+12]
+%else
     cmp dword [loan], 0x600d
+%endif
     jne fault
     mov dword [r9+ACK], 1
     lock bts [ready], r8d
@@ -84,7 +100,10 @@ confirm_fault:
     cmp edi, THREADS
     jne .next
     mov byte [failure], 0
-%ifdef CPU_BRANCH
+%ifdef CPU_REVOKE
+    mov byte [stage], 9
+    jmp close_map
+%elifdef CPU_BRANCH
     jmp observe_b
 %else
     mov byte [stage], 9
@@ -102,6 +121,10 @@ fault:
     jnz terminal
     mov byte [failure], 0x50
 close_map:
+%ifdef CPU_REVOKE
+    mov qword [pt+8*8], 0
+    invlpg [loan]
+%endif
 %ifdef CPU_BRANCH
     mov qword [pt+13*8], 0
     invlpg [abs H+13*PAGE]

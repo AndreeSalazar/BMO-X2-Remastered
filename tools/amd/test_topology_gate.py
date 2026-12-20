@@ -2,7 +2,7 @@
 import struct
 import unittest
 
-from tools.amd.branch_bench import check_routes
+from tools.amd.branch_bench import check_closed, check_routes
 from tools.amd.group_reservation import decode, exercise, Receipt, Reservation
 from tools.amd.flush_audit import snapshot
 from tools.amd.retirement import trace_users
@@ -28,6 +28,16 @@ class CpuMonitor:
 
 
 class TopologyTest(unittest.TestCase):
+    def test_ecam_cleanup_covers_both_windows(self):
+        table = bytearray(PAGE)
+        check_closed(table,{"pt":0})
+        for index in (8,13):
+            for value in (0x20,0x80000000f2b03019):
+                dirty = table.copy()
+                struct.pack_into("<Q",dirty,index*8,value)
+                with self.subTest(index=index,value=value), self.assertRaises(ValueError):
+                    check_closed(dirty,{"pt":0})
+
     def test_indices_do_not_replace_ids(self):
         m = CpuMonitor()
         self.assertEqual(topology(m),list(range(12)))

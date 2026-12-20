@@ -1,11 +1,11 @@
-"""Menu de tres a cinco ensayos. Prepara solo en build/host o coteja un medio sin escribir."""
+"""Menu de tres a seis ensayos. Prepara solo en build/host o coteja un medio sin escribir."""
 import argparse
 import json
 import tempfile
 from pathlib import Path
 
 from tools.amd import branch_bench, master_timing as timing
-from tools.amd.retire_media import BRANCH_ELF, BRANCH_OPTION, OWNER_ELF, OWNER_OPTION
+from tools.amd.retire_media import BRANCH_ELF, BRANCH_OPTION, OWNER_ELF, OWNER_OPTION, REVOKE_ELF, REVOKE_OPTION
 from tools.amd.master_compare import MENU_CONFIG, MENU_ENTRIES
 from tools.amd.master_menu import select, write_esp as write_package
 from tools.amd.master_preflight import capture_package
@@ -21,14 +21,16 @@ def main():
     parser.add_argument("--media",type=Path)
     parser.add_argument("--branch",action="store_true",help="Anadir USB B 07 al menu manual")
     parser.add_argument("--owner",action="store_true",help="Anadir 07 y 08 al menu manual")
+    parser.add_argument("--revoke",action="store_true",help="Anadir 07, 08 y 09 al menu manual")
     args = parser.parse_args()
-    owner = args.owner
+    revoke = args.revoke
+    owner = args.owner or revoke
     branch = args.branch or owner
     if args.media:
-        check_media(args.media,branch,owner)
+        check_media(args.media,branch,owner,revoke)
         print("Menu cotejado. Este comando solo verifica archivos.")
         return
-    folder = Path(tempfile.mkdtemp(prefix="menu08-" if owner else "menu07-" if branch else "menu06-",dir=ROOT/"build/host"))
+    folder = Path(tempfile.mkdtemp(prefix="menu09-" if revoke else "menu08-" if owner else "menu07-" if branch else "menu06-",dir=ROOT/"build/host"))
     print(folder,flush=True)
     head,l,cases = build(folder)
     report = json.loads((ROOT/REPORT).read_bytes())
@@ -53,7 +55,12 @@ def main():
         entries["owner"] = OWNER_ELF
         content[OWNER_ELF] = cases08["board"][0]
         content[CONF] += OWNER_OPTION
-    check_package(content,branch,owner)
+    if revoke:
+        _,probes["revoke"],cases09 = branch_bench.build(folder/"revoke-symbols",revoke=True)
+        entries["revoke"] = REVOKE_ELF
+        content[REVOKE_ELF] = cases09["board"][0]
+        content[CONF] += REVOKE_OPTION
+    check_package(content,branch,owner,revoke)
     rows = {}
     for mode,path in entries.items():
         case = folder/mode
@@ -74,13 +81,19 @@ def main():
         if mode in probes:
             setup = lambda a,k,b:branch_bench.config(a,"board",b,probes[mode])
         row = boot(case,content[path],observe,local=True,
-                   survey="owner_menu" if owner else "branch_menu" if branch else "retire_menu",prepared=content,
+                   survey="revoke_menu" if revoke else "owner_menu" if owner else "branch_menu" if branch else "retire_menu",prepared=content,
                    before_boot=choose,configure_machine=setup)
-        check_media(case/"esp",branch,owner)
+        check_media(case/"esp",branch,owner,revoke)
         if mode in probes:
             trace = branch_bench.cpu_trace((case/"trace").read_text("ascii"))
-            audit_ram((case/"ram.bin").read_bytes(),probes[mode],trace)
-            require(row["values"][20:]==branch_bench.ACK+branch_bench.CLOSED,"rechazo de placa")
+            mem = (case/"ram.bin").read_bytes()
+            if mode=="revoke":
+                branch_bench.check_closed(mem,probes[mode])
+                prefix = branch_bench.REJECTED
+            else:
+                audit_ram(mem,probes[mode],trace)
+                prefix = branch_bench.ACK
+            require(row["values"][20:]==prefix+branch_bench.CLOSED,"rechazo de placa")
         if mode=="retire":
             trace = (case/"trace").read_text("ascii")
             row["amdvi_events"] = trace.count("amdvi_")
@@ -92,8 +105,8 @@ def main():
     require(len({r["menu"]["default_sha256"] for r in rows.values()})==1 and
             len({r["menu"]["selected_sha256"] for r in rows.values()})==len(entries),"selector")
     write_package(folder/"esp",content)
-    check_media(folder/"esp",branch,owner)
-    result = dict(state="qemu",physical_boot_verified=False,files=expected(branch,owner),variants=rows)
+    check_media(folder/"esp",branch,owner,revoke)
+    result = dict(state="qemu",physical_boot_verified=False,files=expected(branch,owner,revoke),variants=rows)
     (folder/"report.json").write_text(json.dumps(result,indent=2)+"\n","ascii")
 
 

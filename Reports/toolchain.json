@@ -2090,6 +2090,30 @@
         "Reports/ryzen-owner.json"
       ]
     },
+    "ryzen_revoke": {
+      "sources": [
+        "kernel/boot/ryzen_revoke.conf",
+        "kernel/cpu/amd/ryzen_5_5600x/diagnostics/master_ap.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/diagnostics/retire.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/diagnostics/survey.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/diagnostics/survey.ld",
+        "kernel/cpu/amd/ryzen_5_5600x/ipi/local.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/ipi/memory.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/topology/parked.inc",
+        "kernel/entry/limine.inc",
+        "kernel/entry/requests.inc",
+        "kernel/metal/acpi.inc",
+        "kernel/metal/boot.asm",
+        "kernel/metal/display.inc",
+        "kernel/metal/font.inc",
+        "kernel/usb_b/observe.inc"
+      ],
+      "sites": "kernel/usb_b/revoke-sites.json",
+      "elf_sha256": "6f176628c0fb5cf61f7e8492f3c95f51a0cb704cca5931c0bb3a7a8606f54993",
+      "reports": [
+        "Reports/ryzen-revoke.json"
+      ]
+    },
     "amd_master": {
       "sources": [
         "kernel/boot/limine.conf",
@@ -2681,6 +2705,11 @@
     [
       "branch_bench",
       "--owner",
+      "--review"
+    ],
+    [
+      "branch_bench",
+      "--revoke",
       "--review"
     ],
     [

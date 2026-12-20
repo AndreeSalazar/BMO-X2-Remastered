@@ -46,3 +46,5 @@ kernel/boot/ryzen_owner.conf text eol=lf
 kernel/usb_b/owner-sites.json text eol=lf
 kernel/usb_b/observe-sites.json text eol=lf
 kernel/cpu/amd/ryzen_5_5600x/contracts/retire-sites.json text eol=lf
+kernel/boot/ryzen_revoke.conf text eol=lf
+kernel/usb_b/revoke-sites.json text eol=lf

@@ -183,6 +183,7 @@ def main():
     run("retire_bench", "--review")
     run("branch_bench", "--review")
     run("branch_bench", "--owner", "--review")
+    run("branch_bench", "--revoke", "--review")
     run("rust_probe", "--review")
     run("resident_bench", "--review")
     run("tile_bench", "--review")

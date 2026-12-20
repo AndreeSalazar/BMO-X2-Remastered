@@ -32,7 +32,7 @@ check_window:
 .end:
     jmp survey
 
-; Solo BSP, tras el ultimo acuse. R9 y R8 se conservan para el manejo de fallo.
+; Solo BSP. En 09 antes del prestamo, en 07/08 tras el ultimo acuse. R9 y R8 se conservan para el manejo de fallo.
 ; Ventana 13 en la PT de trabajo. RO, NX y PAT 3 UC. Nunca modificar PCI.
 observe_b:
     cmp byte [window_ok], 1
@@ -78,6 +78,12 @@ observe_b:
     shr eax, 8
     cmp eax, 0x0c0330
     jne .bad
+%ifdef CPU_REVOKE
+.save:
+    mov r14, [pt+13*8]
+    mov [gaps], r12d
+    mov [port_acs], edx
+%endif
     jmp .command
 .bad:
     jmp close_map
@@ -99,7 +105,11 @@ observe_b:
     jne .bad
 .command:
     bts [members], edi
-%ifdef CPU_OWNER
+%ifdef CPU_REVOKE
+    test word [rbx+4], 4
+    jz .next
+    bts [masters], edi
+%elifdef CPU_OWNER
     ; 08. BME bajo, IO o MEM en la mitad alta. Estado PCIe aparte.
     mov eax, [rbx+4]
     cmp ax, -1
@@ -204,6 +214,14 @@ observe_b:
 .done:
     cmp dword [members], 0x11b
     jne close_map
+%ifdef CPU_REVOKE
+.publish:
+    mov qword [pt+13*8], 0
+    invlpg [rbx]
+    mov [pt+8*8], r14
+    mov byte [reason], 0
+    jmp open_local.identify
+%else
     test r10d, r10d
     jnz .compare
     mov r11, [members]
@@ -223,3 +241,4 @@ observe_b:
     mov byte [reason], 0
     mov byte [stage], 9
     jmp close_map
+%endif

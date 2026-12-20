@@ -2,7 +2,7 @@
 import json
 
 from tools.amd.master_compare import LOADER, MENU_CONFIG, SHADOW_CONFIGS, menu_reference, references
-from tools.amd.retire_contract import PIN, BRANCH_PIN, OWNER_PIN
+from tools.amd.retire_contract import PIN, BRANCH_PIN, OWNER_PIN, REVOKE_PIN
 from tools.platform.platform_contract import ROOT, require, sha256
 
 BASE = "EFI/BMO-X2/"
@@ -35,7 +35,17 @@ OWNER_OPTION = b"""
 """
 
 
-def expected(branch=False,owner=False):
+REVOKE_ELF = BASE+"revoke09.elf"
+REVOKE_OPTION = b"""
+/6 - USB B 09 - retirada ECAM
+    protocol: limine
+    path: boot():/EFI/BMO-X2/revoke09.elf
+    resolution: 800x600x32
+"""
+
+
+def expected(branch=False,owner=False,revoke=False):
+    require(not revoke or owner,"menu 09 requiere 08")
     require(not owner or branch,"menu 08 requiere 07")
     data = menu_reference(references())
     require(data==json.loads((ROOT/"Reports/amd-master-menu.json").read_bytes())["files"],"menu previo")
@@ -46,20 +56,22 @@ def expected(branch=False,owner=False):
         data[BRANCH_ELF] = BRANCH_PIN
     if owner:
         data[OWNER_ELF] = OWNER_PIN
+    if revoke:
+        data[REVOKE_ELF] = REVOKE_PIN
     data[CONF] = sha256(MENU_CONFIG.read_bytes()+OPTION+(BRANCH_OPTION if branch else b"")
-                        +(OWNER_OPTION if owner else b""))
+                        +(OWNER_OPTION if owner else b"")+(REVOKE_OPTION if revoke else b""))
     return data
 
 
-def check_package(content,branch=False,owner=False):
-    require({k:sha256(v) for k,v in content.items()}==expected(branch,owner),"archivos de menu")
+def check_package(content,branch=False,owner=False,revoke=False):
+    require({k:sha256(v) for k,v in content.items()}==expected(branch,owner,revoke),"archivos de menu")
 
 
-def check_media(root,branch=False,owner=False):
+def check_media(root,branch=False,owner=False,revoke=False):
     root = root.resolve(strict=True)
     for path in (*SHADOW_CONFIGS,"limine.conf"):
         require(not (root/path).exists(),"otra configuracion "+path)
-    for path,wanted in expected(branch,owner).items():
+    for path,wanted in expected(branch,owner,revoke).items():
         p = root/path
         require(p.resolve().is_relative_to(root) and p.is_file() and sha256(p.read_bytes())==wanted,
                 "archivo distinto "+path)

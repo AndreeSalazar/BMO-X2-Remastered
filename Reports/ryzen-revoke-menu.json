@@ -1,0 +1,97 @@
+{
+  "state": "qemu",
+  "physical_boot_verified": false,
+  "files": {
+    "EFI/BMO-TEST/pause.elf": "d9468d4160a9f850a05ae16655a55d3265141becbf7818e53791b344636bb6c1",
+    "EFI/BMO-TEST/reposo.elf": "b80f40c35b93a3e1b40eb966c01fa67fc8c6ed6fd33a53b89bc3000e9918356a",
+    "EFI/BMO-X2/BOOTX64.EFI": "fd626947031dda41f0c2f972c17d0efa8d703a4ca8098dbf10b9af55da564c68",
+    "EFI/BMO-X2/retire06.elf": "d02cb28c2aa23c146571c80363a119b8a6da30edd4fcb6fd9ec5b3cd2d875b90",
+    "EFI/BMO-X2/branch07.elf": "c5b02ee7668f57fe5f17a19759b5861cbd4a736d4837d0a4a44af0235064f390",
+    "EFI/BMO-X2/owner08.elf": "e1ec771ca58297edf686ddc0d3fe8a4e0f0c9347a7a8b3e21557706bfd61078f",
+    "EFI/BMO-X2/revoke09.elf": "6f176628c0fb5cf61f7e8492f3c95f51a0cb704cca5931c0bb3a7a8606f54993",
+    "EFI/BMO-X2/limine.conf": "7b8fbfc8908c80cacd9ab3f287c5e7b7203430fd55d9e15d11809723e91a70db"
+  },
+  "variants": {
+    "spin": {
+      "menu": {
+        "default_sha256": "ce7eb75c3dcbfb18be3a3ade5dda96a9393f7c30008f0f61f15a601114375d31",
+        "selected_sha256": "ce7eb75c3dcbfb18be3a3ade5dda96a9393f7c30008f0f61f15a601114375d31",
+        "waited_without_keys_ms": 3200,
+        "keys": [
+          "ret"
+        ]
+      },
+      "screen_sha256": "6f33d879d81ea96135da7ceffc7549e00f79c0c7025b6940b1846d34dca5fadc"
+    },
+    "rest": {
+      "menu": {
+        "default_sha256": "ce7eb75c3dcbfb18be3a3ade5dda96a9393f7c30008f0f61f15a601114375d31",
+        "selected_sha256": "c07a063f588c15c0850967689a36eab230e31f4ca09992d50527e84c2304938c",
+        "waited_without_keys_ms": 3200,
+        "keys": [
+          "down",
+          "ret"
+        ]
+      },
+      "screen_sha256": "bcc55c04d9ee3b8675671a3704ba21df0681dba3cc93f1edf46db3bcff6bb4e3"
+    },
+    "retire": {
+      "menu": {
+        "default_sha256": "ce7eb75c3dcbfb18be3a3ade5dda96a9393f7c30008f0f61f15a601114375d31",
+        "selected_sha256": "20c02f84960fbe23df56499d924a6305dd93c0328b46dcc5d73f5f8cd61d11a2",
+        "waited_without_keys_ms": 3200,
+        "keys": [
+          "down",
+          "down",
+          "ret"
+        ]
+      },
+      "screen_sha256": "450f38c580c96ddce4e1ecdf44395fadb33be860d7404088244ae9a4f189e401"
+    },
+    "branch": {
+      "menu": {
+        "default_sha256": "ce7eb75c3dcbfb18be3a3ade5dda96a9393f7c30008f0f61f15a601114375d31",
+        "selected_sha256": "88a95e2bf75683d641d975a7daf3476e9409f0db88a4a18c28816eaba223c284",
+        "waited_without_keys_ms": 3200,
+        "keys": [
+          "down",
+          "down",
+          "down",
+          "ret"
+        ]
+      },
+      "screen_sha256": "de63064b9e80e99d705d13b747f906ff8740eee7644adf5a525c20a23c6a28b5"
+    },
+    "owner": {
+      "menu": {
+        "default_sha256": "ce7eb75c3dcbfb18be3a3ade5dda96a9393f7c30008f0f61f15a601114375d31",
+        "selected_sha256": "e97661497f225cad4875b24ea3ea02f9357b4e4a9c11966d91e7045ab7ce8f17",
+        "waited_without_keys_ms": 3200,
+        "keys": [
+          "down",
+          "down",
+          "down",
+          "down",
+          "ret"
+        ]
+      },
+      "screen_sha256": "3259cba1661b9542dfbd6228b13be39b013cf7acc3fd56ec564c31b20879512c"
+    },
+    "revoke": {
+      "menu": {
+        "default_sha256": "ce7eb75c3dcbfb18be3a3ade5dda96a9393f7c30008f0f61f15a601114375d31",
+        "selected_sha256": "1287e180de2a934cff2bd039bd82abfafb3719188116ff26b3a72e3e44bd5960",
+        "waited_without_keys_ms": 3200,
+        "keys": [
+          "down",
+          "down",
+          "down",
+          "down",
+          "down",
+          "ret"
+        ]
+      },
+      "screen_sha256": "1de4ee67256705e3331f89ba5acb77cc17a9869717db23009617c7eef597a552"
+    }
+  }
+}

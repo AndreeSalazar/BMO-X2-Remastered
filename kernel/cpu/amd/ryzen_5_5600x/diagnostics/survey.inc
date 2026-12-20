@@ -267,7 +267,9 @@ models: dd 0x14851022,0x14861022,0,0x149c1022,0x14871022,0x14841022
 panel:
     db ' BMO-X2_R / RYZEN 5 5600X       '
 %ifdef CPU_BRANCH
-%ifdef CPU_OWNER
+%ifdef CPU_REVOKE
+    db ' SONDA 09 / ECAM / HEX          '
+%elifdef CPU_OWNER
     db ' SONDA 08 / USB B / HEX         '
 %else
     db ' SONDA 07 / USB B / HEX         '
@@ -301,7 +303,9 @@ panel:
 %else
     db ' GRUPO BME   -------- --------  '
 %endif
-%ifdef CPU_OWNER
+%ifdef CPU_REVOKE
+    db ' RID MODELO  -------- --------  '
+%elifdef CPU_OWNER
     db ' IRQP DUDA   -------- --------  '
 %else
     db ' HUECO ACS   -------- --------  '
@@ -326,7 +330,9 @@ panel:
 %endif
     db ' PARADA / REVISAR FASE          '
 %include "metal/font.inc"
-%ifdef CPU_BRANCH
+%ifdef CPU_REVOKE
+complete: db ' FIN / 12 BAJAS ECAM / USB BLOQ '
+%elifdef CPU_BRANCH
 complete: db ' FIN / 12 BAJAS / USB B BLOQ    '
 %elifdef CPU_RETIRE
 complete: db ' FIN / 12 BAJAS VERIFICADAS     '
