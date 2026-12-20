@@ -22,7 +22,8 @@
     "kernel/doom_usb/doom_usb_map.inc",
     "kernel/doom_usb/doom_usb_payload.inc",
     "tools/doom/doom_usb_layout.py",
-    "kernel/doom_usb/doom_ac97.inc"
+    "kernel/doom_usb/doom_ac97.inc",
+    "kernel/doom_usb/doom_ac97_revoke.inc"
   ],
   "evidence": "python -B -m tools doom_usb_live",
   "controls": [
@@ -65,5 +66,7 @@
   "ac97_queue_evidence": "python -B -m tools doom_usb_live --audio --clock --compositor --ac97-queue-test",
   "ac97_recover_rx_bytes": [4077, 4087],
   "ac97_recover_evidence": "python -B -m tools doom_usb_live --audio --clock --compositor --ac97-recover-test",
+  "ac97_revoke_rx_bytes": [4095, 4093],
+  "ac97_revoke_evidence": "python -B -m tools doom_usb_live --audio --clock --compositor --ac97-recover-test --ac97-revoke-dma",
   "ac97_scope": "Q35 TCG: un disparo en el mismo arranque; consulta sin espera desde el cliente; sin reusar."
 }

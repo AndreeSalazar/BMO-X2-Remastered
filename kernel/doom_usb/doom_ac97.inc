@@ -14,6 +14,12 @@
 %define AC_NAM (AC_STATE+0x110)
 %define AC_NABM (AC_STATE+0x112)
 %define AC_POS (AC_STATE+0x114)
+%ifdef AC97_REVOKE
+    %define AC_PT (H+502*PAGE)
+    %define AC_CMD (H+503*PAGE)
+    %define AC_OLD_ACK 560
+    %define AC_NEW_ACK 1072
+%endif
 
 section .text
 ac97_prepare:
@@ -46,10 +52,15 @@ ac97_prepare:
     lea rax, [r14+ac97_delta+PAGE]
     bts rax, 61
     lea rdi, [ac97_pt+8]
+%ifndef AC97_REVOKE
     lea rdx, [rax-PAGE+1]
+%endif
     or ax, 0x203
     mov [ac97_dte+32*AC_RID], rax
     mov dword [ac97_dte+32*AC_RID+8], 2
+%ifdef AC97_REVOKE
+    call ac97_fill_pt
+%else
     mov [rdi], rdx
     add rdi, 8
     lea rax, [r14+doom_data_delta]
@@ -61,9 +72,20 @@ ac97_prepare:
     stosq
     add rax, PAGE
     loop .map
+%endif
     lea rax, [r14+ac97_delta+3]
     bts rax, 63
+%ifdef AC97_REVOKE
+    lea rdi, [paging_pt+501*8]
+    stosq
+    add rax, PAGE
+    stosq
+    lea rax, [r14+15*PAGE+3]
+    bts rax, 63
+    stosq
+%else
     mov [paging_pt+501*8], rax
+%endif
 %ifdef AC97_QUEUE
 %ifndef AC97_RECOVER
     jmp ac97_descriptors
@@ -73,6 +95,9 @@ ac97_descriptors:
 %endif
     lea rdi, [ac97_bdl]
     mov eax, 0x2000
+%ifdef AC97_REVOKE
+ac97_write_bdl:
+%endif
     mov ecx, AC_DESCRIPTORS
 .lot:
     stosd
@@ -134,10 +159,31 @@ ac97_gate:
 %endif
     cmp byte [r8+0x14], 0
     jne refuse
+%ifdef AC97_REVOKE
+    cmp byte [r8+0x15], 0
+    je .unmapped
+    call ac97_publish_next
+.unmapped:
+%endif
     mov eax, 1
     call ac97_command
     cmp ax, 1
     jne domain_stop
+%ifdef AC97_REVOKE
+    mov eax, AC_CFG+0x10
+    call pci_read
+    cmp eax, 0x6001
+    jne domain_stop
+    mov eax, AC_CFG+0x14
+    call pci_read
+    cmp eax, 0x6401
+    jne domain_stop
+    mov word [r8+0x12], 0x6400
+    mov edx, 0x642c
+    mov eax, 2
+    out dx, eax
+    mov dx, 0x6000
+%else
     mov eax, AC_CFG+0x10
     call pci_read
     test al, 1
@@ -158,6 +204,7 @@ ac97_gate:
     mov eax, 2
     out dx, eax
     mov dx, [r8+0x10]
+%endif
     xor eax, eax
     out dx, ax
     add dx, 2
@@ -170,6 +217,12 @@ ac97_gate:
     out dx, al
     sub dx, 11
     mov eax, 0x1000
+%ifdef AC97_REVOKE
+    cmp byte [r8+0x15], 0
+    je .list_ready
+    mov eax, 0x40000
+.list_ready:
+%endif
     out dx, eax
     add dx, 5
 %ifdef AC97_QUEUE
@@ -280,6 +333,9 @@ ac97_queue_gate:
     cmp al, 5
     jne would_block
     call ac97_stop
+%ifdef AC97_REVOKE
+    call ac97_flush_pt
+%endif
     inc byte [r8+0x14]
     jmp success
 .receipt:
@@ -300,6 +356,9 @@ ac97_cancel_unheard:
     jnz refuse
     mov r9d, eax
     call ac97_stop
+%ifdef AC97_REVOKE
+    call ac97_flush_pt
+%endif
     mov word [r8+0x14], 0x100
     shl r10, 32
     lea rdx, [r9+r10]
@@ -340,6 +399,10 @@ ac97_on_irq:
     and qword [rsp+16], ~512
     iretq
 %endif
+%endif
+
+%ifdef AC97_REVOKE
+%include "doom_ac97_revoke.inc"
 %endif
 
 section .doom_ac97 nobits alloc noexec write align=4096

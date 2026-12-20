@@ -21,7 +21,7 @@ def put(path,data):
     path.write_text(data,"ascii",newline="\n")
 
 
-def overlay(folder,video=False,hud=False,clock=False,stall=False,ac97=False,queue=False,hold_irq=False,recover=False):
+def overlay(folder,video=False,hud=False,clock=False,stall=False,ac97=False,queue=False,hold_irq=False,recover=False,revoke=False,mask_ack=False):
     def patch(name,*pairs):
         dst=folder/name
         raw=(dst if dst.is_file() else ROOT/"kernel"/name).read_text("ascii")
@@ -169,6 +169,61 @@ def overlay(folder,video=False,hud=False,clock=False,stall=False,ac97=False,queu
                   ("    cmp al, 96\n    je dma_reopen\n",""),
                   ("    cmp byte [closed], 3\n    je .retired\n",""))
             patch("input/lifetime.inc",("reset_gate:\n    jmp domain_fault\ndma_reopen:\n    jmp domain_fault\n",""))
+        if revoke:
+            state=(folder/"input/state.inc").read_text("ascii")
+            old=state[state.index("%assign tail 80"):state.index("section .reader")]
+            records="""%assign page 1
+%rep 31
+    dq 0x3000000200000000,page*4096
+    %assign page page+1
+%endrep
+dq 0x1000000000000000,560
+%assign page 64
+%rep 31
+    dq 0x3000000200000000,page*4096
+    %assign page page+1
+%endrep
+dq 0x1000000000000000,1072
+; Plantilla de cierre xHCI, se copia al final de la cola viva.
+dq 0x3000000100000000,0x1000,0x1000000000000000,0
+times 4096-1104 db 0
+"""
+            patch("input/state.inc",(old,records))
+            pci=(folder/"input/pci.inc").read_text("ascii")
+            old=pci[pci.index("    lea rdi, [commands+32]"):pci.index("    shl r12d, 5")]
+            slots=(32,1056,1088)
+            stores="".join(f"    mov [commands+{i}], eax\n" for i in slots)
+            # El control cambia solo el inmediato que quita el bit Store.
+            stores+=f"    sub eax, strict byte {int(mask_ack)}\n    mov [commands+544], eax\n"
+            patch("input/pci.inc",(old,stores))
+            domain=(folder/"memory/domain.inc").read_text("ascii")
+            shutdown=domain[domain.index("    mov eax, 80"):domain.index(".retired:")]
+            patch("memory/domain.inc",
+                  ("    mov eax, 48\n; BSP", "    mov eax, 48\n    call wait_dma\n    jmp domain_started\n; BSP"),
+                  ("submit_dma:", "wait_dma:"),
+                  ("    cmp al, 48\n    jne domain_fault.retired\n%else",
+                   "    ret\ndomain_started:\n%else"),
+                  (shutdown,"    jmp ac97_usb_retire\n"))
+            domain=(folder/"memory/domain.inc").read_text("ascii")
+            failed=domain[domain.index(".failed:"):domain.index(".done:")]
+            patch("memory/domain.inc",(failed,""" .failed:
+    mov qword [domain_handle], 0
+    mov byte [closed], 5
+    mov al, 'D'
+    out 0xe9, al
+    jmp domain_fault
+""".lstrip()))
+            # Restaurar el mismo mapa xHCI con las escrituras compactas de Q35.
+            domain=(folder/"memory/domain.inc").read_text("ascii")
+            ready=domain[domain.index("domain_ready:"):domain.index("driver_frame:")]
+            compact=ready.replace("%ifdef INPUT_UNIFIED","%if 1").replace(
+                "%ifdef INPUT_PAIR\n    cmp byte [generation], 1\n    je .first\n    add rax, 3*PAGE\n.first:\n%endif\n","")
+            patch("memory/domain.inc",(ready,compact),
+                  ("    cmp byte [spin_probe], 3\n    jne prepare_client\n",""))
+            # Mismo reloj y mismas comprobaciones; desplazamientos cortos.
+            clock_path=folder/"input/clock.inc"
+            base_clock=(ROOT/"kernel/input/clock.inc").read_text("ascii")
+            put(clock_path,base_clock.replace("%ifdef INPUT_UNIFIED","%if 1"))
         code=(ROOT/"kernel/doom_usb/doom_usb_map.inc").read_text("ascii")
         put(folder/"doom_usb_map.inc",code.replace("    jmp publish_domain",
             "    call ac97_prepare\n    jmp publish_domain"))
@@ -255,7 +310,7 @@ def create_payload(folder,app,plan,clock=False):
     return entries,len(stub)
 
 
-def image(folder,app,plan,video=False,hud=False,clock=False,stall_redirect=True,hold_irq=False):
+def image(folder,app,plan,video=False,hud=False,clock=False,stall_redirect=True,hold_irq=False,revoke=False,mask_ack=False):
     folder.mkdir()
     base=folder/"baseline"
     base.mkdir()
@@ -271,7 +326,9 @@ def image(folder,app,plan,video=False,hud=False,clock=False,stall_redirect=True,
     require(not hold_irq or queue,"solo la cola admite el control sin IRQ")
     recover=plan.get("ac97_recover",False)
     require(not (hold_irq and recover),"el control sin IRQ es para la cola sin reapertura")
-    overlay(folder,video,hud,clock,stall,ac97,queue,hold_irq,recover)
+    require(not revoke or recover,"revocacion DMA requiere la variante de reapertura")
+    require(not mask_ack or revoke,"control de acuse requiere revocacion")
+    overlay(folder,video,hud,clock,stall,ac97,queue,hold_irq,recover,revoke,mask_ack)
     dbits=struct.unpack_from("<I",(folder/"driver.bits").read_bytes())[0]
     obj=folder/"boot.o"
     clock_flags=["-DDOOM_REAL_CLOCK=1"] if clock else []
@@ -279,6 +336,8 @@ def image(folder,app,plan,video=False,hud=False,clock=False,stall_redirect=True,
         clock_flags.append("-DAC97_QUEUE=1")
     if recover:
         clock_flags.append("-DAC97_RECOVER=1")
+    if revoke:
+        clock_flags.append("-DAC97_REVOKE=1")
     run("nasm","-f","elf64","-Wall","-Werror","-w-reloc-rel-dword","-w-reloc-abs-dword",
         "-w-reloc-abs-qword","-DINPUT_DESK=1",f"-DREADER_BYTES={stub}",f"-DDRIVER_BYTES={dbits}",*clock_flags,
         "-I",folder.as_posix()+"/","-I","kernel/","-I","kernel/doom_usb/","-p",
@@ -311,7 +370,8 @@ def image(folder,app,plan,video=False,hud=False,clock=False,stall_redirect=True,
     if stall:
         key="stall_rx_bytes"
     if ac97:
-        key="ac97_recover_rx_bytes" if recover else "ac97_queue_rx_bytes" if queue else "ac97_rx_bytes"
+        key=("ac97_revoke_rx_bytes" if revoke else "ac97_recover_rx_bytes" if recover
+             else "ac97_queue_rx_bytes" if queue else "ac97_rx_bytes")
     expected=contract.get(key)
     if expected is None:
         raise ValueError(f"falta fijar {key}: {lengths}")

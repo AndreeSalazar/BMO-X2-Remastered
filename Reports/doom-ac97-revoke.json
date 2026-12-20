@@ -1,0 +1,89 @@
+{
+  "state": "qemu",
+  "same_boot": true,
+  "real_usb_model": true,
+  "engine_cpl": 3,
+  "scanout": true,
+  "dirty_rows": true,
+  "simulated_clock": false,
+  "game_clock": "hpet10ns",
+  "mango_hud": null,
+  "rx_critical": 4095,
+  "rx_aux": 4093,
+  "elf_sha256": "2d2cbbd12380a86370355bdf9a8579dc262821abeba77181b4b9e690591ad3fb",
+  "result": {
+    "ac97_queue": {
+      "scope": "revoked_queue_qemu",
+      "device_irq": true,
+      "irq_receipts": 92,
+      "played_periods": 96,
+      "period_ms": 20,
+      "reused_slots_after_irq": 64,
+      "last_reuse_irq": 77,
+      "software_source_waits": 0,
+      "device_underruns": 0,
+      "window_periods": 16,
+      "shots": 2,
+      "guest_frames": [
+        277,
+        408
+      ],
+      "keyboard_and_scanout_during_dma": true,
+      "bme_off": true,
+      "real_hardware": false,
+      "audio_outage": {
+        "old_ticket_rejected": true,
+        "first_irq_receipts": 0,
+        "old_nonsilent_samples": 7678,
+        "discarded_pcm_sha256": "0d0507453a3a5b879128cdadca25a2c770e376a7129827da2b313f064e276022",
+        "civ_when_cancelled": 8,
+        "active_before_stop": true,
+        "halted_after_stop": true,
+        "deadline_10ns": 16296350,
+        "discard_before_block": 941,
+        "usb_and_video_advanced": true,
+        "bme_off_before_restart": true,
+        "dma_during_gap": 0,
+        "old_reads_only_silence_and_descriptors": true
+      },
+      "first_new_block": 1028,
+      "old_pcm_not_replayed": true,
+      "same_dma_arena": true,
+      "iommu_revoked": true,
+      "old_iova": 4096,
+      "new_iova": 262144,
+      "empty_in_gap_and_at_exit": true,
+      "completion_acks": [
+        560,
+        1072
+      ],
+      "iommu_pages_invalidated": [
+        31,
+        31
+      ],
+      "pcm_signal_exact": true,
+      "pcm_signal_frames": 23933,
+      "pcm_signal_sha256": "b89d2d6e9259e2d41b47a99164af785af641c14ff7dc95c01e224bd7cc046403",
+      "dma_translations": 491,
+      "requester": "00:0a.0"
+    },
+    "initial": {
+      "phase": 3,
+      "frames": 65,
+      "ready": 65,
+      "exit": 0,
+      "pose": [
+        -12582912,
+        -12582912,
+        0
+      ],
+      "focus": 0,
+      "last_word": 65539,
+      "waits": 236,
+      "events": [
+        0,
+        0
+      ]
+    }
+  }
+}

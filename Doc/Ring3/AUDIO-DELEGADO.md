@@ -327,3 +327,30 @@ AMD-Vi. Para prestar la memoria a otro cliente se requeriria retirar
 las hojas y esperar su invalidacion.
 
 [Recibo de reapertura](../../Reports/doom-ac97-recover.json).
+
+## Revocar las dos ventanas AMD-Vi durante una partida
+
+    python -B -m tools doom_usb_live --audio --clock --compositor --ac97-recover-test --ac97-revoke-dma
+    python -B -m tools doom_usb_live --audio --clock --compositor --ac97-recover-test --ac97-revoke-dma --ac97-no-retire-ack
+
+La variante conserva la arena dedicada, sin prestarla a otro proceso.
+Al vencer la primera IRQ, BMO confirma DCH y Bus Master apagado, borra
+las 31 hojas (lista y PCM) del dominio de audio e invalida las 31 IOVA.
+Solo el acuse escrito por AMD-Vi, junto al avance de la cola, permite
+cerrar la generacion. La tabla esta vacia durante el corte, y al disparar
+de nuevo solo se publica el rango de IOVA que empieza en 0x40000. El
+rango anterior empezaba en 0x1000. Se cierra igualmente el nuevo rango
+al terminar. USB conserva un dominio diferente y el banco verifica
+entrada y video durante el corte.
+
+El control cambia solo el inmediato que quita Store del primer acuse.
+Se ejecutan las 31 invalidaciones, pero la celda de acuse sigue en el
+valor de arranque: el banco se detiene, con DMA deshabilitado, sin
+entregar otro permiso ni reciclar la arena. Es un fallo cerrado del
+banco, no una promesa de fluidez sin un acuse de la unidad.
+
+El ensayo positivo conserva el PCM nuevo, sin repetir el viejo.
+Los archivos de [reapertura](../../Reports/doom-ac97-revoke.json) y
+[control sin acuse](../../Reports/doom-ac97-no-retire-ack.json)
+distinguen permiso revocado de permiso no verificable. Todavia no se
+prueba una entrega a un cliente diferente ni audio en metal.

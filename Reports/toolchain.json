@@ -1081,6 +1081,8 @@
       "kernel/doom_usb/doom_usb_payload.inc",
       "kernel/doom_usb/doom_hud_receipt.inc",
       "kernel/doom_usb/doom_ac97.inc",
+      "kernel/doom_usb/doom_ac97_revoke.inc",
+      "kernel/input/clock.inc",
       "kernel/input/irq.inc",
       "kernel/input/state.inc",
       "kernel/memory/domain.inc",

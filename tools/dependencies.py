@@ -100,6 +100,7 @@ EXTERNAL = {
     "tools.doom.doom_audio_proof":["tools/doom/doom_audio.c","ring3/audio/pcm.c","ring3/audio/pcm.h"],
     "tools.doom.doom_usb_layout":["kernel/doom_usb/manifest.json","kernel/doom_usb/doom_usb_map.inc","kernel/doom_usb/doom_usb_payload.inc",
                                  "kernel/doom_usb/doom_hud_receipt.inc","kernel/doom_usb/doom_ac97.inc",
+                                 "kernel/doom_usb/doom_ac97_revoke.inc","kernel/input/clock.inc",
                                  "kernel/input/irq.inc","kernel/input/state.inc","kernel/memory/domain.inc",
                                  "kernel/input/boot.asm","kernel/input/boot.ld","kernel/input/gate.inc",
                                  "kernel/input/pci.inc","kernel/input/schedule.inc",

@@ -55,7 +55,7 @@ def verify_maps(ram,base,l,entries,video=False):
     return len(expected)
 
 
-def observe(m,case,l,entries,plan,proc=None,stall_negative=False,route_test=False,recovery_test=False,hold_ac97_irq=False):
+def observe(m,case,l,entries,plan,proc=None,stall_negative=False,route_test=False,recovery_test=False,hold_ac97_irq=False,revoke_ac97=False,mask_ac97_ack=False):
     def regs():
         return m.command("human-monitor-command",**{"command-line":"info registers"})
     state=regs()
@@ -370,8 +370,9 @@ def observe(m,case,l,entries,plan,proc=None,stall_negative=False,route_test=Fals
             def voice_finished():
                 return any(v[0]==1 and v[2]==4 for v in audio_events())
             output=observe_queue(case,ram,base,l,pointer,snapshot,send,key,audio_fields,hold_ac97_irq,
-                                 voice_finished if retry else None)
-            require((case/"debug.log").read_bytes()==b"K" and not m.memory(H+l["last_fault"]),
+                                 voice_finished if retry else None,revoke=revoke_ac97,mask_ack=mask_ac97_ack)
+            require((case/"debug.log").read_bytes()==(b"KDZ" if mask_ac97_ack else b"K")
+                    and not m.memory(H+l["last_fault"]),
                     "el invitado fallo durante la cola AC97")
             return dict(ac97_queue=output,initial=initial)
         if plan.get("ac97_single_clip"):
@@ -629,8 +630,14 @@ def main():
                             help="Probar perdida y nueva captura PCM con Doom activo")
     route_mode.add_argument("--ac97-queue-test",action="store_true",help="Cola circular AC97 liberada por IRQ")
     route_mode.add_argument("--ac97-recover-test",action="store_true",help="Recuperar la cola AC97 tras perder IRQ")
+    p.add_argument("--ac97-revoke-dma",action="store_true",help="Retirar hojas y esperar AMD-Vi antes de reabrir")
+    p.add_argument("--ac97-no-retire-ack",action="store_true",help="Control DMA: no escribir el acuse de retiro")
     p.add_argument("--ac97-hold-irq",action="store_true",help="Control: DMA listo, sin devolucion IRQ")
     args=p.parse_args()
+    if args.ac97_no_retire_ack and not args.ac97_revoke_dma:
+        p.error("--ac97-no-retire-ack requiere --ac97-revoke-dma")
+    if args.ac97_revoke_dma and not args.ac97_recover_test:
+        p.error("--ac97-revoke-dma requiere --ac97-recover-test")
     if args.ac97_hold_irq and not args.ac97_queue_test:
         p.error("--ac97-hold-irq requiere --ac97-queue-test")
     queue=args.ac97_queue_test or args.ac97_recover_test
@@ -702,7 +709,7 @@ def main():
     require(bool(plan.get("autofocus"))==autofocus,"ELF de otro modo de foco")
     require(bool(plan.get("dirty_rows"))==(video and not args.full_rows),"ELF de otro modo de filas")
     blob,l,entries,rx=image(folder/"kernel",app,plan,video=video,hud=args.hud,clock=args.clock,
-                            hold_irq=args.ac97_hold_irq)
+                            hold_irq=args.ac97_hold_irq,revoke=args.ac97_revoke_dma,mask_ack=args.ac97_no_retire_ack)
     print("RX",rx,flush=True)
     if args.show:
         print("Entrada activa al inicio. F5 o Super liberan; F4 reactiva. Cierra QEMU para salir.",flush=True)
@@ -729,7 +736,8 @@ def main():
                 "-audiodev","wav,id=capture,path=ac97.wav,out.frequency=48000,out.channels=2,out.format=s16"]
         return a
     result=boot((folder/"run").resolve(),blob,lambda m,c,p:observe(m,c,l,entries,plan,p,route_test=args.audio_route_test,
-                                                recovery_test=args.audio_recovery_test,hold_ac97_irq=args.ac97_hold_irq),
+                                                recovery_test=args.audio_recovery_test,hold_ac97_irq=args.ac97_hold_irq,
+                                                revoke_ac97=args.ac97_revoke_dma,mask_ac97_ack=args.ac97_no_retire_ack),
                 configure_machine=active_machine)
     report=dict(state="qemu",same_boot=True,real_usb_model=True,engine_cpl=3,scanout=video,
         dirty_rows=plan.get("dirty_rows",False),simulated_clock=not args.clock,game_clock=plan.get("game_clock"),mango_hud=plan.get("mango_hud"),rx_critical=rx[0],rx_aux=rx[1],elf_sha256=sha256(blob),result=result)
@@ -746,7 +754,8 @@ def main():
     if queue:
         from tools.doom.doom_ac97_queue import verify_output
         proof=result["ac97_queue"]
-        verify_output(folder/"run",proof,*proof.pop("_addresses"),hold_irq=args.ac97_hold_irq,recover=args.ac97_recover_test)
+        verify_output(folder/"run",proof,*proof.pop("_addresses"),hold_irq=args.ac97_hold_irq,
+                      recover=args.ac97_recover_test,mask_ack=args.ac97_no_retire_ack)
     report_path=folder/"report.json"
     report_path.write_text(json.dumps(report,indent=2)+"\n","ascii")
     if args.replay_isolated:
@@ -757,7 +766,11 @@ def main():
         print("GREEN Q35: voz descartada no reaparece; Doom responde y el siguiente PCM coincide.")
         return
     if queue:
-        if args.ac97_recover_test:
+        if args.ac97_no_retire_ack:
+            print("GREEN AMD-Vi: sin acuse, ninguna ventana nueva ni reutilizacion.")
+        elif args.ac97_revoke_dma:
+            print("GREEN AMD-Vi: ambas generaciones retiradas; sonido nuevo en la misma partida.")
+        elif args.ac97_recover_test:
             print("GREEN AC97: la partida conserva audio nuevo tras perder IRQ; no repite PCM viejo.")
         elif args.ac97_hold_irq:
             print("GREEN AC97: sin IRQ no se devolvio ni se reutilizo ningun periodo.")

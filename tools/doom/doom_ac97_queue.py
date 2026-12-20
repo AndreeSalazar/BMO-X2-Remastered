@@ -12,7 +12,7 @@ BYTES=3840
 RID="00:0a.0"
 
 
-def observe_queue(case,ram,base,l,pointer,snapshot,send,key,words,hold_irq=False,voice_finished=None):
+def observe_queue(case,ram,base,l,pointer,snapshot,send,key,words,hold_irq=False,voice_finished=None,revoke=False,mask_ack=False):
     bdl=base+l["ac97_bdl"]
     dte=ram(base+l["ac97_dte"],2*PAGE)
     pcm=pointer("ac97_dma")
@@ -24,6 +24,20 @@ def observe_queue(case,ram,base,l,pointer,snapshot,send,key,words,hold_irq=False
     want=[0,bdl|ro|1]+[(pcm+i*PAGE)|ro|1 for i in range(30)]
     require(struct.unpack("<512Q",ram(bdl+PAGE,PAGE))==tuple(want+[0]*(512-len(want))),
             "arena AC97 no acotada")
+    ack=base+l["dma_receipt"] if revoke else None
+    if revoke:
+        cmd=base+l["commands"]
+        aliases=struct.unpack("<3Q",ram(base+8*PAGE+501*8,24))
+        require(tuple(x&~0x60 for x in aliases)==tuple((1<<63)|pa|3 for pa in (bdl,bdl+PAGE,cmd)),
+                "paginas de control fuera del mapa privado")
+        commands=ram(cmd+48,1024)
+        expected=[]
+        for first,end in ((1,560),(64,1072)):
+            expected.extend((0x3000000200000000,i*PAGE) for i in range(first,first+31))
+            store=not (mask_ack and first==1)
+            expected.append((0x1000000000000000|ack|store,end))
+        require(tuple(struct.iter_unpack("<QQ",commands))==tuple(expected),
+                "lotes AMD-Vi no coinciden con las ventanas")
     require(tuple(struct.iter_unpack("<II",ram(bdl,256)))==
             tuple((0x2000+BYTES*i,0x80000780) for i in range(32)),
             "descriptores circulares incorrectos")
@@ -51,11 +65,33 @@ def observe_queue(case,ram,base,l,pointer,snapshot,send,key,words,hold_irq=False
         time.sleep(.025)
 
     fire(1)
+    if mask_ack:
+        deadline=time.monotonic()+4
+        while time.monotonic()<deadline and (case/"debug.log").read_bytes()==b"K":
+            time.sleep(.005)
+        require((case/"debug.log").read_bytes()==b"KDZ" and ram(ack,8)==struct.pack("<Q",48)
+                and ram(bdl+PAGE,PAGE)==bytes(PAGE) and ram(bdl+0x115,1)==bytes(1),
+                "el supervisor libero un permiso sin el acuse de retiro")
+        r=struct.unpack("<8Q",ram(pointer("ac97_retry"),64))
+        require(r[0]==1 and status()[:4]==(0,0,0,0),"el cliente avanzo sin recibir permiso nuevo")
+        return dict(scope="iommu_missing_retire_ack",real_hardware=False,iommu_revoked=False,
+                    pages_removed=True,last_ack=48,new_generation=False,client_reused=False,
+                    _addresses=[pcm,bdl,ack])
     outage=None
     if voice_finished is not None:
         outage=in_game_retry(ram,pointer,pcm,bdl,status,snapshot,send,key,voice_finished)
+        if revoke:
+            require(ram(bdl+PAGE,PAGE)==bytes(PAGE) and ram(ack,8)==struct.pack("<Q",560),
+                    "la reapertura no espera una tabla vacia y el primer acuse")
         fire(2)
     wait(lambda w:w[0]==1,"no arranco la cola")
+    if revoke:
+        second=[0]*64+[bdl|ro|1]+[(pcm+i*PAGE)|ro|1 for i in range(30)]
+        require(struct.unpack("<512Q",ram(bdl+PAGE,PAGE))==tuple(second+[0]*(512-len(second))),
+                "el viejo IOVA reaparecio al conceder el nuevo")
+        require(tuple(struct.iter_unpack("<II",ram(bdl,256)))==
+                tuple((0x41000+BYTES*i,0x80000780) for i in range(32)),
+                "lista de la segunda generacion")
     before=snapshot()
     if hold_irq:
         # Esperar muchos cuadros sin publicar otro descriptor. QMP no
@@ -101,6 +137,12 @@ def observe_queue(case,ram,base,l,pointer,snapshot,send,key,words,hold_irq=False
         require(recovery[6]>recovery[5] and recovery[6]==w[4],"se reprodujo un tramo anterior al reinicio")
         result.update(scope="recovered_queue_qemu",audio_outage=outage,first_new_block=recovery[6],
                       old_pcm_not_replayed=True,same_dma_arena=True,iommu_revoked=False)
+    if revoke:
+        require(ram(bdl+PAGE,PAGE)==bytes(PAGE) and ram(ack,8)==struct.pack("<Q",1072),
+                "tabla no vacia o falta acuse final")
+        result.update(scope="revoked_queue_qemu",iommu_revoked=True,old_iova=0x1000,new_iova=0x40000,
+                      empty_in_gap_and_at_exit=True,completion_acks=[560,1072],
+                      _addresses=[pcm,bdl,ack])
     return result
 
 
@@ -145,10 +187,19 @@ def in_game_retry(ram,pointer,pcm,bdl,status,snapshot,send,key,voice_finished):
                 deadline_10ns=w[4]-w[3],discard_before_block=w[5],usb_and_video_advanced=True)
 
 
-def verify_output(case,proof,pcm,bdl,hold_irq=False,recover=False):
+def verify_output(case,proof,pcm,bdl,ack=None,hold_irq=False,recover=False,mask_ack=False):
     trace=(case/"trace").read_text("ascii",errors="replace")
     writes=list(re.finditer(r"pci_cfg_write AC97 00:0a.0 @0x4 <- (0x\w+)",trace))
     cmd=[int(m[1],16) for m in writes]
+    if mask_ack:
+        require(cmd[:3]==[1,0x405,0x400] and all(x==0x400 for x in cmd[3:]),
+                "se volvio a habilitar PCI sin el acuse")
+        require(len(re.findall(r"amdvi_pages_inval .*?domain 0x2\b",trace))==31 and
+                not any(m.start()>writes[2].start() and m[1]==RID for m in re.finditer(
+                    r"amdvi_translation_result devid: (\S+) gpa",trace)),
+                "el control no invalido o permitio DMA posterior")
+        proof.update(iommu_pages_invalidated=[31],bme_off=True,requester=RID)
+        return
     wanted=[1,0x405,0x400,1,5,0x400] if recover else [1,5] if hold_irq else [1,5,0x400]
     require(cmd==wanted,"orden de PCI inesperado")
     paths=[(m.start(),int(m[2],16),int(m[3],16)) for m in re.finditer(
@@ -161,10 +212,30 @@ def verify_output(case,proof,pcm,bdl,hold_irq=False,recover=False):
         proof["audio_outage"].update(bme_off_before_restart=True,dma_during_gap=0,
                                      old_reads_only_silence_and_descriptors=True)
     accesses=[(io,pa) for _,io,pa in paths]
-    last_page=17 if hold_irq else 32
-    require({va//PAGE for va,_ in accesses}==set(range(1,last_page)) and
-            all(pa==(bdl if va//PAGE==1 else pcm+(va//PAGE-2)*PAGE) for va,pa in accesses),
-            "traducciones DMA fuera del prestamo circular")
+    if ack is not None:
+        waits=[m for m in re.finditer(r"amdvi_completion_wait .*?address (0x\w+) and store data (0x\w+)",
+                                      trace) if int(m[1],16)==ack]
+        require([int(m[2],16) for m in waits]==[48,560,1072] and
+                writes[2].start()<waits[1].start()<writes[4].start() and writes[5].start()<waits[2].start(),
+                "no se observo el orden BM apagado, invalidacion y acuse")
+        domains=list(re.finditer(r"amdvi_pages_inval .*?domain 0x2\b",trace))
+        require(len(domains)==62 and
+                all(writes[2].start()<m.start()<waits[1].start() for m in domains[:31]) and
+                all(writes[5].start()<m.start()<waits[2].start() for m in domains[31:]),
+                "no se invalidaron las dos ventanas completas")
+        old=[(io,pa) for at,io,pa in paths if at<writes[2].start()]
+        new=[(io,pa) for at,io,pa in paths if at>writes[4].start()]
+        def translates(rows,first):
+            return all(0<=io//PAGE-first<31 and
+                       pa==(bdl if io//PAGE==first else pcm+(io//PAGE-first-1)*PAGE) for io,pa in rows)
+        require(old and translates(old,1) and translates(new,64) and
+                {io//PAGE for io,_ in new}==set(range(64,95)),"se leyo una hoja ajena o del IOVA previo")
+        proof["iommu_pages_invalidated"]=[31,31]
+    else:
+        last_page=17 if hold_irq else 32
+        require({va//PAGE for va,_ in accesses}==set(range(1,last_page)) and
+                all(pa==(bdl if va//PAGE==1 else pcm+(va//PAGE-2)*PAGE) for va,pa in accesses),
+                "traducciones DMA fuera del prestamo circular")
     if hold_irq:
         proof.update(dma_translations=len(accesses),requester=RID)
         return
