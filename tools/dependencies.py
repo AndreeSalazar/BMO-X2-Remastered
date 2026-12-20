@@ -11,6 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 TARGET = ROOT/"Reports/toolchain.json"
 # Entradas del anfitrion que no son imports Python.
 EXTERNAL = {
+    "tools.desktop.breeze_assets":["ring3/desktop/qemu/live.rs","ring3/desktop/render/compositor.rs",
+                                  "ring3/desktop/render/horizon.rs"],
     "tools.input.text_live":["ring3/desktop/qemu/live_text.rs","ring3/desktop/qemu/text_glyph.rs",
                              "ring3/input/text/src/keyboard.rs","ring3/input/text/src/layout.rs",
                              "ring3/input/text/src/field.rs","ring3/input/call.rs","ring3/input/client.ld"],

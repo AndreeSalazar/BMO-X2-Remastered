@@ -49,7 +49,7 @@ def resume_map(role,blob,end):
 def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False, live=False, apps=False,
              apps_recovery=False, apps_doom_preview=False, live_surface=False, apps_surface_ipc=False,
              apps_surface_rows=False, live_doom_input=False, live_text=False, live_cabina=False, cabina_theme="neon", cabina_hardware=False, cabina_tabs=False,
-             cabina_audio=None, cabina_delegate=None):
+             cabina_audio=None, cabina_delegate=None, breeze_cursor=None):
     require(cabina_tabs or (cabina_audio is None and cabina_delegate is None),
             "recibo importado requiere pestanas de Cabina")
     require(cabina_audio is None or cabina_delegate is None,"un solo recibo por panel")
@@ -59,6 +59,8 @@ def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False
             (cabina_theme=="neon" or live_cabina),"paleta exclusiva de Cabina")
     require(not (live_surface or live_doom_input or live_text or live_cabina) or live,"fixture requiere escritorio directo")
     require(sum((live_surface,live_doom_input,live_text,live_cabina))<=1,"fixtures live incompatibles")
+    require(breeze_cursor is None or (live and not (live_surface or live_doom_input or live_text or live_cabina)),
+            "BreezeX solo para el escritorio directo")
     require(not (apps_recovery or apps_doom_preview) or apps,"fixture requiere el perfil apps")
     require(not (apps_surface_ipc or apps_surface_rows) or apps,"fixture requiere apps")
     require(sum((apps_recovery,apps_doom_preview,apps_surface_ipc,apps_surface_rows))<=1,
@@ -93,6 +95,9 @@ def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False
                                    BMO_CABINA_DONE=cabina_delegate[2])
                 if cabina_theme!="neon":
                     flags += ["--cfg","cabina_"+cabina_theme]
+            if breeze_cursor is not None:
+                from tools.desktop.breeze_assets import overlay
+                source = overlay(folder,breeze_cursor)
             if live_text:
                 source = "ring3/desktop/qemu/live_text.rs"
                 flags += ["-Cjump-tables=no"]

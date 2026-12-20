@@ -27,9 +27,9 @@ No se necesita cambiar Ring 0 ni el contrato xHCI.
 | [Capitaine](https://github.com/keeferrourke/capitaine-cursors) | Alternativa sobria inspirada en macOS y Breeze, opcional frente a Neon. |
 | [W3C: cursor y punto activo](https://www.w3.org/TR/css-ui-4/#cursor) | Separar la forma que se pinta del pixel que decide clic o seleccion. El destino visible superior gana. |
 
-Tomar estas referencias como diseno, no importar sus PNG, SVG ni
-paquetes. Crear formas propias BMO. No hace falta un cargador de temas
-XCursor ni cursores .cur/.ani para el primer paso.
+Para el tema propio de BMO, tomar referencias de diseno sin importar
+sus PNG ni SVG al repositorio. La prueba opcional BreezeX indicada
+abajo usa recursos externos sin mezclarlos con el tema propio.
 
 ## Primera entrega sugerida
 
@@ -49,3 +49,22 @@ XCursor ni cursores .cur/.ani para el primer paso.
 - Aceptacion: probar sobre sol, pinos y panel morado; incluidas las
   cuatro esquinas, cambio de forma sin mover, clic en el borde exacto,
   restauracion del fondo y el mismo costo en filas para el tema normal.
+
+## BreezeX Dark: perfil local opcional
+
+`python -B -m tools breeze_cursor --show` abre el Desktop Ring 3 con
+la flecha BreezeX, no instala un cursor de Windows. Sin `--show`,
+compara la VGA completa en cinco posiciones incluyendo las esquinas,
+y comprueba que el movimiento deja el fondo intacto. El escritorio
+normal sigue en `python -B -m tools live_bench --show`.
+
+Se usa `left_ptr` de [BreezeX Dark v2.0.1](https://github.com/ful1e5/BreezeX_Cursor/releases/tag/v2.0.1).
+El banco descarga el paquete y sus fuentes desde el proyecto original,
+coteja sus SHA-256 y guarda el aviso GPL junto a ellos en
+`build/cursor-themes`. El dibujo de la prueba toma la silueta de 16 px,
+conserva el punto activo y cuantiza la transparencia y el color a dos
+tonos para caber en la pagina actual del lector. Se genera localmente
+bajo `build/host`: no se versionan el arte de terceros, la imagen
+combinada ni sus capturas. La licencia del tema no se reemplaza por
+la de BMO. Solo se habilito la flecha normal en este perfil QEMU;
+no es un cargador de todos los iconos o animaciones del paquete.

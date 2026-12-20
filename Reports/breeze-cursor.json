@@ -1,0 +1,42 @@
+{
+  "state": "qemu",
+  "theme": "BreezeX Dark",
+  "version": "v2.0.1",
+  "source_separate": true,
+  "colors": "two-tone 16px",
+  "hotspot": [
+    4,
+    1
+  ],
+  "reader_bytes": 4092,
+  "image_sha256": "d51f0df2cf8393f2673822e15882af56fc87229e66c836fc1fef7c80769df060",
+  "points": [
+    [
+      400,
+      300
+    ],
+    [
+      490,
+      213
+    ],
+    [
+      240,
+      452
+    ],
+    [
+      0,
+      0
+    ],
+    [
+      799,
+      599
+    ]
+  ],
+  "frames": [
+    "e5611af91fe70412605354dca7f4cf890725c2f8badcbccc5cf67dab3b9554f7",
+    "e490debe00d4f146c1992d15b33bce8ae59f2daae4392203574f372441d450c2",
+    "975774724327bd415a2adec4ae482bc1ff1ba07f6c18cc670329387ba9c595eb",
+    "36083239a209d7b7442f7e9cd1de63f94dfb58967d20558593a534e66276dcb5",
+    "ae319cc420f5888dbd845a1ef26b3bc58811b12477320c3324eb38a8e9c67fb6"
+  ]
+}
