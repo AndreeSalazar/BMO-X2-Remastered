@@ -20,10 +20,10 @@ TAGS=("game_code","game_const","game_data","game_stack","game_wad")
 FLAGS=(5,NX|5,NX|7,NX|7,NX|5)
 
 
-def payload(work):
+def payload(work,flow=False):
     folder=work/"doom"
     folder.mkdir()
-    launch(folder.resolve(),audio=5,paired=True)
+    launch(folder.resolve(),audio=5,paired=True,pair_flow=flow)
     plan=json.loads((folder/"loader.json").read_bytes())
     wad=WAD.read_bytes()
     require(len(wad)==plan["iwad"]["bytes"] and sha256(wad)==plan["iwad"]["sha256"],"IWAD de sonda")

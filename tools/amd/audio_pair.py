@@ -25,7 +25,7 @@ PH=struct.Struct("<II6Q")
 USER=0x400000
 
 
-def build(folder,voice=None,request=None,restart=False,live_game=False):
+def build(folder,voice=None,request=None,restart=False,live_game=False,flow=False):
     base,labels,deps,normal=assemble(folder/"baseline")
     analyze(base,labels,deps,normal)
     work=folder/"probe"
@@ -88,7 +88,7 @@ def build(folder,voice=None,request=None,restart=False,live_game=False):
         extra_objects.append(bank_o)
     plan=None
     if live_game:
-        game_obj,plan=game.payload(work)
+        game_obj,plan=game.payload(work,flow)
         extra_objects.append(game_obj)
         scripts=game.configure(work,scripts,plan,lambda name,*pairs:append_overlay(work,name,*pairs))
     o=work/"audio.o"
@@ -385,12 +385,22 @@ def inspect_restart(m,c,p,l,bank,first):
                 bank_revoked=True,final_tlb_acks=12,pcm_witness=[f"{v:016x}" for v in proofs])
 
 
-def inspect_live_game(m,c,p,l,bank,plan,stream=False,listen=False):
+def inspect_live_game(m,c,p,l,bank,plan,stream=False,listen=False,flow=False):
     segment=plan["segments"][2]
     where=l["game_data"]+plan["witnesses"]["bmo_pair_game"]-segment["va"]
     require(l["game_data"]<=where and where+48<=l["game_data"]+segment["pages"]*PAGE,
             "testigo de Doom fuera de su segmento")
-    forwarded, delivery = audio_pair_stream.capture(m,c,l,listen,where) if stream else (None,None)
+    try:
+        forwarded, delivery = audio_pair_stream.capture(m,c,l,listen,where,flow) if stream else (None,None)
+    except ValueError:
+        m.command("stop")
+        base=m.memory(H+l["root_pa"])-13*PAGE
+        m.command("pmemsave",val=base+where,size=48,filename="flow-fault.bin")
+        print("audio flujo:",struct.unpack("<6Q",(c/"flow-fault.bin").read_bytes()),flush=True)
+        for cpl in (2,4):
+            slot=H+l["slots"]+cpl*PAGE
+            print(cpl,{i:hex(m.memory(slot+i)) for i in (112,136,152,160,168,216,240,248)},flush=True)
+        raise
     limit=time.monotonic()+10
     read=lambda label:m.memory(H+l[label])
     while m.memory(H+l["stack_b"]+24)!=1:
@@ -425,12 +435,15 @@ def inspect_live_game(m,c,p,l,bank,plan,stream=False,listen=False):
     n,digest,_,done,order=struct.unpack_from("<5Q",raw,l["stack_b"])
     frame,key,sent,last,stopped,err=struct.unpack("<6Q",dump("game-witness.bin",where,48))
     calls=struct.unpack_from("<I",raw,l["slots"]+2*PAGE+152)[0]
-    require(frame==last and frame>=18 and key==1 and sent==order and stopped==1 and err==0 and calls==1,
+    require(last>=18 and key==1 and sent==order and err==0 and calls==1
+            and ((frame>last and stopped==2) if flow else (frame==last and stopped==1)),
             "orden no originada en el motor")
     request=order.to_bytes(8,"little")
     if delivery is not None:
         middle=delivery["while_mixing"]
-        require(middle["motor_frames"]==frame and middle["voice_order"]==request.hex(),
+        middle_frame=middle["motor_frames"]
+        require((last<middle_frame<frame if flow else middle_frame==frame)
+                and middle["voice_order"]==request.hex(),
                 "la orden o el avance de Doom no coincide entre observaciones")
     data=dump("guest-pcm.bin",l["game_pcm"],game.PCM_PAGES*PAGE)
     pcm=data[:game.PCM_BYTES]
@@ -456,7 +469,7 @@ def inspect_live_game(m,c,p,l,bank,plan,stream=False,listen=False):
         output.writeframes(pcm)
     shutil.copyfile(WAD.with_name("COPYING.txt"),c/"Freedoom-COPYING.txt")
     return dict(state="qemu",same_boot=True,game=True,display=False,scripted_input=True,
-                motor_frames=frame,producer_calls=calls,engine_stalled=True,separate_cr3=True,
+                motor_frames=frame,producer_calls=calls,engine_stalled=not flow,separate_cr3=True,
                 doom_memory_in_audio=False,audio_pcm_in_doom=False,pcm_frames=game.PCM_FRAMES,
                 pcm_blocks=n,pcm_block_ms=5,pcm_rate=48000,pcm_pages=game.PCM_PAGES,
                 pcm_sha256=sha256(pcm),pcm_guest_capture=True,pcm_matches_oracle=True,
@@ -470,10 +483,13 @@ def main():
     parser.add_argument("--from-doom",type=Path,help="Reproducir la orden capturada en report.json de Doom Q35")
     parser.add_argument("--restart-voice",action="store_true",help="Dos sesiones CPL3 en un solo arranque")
     parser.add_argument("--live-game",action="store_true",help="Ejecutar Doom en el productor y mezclar por IPC en el mismo SMP")
+    parser.add_argument("--game-flow",action="store_true",help="Doom avanza durante la mezcla aislada")
     delivery=parser.add_mutually_exclusive_group()
     delivery.add_argument("--listen",action="store_true",help="Escuchar el PCM aislado con WaveOut; requiere --live-game")
     delivery.add_argument("--stream-check",action="store_true",help="Verificar el puente durante la mezcla, sin parlantes")
     opts=parser.parse_args()
+    if opts.game_flow and not (opts.live_game and opts.stream_check):
+        parser.error("--game-flow requiere --live-game --stream-check")
     if (opts.listen or opts.stream_check) and not opts.live_game:
         parser.error("--listen y --stream-check requieren --live-game")
     if opts.live_game:
@@ -488,7 +504,7 @@ def main():
     print(folder,flush=True)
     index,bank=pistol() if opts.isolated_voice else (None,None)
     request=voice_order(index,opts.from_doom) if bank else None
-    image,l,client,plan=build(folder,bank,request,opts.restart_voice,opts.live_game)
+    image,l,client,plan=build(folder,bank,request,opts.restart_voice,opts.live_game,opts.game_flow)
     captured=captured_digest(opts.from_doom) if opts.from_doom else None
     check=(lambda m,c,p:inspect_bank(m,c,p,l,bank,request,captured)) if bank else (lambda m,c,p:observe(m,c,p,l))
     if opts.restart_voice:
@@ -499,11 +515,13 @@ def main():
             args[args.index("-m")+1]="256M"
         return args
     if opts.live_game:
-        check=lambda m,c,p:inspect_live_game(m,c,p,l,bank,plan,opts.listen or opts.stream_check,opts.listen)
+        check=lambda m,c,p:inspect_live_game(m,c,p,l,bank,plan,opts.listen or opts.stream_check,opts.listen,opts.game_flow)
     row=boot((folder/"run").resolve(),image,check,configure_machine=config)
     row.update(game_order_replayed=bool(opts.from_doom),elf_sha256=sha256(image),client_bytes=len(client),client_sha256=sha256(client))
+    if opts.game_flow:
+        row["timing"]="scripted_no_hpet"
     (folder/"report.json").write_text(json.dumps(row,indent=2)+"\n","ascii")
-    print("GREEN audio CPL3 con productor detenido",row)
+    print("GREEN audio CPL3 concurrente" if opts.game_flow else "GREEN audio CPL3 con productor detenido",row)
 
 
 if __name__=="__main__":

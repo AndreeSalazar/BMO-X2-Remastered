@@ -180,7 +180,10 @@ static int lump(sfxinfo_t *sfx)
 }
 
 #ifdef BMO_PAIRED_DOOM
-extern _Noreturn void bmo_doom_pair_publish(uint64_t);
+#ifndef BMO_PAIRED_DOOM_FLOW
+_Noreturn
+#endif
+extern void bmo_doom_pair_publish(uint64_t);
 #endif
 
 static int start(sfxinfo_t *sfx,int channel,int vol,int pan)

@@ -49,7 +49,7 @@ def drain(output):
         time.sleep(.004)
 
 
-def capture(m,case,labels,listen,game_witness):
+def capture(m,case,labels,listen,game_witness,flow=False):
     root=m.memory(H+labels["root_pa"])
     base=root-13*PAGE
     require(base%PAGE==0 and PAGE<=base<game.RAM-labels["game_end"],"raiz del flujo aislado")
@@ -69,7 +69,7 @@ def capture(m,case,labels,listen,game_witness):
         motor=(case/"doom-while-mixing.bin").read_bytes()
         mixer=(case/"mixer-while-mixing.bin").read_bytes()
         _,_,order,_,_,_=struct.unpack("<6Q",motor)
-        middle=validate_middle(motor,mixer,order.to_bytes(8,"little").hex(),head)
+        middle=validate_middle(motor,mixer,order.to_bytes(8,"little").hex(),head,flow)
 
     with (WaveOut(CHUNK*BLOCK_BYTES) if listen else nullcontext()) as output:
         if listen:
@@ -82,15 +82,16 @@ def capture(m,case,labels,listen,game_witness):
                     windows_waveout=listen,windows_drained=listen,while_mixing=middle)
 
 
-def validate_middle(motor,mixer,expected_order,first_head):
+def validate_middle(motor,mixer,expected_order,first_head,flow=False):
     frame,key,sent,last,stopped,err=struct.unpack("<6Q",motor)
     published,_,_,done,accepted=struct.unpack("<5Q",mixer)
     order=sent.to_bytes(8,"little").hex()
-    require(frame==last and frame>=18 and key==1 and stopped==1 and err==0,
-            "Doom no estaba detenido durante la mezcla")
+    require(last>=18 and key==1 and err==0 and
+            ((frame>last and stopped==2) if flow else (frame==last and stopped==1)),
+            "Doom no tiene el estado esperado durante la mezcla")
     require(order==expected_order and sent==accepted and sent!=0,
             "el productor y el mezclador no comparten la orden")
     require(CHUNK<=first_head<=published<game.PCM_BLOCKS and done==0,
             "la muestra no fue tomada mientras el mezclador producia")
     return dict(voice_order=order,motor_frames=frame,pcm_blocks=published,pcm_complete=False,
-                doom_stalled=True,motor_sha256=sha256(motor),mixer_sha256=sha256(mixer))
+                doom_stalled=not flow,motor_sha256=sha256(motor),mixer_sha256=sha256(mixer))

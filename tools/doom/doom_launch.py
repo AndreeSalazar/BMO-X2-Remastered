@@ -98,7 +98,7 @@ def usb_replay(report):
     return dict(WALK=walk["usb_word"],BLURRED=blur["usb_word"],TURN=turn["usb_word"])
 
 
-def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud=False,clock=False,autofocus=False,full_rows=False,compositor=False,audio=0,audio_gain=100,audio_pause=False,audio_limit=False,audio_stall=False,paired=False,ac97=False,ac97_queue=False,ac97_recover=False):
+def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud=False,clock=False,autofocus=False,full_rows=False,compositor=False,audio=0,audio_gain=100,audio_pause=False,audio_limit=False,audio_stall=False,paired=False,ac97=False,ac97_queue=False,ac97_recover=False,pair_flow=False):
     print(folder,flush=True)
     require(not audio or (usb_live and clock) or paired,"el audio necesita reloj HPET del invitado")
     require(not paired or (audio==5 and not (usb_live or video or clock or hud)),
@@ -107,14 +107,15 @@ def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud
     require(not (ac97 and ac97_queue),"variantes AC97 excluyentes")
     require(not (ac97 or ac97_queue) or (usb_live and clock and audio==5 and not (audio_pause or audio_stall)),
             "AC97 requiere un banco USB con audio de 5 ms")
-    build(folder,headers,audio,audio_gain,audio_limit,paired,ac97)
+    require(not pair_flow or paired,"flujo requiere productor aislado")
+    build(folder,headers,audio,audio_gain,audio_limit,paired,ac97,pair_flow)
     core=folder/"doomcore.o"
     boot_flags=["-DBMO_DOOM_TICKS=4096","-DBMO_DOOM_LIVE"] if usb_live else []
     if clock:
         boot_flags.append("-DBMO_DOOM_CLOCK")
     if audio:
         boot_flags.append("-DBMO_DOOM_AUDIO")
-    if autofocus:
+    if autofocus or pair_flow:
         boot_flags.append("-DBMO_DOOM_INTERACTIVE")
     boot=compile_guest(folder,"tools/doom/doom_boot.c","-ffunction-sections","-fdata-sections",*boot_flags)
     require((not video or usb_live) and (not (hud or clock or autofocus or compositor) or video) and (not usb_report or not usb_live),
@@ -157,6 +158,8 @@ def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud
     if usb_report is not None:
         replay=usb_replay(json.loads(usb_report.read_bytes()))
         fixture_flags=[f"-DBMO_REPLAY_{name}={value}" for name,value in replay.items()]
+    if pair_flow:
+        fixture_flags.append("-DBMO_PAIRED_DOOM_FLOW")
     provider=("tools/doom/doom_pair_runtime.c" if paired else
               "tools/doom/doom_live_runtime.c" if usb_live else "tools/doom/doom_boot_fixture.c")
     fixture=compile_guest(folder,provider,"-ffunction-sections","-fdata-sections",*fixture_flags)

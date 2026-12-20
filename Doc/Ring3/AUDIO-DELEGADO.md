@@ -397,3 +397,22 @@ El [cotejo de 1 y 5 ms](../../Reports/doom-audio-cadence-qemu.json)
 produce el mismo tramo PCM de 20160 cuadros. Cada p99 es una ventana
 de una sola ejecucion QEMU. No valida latencia audible, carga de
 MASTER ni el controlador de la placa.
+
+## Doom avanza mientras mezcla el servicio aislado
+
+    python -B -m tools audio_pair --live-game --stream-check --game-flow
+
+Nueva variante SMP: la orden de pistola vuelve al motor sin detenerlo.
+El consumidor Rust de CPL3, con CR3 propio, publica el PCM al mismo
+tiempo. El banco coteja tres instantes: envio, primeros bloques con el
+motor ya avanzado y cierre con otro avance de cuadros. Se comprueba que
+el productor y el mezclador no comparten pilas, mapas ni sus buffers
+privados, que el PCM coincide con el oraculo y que su prestamo se
+retira al terminar. Se envia una sola orden; mantener una tecla
+presionada no sobreescribe ese recibo.
+
+[Recibo](../../Reports/amd-audio-isolated-flow.json). Es cadencia
+sintetica, sin HPET del juego, sin ventana, y sin dispositivo AC97.
+El control anterior con Doom detenido permanece separado. Todavia falta
+conectar este servicio al dispositivo en el perfil jugable y probar su
+reinicio independiente.
