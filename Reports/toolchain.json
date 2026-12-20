@@ -740,10 +740,15 @@
       "tools.input.input_dma",
       "tools.input.input_inventory"
     ],
+    "tools.input.text_fonts": [
+      "tools.platform.platform_contract"
+    ],
     "tools.input.text_live": [
       "tools.desktop.live_bench",
+      "tools.desktop.refresh",
       "tools.input.input_bench",
       "tools.input.input_contract",
+      "tools.input.text_fonts",
       "tools.input.typing_bench",
       "tools.platform.platform_contract"
     ],
@@ -892,6 +897,10 @@
       "ring3/input/text/src/field.rs",
       "ring3/input/call.rs",
       "ring3/input/client.ld"
+    ],
+    "tools.input.text_fonts": [
+      "ring3/desktop/qemu/text_fonts.rs",
+      "ring3/desktop/qemu/text_glyph.rs"
     ],
     "tools.input.typing_bench": [
       "ring3/Cargo.toml",
@@ -1373,6 +1382,7 @@
     "tools.input.bridge_contract",
     "tools.input.input_dma",
     "tools.input.input_inventory",
+    "tools.input.text_fonts",
     "tools.metal.metal_cases",
     "tools.metal.metal_contract",
     "tools.services.abi_lock",

@@ -41,7 +41,27 @@ def make(folder):
     return witnesses[0]
 
 
-def pixels(case, m, expected, selected=None):
+def make_fonts(folder,fetch):
+    from tools.desktop.refresh import unchanged_kernel
+    from tools.input.text_fonts import prepare
+
+    atlas,masks,title=prepare(folder,fetch)
+    baseline=json.loads((ROOT/"Reports/apps-baseline.json").read_bytes())
+    candidates=[]
+    for name in ("first","repeat"):
+        stage=folder/name
+        stage.mkdir()
+        image,clients,labels=assemble(stage,apps=True,text_atlas=atlas)
+        pin,sites=analyze(image,clients,labels,dependencies(stage))
+        unchanged_kernel(image,baseline)
+        require(PAGE<len(clients["reader"])<=7168,"lector fuera del perfil de aplicaciones")
+        candidates.append((image,pin,sites,labels))
+    a,b=candidates
+    require(a[0]==b[0] and a[3]==b[3],"dos enlaces de fuentes distintos")
+    return *a,(masks,title)
+
+
+def pixels(case, m, expected, selected=None, fonts=None):
     src=(ROOT/"ring3/desktop/qemu/text_glyph.rs").read_text("ascii")
     def table(name):
         start=src.index("=",src.index("const "+name+":"))+1
@@ -53,29 +73,44 @@ def pixels(case, m, expected, selected=None):
     header=b"P6\n800 600\n255\n"
     require(ppm.startswith(header) and len(ppm)==len(header)+800*600*3,"pantalla")
     rgb=ppm[len(header):]
-    for i in range(36):
-        code=ord(expected[i] if i<len(expected) else " ")
-        key,mark=accents.get(code,(code,0))
-        bits=glyphs[key]
-        for y in range(28):
-            row=y//4
-            ink=(((mark>>(3*row))&7) if row<2 else (
-                (bits>>(3*(6-row if mark==64 else row-2)))&7)) << 2
-            for x in range(15):
-                mask=ink & (16>>(x//3))
-                index=3*((195+y)*800+73+18*i+x)
-                want=b"\xd8\xe3\xeb" if mask else b"\x21\x17\x33"
-                require(rgb[index:index+3]==want, f"pixel texto posicion {i}, {x},{y}")
+    if fonts:
+        from tools.input.text_fonts import WIDTH,HEIGHT,LINE,STEP
+        masks,_=fonts
+        for i in range(36):
+            code=ord(expected[i] if i<len(expected) else " ")
+            for a,on in enumerate(masks[code]):
+                y,x=divmod(a,WIDTH)
+                index=3*((LINE+y)*800+73+STEP*i+x)
+                require(rgb[index:index+3]==bytes.fromhex("d8e3eb" if on else "211733"),
+                        f"glifo JetBrains en celda {i}, {x},{y}")
+    else:
+        for i in range(36):
+            code=ord(expected[i] if i<len(expected) else " ")
+            key,mark=accents.get(code,(code,0))
+            bits=glyphs[key]
+            for y in range(28):
+                row=y//4
+                ink=(((mark>>(3*row))&7) if row<2 else (
+                    (bits>>(3*(6-row if mark==64 else row-2)))&7)) << 2
+                for x in range(15):
+                    mask=ink & (16>>(x//3))
+                    index=3*((195+y)*800+73+18*i+x)
+                    want=b"\xd8\xe3\xeb" if mask else b"\x21\x17\x33"
+                    require(rgb[index:index+3]==want, f"pixel texto posicion {i}, {x},{y}")
     if selected is not None:
         a,b=selected
         start=226*800*3
         row=rgb[start:start+2400]
-        x1,x2=(70+18*a)*3,(70+18*b)*3
-        require(row[x1:x2]==b"\x52\xf2\xed"*(18*(b-a)),"subrayado de seleccion")
+        if fonts:
+            from tools.input.text_fonts import STEP as step
+        else:
+            step=18
+        x1,x2=(70+step*a)*3,(70+step*b)*3
+        require(row[x1:x2]==b"\x52\xf2\xed"*(step*(b-a)),"subrayado de seleccion")
     return sha256(rgb)
 
 
-def chrome(case, m, focused):
+def chrome(case, m, focused, fonts=None):
     m.command("screendump",filename="frame.ppm")
     rgb=(case/"frame.ppm").read_bytes().removeprefix(b"P6\n800 600\n255\n")
 
@@ -88,12 +123,22 @@ def chrome(case, m, focused):
         require(pixel(x,y)==border,f"borde del marco {x},{y}")
     require(pixel(400,168)==bytes.fromhex("191529") and pixel(400,240)==bytes.fromhex("211733"),
             "barra y contenido deben ser distintos")
-    require(pixel(81,161)==bytes.fromhex("d8e3eb"),"rotulo Texto")
+    if fonts:
+        from tools.input.text_fonts import TITLE_W,TITLE_X,TITLE_Y
+        palette=tuple(bytes.fromhex(v) for v in ("191529","595a6a","989eaa","d8e3eb"))
+        for i,shade in enumerate(fonts[1]):
+            y,x=divmod(i,TITLE_W)
+            require(pixel(TITLE_X+x,TITLE_Y+y)==palette[shade],"titulo IBM Plex Sans")
+    else:
+        require(pixel(81,161)==bytes.fromhex("d8e3eb"),"rotulo Texto")
     require(pixel(716,168)==border,"indicador de foco")
     require(pixel(62,168)==bytes.fromhex("110e20"),"marco fuera de su rectangulo")
 
 
-def check(m, case, labels):
+def check(m, case, labels, fonts=None):
+    def rendered_pixels(expected, selected=None):
+        return pixels(case,m,expected,selected,fonts)
+
     def regs():
         return m.command("human-monitor-command",**{"command-line":"info registers"})
 
@@ -128,28 +173,28 @@ def check(m, case, labels):
 
     stable()
     require(press(("z",))==0,"texto sin foco")
-    chrome(case,m,False)
-    blank=pixels(case,m,"")
+    chrome(case,m,False,fonts)
+    blank=rendered_pixels("")
     expected=EXPECTED.rstrip("\n")
     length=len(expected)
     def state(n, at, focus=True, anchor=None):
         return n | (at<<8) | (int(focus)<<16) | ((at if anchor is None else anchor)<<24)
 
     require(press(("f4",)+KEYS[:-1])==state(length,length),"destino de escritura")
-    rendered=pixels(case,m,expected)
-    chrome(case,m,True)
+    rendered=rendered_pixels(expected)
+    chrome(case,m,True,fonts)
     require(rendered!=blank,"sin cambios de pantalla")
     m.command("screendump",filename="texto.png",format="png")
     require(press(("home","delete"))==state(length-1,0),"edicion desde inicio")
-    pixels(case,m,expected[1:])
+    rendered_pixels(expected[1:])
     require(press(("esc","z"))==state(length-1,0,False),"edicion sin foco")
-    pixels(case,m,expected[1:])
-    chrome(case,m,False)
+    rendered_pixels(expected[1:])
+    chrome(case,m,False,fonts)
     require(press(("f4","end","+shift","left","-shift"))==state(length-1,length-2,True,length-1),
             "seleccion por desplazamiento")
-    pixels(case,m,expected[1:],(length-2,length-1))
+    rendered_pixels(expected[1:],(length-2,length-1))
     require(press(("x",))==state(length-1,length-1),"reemplazo de seleccion")
-    pixels(case,m,expected[1:-1]+"x")
+    rendered_pixels(expected[1:-1]+"x")
     n=length-1
     def hold(key, initial, anchor, advanced, release):
         require(press(("+shift","+"+key))==state(n,initial,True,anchor),"seleccion inicial")
@@ -166,7 +211,7 @@ def check(m, case, labels):
         require(advanced(at) and stopped==state(n,at,True,anchor),"ancla o direccion de seleccion")
         time.sleep(.6)
         require(stable()[1]==stopped,"seleccion siguio al soltar "+release)
-        pixels(case,m,expected[1:-1]+"x",(min(at,anchor),max(at,anchor)))
+        rendered_pixels(expected[1:-1]+"x",(min(at,anchor),max(at,anchor)))
         if key=="left":
             m.command("screendump",filename="seleccion.png",format="png")
         press(("-shift" if release=="-"+key else "-"+key,))
@@ -175,15 +220,15 @@ def check(m, case, labels):
     require(press(("home",))==state(n,0),"reinicio al comienzo")
     hold("right",1,0,lambda at: at>=3,"-shift")
     require(press(("+ctrl","a","-ctrl"))==state(length-1,length-1,True,0),"Ctrl+A")
-    pixels(case,m,expected[1:-1]+"x",(0,length-1))
+    rendered_pixels(expected[1:-1]+"x",(0,length-1))
     require(press(("backspace",))==state(0,0),"borrar seleccion entera")
-    pixels(case,m,"")
+    rendered_pixels("")
     press(("a","b","c","+backspace"))
     end=time.monotonic()+3
     while stable()[1]&255 and time.monotonic()<end:
         time.sleep(.02)
     require(press(("-backspace",))==state(0,0),"mantener no vacio el campo")
-    pixels(case,m,"")
+    rendered_pixels("")
 
     sample="abcdefghijklmnopqr"
     require(press(tuple(sample))==state(len(sample),len(sample)),"relleno")
@@ -196,7 +241,7 @@ def check(m, case, labels):
     require(0<size<=len(sample)-3,"faltan repeticiones de Retroceso")
     time.sleep(.5)
     require(stable()[1]==release,"Retroceso siguio despues de soltar")
-    pixels(case,m,sample[:size])
+    rendered_pixels(sample[:size])
     press(("+backspace","esc"))
     stopped=stable()[1]
     time.sleep(.6)
@@ -219,17 +264,28 @@ def check(m, case, labels):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--show",action="store_true",help="Abrir QEMU; F4 enfoca y Esc desenfoca")
+    parser.add_argument("--fonts",action="store_true",help="Atlas tipografico local en el perfil Q35 de apps")
+    parser.add_argument("--fetch-fonts",action="store_true",help="Descargar fuentes oficiales y licencias verificadas")
     args=parser.parse_args()
+    if args.fetch_fonts and not args.fonts:
+        parser.error("--fetch-fonts requiere --fonts")
     folder=Path(tempfile.mkdtemp(prefix="text-live-",dir=ROOT/"build/host"))
     print(folder,flush=True)
-    image,pin,sites,labels=make(folder)
+    fonts=None
+    if args.fonts:
+        image,pin,sites,labels,fonts=make_fonts(folder,args.fetch_fonts)
+    else:
+        image,pin,sites,labels=make(folder)
     if args.show:
-        boot(folder/"live",image,None,interactive=True,interactive_title="BMO-X2_R / Texto USB (F4 foco, Esc desenfoca)")
+        title="BMO-X2_R / Texto tipografico" if fonts else "BMO-X2_R / Texto USB"
+        boot(folder/"live",image,None,interactive=True,interactive_title=title+" (F4 foco, Esc desenfoca)")
         return
-    stats=boot(folder/"live",image,lambda m,c,_:check(m,c,labels))
+    stats=boot(folder/"live",image,lambda m,c,_:check(m,c,labels,fonts))
     report=dict(state="qemu",same_boot=True,text_consumer="guest-cpl3",supervisor_only_rx_limit_changed=True,
                 image_sha256=pin["image_sha256"],reader_bytes=pin["clients"]["reader"]["bytes"],
                 stack_bytes=json.loads(sites)["user"]["stack_bytes"],**stats)
+    if fonts:
+        report.update(profile="apps-q35", local_fonts=True, font_atlas_sha256=sha256((folder/"font-atlas.bin").read_bytes()))
     (folder/"report.json").write_text(json.dumps(report,indent=2)+"\n","ascii",newline="\n")
     print("GREEN Q35: texto, seleccion sostenida y Retroceso sostenido en CPL3;",stats["words"],"flancos USB.")
 

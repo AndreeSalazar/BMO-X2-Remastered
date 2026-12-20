@@ -16,6 +16,7 @@ EXTERNAL = {
     "tools.input.text_live":["ring3/desktop/qemu/live_text.rs","ring3/desktop/qemu/text_glyph.rs",
                              "ring3/input/text/src/keyboard.rs","ring3/input/text/src/layout.rs",
                              "ring3/input/text/src/field.rs","ring3/input/call.rs","ring3/input/client.ld"],
+    "tools.input.text_fonts":["ring3/desktop/qemu/text_fonts.rs","ring3/desktop/qemu/text_glyph.rs"],
     "tools.input.typing_bench":["ring3/Cargo.toml","ring3/Cargo.lock","ring3/input/text/Cargo.toml",
                                "ring3/input/text/src/lib.rs","ring3/input/text/src/layout.rs","ring3/input/text/src/keyboard.rs",
                                "ring3/input/text/examples/replay.rs"],

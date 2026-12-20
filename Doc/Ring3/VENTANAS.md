@@ -29,3 +29,22 @@ existente, sin modificar el controlador, las paginas ni las llamadas.
 Referencias de diseno: [COSMIC](https://system76.com/cosmic) para marco
 y acentos; [Orbital](https://github.com/redox-os/orbital) para separar
 cliente y compositor; [i3](https://i3wm.org/screenshots/) para espacios.
+
+
+## Fuentes locales del banco Q35
+
+- Editor: JetBrains Mono NL Regular 15 px, sin ligaduras. Render a escala
+  nativa y una celda por caracter. Latin basico y los mismos 28 caracteres
+  extra de Texto; no hay soporte general de Unicode ni de emojis.
+- Interfaz: IBM Plex Sans Regular 18 px, con cuatro niveles de cobertura
+  en el titulo. Este banco no modifica CABINA ni la fuente del escritorio.
+- Primera vez: `python -B -m tools text_live --fonts --fetch-fonts --show`.
+  Luego: `python -B -m tools text_live --fonts --show`. Se necesita Pillow
+  en el anfitrion. Sin `--fonts` se conserva el banco original.
+- El atlas se prepara antes de arrancar y usa las dos paginas de solo
+  lectura/ejecucion del perfil Q35 de aplicaciones, sin nueva llamada
+  ni ampliacion de los mapas del perfil. No se usa el lector de 4 KiB.
+- Los TTF y derivados locales no entran en Git. El generador verifica
+  las sumas de ambos TTF y conserva sus avisos OFL independientes, tanto
+  en la cache como junto al atlas. Apache 2.0 permanece en el codigo BMO.
+  No redistribuir la imagen de prueba sin los avisos/licencias aplicables.

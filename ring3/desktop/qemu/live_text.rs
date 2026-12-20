@@ -8,7 +8,10 @@ mod field;
 #[path = "../../input/text/src/keyboard.rs"]
 #[allow(dead_code)]
 mod keyboard;
+#[cfg(not(text_fonts))]
 mod text_glyph;
+#[cfg(text_fonts)]
+mod text_fonts;
 use call::{Reply, expect, request};
 use field::{Field, SIZE};
 use keyboard::{Edit, Layout, TextEvent, TextInput};
@@ -17,6 +20,7 @@ const PAPER: u32 = 0x211733;
 const INK: u32 = 0xd8e3eb;
 const CYAN: u32 = 0x52f2ed;
 // Cinco glifos propios de 5x7, con una columna de separacion.
+#[cfg(not(text_fonts))]
 const TITLE: [u32; 7] = [0x1f000100, 0x4000100, 0x43917ce, 0x444a111, 0x47c4111, 0x440a151, 0x43d108e];
 
 #[inline(never)]
@@ -44,6 +48,7 @@ fn span(mut x: usize, end: usize, color: u32) {
     }
 }
 
+#[cfg(not(text_fonts))]
 #[inline(never)]
 fn glyph(x: usize, row: usize, code: u16, color: u32) {
     let bits = text_glyph::row(code, row);
@@ -56,6 +61,35 @@ fn glyph(x: usize, row: usize, code: u16, color: u32) {
     }
 }
 
+#[cfg(text_fonts)]
+#[inline(never)]
+fn font_row(field: &Field, y: usize) {
+    for (i, &code) in field.cells.iter().take(field.len as usize).enumerate() {
+        let mut bits = text_fonts::row(code, y);
+        let mut x = 73 + i * STEP;
+        while bits != 0 {
+            if bits & 1 != 0 {
+                span(x, x + 1, INK);
+            }
+            bits >>= 1;
+            x += 1;
+        }
+    }
+}
+
+#[cfg(text_fonts)]
+#[inline(never)]
+#[unsafe(export_name="app_worker")]
+pub extern "C" fn unused_worker() -> ! {
+    // El banco no crea instancias ni publica superficies de aplicaciones.
+    unsafe { core::arch::asm!("ud2", options(noreturn)) }
+}
+
+#[cfg(text_fonts)]
+const STEP: usize = 12;
+#[cfg(not(text_fonts))]
+const STEP: usize = 18;
+
 #[inline(never)]
 fn draw(field: &Field, rx: u64, focus: bool, rows: (usize, usize)) {
     for y in rows.0..rows.1 {
@@ -66,6 +100,7 @@ fn draw(field: &Field, rx: u64, focus: bool, rows: (usize, usize)) {
             if y != 151 && y != 244 {
                 span(64, 736, if y < 186 { 0x191529 } else { PAPER });
             }
+            #[cfg(not(text_fonts))]
             if (161..175).contains(&y) {
                 let mut bits = TITLE[(y - 161) / 2];
                 let mut x = 137;
@@ -80,6 +115,18 @@ fn draw(field: &Field, rx: u64, focus: bool, rows: (usize, usize)) {
             if (165..171).contains(&y) {
                 span(714, 720, border);
             }
+            #[cfg(text_fonts)]
+            if (157..179).contains(&y) {
+                for x in 0..48 {
+                    let shade = text_fonts::title(y - 157, x);
+                    if shade != 0 { span(80 + x, 81 + x, *text_fonts::TITLE_SHADES.get(shade).unwrap_or(&INK)); }
+                }
+            }
+            #[cfg(text_fonts)]
+            if (198..217).contains(&y) {
+                font_row(field, y - 198);
+            }
+            #[cfg(not(text_fonts))]
             if (195..223).contains(&y) {
                 let row = (y - 195) / 4;
                 for (i, code) in field
@@ -93,12 +140,12 @@ fn draw(field: &Field, rx: u64, focus: bool, rows: (usize, usize)) {
                 }
             }
             if focus && (198..222).contains(&y) {
-                let x = 70 + field.at as usize * 18;
+                let x = 70 + field.at as usize * STEP;
                 span(x, x + 2, CYAN);
             }
             if focus && y == 226 {
                 let (a, b) = field.range();
-                span(70 + a as usize * 18, 70 + b as usize * 18, CYAN);
+                span(70 + a as usize * STEP, 70 + b as usize * STEP, CYAN);
             }
         }
         expect(request(rx + 4, 8, y as u64, 1), 0);
@@ -107,7 +154,10 @@ fn draw(field: &Field, rx: u64, focus: bool, rows: (usize, usize)) {
 
 #[unsafe(no_mangle)]
 #[unsafe(link_section = ".entry")]
-pub extern "C" fn start() -> ! {
+pub extern "C" fn start(#[cfg(text_fonts)] reply: u64) -> ! {
+    #[cfg(text_fonts)]
+    if reply != 0 { unused_worker() }
+
     let mut rx = if unsafe { (0x402008 as *const u32).read_volatile() } == 0x20005 {
         0x20005
     } else {
