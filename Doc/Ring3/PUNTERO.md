@@ -52,7 +52,7 @@ abajo usa recursos externos sin mezclarlos con el tema propio.
 
 ## BreezeX Dark: perfil local opcional
 
-`python -B -m tools breeze_cursor --show` abre el Desktop Ring 3 con
+`python -B -m tools apps_bench --primary --breeze --show` abre Arranque_Principal con
 la flecha BreezeX, no instala un cursor de Windows. Sin `--show`,
 compara la VGA completa en cinco posiciones incluyendo las esquinas,
 y comprueba que el movimiento deja el fondo intacto. El escritorio
@@ -63,8 +63,10 @@ El banco descarga el paquete y sus fuentes desde el proyecto original,
 coteja sus SHA-256 y guarda el aviso GPL junto a ellos en
 `build/cursor-themes`. El dibujo de la prueba toma la silueta de 16 px,
 conserva el punto activo y cuantiza la transparencia y el color a dos
-tonos para caber en la pagina actual del lector. Se genera localmente
+tonos para caber en el presupuesto actual del lector. Se genera localmente
 bajo `build/host`: no se versionan el arte de terceros, la imagen
 combinada ni sus capturas. La licencia del tema no se reemplaza por
 la de BMO. Solo se habilito la flecha normal en este perfil QEMU;
 no es un cargador de todos los iconos o animaciones del paquete.
+El ensayo independiente se retiro: sus comprobaciones ahora forman
+parte de Arranque_Principal, en la misma sesion que Texto y Barras.

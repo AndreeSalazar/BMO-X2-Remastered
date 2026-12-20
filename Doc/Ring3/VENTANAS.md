@@ -95,7 +95,7 @@ cliente y compositor; [i3](https://i3wm.org/screenshots/) para espacios.
 
 ## Sesion integrada: Texto y Barras
 
-- `python -B -m tools apps_bench --workspace --show`. Abrir Texto
+- `python -B -m tools apps_bench --primary --show`. Abrir Texto
   con F4, cambiar al espacio 2 con Super + Num 2 (o el selector de la
   barra), abrir Barras con F5 y regresar con Super + Num 1. F6 o
   Cerrar retira la app activa. Los botones superiores hacen lo mismo.
@@ -131,7 +131,8 @@ cliente y compositor; [i3](https://i3wm.org/screenshots/) para espacios.
   y, con BreezeX, punto de clic, recorte y restauracion pixel a pixel.
 - La ESP virtual generada para ese comando tiene una unica entrada,
   `Arranque_Principal`. No carga PAUSE, REPOSO ni ninguna imagen anterior.
-  Las pruebas antiguas siguen disponibles por sus comandos propios.
+  Los perfiles de diagnostico que se usan en los contratos no son
+  opciones de este menu y conservan sus comandos de prueba.
 - La variante BreezeX convierte unicamente la flecha regular, conserva
   el hotspot y deja su GPL y el origen fuera del codigo Apache.
   Es una compilacion local de prueba, no un cargador de temas en

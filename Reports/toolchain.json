@@ -30,7 +30,6 @@
     "test_fault_contract": "tools.core.test_fault_contract",
     "dependencies": "tools.dependencies",
     "apps_bench": "tools.desktop.apps_bench",
-    "breeze_cursor": "tools.desktop.breeze_cursor",
     "cabina_bench": "tools.desktop.cabina_bench",
     "desktop_preview": "tools.desktop.desktop_preview",
     "display_bench": "tools.desktop.display_bench",
@@ -411,13 +410,6 @@
     "tools.desktop.breeze_assets": [
       "tools.platform.platform_contract"
     ],
-    "tools.desktop.breeze_cursor": [
-      "tools.desktop.breeze_assets",
-      "tools.desktop.live_bench",
-      "tools.input.input_bench",
-      "tools.input.input_contract",
-      "tools.platform.platform_contract"
-    ],
     "tools.desktop.cabina_bench": [
       "tools.amd.cabina_audio",
       "tools.desktop.cabina_delegate",
@@ -731,7 +723,6 @@
     ],
     "tools.input.input_contract": [
       "tools.desktop.apps_contract",
-      "tools.desktop.breeze_assets",
       "tools.desktop.live_contract",
       "tools.desktop.window_style",
       "tools.doom.native_c",
@@ -895,11 +886,6 @@
     ]
   },
   "external": {
-    "tools.desktop.breeze_assets": [
-      "ring3/desktop/qemu/live.rs",
-      "ring3/desktop/render/compositor.rs",
-      "ring3/desktop/render/horizon.rs"
-    ],
     "tools.desktop.window_style": [
       "ring3/desktop/style/chrome.rs",
       "ring3/desktop/style/graphite.rs",
@@ -1478,7 +1464,6 @@
     "tools.doom.doom_heap",
     "tools.doom.doom_iwad",
     "tools.desktop.test_cabina_delegate",
-    "tools.desktop.breeze_cursor",
     "tools.desktop.live_surface",
     "tools.desktop.surface_ipc",
     "tools.desktop.surface_rows",

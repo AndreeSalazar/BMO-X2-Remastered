@@ -1,6 +1,4 @@
 """Descarga fijada y conversor de una sola imagen Xcursor para Q35."""
-import os
-import re
 import struct
 import tarfile
 from urllib.request import urlopen
@@ -63,56 +61,3 @@ def cursor_rows(path):
     # Conservar x=4. La fila original y=1 pasa a coincidir con el clic.
     require(rows[0]==rows[14]==rows[15]==0 and any(rows[1:14]),"recorte perderia pixeles")
     return rows[1:14]
-
-
-DRAW = '''
-        self.breeze(seat.x as i32,y-seat.y as i32);
-    }
-
-    #[inline(never)]
-    fn breeze(&mut self,x:i32,row:i32) {
-        static ROWS: [u32;13] = include!("cursor.rs");
-        let Some(&bits)=ROWS.get(row as usize) else { return };
-        let mut left=x-4;
-        let mut pixels=bits;
-        while pixels!=0 {
-            let shade=pixels&3;
-            if shade!=0 {
-                if let Some(pixel)=self.line.get_mut(left as usize) {
-                    *pixel=if shade==1 {0x454545} else {0xf4f4f4};
-                }
-            }
-            left+=1;
-            pixels>>=2;
-        }
-    }
-}
-'''
-
-
-def overlay(folder, rows):
-    require(len(rows)==13 and all(0<=v<2**32 for v in rows),"mascara de puntero")
-    stage=folder/"breeze"
-    stage.mkdir()
-    (stage/"cursor.rs").write_text(repr(list(rows)),"ascii")
-    base=ROOT/"ring3/desktop"
-
-    def copy(path, relative, swaps):
-        origin=base/path
-        raw=origin.read_text("ascii")
-        def bind(match):
-            value=match[1]
-            chosen=swaps.get(value)
-            if not chosen:
-                chosen=os.path.relpath(origin.parent/value,stage).replace("\\","/")
-            return f'path = "{chosen}"'
-        out=re.sub(r'path\s*=\s*"([^"]+)"',bind,raw)
-        (stage/relative).write_text(out,"ascii",newline="\n")
-
-    copy("qemu/live.rs","reader.rs",{"../render/compositor.rs":"compositor.rs"})
-    copy("render/compositor.rs","compositor.rs",{"horizon.rs":"horizon.rs"})
-    source=(base/"render/horizon.rs").read_text("ascii")
-    marker="        // Punta en el pixel de seleccion."
-    require(source.count(marker)==1,"punto de sustitucion no unico")
-    (stage/"horizon.rs").write_text(source.split(marker,1)[0]+DRAW,"ascii",newline="\n")
-    return (stage/"reader.rs").relative_to(ROOT).as_posix()
