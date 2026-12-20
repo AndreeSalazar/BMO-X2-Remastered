@@ -872,6 +872,7 @@
       "ring3/desktop/qemu/text_glyph.rs",
       "ring3/input/text/src/keyboard.rs",
       "ring3/input/text/src/layout.rs",
+      "ring3/input/text/src/field.rs",
       "ring3/input/call.rs",
       "ring3/input/client.ld"
     ],

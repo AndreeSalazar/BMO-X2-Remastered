@@ -3,108 +3,19 @@
 #[path = "../../input/call.rs"]
 #[allow(dead_code)]
 mod call;
+#[path = "../../input/text/src/field.rs"]
+mod field;
 #[path = "../../input/text/src/keyboard.rs"]
 #[allow(dead_code)]
 mod keyboard;
 mod text_glyph;
 use call::{Reply, expect, request};
+use field::{Field, SIZE};
 use keyboard::{Edit, Layout, TextEvent, TextInput};
 
-const SIZE: usize = 36;
 const PAPER: u32 = 0x211733;
 const INK: u32 = 0xd8e3eb;
 const CYAN: u32 = 0x52f2ed;
-
-struct Field {
-    cells: [u16; SIZE],
-    len: u8,
-    at: u8,
-    anchor: u8,
-}
-
-impl Field {
-    fn range(&self) -> (u8, u8) {
-        (self.at.min(self.anchor), self.at.max(self.anchor))
-    }
-
-    fn event(&mut self, event: TextEvent) {
-        let (a, b) = self.range();
-        let (key, extend) = match event {
-            TextEvent::Insert(ch) => {
-                if ch as u32 <= 0xffff && (a != b || usize::from(self.len) < SIZE) {
-                    self.replace(a, b, Some(ch as u16));
-                }
-                return;
-            }
-            TextEvent::Edit { key, extend } => (key, extend),
-        };
-        match key {
-            Edit::SelectAll => {
-                self.anchor = 0;
-                self.at = self.len;
-                return;
-            }
-            Edit::Backspace if a != b => self.replace(a, b, None),
-            Edit::Delete => self.replace(a, if a != b { b } else { (a + 1).min(self.len) }, None),
-            Edit::Backspace if a != 0 => self.replace(a - 1, a, None),
-            Edit::Left => {
-                self.at = if !extend && a != b {
-                    a
-                } else {
-                    self.at.saturating_sub(1)
-                }
-            }
-            Edit::Right => {
-                self.at = if !extend && a != b {
-                    b
-                } else {
-                    (self.at + 1).min(self.len)
-                }
-            }
-            Edit::Home => self.at = 0,
-            Edit::End => self.at = self.len,
-            _ => return,
-        }
-        if !extend {
-            self.anchor = self.at;
-        }
-    }
-
-    // Desplazar solo dentro del arreglo local. Ningun puntero viene de IPC.
-    fn replace(&mut self, a: u8, b: u8, value: Option<u16>) {
-        let next = a + u8::from(value.is_some());
-        if next > b {
-            for src in (b..self.len).rev() {
-                let Some(v) = self.cells.get(src as usize).copied() else {
-                    return;
-                };
-                let Some(d) = self.cells.get_mut((src + next - b) as usize) else {
-                    return;
-                };
-                *d = v;
-            }
-        } else {
-            for src in b..self.len {
-                let Some(v) = self.cells.get(src as usize).copied() else {
-                    return;
-                };
-                let Some(d) = self.cells.get_mut((src + next - b) as usize) else {
-                    return;
-                };
-                *d = v;
-            }
-        }
-        if let Some(v) = value {
-            let Some(d) = self.cells.get_mut(a as usize) else {
-                return;
-            };
-            *d = v;
-        }
-        self.len = self.len + next - b;
-        self.at = next;
-        self.anchor = next;
-    }
-}
 
 #[inline(never)]
 fn note(slot: usize, value: u64) {
@@ -203,21 +114,19 @@ pub extern "C" fn start() -> ! {
                     _ => {}
                 }
                 text.focus(focused);
-                if !focused || word == 0x1002a || (word & !255 == 0x10100 && word != 0x1012a) {
+                // Una nueva transicion de teclado invalida la repeticion anterior.
+                if !focused || word >> 16 == 1 {
                     repeat = 0;
                 }
                 let mut edit = false;
                 text.word_latin(word, |event| {
-                    if word == 0x1012a
-                        && matches!(
-                            event,
-                            TextEvent::Edit {
-                                key: Edit::Backspace,
-                                ..
-                            }
-                        )
-                    {
-                        repeat = 7;
+                    if let TextEvent::Edit { key, extend } = event {
+                        repeat = match key {
+                            Edit::Backspace => 7,
+                            Edit::Left if extend => 15,
+                            Edit::Right if extend => 23,
+                            _ => 0,
+                        };
                     }
                     field.event(event);
                     edit = true;
@@ -233,18 +142,24 @@ pub extern "C" fn start() -> ! {
                 note(0, count);
             }
             Reply(-5, 0) if repeat != 0 => {
-                if field.at == 0 && field.anchor == 0 {
-                    repeat = 0;
-                } else if repeat == 1 {
-                    field.event(TextEvent::Edit {
+                if repeat & 7 != 1 {
+                    repeat -= 1;
+                    continue;
+                }
+                match repeat {
+                    1 if field.at != 0 || field.anchor != 0 => field.event(TextEvent::Edit {
                         key: Edit::Backspace,
                         extend: false,
-                    });
-                    draw(&field, rx, focused, false);
-                    state(&field, focused);
-                } else {
-                    repeat -= 1;
+                    }),
+                    9 if field.at != 0 => field.at -= 1,
+                    17 if field.at < field.len => field.at += 1,
+                    _ => {
+                        repeat = 0;
+                        continue;
+                    }
                 }
+                draw(&field, rx, focused, false);
+                state(&field, focused);
             }
             Reply(-5, 0) => {}
             Reply(-6, 0) => {

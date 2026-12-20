@@ -119,3 +119,39 @@ fachada Win32 puede reproducir el comportamiento del control que emule.
    fuente de respaldo, composicion de glifos y renderizado de color.
    El cuadro de prueba ocupa casi su pagina RX: no meter tablas Unicode
    ni fuentes completas ahi. Medir un servicio editable de Ring 3.
+
+## Integracion del editor al escritorio: lista de trabajo
+
+Principio: combinar en el mismo escritorio, no en el mismo componente.
+El escritorio es responsable del foco y del orden de los paneles; el
+editor es responsable de texto, cursor, seleccion, repeticion y deshacer.
+El compositor presenta la superficie concedida, no interpreta texto.
+Ring 0 conserva los contratos generales, sin reglas de idioma ni widgets.
+
+- [x] Campo de prueba en Ring 3: USB, escritura latina, seleccion por
+  Shift+flecha, Ctrl+A, reemplazo y borrado.
+- [x] Mantener Shift+izquierda/derecha extiende la seleccion en ambos
+  sentidos sin mover el ancla. Usa vencimientos del mismo WAIT que
+  Retroceso; no reinyecta informes HID. Soltar la flecha o Shift cancela.
+- [x] Extraer el estado del campo a field.rs sin lecturas USB ni dibujos.
+  Aun es una prueba acotada a celdas BMP; no es el editor final.
+- [ ] Definir la entrega a una app enfocada: id de superficie, generacion
+  de sesion, flanco de tecla y cambio de foco. Rechazar mensajes viejos.
+- [ ] Crear panel "Texto" en el perfil de apps, usando sus superficies
+  revocables. Prueba: escribir en Texto, cambiar a otro panel, comprobar
+  que no recibe teclas, volver y recuperar el texto sin teclas pegadas.
+- [ ] Repetir la prueba al cerrar y reabrir el editor; recuperar el foco
+  sin reiniciar el escritorio. CABINA puede registrar motivo y sesion,
+  pero no el contenido tecleado.
+- [ ] Ctrl+Retroceso y Ctrl+flecha por palabra; Shift+clic y arrastre;
+  inicio/fin por linea, desplazamiento y multilinea.
+- [ ] Copiar, cortar y pegar con consentimiento del campo y separacion
+  por sesion; deshacer/rehacer por operacion, no por repintado.
+- [ ] UTF-8 y limites UAX #29 en una app Ring 3 con espacio propio;
+  pruebas de emoji completo, marcas combinadas, ZWJ y banderas.
+- [ ] Selector de emoji, fuente de respaldo, entrada con IME y pruebas
+  de etiquetas, texto bidireccional y teclado fisico en metal.
+
+No se integra copiando el banco completo al compositor: este perfil
+mantiene el lector dentro de una pagina y no aporta un editor de
+documentos ni implementa todavia el panel en el escritorio principal.

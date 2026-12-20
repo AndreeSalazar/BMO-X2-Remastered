@@ -5,6 +5,7 @@ pub(super) enum Symbol {
     Dead(char),
 }
 
+#[inline(never)]
 pub(super) fn edit(k: u8, numeric: bool) -> Option<Edit> {
     use Edit::*;
     Some(match k {
@@ -29,6 +30,7 @@ pub(super) fn edit(k: u8, numeric: bool) -> Option<Edit> {
     })
 }
 
+#[inline(never)]
 pub(super) fn symbol(
     layout: Layout,
     k: u8,

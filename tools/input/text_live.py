@@ -129,6 +129,30 @@ def check(m, case, labels):
     pixels(case,m,expected[1:],(length-2,length-1))
     require(press(("x",))==state(length-1,length-1),"reemplazo de seleccion")
     pixels(case,m,expected[1:-1]+"x")
+    n=length-1
+    def hold(key, initial, anchor, advanced, release):
+        require(press(("+shift","+"+key))==state(n,initial,True,anchor),"seleccion inicial")
+        until=time.monotonic()+3
+        while time.monotonic()<until:
+            current=(stable()[1]>>8)&255
+            if advanced(current):
+                break
+            time.sleep(.02)
+        else:
+            raise ValueError("no se extendio la seleccion al mantener "+key)
+        stopped=press((release,))
+        at=(stopped>>8)&255
+        require(advanced(at) and stopped==state(n,at,True,anchor),"ancla o direccion de seleccion")
+        time.sleep(.6)
+        require(stable()[1]==stopped,"seleccion siguio al soltar "+release)
+        pixels(case,m,expected[1:-1]+"x",(min(at,anchor),max(at,anchor)))
+        if key=="left":
+            m.command("screendump",filename="seleccion.png",format="png")
+        press(("-shift" if release=="-"+key else "-"+key,))
+
+    hold("left",n-1,n,lambda at: at<=n-3,"-left")
+    require(press(("home",))==state(n,0),"reinicio al comienzo")
+    hold("right",1,0,lambda at: at>=3,"-shift")
     require(press(("+ctrl","a","-ctrl"))==state(length-1,length-1,True,0),"Ctrl+A")
     pixels(case,m,expected[1:-1]+"x",(0,length-1))
     require(press(("backspace",))==state(0,0),"borrar seleccion entera")
@@ -165,7 +189,9 @@ def check(m, case, labels):
     require(stable()[1]==unplugged,"Retroceso siguio con teclado desconectado")
     require(m.memory(H+labels["sent"])==m.memory(H+labels["received"])==count
             and m.memory(H+labels["last_fault"])==0,"balance del lector")
-    return dict(text=expected,after_delete=expected[1:],pixel_checks=10, select_all=True, selection_replace=True,
+    return dict(text=expected,after_delete=expected[1:],pixel_checks=12, select_all=True, selection_replace=True,
+                held_shift_left=True,held_shift_right=True,held_selection_stops_on_release=True,
+                selection_png_sha256=sha256((case/"seleccion.png").read_bytes()),
                 repeat=True, repeat_clears_field=True, repeat_stops_on_release_blur_and_unplug=True, words=count-3,frame_rgb_sha256=rendered,png_sha256=sha256((case/"texto.png").read_bytes()))
 
 
@@ -184,7 +210,7 @@ def main():
                 image_sha256=pin["image_sha256"],reader_bytes=pin["clients"]["reader"]["bytes"],
                 stack_bytes=json.loads(sites)["user"]["stack_bytes"],**stats)
     (folder/"report.json").write_text(json.dumps(report,indent=2)+"\n","ascii",newline="\n")
-    print("GREEN Q35: texto, seleccion y Retroceso sostenido en CPL3;",stats["words"],"flancos USB.")
+    print("GREEN Q35: texto, seleccion sostenida y Retroceso sostenido en CPL3;",stats["words"],"flancos USB.")
 
 
 if __name__=="__main__":
