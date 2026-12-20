@@ -76,38 +76,32 @@ pub(super) fn symbol(
         return Some(Char(ch));
     }
 
-    let pair = match layout {
-        Layout::Us => match k {
-            0x2d => ('-', '_'),
-            0x2e => ('=', '+'),
-            0x2f => ('[', '{'),
-            0x30 => (']', '}'),
-            0x31 | 0x32 | 0x64 => ('\\', '|'),
-            0x33 => (';', ':'),
-            0x34 => ('\'', '"'),
-            0x35 => ('\u{60}', '~'),
-            0x36 => (',', '<'),
-            0x37 => ('.', '>'),
-            0x38 => ('/', '?'),
-            _ => return None,
-        },
-        Layout::LatinAmerican => match k {
-            0x2d => ('\'', '?'),
-            0x2e => ('\u{bf}', '\u{a1}'),
-            0x2f => return Some(Dead(if shift { '\u{a8}' } else { '\u{b4}' })),
-            0x30 => ('+', '*'),
-            0x31 | 0x32 => ('}', ']'),
-            0x33 => return Some(Char(if shift ^ caps { '\u{d1}' } else { '\u{f1}' })),
-            0x34 => ('{', '['),
-            0x35 => ('|', '\u{b0}'),
-            0x36 => (',', ';'),
-            0x37 => ('.', ':'),
-            0x38 => ('-', '_'),
-            0x64 => ('<', '>'),
-            _ => return None,
-        },
+    if k == 0x64 {
+        return Some(Char(if layout == Layout::Us {
+            if shift { '|' } else { '\\' }
+        } else if shift {
+            '>'
+        } else {
+            '<'
+        }));
+    }
+    if layout == Layout::LatinAmerican {
+        if k == 0x2f {
+            return Some(Dead(if shift { '\u{a8}' } else { '\u{b4}' }));
+        }
+        if k == 0x33 {
+            return Some(Char(if shift ^ caps { '\u{d1}' } else { '\u{f1}' }));
+        }
+    }
+    let row: &[u8; 12] = match (layout, shift) {
+        (Layout::Us, false) => b"-=[]\\\\;'\x60,./",
+        (Layout::Us, true) => b"_+{}||:\"~<>?",
+        (Layout::LatinAmerican, false) => b"'\xbf +}} {|,.-",
+        (Layout::LatinAmerican, true) => b"?\xa1 *]] [\xb0;:_",
     };
-    Some(Char(if shift { pair.1 } else { pair.0 }))
+    row.get(k.checked_sub(0x2d)? as usize)
+        .copied()
+        .map(|byte| Char(char::from(byte)))
 }
 
 pub(super) fn compose(mark: char, ch: char) -> Option<char> {

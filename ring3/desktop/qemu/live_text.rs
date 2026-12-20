@@ -17,77 +17,112 @@ const CYAN: u32 = 0x52f2ed;
 
 struct Field {
     cells: [u16; SIZE],
-    len: usize,
-    at: usize,
+    len: u8,
+    at: u8,
+    anchor: u8,
 }
 
 impl Field {
+    fn range(&self) -> (u8, u8) {
+        (self.at.min(self.anchor), self.at.max(self.anchor))
+    }
+
     fn event(&mut self, event: TextEvent) {
-        let key = match event {
+        let (a, b) = self.range();
+        let (key, extend) = match event {
             TextEvent::Insert(ch) => {
-                if self.len < SIZE && (ch as u32) <= 0xffff {
-                    let mut i = self.len;
-                    while i > self.at {
-                        let Some(value) = self.cells.get(i - 1).copied() else {
-                            return;
-                        };
-                        let Some(dst) = self.cells.get_mut(i) else {
-                            return;
-                        };
-                        *dst = value;
-                        i -= 1;
-                    }
-                    let Some(dst) = self.cells.get_mut(self.at) else {
-                        return;
-                    };
-                    *dst = ch as u16;
-                    self.len += 1;
-                    self.at += 1;
+                if ch as u32 <= 0xffff && (a != b || usize::from(self.len) < SIZE) {
+                    self.replace(a, b, Some(ch as u16));
                 }
                 return;
             }
-            TextEvent::Edit { key, .. } => key,
+            TextEvent::Edit { key, extend } => (key, extend),
         };
         match key {
-            Edit::Left | Edit::Backspace if self.at != 0 => {
-                self.at -= 1;
-                if key == Edit::Backspace {
-                    self.delete();
+            Edit::SelectAll => {
+                self.anchor = 0;
+                self.at = self.len;
+                return;
+            }
+            Edit::Backspace if a != b => self.replace(a, b, None),
+            Edit::Delete => self.replace(a, if a != b { b } else { (a + 1).min(self.len) }, None),
+            Edit::Backspace if a != 0 => self.replace(a - 1, a, None),
+            Edit::Left => {
+                self.at = if !extend && a != b {
+                    a
+                } else {
+                    self.at.saturating_sub(1)
                 }
             }
-            Edit::Right if self.at < self.len => self.at += 1,
+            Edit::Right => {
+                self.at = if !extend && a != b {
+                    b
+                } else {
+                    (self.at + 1).min(self.len)
+                }
+            }
             Edit::Home => self.at = 0,
             Edit::End => self.at = self.len,
-            Edit::Delete => self.delete(),
-            _ => {}
+            _ => return,
+        }
+        if !extend {
+            self.anchor = self.at;
         }
     }
 
-    fn delete(&mut self) {
-        if self.at < self.len {
-            self.len -= 1;
-            let mut i = self.at;
-            while i < self.len {
-                let Some(value) = self.cells.get(i + 1).copied() else {
+    // Desplazar solo dentro del arreglo local. Ningun puntero viene de IPC.
+    fn replace(&mut self, a: u8, b: u8, value: Option<u16>) {
+        let next = a + u8::from(value.is_some());
+        if next > b {
+            for src in (b..self.len).rev() {
+                let Some(v) = self.cells.get(src as usize).copied() else {
                     return;
                 };
-                let Some(dst) = self.cells.get_mut(i) else {
+                let Some(d) = self.cells.get_mut((src + next - b) as usize) else {
                     return;
                 };
-                *dst = value;
-                i += 1;
+                *d = v;
             }
-            if let Some(dst) = self.cells.get_mut(self.len) {
-                *dst = 0;
+        } else {
+            for src in b..self.len {
+                let Some(v) = self.cells.get(src as usize).copied() else {
+                    return;
+                };
+                let Some(d) = self.cells.get_mut((src + next - b) as usize) else {
+                    return;
+                };
+                *d = v;
             }
         }
+        if let Some(v) = value {
+            let Some(d) = self.cells.get_mut(a as usize) else {
+                return;
+            };
+            *d = v;
+        }
+        self.len = self.len + next - b;
+        self.at = next;
+        self.anchor = next;
     }
 }
 
+#[inline(never)]
 fn note(slot: usize, value: u64) {
     unsafe { (0x402000 as *mut u64).add(slot).write_volatile(value) };
 }
 
+#[inline(never)]
+fn state(field: &Field, focused: bool) {
+    note(
+        3,
+        field.len as u64
+            | (field.at as u64) << 8
+            | (focused as u64) << 16
+            | (field.anchor as u64) << 24,
+    );
+}
+
+#[inline(never)]
 fn span(mut x: usize, end: usize, color: u32) {
     let dst = 0x402040 as *mut u32;
     while x < end {
@@ -96,6 +131,7 @@ fn span(mut x: usize, end: usize, color: u32) {
     }
 }
 
+#[inline(never)]
 fn glyph(x: usize, row: usize, code: u16, color: u32) {
     let bits = text_glyph::row(code, row);
     let mut col = 0;
@@ -107,6 +143,7 @@ fn glyph(x: usize, row: usize, code: u16, color: u32) {
     }
 }
 
+#[inline(never)]
 fn draw(field: &Field, rx: u64, focus: bool, full: bool) {
     let (start, stop) = if full { (0, 600) } else { (185, 235) };
     for y in start..stop {
@@ -114,19 +151,26 @@ fn draw(field: &Field, rx: u64, focus: bool, full: bool) {
         if (185..235).contains(&y) {
             let border = if focus { CYAN } else { 0x695c7e };
             span(64, 736, if y == 185 || y == 234 { border } else { PAPER });
-            if (195..222).contains(&y) {
-                let row = (y - 195) / 3;
-                for (i, code) in field.cells.iter().copied().take(field.len).enumerate() {
+            if (195..223).contains(&y) {
+                let row = (y - 195) / 4;
+                for (i, code) in field
+                    .cells
+                    .iter()
+                    .copied()
+                    .take(field.len as usize)
+                    .enumerate()
+                {
                     glyph(73 + i * 18, row, code, INK);
                 }
             }
             if focus && (198..222).contains(&y) {
-                let x = 70 + field.at * 18;
+                let x = 70 + field.at as usize * 18;
                 span(x, x + 2, CYAN);
             }
-        }
-        if y == 155 {
-            span(64, 736, CYAN);
+            if focus && y == 226 {
+                let (a, b) = field.range();
+                span(70 + a as usize * 18, 70 + b as usize * 18, CYAN);
+            }
         }
         expect(request(rx + 4, 8, y as u64, 1), 0);
     }
@@ -145,8 +189,10 @@ pub extern "C" fn start() -> ! {
         cells: [0; SIZE],
         len: 0,
         at: 0,
+        anchor: 0,
     };
-    let (mut count, mut focused, mut drawn) = (0u64, false, false);
+    let mut repeat = 0u8;
+    let (mut count, mut focused) = (0u64, false);
     loop {
         match request(rx, 1, 0, 0) {
             Reply(0, word) => {
@@ -157,30 +203,57 @@ pub extern "C" fn start() -> ! {
                     _ => {}
                 }
                 text.focus(focused);
+                if !focused || word == 0x1002a || (word & !255 == 0x10100 && word != 0x1012a) {
+                    repeat = 0;
+                }
                 let mut edit = false;
-                text.word(word, |event| {
+                text.word_latin(word, |event| {
+                    if word == 0x1012a
+                        && matches!(
+                            event,
+                            TextEvent::Edit {
+                                key: Edit::Backspace,
+                                ..
+                            }
+                        )
+                    {
+                        repeat = 7;
+                    }
                     field.event(event);
                     edit = true;
                 });
                 if word == 0x10003 || word == 0x20003 {
                     draw(&field, rx, false, true);
-                    drawn = true;
-                } else if drawn && (edit || old != focused) {
+                } else if edit || old != focused {
                     draw(&field, rx, focused, false);
                 }
                 count += 1;
                 note(2, word);
-                note(
-                    3,
-                    field.len as u64 | (field.at as u64) << 8 | (focused as u64) << 16,
-                );
+                state(&field, focused);
                 note(0, count);
             }
-            Reply(-5 | -6, 0) => {}
+            Reply(-5, 0) if repeat != 0 => {
+                if field.at == 0 && field.anchor == 0 {
+                    repeat = 0;
+                } else if repeat == 1 {
+                    field.event(TextEvent::Edit {
+                        key: Edit::Backspace,
+                        extend: false,
+                    });
+                    draw(&field, rx, focused, false);
+                    state(&field, focused);
+                } else {
+                    repeat -= 1;
+                }
+            }
+            Reply(-5, 0) => {}
+            Reply(-6, 0) => {
+                repeat = 0;
+            }
             Reply(-2, 0) if rx == 0x10005 => {
                 text.focus(false);
                 focused = false;
-                drawn = false;
+                repeat = 0;
                 rx = 0x20005;
             }
             _ => unsafe { core::arch::asm!("ud2", options(noreturn)) },

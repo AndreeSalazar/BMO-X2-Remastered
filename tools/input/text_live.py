@@ -41,28 +41,37 @@ def make(folder):
     return witnesses[0]
 
 
-def pixels(case, m, expected):
+def pixels(case, m, expected, selected=None):
     src=(ROOT/"ring3/desktop/qemu/text_glyph.rs").read_text("ascii")
     def table(name):
         start=src.index("=",src.index("const "+name+":"))+1
         return ast.literal_eval(src[start:src.index(";",start)].strip().removeprefix("&"))
     glyphs=dict(enumerate(table("ASCII"),32))
-    glyphs.update(zip(table("EXT_CODES"),table("EXT"),strict=True))
+    accents=dict(zip(table("EXT_CODES"),zip(table("EXT_BASE"),table("EXT_MARK"),strict=True),strict=True))
     m.command("screendump",filename="field.ppm")
     ppm=(case/"field.ppm").read_bytes()
     header=b"P6\n800 600\n255\n"
     require(ppm.startswith(header) and len(ppm)==len(header)+800*600*3,"pantalla")
     rgb=ppm[len(header):]
     for i in range(36):
-        cols=glyphs[ord(expected[i] if i<len(expected) else " ")]
-        bits=int.from_bytes(bytes(cols),"little")
-        for y in range(27):
+        code=ord(expected[i] if i<len(expected) else " ")
+        key,mark=accents.get(code,(code,0))
+        bits=glyphs[key]
+        for y in range(28):
+            row=y//4
+            ink=(((mark>>(3*row))&7) if row<2 else (
+                (bits>>(3*(6-row if mark==64 else row-2)))&7)) << 2
             for x in range(15):
-                row=y//3 if ord(expected[i] if i<len(expected) else " ")>=127 else y//3-2
-                mask=0 if row<0 else 1<<(5*row+4-x//3)
+                mask=ink & (16>>(x//3))
                 index=3*((195+y)*800+73+18*i+x)
-                want=b"\xd8\xe3\xeb" if bits&mask else b"\x21\x17\x33"
+                want=b"\xd8\xe3\xeb" if mask else b"\x21\x17\x33"
                 require(rgb[index:index+3]==want, f"pixel texto posicion {i}, {x},{y}")
+    if selected is not None:
+        a,b=selected
+        start=226*800*3
+        row=rgb[start:start+2400]
+        x1,x2=(70+18*a)*3,(70+18*b)*3
+        require(row[x1:x2]==b"\x52\xf2\xed"*(18*(b-a)),"subrayado de seleccion")
     return sha256(rgb)
 
 
@@ -104,18 +113,60 @@ def check(m, case, labels):
     blank=pixels(case,m,"")
     expected=EXPECTED.rstrip("\n")
     length=len(expected)
-    require(press(("f4",)+KEYS[:-1])==((1<<16)|(length<<8)|length),"destino de escritura")
+    def state(n, at, focus=True, anchor=None):
+        return n | (at<<8) | (int(focus)<<16) | ((at if anchor is None else anchor)<<24)
+
+    require(press(("f4",)+KEYS[:-1])==state(length,length),"destino de escritura")
     rendered=pixels(case,m,expected)
     require(rendered!=blank,"sin cambios de pantalla")
     m.command("screendump",filename="texto.png",format="png")
-    require(press(("home","delete"))==((1<<16)|(length-1)),"edicion desde inicio")
+    require(press(("home","delete"))==state(length-1,0),"edicion desde inicio")
     pixels(case,m,expected[1:])
-    require(press(("esc","z"))==(length-1),"edicion sin foco")
+    require(press(("esc","z"))==state(length-1,0,False),"edicion sin foco")
     pixels(case,m,expected[1:])
+    require(press(("f4","end","+shift","left","-shift"))==state(length-1,length-2,True,length-1),
+            "seleccion por desplazamiento")
+    pixels(case,m,expected[1:],(length-2,length-1))
+    require(press(("x",))==state(length-1,length-1),"reemplazo de seleccion")
+    pixels(case,m,expected[1:-1]+"x")
+    require(press(("+ctrl","a","-ctrl"))==state(length-1,length-1,True,0),"Ctrl+A")
+    pixels(case,m,expected[1:-1]+"x",(0,length-1))
+    require(press(("backspace",))==state(0,0),"borrar seleccion entera")
+    pixels(case,m,"")
+    press(("a","b","c","+backspace"))
+    end=time.monotonic()+3
+    while stable()[1]&255 and time.monotonic()<end:
+        time.sleep(.02)
+    require(press(("-backspace",))==state(0,0),"mantener no vacio el campo")
+    pixels(case,m,"")
+
+    sample="abcdefghijklmnopqr"
+    require(press(tuple(sample))==state(len(sample),len(sample)),"relleno")
+    require(press(("+backspace",))==state(len(sample)-1,len(sample)-1),"borrado inicial")
+    end=time.monotonic()+3
+    while stable()[1] & 255 > len(sample)-3 and time.monotonic()<end:
+        time.sleep(.025)
+    release=press(("-backspace",))
+    size=release&255
+    require(0<size<=len(sample)-3,"faltan repeticiones de Retroceso")
+    time.sleep(.5)
+    require(stable()[1]==release,"Retroceso siguio despues de soltar")
+    pixels(case,m,sample[:size])
+    press(("+backspace","esc"))
+    stopped=stable()[1]
+    time.sleep(.6)
+    require(stable()[1]==stopped and not (stopped&(1<<16)),"Retroceso siguio sin foco")
+    press(("-backspace", "f4", "+backspace"))
+    m.command("device_del",id="kbd")
+    count+=1
+    word,unplugged=stable()
+    require(word==0x1002a,"sin liberacion del teclado al desconectar")
+    time.sleep(.6)
+    require(stable()[1]==unplugged,"Retroceso siguio con teclado desconectado")
     require(m.memory(H+labels["sent"])==m.memory(H+labels["received"])==count
             and m.memory(H+labels["last_fault"])==0,"balance del lector")
-    return dict(text=expected,after_delete=expected[1:],pixel_checks=4,
-                words=count-3,frame_rgb_sha256=rendered,png_sha256=sha256((case/"texto.png").read_bytes()))
+    return dict(text=expected,after_delete=expected[1:],pixel_checks=10, select_all=True, selection_replace=True,
+                repeat=True, repeat_clears_field=True, repeat_stops_on_release_blur_and_unplug=True, words=count-3,frame_rgb_sha256=rendered,png_sha256=sha256((case/"texto.png").read_bytes()))
 
 
 def main():
@@ -133,7 +184,7 @@ def main():
                 image_sha256=pin["image_sha256"],reader_bytes=pin["clients"]["reader"]["bytes"],
                 stack_bytes=json.loads(sites)["user"]["stack_bytes"],**stats)
     (folder/"report.json").write_text(json.dumps(report,indent=2)+"\n","ascii",newline="\n")
-    print("GREEN Q35: texto y edicion visibles en CPL3;",stats["words"],"flancos USB.")
+    print("GREEN Q35: texto, seleccion y Retroceso sostenido en CPL3;",stats["words"],"flancos USB.")
 
 
 if __name__=="__main__":

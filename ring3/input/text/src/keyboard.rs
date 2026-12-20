@@ -10,6 +10,7 @@ pub enum Layout {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Edit {
     Backspace,
+    SelectAll,
     Delete,
     Left,
     Right,
@@ -74,7 +75,21 @@ impl TextInput {
         }
     }
 
-    pub fn key(&mut self, usage: u8, down: bool, mut emit: impl FnMut(TextEvent)) {
+    /// Entrada de una vista de distribucion fija. No se aplica a otros consumidores.
+    pub fn word_latin(&mut self, word: u64, emit: impl FnMut(TextEvent)) {
+        if word == 0x40000 {
+            self.reset_session();
+        }
+        if word & !0x1ff == 0x10000 {
+            self.mapped(Layout::LatinAmerican, word as u8, word & 0x100 != 0, emit);
+        }
+    }
+
+    pub fn key(&mut self, usage: u8, down: bool, emit: impl FnMut(TextEvent)) {
+        self.mapped(self.layout, usage, down, emit);
+    }
+
+    fn mapped(&mut self, layout: Layout, usage: u8, down: bool, mut emit: impl FnMut(TextEvent)) {
         if !self.focused || usage < 4 {
             return;
         }
@@ -91,8 +106,16 @@ impl TextInput {
 
         let mods = self.held[3] >> 32;
         let shift = mods & 0x22 != 0;
-        let altgr = mods & 0x40 != 0 && self.layout == Layout::LatinAmerican;
-        // Ctrl, Super y Alt izquierdo quedan para atajos. En US, RAlt tambien.
+        let altgr = mods & 0x40 != 0 && layout == Layout::LatinAmerican;
+        if mods & 0xdd == mods & 0x11 && mods & 0x11 != 0 && usage == 4 {
+            self.accent = None;
+            emit(TextEvent::Edit {
+                key: Edit::SelectAll,
+                extend: false,
+            });
+            return;
+        }
+        // Los otros atajos no producen texto.
         if mods & 0x9d != 0 || (mods & 0x40 != 0 && !altgr) {
             self.accent = None;
             return;
@@ -119,8 +142,7 @@ impl TextInput {
             emit(TextEvent::Edit { key, extend: shift });
             return;
         }
-        let Some(symbol) = layout::symbol(self.layout, usage, shift, self.caps, self.num, altgr)
-        else {
+        let Some(symbol) = layout::symbol(layout, usage, shift, self.caps, self.num, altgr) else {
             return;
         };
         match symbol {

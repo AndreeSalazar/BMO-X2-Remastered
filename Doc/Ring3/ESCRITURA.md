@@ -40,7 +40,14 @@ ejecucion del servicio de escritura dentro del invitado ni USB en metal.
 
 `python -B -m tools text_live --show` abre un perfil de prueba separado.
 F4 enfoca; Esc o Super quitan el foco. El campo admite 36 caracteres,
-insercion, borrado, flechas izquierda/derecha e Inicio/Fin. No agrega
+insercion, Supr, Retroceso, flechas izquierda/derecha e Inicio/Fin.
+Shift con flechas o Inicio/Fin extiende la seleccion; Ctrl+A selecciona
+todo. Una tecla de borrado quita la seleccion de una vez, y escribir la
+reemplaza. Mantener Retroceso borra primero un caracter, comienza a
+repetir despues de siete vencimientos del WAIT de 50 ms y repite por
+cada vencimiento posterior sin sondeo activo. Se cancela al llegar al
+inicio, soltar Retroceso, perder el foco o retirar el teclado. Los
+tiempos son nominales para periodos sin otra entrada. No agrega
 un editor a Doom ni al escritorio principal. Usa el contrato de filas
 existente, con una pagina RX para el lector y el limite del lector
 generado al enlazar. El controlador USB y el resto del codigo supervisor

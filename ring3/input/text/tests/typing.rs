@@ -113,3 +113,21 @@ fn accent_can_be_cancelled_or_printed_literally() {
         ]
     );
 }
+
+#[test]
+fn ctrl_a_is_a_selection_command_not_text_or_altgr() {
+    let mut t = TextInput::new(Layout::LatinAmerican);
+    let mut out = Vec::new();
+    t.focus(true);
+    t.key(0xe0, true, |e| out.push(e));
+    tap(&mut t, 4, &mut out);
+    t.key(0xe6, true, |e| out.push(e));
+    tap(&mut t, 4, &mut out);
+    assert_eq!(
+        out,
+        [TextEvent::Edit {
+            key: Edit::SelectAll,
+            extend: false
+        }]
+    );
+}
