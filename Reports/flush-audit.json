@@ -1,0 +1,74 @@
+{
+  "state": "qemu",
+  "profile": "ryzen_recovery",
+  "files": {
+    "entry.elf": "5860225b1923657778204b532d3636bc2662228e8edb7407c6f470102d2d2f71",
+    "BOOTX64.EFI": "fd626947031dda41f0c2f972c17d0efa8d703a4ca8098dbf10b9af55da564c68",
+    "limine.conf": "96d7b3eef195ff7183201c79cb948f3911ee539666b7c98d695bea5fe74d93e0"
+  },
+  "cases": {
+    "missing_flush": {
+      "sha256": "32d2039c5467e4c79652b15598c5e5e06d0dc68150808153a634d290fb76366c",
+      "stage": "7",
+      "generation": 1,
+      "launch": 2,
+      "epoch": 0,
+      "by_lapic": [
+        1,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "stale_flush": {
+      "sha256": "e026fa9214c3844d7b477a00c48780579380c1160c44a20aa5f4559f0e6341ca",
+      "stage": "8",
+      "generation": 2,
+      "launch": 3,
+      "epoch": 262144,
+      "by_lapic": [
+        2,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "normal": {
+      "sha256": "5860225b1923657778204b532d3636bc2662228e8edb7407c6f470102d2d2f71",
+      "stage": "9",
+      "generation": 2,
+      "launch": 3,
+      "epoch": 262144,
+      "by_lapic": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ]
+    }
+  }
+}

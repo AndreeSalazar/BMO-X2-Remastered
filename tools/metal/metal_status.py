@@ -1,0 +1,59 @@
+"""Semaforo de ensayo 0.2. Lee el medio sin modificar el arranque."""
+import argparse
+import json
+from pathlib import Path
+
+from tools.amd.master_compare import LOADER, menu_reference, references
+from tools.platform.platform_contract import ROOT, require, sha256
+
+
+def media(root):
+    root = root.resolve(strict=True)
+    active = root/"EFI/BMO-X2"
+    def digest(p):
+        require(p.resolve().is_relative_to(root),"ruta fuera del medio")
+        return sha256(p.read_bytes()) if p.is_file() else None
+    files = {name:digest(active/name) for name in ("BOOTX64.EFI","limine.conf","entry.elf")}
+    menu = menu_reference(references())
+    if all(digest(active/"BOOTX64.EFI" if path==LOADER else active/path if path=="limine.conf"
+                  else root/path)==wanted for path,wanted in menu.items()):
+        return "Menu PAUSE / REPOSO. El menu no selecciona entry.elf."
+    recovery = json.loads((ROOT/"Reports/ryzen-recovery.json").read_bytes())
+    if files==recovery["files"]:
+        return "Sonda 05. Verificar topologia con rust_probe --recovery --preflight --media."
+    return "Contenido desconocido o incompleto. Conservar el medio."
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--media",type=Path,help="Raiz de volumen, solo lectura")
+    args = parser.parse_args()
+    if args.media:
+        print("EFI/BMO-X2",media(args.media))
+    data = json.loads((ROOT/"Reports/closure.json").read_bytes())
+    print("Cierre registrado",data["profile"],data["state"],data["image_sha256"])
+    manifest = json.loads((ROOT/"kernel/manifest.json").read_bytes())
+    local = json.loads((ROOT/"Reports/retirement.json").read_bytes())
+    gate = json.loads((ROOT/"Reports/topology-gate.json").read_bytes())
+    require(data["image_sha256"]==manifest["unified"]["image_sha256"],"cierre desactualizado")
+    for profile,proof in local["profiles"].items():
+        require(proof["base_sha256"]==gate["profiles"][profile]["image_sha256"]
+                ==manifest[profile]["image_sha256"],"perfiles de prueba distintos")
+        print(profile,"CPU ejecutoras registradas",proof["executors"],"en reposo",len(proof["parked"]))
+    usb = gate["reference"]["usb_b"]
+    print("USB B, miembros sin ACS verificado",usb["acs_incomplete"])
+    if not local["remote_ack_verified"]:
+        print("Falta acuse remoto en el perfil con USB.")
+    if not usb["isolated"]:
+        print("Falta demostrar aislamiento o concesion exclusiva del grupo.")
+    for name in data["blockers"]:
+        print("Pendiente",name)
+    # No hay verificador de instalacion para una sonda integrada 0.2.
+    # Ni un JSON editado ni el exito en QEMU pueden autorizar escritura.
+    print("ROJO 0.2. Falta una sonda integrada para Ryzen verificada antes del arranque.")
+    print("Conservar la EFI actual. No instalar unified, parked ni quarantine.")
+    raise SystemExit(2)
+
+
+if __name__=="__main__":
+    main()

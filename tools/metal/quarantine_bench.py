@@ -18,6 +18,9 @@ from tools.metal.usb_b_controls import group
 REPORT = ROOT/"Reports/quarantine.json"
 SCREEN = REPORT.with_suffix(".png")
 PREFIX = "usb_b_fence"
+# Mismo recuento con otra funcion, extremo de la ranura y grupo minimo.
+OTHER_GROUPS = {PREFIX+"_replace_one":[0,2,3,4], PREFIX+"_replace_four":[0,1,2,3],
+                PREFIX+"_last":[0,1,3,4,7], PREFIX+"_minimal":[0,3]}
 PORT = "pcie-root-port 00:05.0"
 ORDER = [PORT,"pci-testdev 01:00.0","pci-testdev 01:00.1","qemu-xhci 01:00.3","pci-testdev 01:00.4"]
 CLOSE = ["pci_cfg_write "+name+" @0x4 <- 0x400" for name in ORDER]
@@ -60,6 +63,7 @@ def probes(image, labels):
     cases = {k:base[k] for k in ("no_fb","no_ivrs","bad_pin","guard")}
     cases.update({PREFIX:(image,"9"), PREFIX+"_extra":(image,"7"), PREFIX+"_missing":(image,"7"),
                   PREFIX+"_unmarked":(image,"5"), PREFIX+"_bad_index":base["bad_index"]})
+    cases.update(dict.fromkeys(OTHER_GROUPS,(image,"7")))
     # Sustituir unicamente la condicion esperada o la fuente de una lectura.
     # Sin alterar destinos, escrituras, limites de recorrido ni habilitar DMA.
     def patch(name,label,delta,old,new,status):
@@ -105,6 +109,7 @@ def check(name,row,image,status):
         functions.append(4)
     if name==PREFIX+"_extra":
         functions.append(5)
+    functions = OTHER_GROUPS.get(name,functions)
     require(row["children"]==functions,"topologia")
     command = [7]*7
     ops = []

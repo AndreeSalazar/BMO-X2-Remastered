@@ -4,6 +4,8 @@
 
 ## Por donde empezar
 
+[Plan de maduracion, limpieza y versiones con SUPER GRAFO](Arquitectura/MADURACION.md)
+
 1. Revisar la [evidencia del Ryzen](Metal/SONDA-RUST.md). La foto
    corresponde a una sonda de dos sesiones, sin dispositivos.
 2. Seguir el [contrato de servicios](Ring3/RESIDENTE.md) para probar
@@ -35,6 +37,7 @@ primer BMO-X2 son antecedentes externos al proyecto.
 - [Plataforma antes del primer IRQ fisico](Arquitectura/PLATAFORMA.md)
 - [Ring 0 minimo](Arquitectura/RING0.md)
 - [Entrada y servicios en una imagen Q35](Arquitectura/UNIFICADO.md)
+- [Topologia 0.2 con doce CPU y USB B](Arquitectura/TOPOLOGIA-02.md)
 
 ## Procesadores y SMP
 

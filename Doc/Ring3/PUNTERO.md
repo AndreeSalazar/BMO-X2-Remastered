@@ -6,15 +6,15 @@ No se necesita cambiar Ring 0 ni el contrato xHCI.
 
 ## Lo que ya funciona
 
-- [horizon.rs](../ring3/desktop/render/horizon.rs) pinta la flecha actual:
+- [horizon.rs](../../ring3/desktop/render/horizon.rs) pinta la flecha actual:
   16 filas, acento menta y centro oscuro, punta en la coordenada exacta
-  de clic. [spaces.rs](../ring3/desktop/workspace/spaces.rs) conserva la
+  de clic. [spaces.rs](../../ring3/desktop/workspace/spaces.rs) conserva la
   posicion y el panel por espacio, y acota al rectangulo de pantalla.
-- [damage.rs](../ring3/desktop/surface/damage.rs) une las filas del dibujo
+- [damage.rs](../../ring3/desktop/surface/damage.rs) une las filas del dibujo
   viejo y nuevo al moverlo. Con altura 16 las dos bandas suman como
   maximo 32 filas, no un cuadro completo. Es recuento de filas, no
   medicion de latencia ni de consumo.
-- [pointer_qemu.py](../tools/desktop/pointer_qemu.py) ya coteja bordes,
+- [pointer_qemu.py](../../tools/desktop/pointer_qemu.py) ya coteja bordes,
   clics sobre paneles, huecos que no responden, posiciones por espacio,
   y retirada y reconexion del raton.
 

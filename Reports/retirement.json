@@ -1,0 +1,91 @@
+{
+  "state": "qemu",
+  "remote_ack_verified": false,
+  "metal": false,
+  "profiles": {
+    "unified": {
+      "base_sha256": "7640d61aed2012014085a03f1e657e649f2167796dbb687150af361962e9221f",
+      "qemu": "QEMU emulator version 11.1.0 (v11.1.0-12130-ge470268ff4)",
+      "blocks": [
+        3104,
+        3138,
+        3155,
+        3161,
+        1174
+      ],
+      "executors": [
+        0
+      ],
+      "parked": [],
+      "terminal_handles": 0,
+      "terminal_user_leaves": 0,
+      "terminal_dma_leaves": 0,
+      "cases": {
+        "reader_dma": {
+          "image_sha256": "607fe2311bd03eb79deed9c25de7dfaa4f99774d5b5b7f265a723a22c9e3ea89",
+          "debug": "KPZ"
+        },
+        "reader_spin": {
+          "image_sha256": "37a7ac45e9c031ed45a115b55166bc0e73f0a6c2bc7aa5c29996c9be6618ddb9",
+          "debug": "KZ"
+        },
+        "driver_spin": {
+          "image_sha256": "0decbbfca59c9fa9c9dc42ce0042964b7202258951bcfdfb20d68a69807cc9ba",
+          "debug": "KFQZ"
+        },
+        "no_receipt": {
+          "image_sha256": "a1c60e02fee559bd8bebb99c9ecacf37abf16a027249de82af520f99df871d73",
+          "debug": "KDZ"
+        }
+      }
+    },
+    "parked": {
+      "base_sha256": "43ec22e0bb7060e53a453b9ca52a8d72b9129d3486c9e5373f5d66847980d919",
+      "qemu": "QEMU emulator version 11.1.0 (v11.1.0-12130-ge470268ff4)",
+      "blocks": [
+        3110,
+        3144,
+        3161,
+        3167,
+        1180
+      ],
+      "executors": [
+        0
+      ],
+      "parked": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "terminal_handles": 0,
+      "terminal_user_leaves": 0,
+      "terminal_dma_leaves": 0,
+      "cases": {
+        "reader_dma": {
+          "image_sha256": "b860bdbff403329b5ec3a48c770f15413e42101168a3a8a88d9ccae21008218d",
+          "debug": "KPZ"
+        },
+        "reader_spin": {
+          "image_sha256": "02486f6894ecc68b70b6d36564e1611b1db7552d6a87e40939def1f7673f08c5",
+          "debug": "KZ"
+        },
+        "driver_spin": {
+          "image_sha256": "7bdd633a3f7ba70597990b266225032340e1a17fb6d74fb4bdd683390533cc41",
+          "debug": "KFQZ"
+        },
+        "no_receipt": {
+          "image_sha256": "7721aa6b2bfb418ca8ff215620a43e38a8a713f7f46302d4e2ec30fc79281318",
+          "debug": "KDZ"
+        }
+      }
+    }
+  }
+}

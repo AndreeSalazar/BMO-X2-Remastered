@@ -44,7 +44,13 @@ def configure(args, name, bridge=False):
             # Un puerto, funciones 0,1,3,4 como la rama fisica. Sin passthrough.
             args[index+2] = args[index+2].replace("addr=00.0","addr=00.3")
             args[index+1:index+1] = ["-device","pci-testdev,bus=port1,addr=00.0,multifunction=on,id=fn0"]
-            for fn in ([1] if name in ("usb_b_missing","usb_b_fence_missing") else [1,4,5] if name in ("usb_b_extra","usb_b_fence_extra") else [1,4]):
+            siblings = {
+                "usb_b_missing":[1], "usb_b_fence_missing":[1],
+                "usb_b_extra":[1,4,5], "usb_b_fence_extra":[1,4,5],
+                "usb_b_fence_replace_one":[2,4], "usb_b_fence_replace_four":[1,2],
+                "usb_b_fence_last":[1,4,7], "usb_b_fence_minimal":[],
+            }
+            for fn in siblings.get(name,[1,4]):
                 args.extend(["-device",f"pci-testdev,bus=port1,addr=00.{fn},id=fn{fn}"])
         if name == "shared_group":
             args[index+2] += ",multifunction=on"

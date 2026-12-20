@@ -81,13 +81,13 @@ def build_recovery_demo(folder,image,original_labels):
     return cases[0]
 
 
-def build_night(folder,graphite_atlas=None):
+def build_session(folder,**options):
     base=json.loads((ROOT/"Reports/apps-baseline.json").read_bytes())
     seq=[]
     for name in ("first","repeat"):
         stage=folder/name
         stage.mkdir()
-        image,clients,labels=assemble(stage,apps=True,night=True,graphite_atlas=graphite_atlas)
+        image,clients,labels=assemble(stage,apps=True,**options)
         pin,sites=analyze(image,clients,labels,dependencies(stage))
         unchanged_kernel(image,base)
         seq.append((image,labels,pin,json.loads(sites)["user"]["stack_bytes"]))
@@ -95,10 +95,16 @@ def build_night(folder,graphite_atlas=None):
     return seq[0]
 
 
+def check_session(stats):
+    require(0 < stats["events"] == stats["sent"] == stats["received"]
+            and stats["last_fault"] == stats["expired"] == 0
+            and stats["debug"] == "K" and stats["idle_ticks"] > 0
+            and stats["irq_count"] > 0, "continuidad de la sesion")
+
+
 def primary_session(folder,show=False,fetch=False,breeze=False):
     from tools.desktop.graphite_font import prepare_script_labels
     atlas,font_sha=prepare_script_labels(folder,fetch)
-    base=json.loads((ROOT/"Reports/apps-baseline.json").read_bytes())
     cursor=None
     rows=None
     if breeze:
@@ -110,16 +116,7 @@ def primary_session(folder,show=False,fetch=False,breeze=False):
         # Las columnas 0..3 son transparentes; x=4 es el punto de clic.
         cursor.write_text(repr([r>>8 for r in rows]),"ascii")
         (folder/"GPL-BreezeX.txt").write_bytes((resources/"LICENSE").read_bytes())
-    candidates=[]
-    for name in ("first","repeat"):
-        stage=folder/name
-        stage.mkdir()
-        image,clients,labels=assemble(stage,apps=True,desktop_session=atlas,session_cursor=cursor)
-        pin,sites=analyze(image,clients,labels,dependencies(stage))
-        unchanged_kernel(image,base)
-        candidates.append((image,labels,pin,json.loads(sites)["user"]["stack_bytes"]))
-    require(candidates[0][:2]==candidates[1][:2],"enlace de sesion distinto")
-    image,l,pin,stack=candidates[0]
+    image,l,pin,stack=build_session(folder,desktop_session=atlas,session_cursor=cursor)
     if show:
         boot(folder/"live",image,None,interactive=True,
              interactive_title="BMO-X2_R / Arranque_Principal / Q35",main_config=True)
@@ -130,8 +127,7 @@ def primary_session(folder,show=False,fetch=False,breeze=False):
     require(installed==(ROOT/"kernel/boot/arranque_principal.conf").read_bytes() and
             [row for row in installed.splitlines() if row.startswith(b"/")]==[b"/Arranque_Principal"],
             "el menu debe contener solo Arranque_Principal")
-    require(stats["events"]==stats["sent"]==stats["received"] and not stats["last_fault"]
-            and stats["debug"]=="K" and stats["idle_ticks"]>0,"continuidad de la sesion")
+    check_session(stats)
     report=dict(state="qemu",same_boot=True,entry="Arranque_Principal",image_sha256=sha256(image),
                 cursor="BreezeX Dark local" if breeze else "Menta",clients=pin["clients"], stack_bytes=stack,font_atlas_sha256=font_sha,**stats)
     (folder/"report.json").write_text(json.dumps(report,indent=2)+"\n","ascii",newline="\n")
@@ -173,13 +169,12 @@ def main():
         if args.graphite:
             from tools.desktop.graphite_font import prepare
             atlas,font_sha=prepare(folder,args.fetch_fonts)
-        image,l,pin,stack=build_night(folder,atlas)
+        image,l,pin,stack=build_session(folder,night=True,graphite_atlas=atlas)
         if args.show:
             boot(folder/"live",image,None,interactive=True,interactive_title="BMO-X2_R / Escritorio "+title)
             return
         stats=boot(folder/theme,image,lambda m,c,p:exercise(m,c,p,l,theme))
-        require(stats["events"]==stats["sent"]==stats["received"] and not stats["last_fault"]
-                and stats["debug"]=="K" and stats["idle_ticks"]>0,"continuidad del escritorio Noche")
+        check_session(stats)
         report=dict(state="qemu",style=title,clients=pin["clients"],stack_bytes=stack,font_atlas_sha256=font_sha,**stats)
         (folder/"report.json").write_text(json.dumps(report,indent=2)+"\n","ascii",newline="\n")
         print("GREEN Q35",title,": foco, hover, controles y espacios conservan su estado.")

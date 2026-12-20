@@ -32,3 +32,12 @@
 - Verde exige evidencia del perfil. Amarillo declara incertidumbre y
   rojo bloquea el uso afectado. No deducir vatios ni grados de CPU o TDP.
 - No se publica un byte sin verificador, manifiesto y evidencia reproducible.
+
+## Continuidad con SUPER GRAFO
+
+- Al iniciar y al terminar, ejecutar `python -B SQGrafo/sync.py` desde la raiz.
+  Revisar las marcas con vigencia revisar o ausente contra las fuentes.
+- Al cambiar el siguiente paso, usar `python -B SQGrafo/sync.py --next "paso verificable" --path ruta`.
+  Guardar solo contexto tecnico. El gancho post-commit local actualiza el estado.
+- Ver SQGrafo/README.md. Si falta SUPER GRAFO, seguir con Git y Reports.
+  Una alerta del grafo es una pista. La evidencia de cada perfil manda.

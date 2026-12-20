@@ -1,0 +1,82 @@
+"""Casos adversos de identidad y observacion sin arrancar QEMU."""
+import struct
+import unittest
+
+from tools.amd.flush_audit import snapshot
+from tools.amd.retirement import trace_users
+from tools.platform.platform_contract import H, PAGE
+
+from tools.amd.parked_bench import topology
+from tools.amd.topology_gate import identities, read
+from tools.input.input_bench import verify_rejection
+
+
+class CpuMonitor:
+    def __init__(self):
+        self.ids = list(range(12))
+
+    def command(self, name, **args):
+        if name=="query-cpus-fast":
+            return [{"cpu-index":i,"qom-path":str(i),
+                     "props":{"socket-id":0,"core-id":i//2,"thread-id":i%2}}
+                    for i in reversed(range(12))]
+        if name!="qom-get" or args["property"]!="apic-id":
+            raise AssertionError(name)
+        return self.ids[int(args["path"])]
+
+
+class TopologyTest(unittest.TestCase):
+    def test_indices_do_not_replace_ids(self):
+        m = CpuMonitor()
+        self.assertEqual(topology(m),list(range(12)))
+        for first,second in ((0,0),(1,0),(0,True),(0,12)):
+            m.ids[:2] = first,second
+            with self.subTest(ids=m.ids[:2]), self.assertRaises(ValueError):
+                topology(m)
+
+    def test_independent_masks(self):
+        host = read("amd-mp")["host"]
+        probe = read("metal-ff64e32")["observed"]
+        variant = read("parked")
+        self.assertEqual(identities(host,probe,variant),list(range(12)))
+        for key,pair in (("mp_ready",["FFF","FFE"]),("mask_io",["7FF","2"]),
+                         ("done_error",["FFF","0"]),("done_error",["FFE","1"])):
+            with self.subTest(field=key,values=pair), self.assertRaises(ValueError):
+                identities(host,dict(probe,**{key:pair}),variant)
+        with self.assertRaises(ValueError):
+            identities(host,probe,dict(variant,ap_ids=[1]*11))
+        with self.assertRaises(ValueError):
+            identities(dict(host,madt_order=[0]*12),probe,variant)
+
+    def test_missing_or_active_trace(self):
+        start = "amdvi_iotlb_reset IOTLB\n"
+        verify_rejection(start)
+        with self.assertRaises(ValueError):
+            verify_rejection("")
+        for op in ("devtab_inval","pages_inval","translation_result","page_fault","mmio_write"):
+            with self.subTest(op=op), self.assertRaises(ValueError):
+                verify_rejection(start+"amdvi_"+op+" data\n")
+
+    def test_each_cpu_must_confirm(self):
+        slots = PAGE+480
+        ram = bytearray(28*PAGE)
+        for cpu in range(12):
+            struct.pack_into("<I",ram,slots+cpu*PAGE+192,cpu)
+            struct.pack_into("<I",ram,slots+cpu*PAGE+156,2)
+        for offset,value in ((176,3),(180,2),(228,0x40000)):
+            struct.pack_into("<I",ram,slots+offset,value)
+        snapshot(ram,slots,"normal")
+        for cpu in range(12):
+            for offset,value in ((156,0),(156,1),(192,(cpu+1)%12)):
+                bad = ram.copy()
+                struct.pack_into("<I",bad,slots+cpu*PAGE+offset,value)
+                with self.subTest(cpu=cpu,field=offset,value=value), self.assertRaises(ValueError):
+                    snapshot(bad,slots,"normal")
+
+    def test_retirement_order(self):
+        points = [10,40,57,63,90]
+        lines = [f"Trace 0: a [0/{H+pc:x}/0/0] " for pc in points]
+        trace_users("\n".join(lines),points)
+        for bad in (lines[:2]+lines[3:],lines[::-1],lines+[lines[0].replace("Trace 0","Trace 1")]):
+            with self.assertRaises(ValueError):
+                trace_users("\n".join(bad),points)

@@ -11,18 +11,18 @@
 ## Que puede ejecutarse hoy
 
 - En el anfitrion, [lib.rs](desktop/lib.rs) delega el paisaje a
-  [skyline](desktop/skyline.rs), la tipografia a [typeface](desktop/typeface.rs)
-  y la publicacion a [frame](desktop/frame.rs). Los buffers los aporta
+  [skyline](desktop/render/skyline.rs), la tipografia a [typeface](desktop/render/typeface.rs)
+  y la publicacion a [frame](desktop/render/frame.rs). Los buffers los aporta
   el banco. No se asigna memoria desde el compositor.
-- En Q35, [transfer](desktop/transfer.rs) usa [tile](desktop/tile.rs)
+- En Q35, [transfer](desktop/surface/transfer.rs) usa [tile](desktop/surface/tile.rs)
   y la [puerta comun](input/call.rs) para cotejar una muestra entre dos
   procesos. El cliente reemplaza al de calculo en el mismo banco residente.
   El compositor completo y el controlador USB no se enlazan en esta imagen.
-- En la variante [surface](desktop/surface.rs) los servicios intercambian
-  una pagina de RAM. El [dibujo regional](desktop/region.rs) se valida
+- En la variante [surface](desktop/surface/surface.rs) los servicios intercambian
+  una pagina de RAM. El [dibujo regional](desktop/render/region.rs) se valida
   por separado en host. Ver [reglas y medidas](../Doc/Ring3/SUPERFICIE.md).
-- En [display](desktop/display.rs), un BSP alterna productor y receptor
-  para completar 475 bloques. La [intro](desktop/intro.rs) anima la
+- En [display](desktop/qemu/display.rs), un BSP alterna productor y receptor
+  para completar 475 bloques. La [intro](desktop/render/intro.rs) anima la
   misma superficie en 64 cuadros antes del reposo final.
   Ver [captura y medidas](../Doc/Ring3/ESCRITORIO-QEMU.md).
 - En el Ryzen, la [04B](../Reports/metal-4e53616.json) confirma dos

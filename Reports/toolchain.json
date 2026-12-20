@@ -4,6 +4,7 @@
     "audio_delegate": "tools.amd.audio_delegate",
     "audio_pair": "tools.amd.audio_pair",
     "cabina_audio": "tools.amd.cabina_audio",
+    "flush_audit": "tools.amd.flush_audit",
     "frame_bands_smp": "tools.amd.frame_bands_smp",
     "local_bench": "tools.amd.local_bench",
     "master_bench": "tools.amd.master_bench",
@@ -15,6 +16,7 @@
     "pair_bench": "tools.amd.pair_bench",
     "parked_bench": "tools.amd.parked_bench",
     "resident_bench": "tools.amd.resident_bench",
+    "retirement": "tools.amd.retirement",
     "rust_probe": "tools.amd.rust_probe",
     "ryzen_bench": "tools.amd.ryzen_bench",
     "ryzen_inventory": "tools.amd.ryzen_inventory",
@@ -22,6 +24,7 @@
     "test_audio_delegate_source": "tools.amd.test_audio_delegate_source",
     "test_master_compare": "tools.amd.test_master_compare",
     "test_ryzen": "tools.amd.test_ryzen",
+    "topology_gate": "tools.amd.topology_gate",
     "check_boot": "tools.boot.check_boot",
     "diagnostic": "tools.boot.diagnostic",
     "wake": "tools.boot.wake",
@@ -69,6 +72,7 @@
     "typing_bench": "tools.input.typing_bench",
     "metal_bench": "tools.metal.metal_bench",
     "metal_host": "tools.metal.metal_host",
+    "metal_status": "tools.metal.metal_status",
     "quarantine_bench": "tools.metal.quarantine_bench",
     "usb_b_bench": "tools.metal.usb_b_bench",
     "cabina_hw": "tools.platform.cabina_hw",
@@ -136,6 +140,14 @@
     "tools.amd.cabina_audio": [
       "tools.amd.audio_pair_game",
       "tools.amd.audio_pair_stream",
+      "tools.platform.platform_contract"
+    ],
+    "tools.amd.flush_audit": [
+      "tools.amd.pair_bench",
+      "tools.amd.recovery_checks",
+      "tools.amd.resident_bench",
+      "tools.amd.rust_probe",
+      "tools.input.input_bench",
       "tools.platform.platform_contract"
     ],
     "tools.amd.frame_bands_layout": [
@@ -248,6 +260,15 @@
     "tools.amd.resident_guard": [
       "tools.platform.platform_contract"
     ],
+    "tools.amd.retirement": [
+      "tools.amd.parked_bench",
+      "tools.core.qmp",
+      "tools.input.input_bench",
+      "tools.input.input_inventory",
+      "tools.platform.platform_contract",
+      "tools.services.unified_bench",
+      "tools.services.unified_contract"
+    ],
     "tools.amd.rust_probe": [
       "tools.amd.amd_bench",
       "tools.amd.pair_bench",
@@ -328,6 +349,25 @@
       "tools.amd.ryzen_prt",
       "tools.platform.pci_review"
     ],
+    "tools.amd.test_topology_gate": [
+      "tools.amd.flush_audit",
+      "tools.amd.parked_bench",
+      "tools.amd.retirement",
+      "tools.amd.topology_gate",
+      "tools.input.input_bench",
+      "tools.platform.platform_contract"
+    ],
+    "tools.amd.topology_gate": [
+      "tools.amd.amd_bench",
+      "tools.amd.parked_bench",
+      "tools.amd.ryzen_inventory",
+      "tools.core.qmp",
+      "tools.input.input_bench",
+      "tools.metal.quarantine_bench",
+      "tools.metal.usb_b_controls",
+      "tools.platform.platform_contract",
+      "tools.services.unified_bench"
+    ],
     "tools.boot.boot_cost": [],
     "tools.boot.check_boot": [
       "tools.boot.boot_cost"
@@ -359,6 +399,7 @@
       "tools.verify"
     ],
     "tools.closure": [
+      "tools.amd.ryzen_inventory",
       "tools.input.input_bench",
       "tools.input.input_inventory",
       "tools.platform.dte_plan",
@@ -787,6 +828,10 @@
       "tools.amd.ryzen_prt",
       "tools.metal.metal_contract",
       "tools.platform.inspect_acpi",
+      "tools.platform.platform_contract"
+    ],
+    "tools.metal.metal_status": [
+      "tools.amd.master_compare",
       "tools.platform.platform_contract"
     ],
     "tools.metal.quarantine_bench": [
@@ -1408,6 +1453,7 @@
     "tools.checkpoint",
     "tools.platform.platform_bench",
     "tools.amd.local_contract",
+    "tools.metal.metal_status",
     "tools.services.unified_contract",
     "tools.desktop.test_cabina_ram",
     "tools.platform.cabina_hw",
@@ -1470,6 +1516,7 @@
     "tools.input.text_live",
     "tools.desktop.apps_bench",
     "tools.doom.doom_preview",
+    "tools.amd.retirement",
     "tools.amd.survey_bench",
     "tools.metal.quarantine_bench",
     "tools.metal.usb_b_bench",
@@ -1482,6 +1529,7 @@
     "tools.doom.doom_surface",
     "tools.doom.doom_usb_layout",
     "tools.desktop.surface_frame",
+    "tools.amd.topology_gate",
     "tools.amd.master_menu",
     "tools.amd.recovery_checks",
     "tools.desktop.surface_bench",
@@ -1496,9 +1544,11 @@
     "tools.amd.cabina_audio",
     "tools.amd.test_audio_pair_stream",
     "tools.doom.doom_usb_observe",
+    "tools.amd.flush_audit",
     "tools.amd.audio_pair",
     "tools.desktop.cabina_bench",
     "tools.doom.doom_usb_live",
+    "tools.amd.test_topology_gate",
     "tools.amd.frame_bands_smp",
     "tools.doom.doom_ac97_stress",
     "tools.doom.doom_ac97_stress_test"
@@ -2453,6 +2503,18 @@
     ],
     [
       "parked_bench",
+      "--review"
+    ],
+    [
+      "topology_gate",
+      "--review"
+    ],
+    [
+      "retirement",
+      "--review"
+    ],
+    [
+      "flush_audit",
       "--review"
     ],
     [

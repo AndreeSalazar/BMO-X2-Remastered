@@ -30,17 +30,25 @@ def machine(args, name, bridge):
     return args
 
 
-def parked(m):
+def topology(m):
     cpus = m.command("query-cpus-fast")
     require(sorted(c["cpu-index"] for c in cpus)==list(range(12)),"cantidad de procesadores")
-    state = {}
-    for cpu in cpus:
+    ids = []
+    for cpu in sorted(cpus,key=lambda c:c["cpu-index"]):
         props = cpu["props"]
         i = cpu["cpu-index"]
         require(props["socket-id"]==0 and (props["core-id"],props["thread-id"])==divmod(i,2),
                 "geometria de QMP")
-        if not i:
-            continue
+        ids.append(m.command("qom-get",path=cpu["qom-path"],property="apic-id"))
+    require(all(type(i) is int for i in ids) and ids==list(range(12)),"identidades APIC de QMP")
+    return ids
+
+
+def parked(m,ids=None):
+    state = {}
+    if ids is None:
+        ids = topology(m)
+    for i in ids[1:]:
         regs = registers(m,i)
         def reg(key):
             return int(re.search(key+"=([0-9a-fA-F]+)",regs)[1],16)

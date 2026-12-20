@@ -532,11 +532,16 @@ def observe(m,case,proc,name,labels):
                 controller_recoveries=status,idle=idle,load=load,**stats)
 
 
+def verify_rejection(trace):
+    require("amdvi_iotlb_reset" in trace,"sin traza AMD-Vi")
+    require(not re.search(r"amdvi_(?:devtab_inval|pages_inval|translation_result|page_fault|mmio_write)",trace),
+            "actividad de dominio tras rechazo")
+
+
 def verify_trace(case,name,result):
     trace=(case/"trace").read_text("ascii")
     if name in REJECT or name=="no_msi":
-        require(not re.search(r"amdvi_(?:devtab_inval|pages_inval|translation_result|page_fault|mmio_write )",trace),
-                "actividad de dominio tras rechazo")
+        verify_rejection(trace)
         result.update(invalidations=0,rejected_dma=[])
         return
     bdf=result["hardware"]["bdf"]

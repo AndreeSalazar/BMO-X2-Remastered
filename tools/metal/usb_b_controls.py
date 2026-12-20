@@ -1,9 +1,8 @@
 """Controles independientes. Nunca ejecutar los casos activos en la placa."""
-import re
 import struct
 
 from tools.platform.dte_plan import DENIED
-from tools.input.input_bench import boot, inspect, verify_trace
+from tools.input.input_bench import boot, inspect, verify_trace, verify_rejection
 from tools.platform.platform_contract import PAGE, require, sha256
 from tools.services.unified_bench import build, workload
 
@@ -30,8 +29,7 @@ def run_controls(folder, manifest):
     case = folder/"usb_b"
     rejection = boot(case,image,reject,True)
     trace = (case/"trace").read_text()
-    require(not re.search(r"amdvi_(devtab_inval|pages_inval|translation_result|page_fault|mmio_write )",
-                          trace),"actividad DMA tras rechazo")
+    verify_rejection(trace)
     rejection.update(sha256=sha256(image),amdvi_writes=0)
     controls = {"usb_b":rejection}
     for name in ("recovery","restart","no_receipt"):

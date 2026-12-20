@@ -8,6 +8,7 @@ if __package__ in (None, ""):
     import sys
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from tools.amd.ryzen_inventory import review as review_inventory
 from tools.platform.dte_plan import layout
 from tools.services.driver_contract import qualify
 from tools.services.abi_lock import RX
@@ -58,8 +59,37 @@ def check_scope_controls(manifest,run):
     return len(controls)
 
 
+def check_host(acpi,pci):
+    require(acpi["state"]==pci["state"]=="host","alcance de inventario")
+    cpu = acpi["madt"]
+    require(cpu["enabled"]==12 and cpu["unparsed"]==0,"MADT de referencia incompleta")
+    require(not pci["permissions"] and pci["dte"]["programmed"] is False
+            and pci["dte"]["selected"] is None,"inventario PCI con autoridad")
+    return cpu
+
+
+def check_host_controls():
+    acpi,pci = read("acpi-host"),read("pci-host")
+    cpu = check_host(acpi,pci)
+    controls = (
+        (dict(acpi,state="metal"),pci),
+        (dict(acpi,madt=dict(cpu,enabled=11)),pci),
+        (dict(acpi,madt=dict(cpu,unparsed=1)),pci),
+        (acpi,dict(pci,permissions=["dma"])),
+        (acpi,dict(pci,dte=dict(pci["dte"],programmed=True))),
+        (acpi,dict(pci,dte=dict(pci["dte"],selected=0))),
+    )
+    for sample in controls:
+        try:
+            check_host(*sample)
+        except ValueError:
+            continue
+        raise ValueError("cierre: inventario alterado aceptado")
+    return len(controls)
+
+
 def check_twelve(folder,image):
-    from tools.input.input_bench import boot
+    from tools.input.input_bench import boot, verify_rejection
     from tools.input.input_inventory import configure
     def machine(args,name,bridge):
         args = configure(args,name,bridge)
@@ -76,8 +106,8 @@ def check_twelve(folder,image):
     case = folder/"twelve"
     marker = boot(case,image,sample,True,configure_machine=machine)
     trace = (case/"trace").read_text()
-    require(marker=="KA!" and "amdvi_mmio_write" not in trace and
-            "amdvi_translation_result" not in trace,"se admitio la topologia")
+    verify_rejection(trace)
+    require(marker=="KA!","se admitio la topologia")
     return dict(state="qemu",sha256=sha256(image),debug=marker,cores=6,threads=12,amdvi_writes=0)
 
 
@@ -103,9 +133,9 @@ def assess(control,manifest,run):
                      code_free=8192-parked["bytes"],active=1,parked=11,metal_verified=False)
     hw = cases["persistent"]["hardware"]
     bridge = hw["group"]
-    ryzen = read("ryzen-host")
+    ryzen = review_inventory()
     b = read("metal-e007276")
-    cpu = read("acpi-host")["madt"]
+    cpu = check_host(read("acpi-host"),read("pci-host"))
     v = b["observed"]
     controls = read("usb-b")["controls"]
     check_qemu_scope(run,image)
@@ -154,6 +184,8 @@ def main():
     report = read("unified")
     checked = check_scope_controls(manifest,report)
     if args.self_test:
+        review_inventory()
+        print("HOST: controles de alcance rechazados",check_host_controls())
         print("GREEN cierre: 1 informe admitido y",checked,"controles rechazados; sin evidencia de metal.")
         return
     host = ROOT/"build/host"
