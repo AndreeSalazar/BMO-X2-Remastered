@@ -75,3 +75,19 @@ cliente y compositor; [i3](https://i3wm.org/screenshots/) para espacios.
   escritorio sigue usando la fuente compacta. IBM Plex general,
   ventanas arrastrables y el resto de estados del puntero quedan
   para el compositor con apps reales.
+
+
+## Grafito (alternativa a Noche)
+
+- `python -B -m tools apps_bench --graphite --show`.
+  La primera vez, agrega `--fetch-fonts` si IBM Plex aun no esta
+  en la cache. El anfitrion necesita Pillow. Sin `--show` se
+  ejecuta la prueba de QEMU. Noche se conserva con `--night`.
+- Rust dibuja paneles lisos, esquinas recortadas y una barra flotante.
+  Los acentos indican el foco o una instancia ocupada, no enmarcan
+  todos los botones. Conserva teclado, raton y los nueve espacios.
+- IBM Plex Sans de 14 px en etiquetas. Se genera localmente un atlas
+  compacto con cuatro niveles de cobertura y se cotejan sus pixeles
+  en QEMU. La fuente y derivados no se suben a Git; el banco conserva
+  el aviso OFL junto al atlas. El codigo de Ring 0 no cambia.
+- Cabina sigue siendo la vista rapida; Texto y sus fuentes no cambian.

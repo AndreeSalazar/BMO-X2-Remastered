@@ -5,9 +5,9 @@ import re
 from tools.platform.platform_contract import ROOT,require
 
 
-def overlay(folder):
+def overlay(folder,graphite=False):
     src=ROOT/"ring3/desktop"
-    stage=folder/"noche"
+    stage=folder/("grafito" if graphite else "noche")
     stage.mkdir()
     paths={name:stage/name for name in ("live.rs","compositor.rs","horizon.rs","spaces.rs","instances.rs","damage.rs")}
     uses={"qemu/live.rs":"live.rs","render/compositor.rs":"compositor.rs",
@@ -34,6 +34,8 @@ def overlay(folder):
                 "#[path = \""+link(stage,src/"style/geometry.rs")+"\"]\nmod chrome_geometry;\n"+
                 "#[path = \""+link(stage,src/"style/palette.rs")+"\"]\nmod palette;\n"+
                 "use call::{request, expect, Reply};")
+        elif name=="compositor.rs" and graphite:
+            raw=re.sub(r'#\[path = ".*?/typeface\.rs"\]\nmod typeface;\n',"",raw,count=1)
         elif name=="horizon.rs":
             start=raw.index("    #[inline(never)]\n    fn landscape")
             stop=raw.index("    #[inline(never)]\n    pub fn draw",start)
@@ -42,8 +44,12 @@ def overlay(folder):
             b=raw.index("        // Punta en",a)
             raw=raw[:a]+"        self.standard(view);\n"+raw[b:]
             raw=raw.replace("const ICE: u32 = 0xe6eaff;\n","").replace("        let p = view.page as i32;\n","")
+            if graphite:
+                a=raw.index("    fn label(")
+                b=raw.index("    #[inline(never)]\n    pub fn draw",a)
+                raw=raw[:a]+raw[b:]
             raw=raw.replace("use super::{Canvas, Spaces};","use super::{Canvas, Spaces};\n"+
-                "#[path = \""+link(stage,src/"style/chrome.rs")+"\"]\nmod chrome;")
+                "#[path = \""+link(stage,src/("style/graphite.rs" if graphite else "style/chrome.rs"))+"\"]\nmod chrome;")
         elif name=="spaces.rs":
             a=raw.index("            #[cfg(not(app_doom_preview))]\n            14 if s.y < 48")
             b=raw.index("            #[cfg(not(app_doom_preview))]\n            14 if !(166",a)
@@ -79,5 +85,7 @@ def overlay(folder):
     }
 
     pub fn cursor(old: i16, new: i16)''')
+        if graphite and name=="live.rs":
+            raw=raw.replace("mod palette;","#[allow(dead_code)]\nmod palette;")
         paths[name].write_text(raw,"ascii",newline="\n")
     return paths["live.rs"].relative_to(ROOT).as_posix()

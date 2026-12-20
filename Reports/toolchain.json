@@ -388,6 +388,7 @@
       "tools.core.resources",
       "tools.desktop.apps_contract",
       "tools.desktop.apps_qemu",
+      "tools.desktop.graphite_font",
       "tools.desktop.live_bench",
       "tools.desktop.refresh",
       "tools.input.input_bench",
@@ -445,6 +446,10 @@
       "tools.input.usb_bench"
     ],
     "tools.desktop.display_contract": [
+      "tools.platform.platform_contract"
+    ],
+    "tools.desktop.graphite_font": [
+      "tools.input.text_fonts",
       "tools.platform.platform_contract"
     ],
     "tools.desktop.intro_preview": [
@@ -895,6 +900,7 @@
     ],
     "tools.desktop.window_style": [
       "ring3/desktop/style/chrome.rs",
+      "ring3/desktop/style/graphite.rs",
       "ring3/desktop/style/geometry.rs",
       "ring3/desktop/style/palette.rs",
       "ring3/desktop/render/horizon.rs",
@@ -1421,6 +1427,7 @@
     "tools.doom.doom_runtime",
     "tools.doom.mangohud_check",
     "tools.services.driver_contract",
+    "tools.desktop.graphite_font",
     "tools.amd.survey_contract",
     "tools.metal.metal_host",
     "tools.review_ring0",

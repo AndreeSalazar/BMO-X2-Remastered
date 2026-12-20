@@ -81,13 +81,13 @@ def build_recovery_demo(folder,image,original_labels):
     return cases[0]
 
 
-def build_night(folder):
+def build_night(folder,graphite_atlas=None):
     base=json.loads((ROOT/"Reports/apps-baseline.json").read_bytes())
     seq=[]
     for name in ("first","repeat"):
         stage=folder/name
         stage.mkdir()
-        image,clients,labels=assemble(stage,apps=True,night=True)
+        image,clients,labels=assemble(stage,apps=True,night=True,graphite_atlas=graphite_atlas)
         pin,sites=analyze(image,clients,labels,dependencies(stage))
         unchanged_kernel(image,base)
         seq.append((image,labels,pin,json.loads(sites)["user"]["stack_bytes"]))
@@ -103,22 +103,33 @@ def main():
     group.add_argument("--recovery-demo",action="store_true",
                        help="una app vence su plazo y la vecina conserva su superficie")
     parser.add_argument("--night",action="store_true",help="Estilo Noche opcional en el escritorio de apps")
+    parser.add_argument("--graphite",action="store_true",help="Grafito con IBM Plex Sans")
+    parser.add_argument("--fetch-fonts",action="store_true",help="Descargar IBM Plex y su licencia")
     args = parser.parse_args()
-    if args.night:
+    if (args.night and args.graphite) or (args.fetch_fonts and not args.graphite):
+        parser.error("elige un estilo; --fetch-fonts requiere --graphite")
+    if args.night or args.graphite:
         if args.review or args.record or args.recovery_demo:
-            parser.error("--night solo se combina con --show")
-        folder=Path(tempfile.mkdtemp(prefix="desktop-night-",dir=ROOT/"build/host"))
+            parser.error("el estilo opcional no se combina con review, record o recovery-demo")
+        theme="graphite" if args.graphite else "night"
+        title="Grafito" if args.graphite else "Noche"
+        folder=Path(tempfile.mkdtemp(prefix="desktop-"+theme+"-",dir=ROOT/"build/host"))
         print(folder,flush=True)
-        image,l,pin,stack=build_night(folder)
+        atlas=None
+        font_sha=None
+        if args.graphite:
+            from tools.desktop.graphite_font import prepare
+            atlas,font_sha=prepare(folder,args.fetch_fonts)
+        image,l,pin,stack=build_night(folder,atlas)
         if args.show:
-            boot(folder/"live",image,None,interactive=True,interactive_title="BMO-X2_R / Escritorio Noche")
+            boot(folder/"live",image,None,interactive=True,interactive_title="BMO-X2_R / Escritorio "+title)
             return
-        stats=boot(folder/"night",image,lambda m,c,p:exercise(m,c,p,l,"night"))
+        stats=boot(folder/theme,image,lambda m,c,p:exercise(m,c,p,l,theme))
         require(stats["events"]==stats["sent"]==stats["received"] and not stats["last_fault"]
                 and stats["debug"]=="K" and stats["idle_ticks"]>0,"continuidad del escritorio Noche")
-        report=dict(state="qemu",style="noche",clients=pin["clients"],stack_bytes=stack,**stats)
+        report=dict(state="qemu",style=title,clients=pin["clients"],stack_bytes=stack,font_atlas_sha256=font_sha,**stats)
         (folder/"report.json").write_text(json.dumps(report,indent=2)+"\n","ascii",newline="\n")
-        print("GREEN Q35 Noche: foco, hover, controles y espacios conservan su estado.")
+        print("GREEN Q35",title,": foco, hover, controles y espacios conservan su estado.")
         return
     source_lines(ROOT)
     if args.recovery_demo:
