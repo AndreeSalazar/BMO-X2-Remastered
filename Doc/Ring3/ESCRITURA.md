@@ -50,3 +50,65 @@ se comprueban contra el perfil de escritorio previo.
 solo invitado; compara los pixeles del campo, prueba que no escribe sin
 foco y guarda la [captura](../../Reports/ring3-text-live.png) y el
 [recibo](../../Reports/ring3-text-live.json). Sigue sin ser prueba en metal.
+
+## Estudio de edicion: Windows, Wine y Unicode
+
+La prueba de texto actual borra una celda a la izquierda por flanco.
+El decodificador HID entrega flancos, no repeticion al mantener la tecla.
+El campo no guarda un ancla de seleccion y solo acepta valores BMP.
+Esto deja separados tres trabajos: repeticion, seleccion y Unicode.
+
+### Referencias y observaciones
+
+- [Win32 WM_KEYDOWN](https://learn.microsoft.com/en-us/windows/win32/inputdev/wm-keydown):
+  las pulsaciones mantenidas se convierten en mensajes repetidos del
+  destino enfocado. [Win32 Edit](https://learn.microsoft.com/en-us/windows/win32/controls/about-edit-controls)
+  separa reemplazo de seleccion, movimientos y deshacer.
+- [Wine EDIT](https://github.com/wine-mirror/wine/blob/master/dlls/user32/edit.c):
+  Retroceso borra primero la seleccion; en otro caso extiende hacia atras
+  y borra el tramo. Es referencia de comportamiento, no codigo portado.
+- [Unicode UAX #29](https://www.unicode.org/reports/tr29/) define limites
+  de grafemas y palabras. [UTS #51](https://www.unicode.org/reports/tr51/)
+  define datos emoji, secuencias ZWJ, tonos, banderas y presentacion.
+- [Chromium Blink](https://chromium.googlesource.com/chromium/src/+/0aee4434a4db/third_party/blink/renderer/core/editing/state_machines/backspace_state_machine.cc)
+  tiene tratamiento explicito de ZWJ, modificadores, selectores y pares
+  regionales. [unicode-segmentation](https://github.com/unicode-rs/unicode-segmentation)
+  es candidato Rust no_std como referencia de segmentacion; medir su
+  coste antes de elegir una ruta de integracion.
+- [Panel de emoji de Windows](https://learn.microsoft.com/en-us/globalization/fonts-layout/emoji):
+  Win+punto es una accion del escritorio que inserta texto. No es un
+  codigo HID distinto por emoji.
+
+Sondeo local en controles nuevos y ocultos, con texto sintetico: se
+posiciono el cursor en UTF-16 y se envio un Retroceso al control (WM_CHAR
+en EDIT y WM_KEYDOWN en RICHEDIT50W). No se pulso una tecla fisica.
+
+| Entrada | EDIT | RICHEDIT50W |
+| --- | --- | --- |
+| Seleccion de DEF en abc DEF ghi | Borra DEF | Borra DEF |
+| e + U+0301 | Queda e | Queda e |
+| Pulgar + tono | Queda el pulgar | Borra la secuencia |
+| Bandera peruana | Queda el primer indicador | Queda el primer indicador |
+| Mujer + ZWJ + portatil | Quedan mujer y ZWJ | Borra la secuencia |
+
+No hay un solo comportamiento de borrado Unicode que copiar de Windows.
+Para BMO se propone preservar grafemas completos por defecto. Una futura
+fachada Win32 puede reproducir el comportamiento del control que emule.
+
+### Orden propuesto para BMO
+
+1. Repeticion de Retroceso en Ring 3 con reloj monotono, retardo y ritmo
+   configurables. Cancelar al soltar, cambiar foco o retirar dispositivo;
+   nunca reinyectar informes HID. No repetir Bloq Mayus ni atajos globales.
+2. Seleccion con Shift+flechas y Ctrl+A; Backspace/Delete reemplazan la
+   seleccion antes de borrar adyacente. Ctrl+Backspace borra palabra.
+   Probar Home/End, pegar sobre una seleccion y deshacer una edicion.
+3. Almacenar UTF-8 acotado y usar limites UAX #29. Validar los datos
+   oficiales GraphemeBreakTest y casos de tono, bandera, ZWJ y acentos
+   combinados. No recortar a mitad de secuencia ni exponer indices
+   internos a Ring 0.
+4. Insertar secuencias desde un selector Super+punto y un portapapeles
+   limitado al campo enfocado. Probar primero el modelo; despues
+   fuente de respaldo, composicion de glifos y renderizado de color.
+   El cuadro de prueba ocupa casi su pagina RX: no meter tablas Unicode
+   ni fuentes completas ahi. Medir un servicio editable de Ring 3.
