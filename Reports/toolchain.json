@@ -3,6 +3,7 @@
     "amd_bench": "tools.amd.amd_bench",
     "audio_delegate": "tools.amd.audio_delegate",
     "audio_pair": "tools.amd.audio_pair",
+    "branch_bench": "tools.amd.branch_bench",
     "cabina_audio": "tools.amd.cabina_audio",
     "flush_audit": "tools.amd.flush_audit",
     "frame_bands_smp": "tools.amd.frame_bands_smp",
@@ -137,6 +138,19 @@
     "tools.amd.audio_pair_stream": [
       "tools.amd.audio_pair_game",
       "tools.doom.doom_waveout",
+      "tools.platform.platform_contract"
+    ],
+    "tools.amd.branch_bench": [
+      "tools.amd.retire_bench",
+      "tools.amd.retire_contract",
+      "tools.amd.retire_media",
+      "tools.amd.ryzen_inventory",
+      "tools.input.input_bench",
+      "tools.input.input_inventory",
+      "tools.metal.metal_bench",
+      "tools.metal.metal_contract",
+      "tools.metal.usb_b_controls",
+      "tools.platform.pci_review",
       "tools.platform.platform_contract"
     ],
     "tools.amd.cabina_audio": [
@@ -283,6 +297,7 @@
       "tools.platform.platform_contract"
     ],
     "tools.amd.retire_menu": [
+      "tools.amd.branch_bench",
       "tools.amd.master_compare",
       "tools.amd.master_menu",
       "tools.amd.master_preflight",
@@ -384,6 +399,7 @@
       "tools.platform.pci_review"
     ],
     "tools.amd.test_topology_gate": [
+      "tools.amd.branch_bench",
       "tools.amd.flush_audit",
       "tools.amd.parked_bench",
       "tools.amd.retirement",
@@ -1577,7 +1593,7 @@
     "tools.amd.audio_pair_stream",
     "tools.doom.doom_ac97_live",
     "tools.doom.doom_usb_input",
-    "tools.amd.retire_menu",
+    "tools.amd.branch_bench",
     "tools.amd.test_master_compare",
     "tools.amd.rust_probe",
     "tools.amd.test_recovery_retirement",
@@ -1585,6 +1601,7 @@
     "tools.amd.cabina_audio",
     "tools.amd.test_audio_pair_stream",
     "tools.doom.doom_usb_observe",
+    "tools.amd.retire_menu",
     "tools.amd.flush_audit",
     "tools.amd.audio_pair",
     "tools.desktop.cabina_bench",
@@ -2013,6 +2030,30 @@
       "elf_sha256": "d02cb28c2aa23c146571c80363a119b8a6da30edd4fcb6fd9ec5b3cd2d875b90",
       "reports": [
         "Reports/ryzen-retire.json"
+      ]
+    },
+    "ryzen_branch": {
+      "sources": [
+        "kernel/boot/ryzen_branch.conf",
+        "kernel/cpu/amd/ryzen_5_5600x/diagnostics/master_ap.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/diagnostics/retire.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/diagnostics/survey.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/diagnostics/survey.ld",
+        "kernel/cpu/amd/ryzen_5_5600x/ipi/local.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/ipi/memory.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/topology/parked.inc",
+        "kernel/entry/limine.inc",
+        "kernel/entry/requests.inc",
+        "kernel/metal/acpi.inc",
+        "kernel/metal/boot.asm",
+        "kernel/metal/display.inc",
+        "kernel/metal/font.inc",
+        "kernel/usb_b/observe.inc"
+      ],
+      "sites": "kernel/usb_b/observe-sites.json",
+      "elf_sha256": "c5b02ee7668f57fe5f17a19759b5861cbd4a736d4837d0a4a44af0235064f390",
+      "reports": [
+        "Reports/ryzen-branch.json"
       ]
     },
     "amd_master": {
@@ -2597,6 +2638,10 @@
     ],
     [
       "retire_bench",
+      "--review"
+    ],
+    [
+      "branch_bench",
       "--review"
     ],
     [

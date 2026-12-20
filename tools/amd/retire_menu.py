@@ -1,10 +1,11 @@
-"""Menu de tres ensayos. Prepara solo en build/host o coteja un medio sin escribir."""
+"""Menu de tres o cuatro ensayos. Prepara solo en build/host o coteja un medio sin escribir."""
 import argparse
 import json
 import tempfile
 from pathlib import Path
 
-from tools.amd import master_timing as timing
+from tools.amd import branch_bench, master_timing as timing
+from tools.amd.retire_media import BRANCH_ELF, BRANCH_OPTION
 from tools.amd.master_compare import MENU_CONFIG, MENU_ENTRIES
 from tools.amd.master_menu import select, write_esp as write_package
 from tools.amd.master_preflight import capture_package
@@ -18,12 +19,14 @@ from tools.platform.platform_contract import H, ROOT, require
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--media",type=Path)
+    parser.add_argument("--branch",action="store_true",help="Anadir USB B 07 al menu manual")
     args = parser.parse_args()
+    branch = args.branch
     if args.media:
-        check_media(args.media)
-        print("Menu 06 cotejado. Este comando solo verifica archivos.")
+        check_media(args.media,branch)
+        print("Menu cotejado. Este comando solo verifica archivos.")
         return
-    folder = Path(tempfile.mkdtemp(prefix="menu06-",dir=ROOT/"build/host"))
+    folder = Path(tempfile.mkdtemp(prefix="menu07-" if branch else "menu06-",dir=ROOT/"build/host"))
     print(folder,flush=True)
     head,l,cases = build(folder)
     report = json.loads((ROOT/REPORT).read_bytes())
@@ -34,9 +37,15 @@ def main():
     for mode,path in MENU_ENTRIES.items():
         content[path],labels[mode] = timing.assemble(folder/(mode+"-symbols"),mode=="rest")
         timing.inspect(content[path],labels[mode],mode=="rest")
-    check_package(content)
+    entries = dict(MENU_ENTRIES,retire=ELF)
+    if branch:
+        _,labels07,cases07 = branch_bench.build(folder/"branch-symbols")
+        entries["branch"] = BRANCH_ELF
+        content[BRANCH_ELF] = cases07["board"][0]
+        content[CONF] += BRANCH_OPTION
+    check_package(content,branch)
     rows = {}
-    for mode,path in dict(MENU_ENTRIES,retire=ELF).items():
+    for mode,path in entries.items():
         case = folder/mode
         case.mkdir()
         receipt = {}
@@ -46,12 +55,22 @@ def main():
             start = H+l["open_local.reload"]
             return machine(args,"normal",bridge)+["-d","exec,nochain","-dfilter",f"{start:#x}+0x19"]
         def observe(m,c,p):
+            if mode=="branch":
+                return capture(m,c,p,content[path],labels07,"8",branch=True)
             if mode=="retire":
                 return capture(m,c,p,blob,l,"9")
             return capture_package(m,c,labels[mode],mode)
-        row = boot(case,content[path],observe,local=True,survey="retire_menu",prepared=content,
-                   before_boot=choose,configure_machine=config if mode=="retire" else timing.machine)
-        check_media(case/"esp")
+        setup = config if mode=="retire" else timing.machine
+        if mode=="branch":
+            setup = lambda a,k,b:branch_bench.config(a,"board",b,labels07)
+        row = boot(case,content[path],observe,local=True,
+                   survey="branch_menu" if branch else "retire_menu",prepared=content,
+                   before_boot=choose,configure_machine=setup)
+        check_media(case/"esp",branch)
+        if mode=="branch":
+            trace = branch_bench.cpu_trace((case/"trace").read_text("ascii"))
+            audit_ram((case/"ram.bin").read_bytes(),labels07,trace)
+            require(row["values"][20:]==branch_bench.ACK+branch_bench.CLOSED,"rechazo de placa")
         if mode=="retire":
             trace = (case/"trace").read_text("ascii")
             row["amdvi_events"] = trace.count("amdvi_")
@@ -61,10 +80,10 @@ def main():
         rows[mode] = dict(menu=receipt,screen_sha256=row["screen_sha256"])
         print("GREEN QEMU",mode,flush=True)
     require(len({r["menu"]["default_sha256"] for r in rows.values()})==1 and
-            len({r["menu"]["selected_sha256"] for r in rows.values()})==3,"selector")
+            len({r["menu"]["selected_sha256"] for r in rows.values()})==len(entries),"selector")
     write_package(folder/"esp",content)
-    check_media(folder/"esp")
-    result = dict(state="qemu",physical_boot_verified=False,files=expected(),variants=rows)
+    check_media(folder/"esp",branch)
+    result = dict(state="qemu",physical_boot_verified=False,files=expected(branch),variants=rows)
     (folder/"report.json").write_text(json.dumps(result,indent=2)+"\n","ascii")
 
 

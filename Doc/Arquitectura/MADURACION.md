@@ -45,7 +45,9 @@ en reposo. Las pruebas locales con USB y los acuses de la sonda 05 cubren
 ELF distintos. La [sonda 06](../Metal/SONDA-06.md) ya reune las doce
 identidades y una retirada en [metal](../../Reports/metal-377bee4.json)
 con 3404 B RX y 49152 B RW. Queda cerrado el ensayo de CPU sin dispositivos.
-Falta repetir la retirada con USB B en la misma imagen. Mantener el grupo sin DMA ni reset hasta demostrar
+La [sonda 07](../Metal/SONDA-07.md) combina la retirada con dos lecturas
+del grupo. Falta comprobarla en placa y acreditar aislamiento o control
+exclusivo del grupo. Mantener el grupo sin DMA ni reset hasta demostrar
 aislamiento o una concesion exclusiva. En unified
 quedan 28 bytes de codigo y 6 del subconjunto critico ya incluido. El
 presupuesto de datos Q35 con puente esta agotado. No trasladar esa

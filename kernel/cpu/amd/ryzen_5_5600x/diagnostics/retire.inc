@@ -84,8 +84,12 @@ confirm_fault:
     cmp edi, THREADS
     jne .next
     mov byte [failure], 0
+%ifdef CPU_BRANCH
+    jmp observe_b
+%else
     mov byte [stage], 9
     jmp close_map
+%endif
 timeout:
     test r8d, r8d
     jnz terminal
@@ -98,6 +102,10 @@ fault:
     jnz terminal
     mov byte [failure], 0x50
 close_map:
+%ifdef CPU_BRANCH
+    mov qword [pt+13*8], 0
+    invlpg [abs H+13*PAGE]
+%endif
     mov cr3, r15
     jmp finish
 terminal:

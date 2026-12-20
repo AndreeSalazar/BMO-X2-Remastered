@@ -19,6 +19,12 @@ def media(root):
                   else root/path)==wanted for path,wanted in menu.items()):
         return "Menu PAUSE / REPOSO. El menu no selecciona entry.elf."
     from tools.amd.retire_media import check_media
+    if (active/"branch07.elf").is_file():
+        try:
+            check_media(root,branch=True)
+        except (ValueError,OSError):
+            return "Menu 07 incompleto o distinto. No arrancar la sonda."
+        return "Opcion 4 manual USB B 07. Inventario y retirada sin permisos."
     if (active/"retire06.elf").is_file():
         try:
             check_media(root)

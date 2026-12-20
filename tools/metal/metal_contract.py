@@ -43,11 +43,14 @@ AP_CONFIG = "kernel/boot/ryzen_ap.conf"
 IPI_CONFIG = "kernel/boot/ryzen_ipi.conf"
 
 
-def assemble(folder, usb_b=False, fence=False, survey=False, ap=False, ipi=False, retire=False):
+def assemble(folder, usb_b=False, fence=False, survey=False, ap=False, ipi=False, retire=False, branch=False):
     folder.mkdir(parents=True)
     obj = folder/"kernel.o"
     ld = "kernel/usb_b/boot.ld" if usb_b else LD
     options = ["-DUSB_B=1"] if usb_b else []
+    if branch:
+        require(retire,"grupo B requiere retirada")
+        options.append("-DCPU_BRANCH=1")
     if retire:
         require(ipi,"retirada requiere el arranque de doce CPU")
         options.append("-DCPU_RETIRE=1")
@@ -84,8 +87,12 @@ def assemble(folder, usb_b=False, fence=False, survey=False, ap=False, ipi=False
         expected[-3] = SURVEY+"diagnostics/retire.inc"
     if fence:
         expected[-1:] = ["kernel/quarantine/"+m[1] for m in F_MODULES[1:]]
+    if branch:
+        expected.insert(-2,"kernel/usb_b/observe.inc")
     require(deps==expected,"dependencias NASM")
     config = "kernel/boot/ryzen_retire.conf" if retire else IPI_CONFIG if ipi else AP_CONFIG if ap else SURVEY_CONFIG if survey else CONFIG
+    if branch:
+        config = "kernel/boot/ryzen_branch.conf"
     hashes = {f:sha256((ROOT/f).read_bytes()) for f in deps+[ld,config]}
     args = [LLVM/"ld.lld.exe","-T",ld,"-z","max-page-size=4096","--build-id=none",obj]
     run(*args,"-o",folder/"symbols.elf")

@@ -117,16 +117,19 @@ del Ryzen. El menu ofrece la prueba como tercera opcion manual. La revision
 cruza la foto y el medio con las doce identidades. Las mascaras de la sonda
 03 y la 06 son distintas porque solo la segunda incluye al BSP en el acuse.
 
-## Siguiente prueba de 0.2
+## Ensayo 07 de la etapa 0.2
 
-Medir un ELF Ryzen con el consumidor de memoria de la sonda 06 y el
-inventario de solo lectura de los cinco miembros de USB B. Antes de
-instalar, demostrar en el banco que falta de acuse, funciones ausentes,
-adicionales o sustituidas y bus master heredado bloquean la concesion.
-Conservar las cuotas y comprobar ausencia de escrituras PCI, reset y DMA
-de la sonda. El inventario solo permite decidir si hay que rechazar la
-rama. Para cerrar 0.2 exigir aislamiento demostrado o control exclusivo
-del grupo junto con la retirada por CPU en el mismo perfil.
+La [sonda 07](../Metal/SONDA-07.md) mide la retirada y compara dos veces
+el puente y sus funciones sin cambiar PCI. La ventana se cierra antes
+del panel. El perfil carece de permisos incluso con muestras iguales.
+La denegacion por BMO no detiene un bus master heredado del firmware.
+
+Para cerrar 0.2 se necesita demostrar aislamiento o control exclusivo
+del grupo en el mismo perfil. Si la placa confirma ACS incompleto,
+mantener el grupo indivisible. Verificar propiedad y ausencia de actividad
+pendiente de todos sus miembros antes de estudiar una entrega. Una
+funcion ajena, un permiso heredado o una lectura desconocida bloquean
+la entrega. No llevar FENCE a la placa.
 
 ### Coste antes de integrar
 

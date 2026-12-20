@@ -184,6 +184,9 @@ topology:
     mov byte [stage], 9
     jmp finish
 %endif
+%ifdef CPU_BRANCH
+%include "usb_b/observe.inc"
+%endif
 %include "metal/display.inc"
 code_end:
 
@@ -228,6 +231,14 @@ core: dd 0
 ack: dd 0
 %endif
 %endif
+%ifdef CPU_BRANCH
+members: dd 0
+masters: dd 0
+gaps: dd 0
+port_acs: dd 0
+scanned: dd 0
+reason: dd 0x70
+%endif
 results_end:
 %ifdef CPU_IPI
 directory: times THREADS dq 0
@@ -239,9 +250,19 @@ receipt_core: dd 0
 receipt: dd 0
 idle_bits: dd 0
 %endif
+%ifdef CPU_BRANCH
+mcfg: dq 0
+window_ok: dd 0
+; MCFG de la placa, hoja AMD, puerto, bus y modelos en orden 0,1,2,3,4,puente.
+board: dq 0, 0xf0000000, 0x7f000000
+    dd 0x8000001e, 0x41, 0x2b
+models: dd 0x14851022,0x14861022,0,0x149c1022,0x14871022,0x14841022
+%endif
 panel:
     db ' BMO-X2_R / RYZEN 5 5600X       '
-%ifdef CPU_RETIRE
+%ifdef CPU_BRANCH
+    db ' SONDA 07 / USB B / HEX         '
+%elifdef CPU_RETIRE
     db ' SONDA 06 / RETIRADA / HEX      '
 %elifdef CPU_IPI
     db ' SONDA 03 / MASTER + IPI / HEX  '
@@ -264,7 +285,14 @@ panel:
     db ' MP LISTOS   -------- --------  '
     db ' FASE ACUSE  -------- --------  '
     db ' BAJA ERROR  -------- --------  '
+%ifdef CPU_BRANCH
+    db ' GRUPO BME   -------- --------  '
+    db ' HUECO ACS   -------- --------  '
+    db ' VISTOS COD  -------- --------  '
+    db ' USB B DENEGADO / SIN DMA       '
+%else
     db ' 12 HILOS / SIN DMA             '
+%endif
 %elifdef CPU_IPI
     db ' MP LISTOS   -------- --------  '
     db ' RONDAS IPI  -------- --------  '
@@ -280,7 +308,9 @@ panel:
 %endif
     db ' PARADA / REVISAR FASE          '
 %include "metal/font.inc"
-%ifdef CPU_RETIRE
+%ifdef CPU_BRANCH
+complete: db ' FIN / 12 BAJAS / USB B BLOQ    '
+%elifdef CPU_RETIRE
 complete: db ' FIN / 12 BAJAS VERIFICADAS     '
 %elifdef CPU_IPI
 complete: db ' FIN / 12 HILOS + 88 IPI OK     '

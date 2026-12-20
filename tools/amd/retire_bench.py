@@ -45,7 +45,7 @@ def build(folder):
                 data_bytes=pin["data_bytes"],elf_bytes=len(image)),l,cases
 
 
-def capture(m,c,p,image,l,status):
+def capture(m,c,p,image,l,status,*,branch=False):
     m.command("stop")
     debug = (c/"debug.log").read_text("ascii")
     require(debug==status,c.name+" fase "+debug)
@@ -66,11 +66,11 @@ def capture(m,c,p,image,l,status):
             m.command("pmemsave",val=base,size=13*PAGE,filename="ram.bin")
             mem = (c/"ram.bin").read_bytes()
             require(len(mem)==13*PAGE and mem[:l["code_end"]]==image[PAGE:PAGE+l["code_end"]],"RAM")
-            row["values"] = list(struct.unpack_from("<26I",mem,l["results"]))
+            row["values"] = list(struct.unpack_from("<32I" if branch else "<26I",mem,l["results"]))
             for ext in ("ppm","png"):
                 m.command("screendump",filename="screen."+ext,format=ext)
             row["screen_sha256"] = validate_screen(c,image,l,row["values"])
-        if status=="9":
+        if status=="9" or (branch and row["values"][20:26]==[4095,4095,1,12,4095,0]):
             require(m.command("qom-get",path=cpu["qom-path"],property="apic-id")==i
                     and reg("CR2")==H+l["loan"] and not reg("CR4")&0x21080
                     and "CPL=0" in regs and "HLT=1" in regs and not reg("RFL")&0x600,

@@ -116,6 +116,11 @@ inventory:
     call span
     mov eax, [rsi]
 %ifdef CPU_SURVEY
+%ifdef CPU_BRANCH
+    lea r12, [mcfg]
+    cmp eax, 'MCFG'
+    je .keep
+%endif
 %ifdef AMD_BOARD
     lea r12, [hpet_table]
     cmp eax, 'HPET'
@@ -154,7 +159,11 @@ inventory:
     sub ebp, 8
     jnz .next
 %ifdef CPU_SURVEY
+%ifdef CPU_BRANCH
+    jmp check_window
+%else
     jmp survey
+%endif
 %else
     mov byte [stage], 3
     mov rax, [mcfg]

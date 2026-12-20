@@ -1,0 +1,64 @@
+{
+  "state": "qemu",
+  "physical_boot_verified": false,
+  "files": {
+    "EFI/BMO-TEST/pause.elf": "d9468d4160a9f850a05ae16655a55d3265141becbf7818e53791b344636bb6c1",
+    "EFI/BMO-TEST/reposo.elf": "b80f40c35b93a3e1b40eb966c01fa67fc8c6ed6fd33a53b89bc3000e9918356a",
+    "EFI/BMO-X2/BOOTX64.EFI": "fd626947031dda41f0c2f972c17d0efa8d703a4ca8098dbf10b9af55da564c68",
+    "EFI/BMO-X2/retire06.elf": "d02cb28c2aa23c146571c80363a119b8a6da30edd4fcb6fd9ec5b3cd2d875b90",
+    "EFI/BMO-X2/branch07.elf": "c5b02ee7668f57fe5f17a19759b5861cbd4a736d4837d0a4a44af0235064f390",
+    "EFI/BMO-X2/limine.conf": "7520151bfc7a548107629c383d546d72e1841ba7ffe3a77cd16e594447fa89f7"
+  },
+  "variants": {
+    "spin": {
+      "menu": {
+        "default_sha256": "0b3cfe54243fff5cf8805fa17dd3684013cff64ffebf207e7daa5decb6785c6f",
+        "selected_sha256": "0b3cfe54243fff5cf8805fa17dd3684013cff64ffebf207e7daa5decb6785c6f",
+        "waited_without_keys_ms": 3200,
+        "keys": [
+          "ret"
+        ]
+      },
+      "screen_sha256": "ee4bb4d2754446ad9f03e67ca8eb8d51c71f5ad0d15f029eb43ef030fe1ccf7f"
+    },
+    "rest": {
+      "menu": {
+        "default_sha256": "0b3cfe54243fff5cf8805fa17dd3684013cff64ffebf207e7daa5decb6785c6f",
+        "selected_sha256": "f5f12418bb782b049c8dff82112da1bd60276a73b77a0ea9b0598168465b673b",
+        "waited_without_keys_ms": 3200,
+        "keys": [
+          "down",
+          "ret"
+        ]
+      },
+      "screen_sha256": "7af7885fb4c52c6c058e727e6e6183db3864ffbcf9fd3fed7991896a002ae416"
+    },
+    "retire": {
+      "menu": {
+        "default_sha256": "0b3cfe54243fff5cf8805fa17dd3684013cff64ffebf207e7daa5decb6785c6f",
+        "selected_sha256": "33630cb401f56cd7b143f5e02319ed2451ada3c17980a3533b48d4ce77beacef",
+        "waited_without_keys_ms": 3200,
+        "keys": [
+          "down",
+          "down",
+          "ret"
+        ]
+      },
+      "screen_sha256": "450f38c580c96ddce4e1ecdf44395fadb33be860d7404088244ae9a4f189e401"
+    },
+    "branch": {
+      "menu": {
+        "default_sha256": "0b3cfe54243fff5cf8805fa17dd3684013cff64ffebf207e7daa5decb6785c6f",
+        "selected_sha256": "40eb9da795be8663876a583f02d9178b734eba573af5767b889bb9fef04bdce5",
+        "waited_without_keys_ms": 3200,
+        "keys": [
+          "down",
+          "down",
+          "down",
+          "ret"
+        ]
+      },
+      "screen_sha256": "de63064b9e80e99d705d13b747f906ff8740eee7644adf5a525c20a23c6a28b5"
+    }
+  }
+}

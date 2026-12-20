@@ -41,4 +41,6 @@ ring3/**/*.rs text eol=lf
 tools/platform/madt_host.rs text eol=lf
 ring3/**/*.ld text eol=lf
 kernel/boot/ryzen_retire.conf text eol=lf
+kernel/boot/ryzen_branch.conf text eol=lf
+kernel/usb_b/observe-sites.json text eol=lf
 kernel/cpu/amd/ryzen_5_5600x/contracts/retire-sites.json text eol=lf

@@ -50,6 +50,7 @@ primer BMO-X2 son antecedentes externos al proyecto.
 
 ## Sondas e inventario
 
+- [SONDA 07 y grupo USB B](Metal/SONDA-07.md)
 - [SONDA 06 y retirada por CPU](Metal/SONDA-06.md)
 - [SONDA 05 y lectura del panel](Metal/SONDA-05.md)
 

@@ -2,7 +2,9 @@
 bits 64
 default rel
 %define PAGE 4096
-%ifdef CPU_AP
+%ifdef CPU_BRANCH
+    %define ROWS 20
+%elifdef CPU_AP
     %define ROWS 17
 %elifdef CPU_SURVEY
     %define ROWS 14

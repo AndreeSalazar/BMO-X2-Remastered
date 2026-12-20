@@ -1,0 +1,175 @@
+; 07. R9/R10 son los del inventario. La ventana queda cerrada por defecto.
+check_window:
+    mov rsi, [mcfg]
+    test rsi, rsi
+    jz .end
+    cmp dword [rsi+4], 60
+    jne .end
+    add rsi, 36
+    lea rdi, [board]
+    mov ecx, 3
+    repe cmpsq
+    jne .end
+    mov eax, [board+8]
+    lea rcx, [rax+0x2c00000]
+    xor edi, edi
+.next:
+    mov rsi, [r10+rdi*8]
+    cmp [rsi], rcx
+    jae .ok
+    mov rdx, [rsi]
+    add rdx, [rsi+8]
+    cmp rdx, rax
+    jbe .advance
+    cmp qword [rsi+16], 1
+    jne .end
+.advance:
+    inc edi
+    cmp rdi, r9
+    jb .next
+.ok:
+    mov byte [window_ok], 1
+.end:
+    jmp survey
+
+; Solo BSP, tras el ultimo acuse. R9 y R8 se conservan para el manejo de fallo.
+; Ventana 13 en la PT de trabajo. RO, NX y PAT 3 UC. Nunca modificar PCI.
+observe_b:
+    cmp byte [window_ok], 1
+    jne close_map
+    mov eax, [origin]
+    cmp eax, [board+24]
+    jne close_map
+    xor r10d, r10d
+.pass:
+    mov byte [reason], 0x71
+    mov rbx, H+13*PAGE
+    lea rbp, [models]
+    mov r12d, [board+28]
+    mov r13d, [board+32]
+    shl r13d, 8
+    mov edi, 8
+.read:
+    mov eax, r12d
+    shl eax, 12
+    add eax, [board+8]
+    or eax, 0x19
+    bts rax, 63
+.map:
+    mov [pt+13*8], rax
+    invlpg [rbx]
+    mov edx, [rbx]
+    inc dword [scanned]
+    cmp edx, -1
+    je .next
+    cmp dword [scanned], 1
+    je .bridge
+    cmp edi, 4
+    ja .bad
+    cmp edi, 2
+    je .bad
+    cmp edx, [rbp+rdi*4]
+    jne .bad
+    test byte [rbx+14], 0x7f
+    jnz .bad
+    cmp edi, 3
+    jne .command
+    mov eax, [rbx+8]
+    shr eax, 8
+    cmp eax, 0x0c0330
+    jne .bad
+    jmp .command
+.bad:
+    jmp close_map
+.bridge:
+    cmp edx, [rbp+20]
+    jne .bad
+    mov eax, [rbx+8]
+    shr eax, 8
+    cmp eax, 0x060400
+    jne .bad
+    mov al, [rbx+14]
+    and al, 0x7f
+    cmp al, 1
+    jne .bad
+    mov eax, [rbx+24]
+    and eax, 0xffffff
+    imul ecx, r13d, 257
+    cmp eax, ecx
+    jne .bad
+.command:
+    bts [members], edi
+    test word [rbx+4], 4
+    jz .acs
+    bts [masters], edi
+.acs:
+    mov ecx, 0x100
+    mov esi, 64
+.cap:
+    mov eax, [rbx+rcx]
+    cmp eax, -1
+    je .gap
+    cmp ax, 13
+    je .found
+    shr eax, 20
+    jz .gap
+    test al, 3
+    jnz .bad
+    cmp eax, 0x100
+    jb .bad
+    mov ecx, eax
+    dec esi
+    jnz .cap
+    jmp .bad
+.found:
+    cmp ecx, 0xff8
+    ja .bad
+    mov eax, [rbx+rcx+4]
+    cmp edi, 8
+    jne .mask
+    mov [port_acs], eax
+.mask:
+    cmp eax, -1
+    je .gap
+    and eax, 0x001d001d
+    cmp eax, 0x001d001d
+    je .next
+.gap:
+    bts [gaps], edi
+.next:
+    cmp dword [scanned], 1
+    jne .advance
+    cmp dword [members], 0x100
+    jne .bad
+    mov byte [reason], 0x72
+    xor edi, edi
+    jmp .child
+.advance:
+    inc edi
+    cmp edi, 256
+    je .done
+.child:
+    lea r12d, [r13+rdi]
+    jmp .read
+.done:
+    cmp dword [members], 0x11b
+    jne close_map
+    test r10d, r10d
+    jnz .compare
+    mov r11, [members]
+    mov r14, [gaps]
+    inc r10d
+    xor eax, eax
+    mov [members], rax
+    mov [gaps], rax
+    mov [scanned], eax
+    jmp .pass
+.compare:
+    mov byte [reason], 0x73
+    cmp r11, [members]
+    jne close_map
+    cmp r14, [gaps]
+    jne close_map
+    mov byte [reason], 0
+    mov byte [stage], 9
+    jmp close_map

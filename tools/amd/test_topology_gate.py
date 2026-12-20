@@ -2,6 +2,7 @@
 import struct
 import unittest
 
+from tools.amd.branch_bench import check_routes
 from tools.amd.flush_audit import snapshot
 from tools.amd.retirement import trace_users
 from tools.platform.platform_contract import H, PAGE
@@ -47,6 +48,16 @@ class TopologyTest(unittest.TestCase):
             identities(host,probe,dict(variant,ap_ids=[1]*11))
         with self.assertRaises(ValueError):
             identities(dict(host,madt_order=[0]*12),probe,variant)
+
+    def test_branch_routes(self):
+        group = [65,11008,11009,11011,11012]
+        direct = dict(first=8,last=65534,alias=None)
+        check_routes(group,[direct],[])
+        for scopes,sources in (([],[]),([direct,direct],[]),([dict(direct,alias=1)],[]),
+                               ([direct,dict(first=65280,last=65535,alias=11011)],[]),
+                               ([direct],[dict(source=65)])):
+            with self.subTest(scopes=scopes,sources=sources), self.assertRaises(ValueError):
+                check_routes(group,scopes,sources)
 
     def test_retirement_evidence(self):
         proof = read("metal-377bee4")
