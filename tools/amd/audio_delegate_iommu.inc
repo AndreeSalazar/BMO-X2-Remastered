@@ -91,6 +91,12 @@ iommu_acknowledge:
     mov ecx, eax
     pa rax, audio_dma_ack
     or rax, 1
+%ifdef HANDOFF_HOLD
+    cmp ecx, 0x400
+    jne .store
+    and al, 0xfe
+.store:
+%endif
     bts rax, 60
     mov [rdi], rax
     mov [rdi+8], rcx
@@ -119,6 +125,7 @@ iommu_revoke_first:
     call iommu_remove
     mov eax, [audio_dma_tail]
     mov [r14+104], eax
+%ifndef AUDIO_HANDOFF
     lea edx, [r13+0x1b]
     mov al, 2
     out dx, al
@@ -138,6 +145,7 @@ iommu_revoke_first:
     test al, 1
     jnz fail
     call iommu_bus_off
+%endif
     mov edi, IOVA_SECOND/4096
     jmp iommu_publish
 

@@ -1,0 +1,62 @@
+{
+  "state": "qemu",
+  "workload": "freedoom_ac97_revoke_dma",
+  "requested": 3,
+  "passed": 3,
+  "runs": [
+    {
+      "run": 1,
+      "status": "passed",
+      "wall_seconds_host_including_setup": 18.764,
+      "log": "run-1.log",
+      "boot_dir": "build/host/doom-usb-live-xj72qa7v",
+      "elf_sha256": "2d2cbbd12380a86370355bdf9a8579dc262821abeba77181b4b9e690591ad3fb",
+      "pcm_sha256": "b89d2d6e9259e2d41b47a99164af785af641c14ff7dc95c01e224bd7cc046403",
+      "irq_receipts": 94,
+      "device_underruns": 0,
+      "loss_to_deadline_guest_ms": 170.1274,
+      "report_sha256": "4d357181e790f80fffe0311bfc89dc67468e813256fbd326be63f4c4897b2848",
+      "guest_sha256": "0a0ef214fc7ca2d221a6312814dff07351741789062794abece6b44a77c4a36b"
+    },
+    {
+      "run": 2,
+      "status": "passed",
+      "wall_seconds_host_including_setup": 14.666,
+      "log": "run-2.log",
+      "boot_dir": "build/host/doom-usb-live-0iacp5dq",
+      "elf_sha256": "2d2cbbd12380a86370355bdf9a8579dc262821abeba77181b4b9e690591ad3fb",
+      "pcm_sha256": "b89d2d6e9259e2d41b47a99164af785af641c14ff7dc95c01e224bd7cc046403",
+      "irq_receipts": 95,
+      "device_underruns": 0,
+      "loss_to_deadline_guest_ms": 167.399,
+      "report_sha256": "41414421c905b7473ae3380e525caf6e4d4f0e267cebffdcb6ed9345138d0e24",
+      "guest_sha256": "0a0ef214fc7ca2d221a6312814dff07351741789062794abece6b44a77c4a36b"
+    },
+    {
+      "run": 3,
+      "status": "passed",
+      "wall_seconds_host_including_setup": 14.167,
+      "log": "run-3.log",
+      "boot_dir": "build/host/doom-usb-live-etc08jv4",
+      "elf_sha256": "2d2cbbd12380a86370355bdf9a8579dc262821abeba77181b4b9e690591ad3fb",
+      "pcm_sha256": "b89d2d6e9259e2d41b47a99164af785af641c14ff7dc95c01e224bd7cc046403",
+      "irq_receipts": 96,
+      "device_underruns": 0,
+      "loss_to_deadline_guest_ms": 168.5248,
+      "report_sha256": "1a6e495be1b6ae0c0a33a9fe71bae0b6a30cb05978806020495a284cdb006266",
+      "guest_sha256": "0a0ef214fc7ca2d221a6312814dff07351741789062794abece6b44a77c4a36b"
+    }
+  ],
+  "metrics": {
+    "loss_to_deadline_guest_ms": {
+      "count": 3,
+      "minimum": 167.399,
+      "median": 168.5248,
+      "maximum": 170.1274
+    },
+    "audible_recovery_ms": null,
+    "frame_time_p99_ms": null,
+    "host_cpu_pressure": null,
+    "real_hardware": false
+  }
+}

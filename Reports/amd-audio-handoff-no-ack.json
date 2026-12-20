@@ -1,0 +1,38 @@
+{
+  "state": "qemu",
+  "device": "AC97",
+  "board": "Q35 TCG",
+  "real_hardware": false,
+  "production_driver": false,
+  "ring3_wait": true,
+  "window_audio_bridge": false,
+  "pcm_reference_frames": 24960,
+  "reference_mixer_block_ms": 5,
+  "dma_period_ms": 20,
+  "descriptors": 30,
+  "cases": {
+    "reopened": {
+      "handoff": {
+        "page_bytes": 4096,
+        "old_cpu_unmapped": true,
+        "iommu_leaves_zero": true,
+        "final_ack_received": false,
+        "memory_preserved": true,
+        "recipient_ran": false
+      },
+      "pcm_offset_frames": 120353,
+      "pcm_exact": true,
+      "pcm_sha256": "3b559db120415a17ae7f9c02ab7424c29cea30a0b250efceaeb5d57351af7259",
+      "wav_frames": 149153,
+      "header_rebuilt": true,
+      "elf_sha256": "ff9e351c353d6646ec142713d8881387515dd41a5ec465dfa0b24e17fe3a2b4a",
+      "rx_bytes": 4070
+    }
+  },
+  "completion_mode": "ac97_intx_or_rtc_alarm",
+  "guest_wait": "cpl3_wait_sti_hlt",
+  "no_poll_in_wait": true,
+  "reopen": true,
+  "same_boot": true,
+  "iommu_revocation": false
+}

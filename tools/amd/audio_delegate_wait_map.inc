@@ -27,6 +27,10 @@ ring3_stage:
     or eax, 7
     bts rax, 63
     mov [wait_u_pt+16], rax
+%ifdef AUDIO_HANDOFF
+    connect wait_u_pt,4,pcm,5
+    bts qword [wait_u_pt+32], 63
+%endif
     lea rdi, [wait_h_pt]
     lea rsi, [_start]
     lea r8, [__audio_control]
@@ -142,3 +146,8 @@ section .user_audio progbits alloc noexec nowrite align=4096
 audio_user_image:
 incbin "audio-user.bin"
 audio_user_end:
+%ifdef AUDIO_HANDOFF
+align 4096, db 0
+handoff_peer_code:
+incbin "audio-peer.bin"
+%endif

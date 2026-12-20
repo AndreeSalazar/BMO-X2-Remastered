@@ -354,3 +354,46 @@ Los archivos de [reapertura](../../Reports/doom-ac97-revoke.json) y
 [control sin acuse](../../Reports/doom-ac97-no-retire-ack.json)
 distinguen permiso revocado de permiso no verificable. Todavia no se
 prueba una entrega a un cliente diferente ni audio en metal.
+
+## Traspaso de un marco DMA a un segundo servicio Rust
+
+    python -B -m tools audio_delegate --handoff --report build/host/audio-pair-rxuilpl9/report.json
+    python -B -m tools audio_delegate --handoff --handoff-no-ack --report build/host/audio-pair-rxuilpl9/report.json
+
+Banco Q35 separado de la partida. A lee una pagina PCM por su alias
+CPU de solo lectura; no tiene acceso a descriptores, tablas ni puertos.
+El banco usa esa misma pagina durante el DMA. Al terminar, se quita la
+PTE de A y se recarga CR3 sin PCID. Se apaga Bus Master, se retiran las
+hojas AMD-Vi y se requiere el acuse escrito. Solo entonces se borra el
+marco completo por un alias supervisor temporal RW, y vuelve a RO en
+esa vista antes de entrar a B.
+
+B es otro programa Rust CPL3, con CR3, mapa de usuario, codigo y pila
+propios. Comprueba que los 4096 bytes sean cero, rechaza el permiso
+anterior y escribe una marca en el mismo marco fisico. La prueba
+inspecciona los mapas finales de ambos servicios y el contenido fisico.
+Sin el acuse final A pierde su acceso, pero la pagina no se borra ni se
+entrega y B no llega a ejecutarse.
+
+[Traspaso](../../Reports/amd-audio-handoff.json) y
+[control sin acuse](../../Reports/amd-audio-handoff-no-ack.json).
+Esto no conecta aun el servicio Rust aislado al AC97 en la partida.
+
+## Repeticiones y cadencia
+
+    python -B -m tools doom_ac97_stress --runs 3
+    python -B -m tools audio_pair --live-game --stream-check
+    python -B -m tools doom_usb_live --audio --clock --hud --compositor
+    python -B -m tools doom_usb_live --audio-1ms --clock --hud --compositor
+
+Los [tres arranques repetidos](../../Reports/doom-ac97-stress.json) de
+AC97 completaron la revocacion, sin underruns y con la misma huella PCM.
+El plazo observado por el invitado no mide cuanto tarda en oirse audio.
+El [mezclador separado](../../Reports/amd-audio-isolated-recheck.json)
+sigue publicando PCM si se detiene Doom. Su salida se captura del
+invitado, no pasa por AC97.
+
+El [cotejo de 1 y 5 ms](../../Reports/doom-audio-cadence-qemu.json)
+produce el mismo tramo PCM de 20160 cuadros. Cada p99 es una ventana
+de una sola ejecucion QEMU. No valida latencia audible, carga de
+MASTER ni el controlador de la placa.

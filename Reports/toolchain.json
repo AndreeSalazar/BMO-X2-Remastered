@@ -45,6 +45,7 @@
     "workspace_bench": "tools.desktop.workspace_bench",
     "audio_contract_check": "tools.doom.audio_contract_check",
     "doom_abi": "tools.doom.doom_abi",
+    "doom_ac97_stress": "tools.doom.doom_ac97_stress",
     "doom_color": "tools.doom.doom_color",
     "doom_elf": "tools.doom.doom_elf",
     "doom_guest": "tools.doom.doom_guest",
@@ -94,7 +95,11 @@
       "tools.platform.platform_contract"
     ],
     "tools.amd.audio_delegate": [
+      "tools.amd.audio_handoff",
       "tools.input.input_bench",
+      "tools.platform.platform_contract"
+    ],
+    "tools.amd.audio_handoff": [
       "tools.platform.platform_contract"
     ],
     "tools.amd.audio_pair": [
@@ -528,6 +533,13 @@
       "tools.amd.audio_delegate",
       "tools.platform.platform_contract"
     ],
+    "tools.doom.doom_ac97_stress": [
+      "tools.doom.doom_usb_live",
+      "tools.platform.platform_contract"
+    ],
+    "tools.doom.doom_ac97_stress_test": [
+      "tools.doom.doom_ac97_stress"
+    ],
     "tools.doom.doom_audio_proof": [
       "tools.doom.doom_iwad",
       "tools.platform.platform_contract"
@@ -821,18 +833,13 @@
   "external": {
     "tools.amd.audio_delegate": [
       "tools/amd/audio_delegate.asm",
-      "tools/amd/audio_delegate.ld",
-      "tools/amd/audio_delegate_irq.inc",
-      "tools/amd/audio_delegate_rtc.inc",
-      "tools/amd/audio_delegate_reopen.inc",
-      "tools/amd/audio_delegate_wait_gate.inc",
-      "tools/amd/audio_delegate_wait_map.inc",
+      "tools/amd/audio_delegate_handoff.inc",
+      "tools/amd/audio_delegate_handoff.ld",
+      "tools/amd/audio_delegate_peer.rs",
       "tools/amd/audio_delegate_user.rs",
-      "tools/amd/audio_delegate_wait.ld",
-      "tools/amd/audio_delegate_iommu.inc",
-      "ring3/input/client.ld",
-      "ring3/input/call.rs",
-      "kernel/entry/limine.inc"
+      "tools/amd/audio_delegate_wait_map.inc",
+      "tools/amd/audio_delegate_wait_gate.inc",
+      "tools/amd/audio_delegate_iommu.inc"
     ],
     "tools.amd.frame_bands_smp": [
       "ring3/services/frame_bands_smp.rs",
@@ -1267,6 +1274,7 @@
     "tools.boot.wake",
     "tools.amd.amd_contract",
     "tools.amd.ap_controls",
+    "tools.amd.audio_handoff",
     "tools.amd.frame_bands_layout",
     "tools.amd.ipi_controls",
     "tools.amd.master_compare",
@@ -1383,7 +1391,9 @@
     "tools.amd.test_audio_pair_stream",
     "tools.doom.doom_usb_live",
     "tools.amd.frame_bands_smp",
-    "tools.desktop.cabina_bench"
+    "tools.desktop.cabina_bench",
+    "tools.doom.doom_ac97_stress",
+    "tools.doom.doom_ac97_stress_test"
   ],
   "profiles": {
     "platform": {

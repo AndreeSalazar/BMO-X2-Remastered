@@ -222,6 +222,9 @@ _start:
 %ifdef AUDIO_IOMMU
     call iommu_end
 %endif
+%ifdef AUDIO_HANDOFF
+    jmp handoff_enter
+%endif
     mov byte [r14+24], 1
     mov al, 'A'
     jmp stop
@@ -327,6 +330,9 @@ image_end:
 %ifdef RING3_WAIT
 %include "audio_delegate_wait_map.inc"
 %include "audio_delegate_wait_gate.inc"
+%ifdef AUDIO_HANDOFF
+%include "audio_delegate_handoff.inc"
+%endif
 %endif
 
 %ifdef AUDIO_IOMMU

@@ -87,12 +87,15 @@ def recovered_source(report):
                     recovered_pcm_sha256=digest,voice=r["voice"])
 
 
-def user_client(folder,reopen):
-    obj,raw=folder/"audio-user.o",folder/"audio-user.bin"
+def user_client(folder,reopen,handoff=False,peer=False):
+    name="audio-peer" if peer else "audio-user"
+    source="tools/amd/audio_delegate_peer.rs" if peer else "tools/amd/audio_delegate_user.rs"
+    obj,raw=folder/(name+".o"),folder/(name+".bin")
     run("rustc",*(["--cfg","reuse_session"] if reopen else []),
+        *(["--cfg","page_handoff"] if handoff and not peer else []),
         "--target=x86_64-unknown-none","--edition=2024","--crate-type=lib",
         "-Dwarnings","-Cpanic=abort","-Copt-level=z","-Cno-redzone=yes",
-        "-Crelocation-model=static",f"--emit=obj={obj}","tools/amd/audio_delegate_user.rs")
+        "-Crelocation-model=static",f"--emit=obj={obj}",source)
     run(LLVM/"ld.lld.exe","-m","elf_x86_64","--defsym=base=0x400000",
         "-T","ring3/input/client.ld","--oformat=binary","--gc-sections",obj,"-o",raw)
     data=raw.read_bytes()
@@ -102,10 +105,11 @@ def user_client(folder,reopen):
 
 
 def build(folder, raw, send, irq=False, suppress=False, oneshot=False, reopen=False,
-          metadata=None, cancel=False, iommu=False):
+          metadata=None, cancel=False, iommu=False,handoff=False,hold=False):
     folder.mkdir()
     (folder/"pcm.bin").write_bytes(raw)
-    client=user_client(folder,reopen) if metadata is not None else None
+    client=user_client(folder,reopen,handoff) if metadata is not None else None
+    peer=user_client(folder,False,peer=True) if handoff else None
     obj,elf=folder/"audio.o",folder/"entry.elf"
     run("nasm","-Werror","-Wall","-w-reloc-rel-dword","-f","elf64",
         *(["-DSEND=1"] if send else []),*(["-DDELEGATE_IRQ=1"] if irq else []),
@@ -113,8 +117,10 @@ def build(folder, raw, send, irq=False, suppress=False, oneshot=False, reopen=Fa
         *(["-DREOPEN=1"] if reopen else []),
         *(["-DRING3_WAIT=1"] if client is not None else []),*(["-DWAIT_CANCEL=1"] if cancel else []),
         *(["-DAUDIO_IOMMU=1"] if iommu else []),
+        *(["-DAUDIO_HANDOFF=1"] if handoff else []),*(["-DHANDOFF_HOLD=1"] if hold else []),
         "-I",folder.as_posix()+"/","-I","kernel/","-I","tools/amd/","-o",obj,ASM)
-    run(LLVM/"ld.lld.exe","-T",LD if client is None else "tools/amd/audio_delegate_wait.ld",
+    layout="tools/amd/audio_delegate_handoff.ld" if handoff else "tools/amd/audio_delegate_wait.ld"
+    run(LLVM/"ld.lld.exe","-T",LD if client is None else layout,
         "-z","max-page-size=4096","--build-id=none",obj,"-o",elf)
     symbols={name:int(addr,16) for line in run(LLVM/"llvm-nm.exe",elf).splitlines()
              if (p:=line.split()) and len(p)==3 for addr,_,name in [p]}
@@ -130,7 +136,15 @@ def build(folder, raw, send, irq=False, suppress=False, oneshot=False, reopen=Fa
     if client is not None:
         at=symbols["audio_user_image"]-bank[3]
         require(at%PAGE==0 and at>=pcm_size and not any(rom[pcm_size:at]) and
-                rom[at:]==client,"cliente no queda en una pagina de lectura")
+                rom[at:at+len(client)]==client,"cliente no queda en una pagina de lectura")
+        end=at+len(client)
+        if handoff:
+            other=symbols["handoff_peer_code"]-bank[3]
+            require(other==at+PAGE and not any(rom[end:other]) and rom[other:]==peer,
+                    "receptor fuera de su pagina RX")
+            metadata.update(handoff=True,peer_sha256=sha256(peer))
+        else:
+            require(end==len(rom),"datos despues del cliente")
         metadata.update(symbols=symbols,client_bytes=len(client),client_sha256=sha256(client))
     else:
         require(len(rom)==pcm_size,"PCM con datos sobrantes")
@@ -210,12 +224,13 @@ def verify_iommu(m,case,metadata,base,witness):
     trace=(case/"trace").read_text()
     fault_matches=list(re.finditer(r"amdvi_page_fault .*?address (0x[0-9a-f]+)",trace))
     fault_offsets=[int(q[1],16) for q in fault_matches]
-    require(fault_offsets==[0x1000,0x1004],"la lectura de la lista retirada no fue denegada")
+    handoff=bool(metadata.get("handoff"))
+    require(fault_offsets==([] if handoff else [0x1000,0x1004]),"traza DMA de lista retirada no esperada")
     waits=list(re.finditer(r"amdvi_completion_wait .*?address (0x\w+) and store data (0x\w+)",trace))
     ack_address=base+syms["audio_dma_ack"]-H
     require([(int(q[1],16),int(q[2],16)) for q in waits]==
             [(ack_address,n) for n in (32,first_ack,final_ack)] and
-            waits[1].end()<fault_matches[0].start()<waits[2].start(),
+            (handoff or waits[1].end()<fault_matches[0].start()<waits[2].start()),
             "orden del acuse y rechazo IOMMU")
     translations=[(match.start(),match[1],int(match[2],16),int(match[3],16)) for match in re.finditer(
         r"amdvi_translation_result devid: (\S+) gpa (0x\w+) hpa (0x\w+)",trace)]
@@ -224,7 +239,7 @@ def verify_iommu(m,case,metadata,base,witness):
     old,new=0x1000,0x40000
     bdl=base+syms["bdl"]-H
     pcm=base+syms["pcm"]-H
-    split=fault_matches[0].start()
+    split=waits[1].end() if handoff else fault_matches[0].start()
     require([io for _,rid,io,hpa in translations if not hpa and rid=="00:1b.0"]==fault_offsets,
             "los accesos negados no deben traducirse")
     for pos,_,io,hpa in admitted:
@@ -238,7 +253,7 @@ def verify_iommu(m,case,metadata,base,witness):
     require(len(re.findall(r"amdvi_pages_inval .*?domain 0x1\b",trace))==2*(pages+1),
             "invalidaciones de hojas distintas")
     return dict(iommu_requester="00:1b.0",iommu_read_only=True,old_iova=old,new_iova=new,
-                old_iova_denied=True,validated_dma_translations=len(admitted),
+                old_iova_denied=None if handoff else True,validated_dma_translations=len(admitted),
                 first_revocation_ack=first_ack,final_revocation_ack=final_ack,
                 first_dma_fault_offsets=fault_offsets,io_tables_clear=True)
 
@@ -290,8 +305,11 @@ def observe(m,case,witness,send,irq=False,expect_device=False,oneshot=False,reop
         base=verify_wait_maps(m,case,metadata,iommu)
         row.update(ring3_reply=code,ring3_event=receipt,ring3_wait_calls=waits,
                    ring3_cancel_calls=cancels,stale_handle_rejected=True,
-                   ring3_dma_memory=False,ring3_user_pages=2,
+                   ring3_dma_memory=bool(metadata.get("handoff")),ring3_user_pages=2,
                    ring3_client_sha256=metadata["client_sha256"])
+        if metadata.get("handoff"):
+            row.update(ring3_user_pages_at_entry=3,ring3_user_pages_after_retirement=2,
+                       ring3_loan_cpu_readonly=True,ring3_dma_descriptors_mapped=False)
 
     if reopen:
         first=m.memory(witness+48)
@@ -335,14 +353,19 @@ def main():
     clock.add_argument("--ring3",action="store_true",help="CPL3 recibe fin, plazo o cancelacion")
     clock.add_argument("--ring3-reopen",action="store_true",help="Reanudar el mismo cliente Rust con otra generacion")
     clock.add_argument("--iommu",action="store_true",help="Reapertura CPL3 con revocacion AMD-Vi")
+    clock.add_argument("--handoff",action="store_true",help="Ceder pagina revocada entre dos servicios CPL3")
+    parser.add_argument("--handoff-no-ack",action="store_true",help="Control sin ultimo acuse DMA")
     opts=parser.parse_args()
+    if opts.handoff_no_ack and not opts.handoff:
+        parser.error("--handoff-no-ack requiere --handoff")
+    iommu=opts.iommu or opts.handoff
     raw,origin=recovered_source(opts.recovered_report) if opts.recovered_report else (source(opts.report),None)
     folder=Path(tempfile.mkdtemp(prefix="audio-delegate-",dir=ROOT/"build/host")).relative_to(ROOT)
     print(folder,flush=True)
     cases={}
     runs=[("run",True),("held",False)]
-    reopen=opts.reopen or opts.ring3_reopen or opts.iommu
-    ring3=opts.ring3 or opts.ring3_reopen or opts.iommu
+    reopen=opts.reopen or opts.ring3_reopen or iommu
+    ring3=opts.ring3 or opts.ring3_reopen or iommu
     oneshot=opts.oneshot or reopen or ring3
     special=opts.irq or oneshot
     if reopen:
@@ -355,11 +378,18 @@ def main():
         meta={} if ring3 else None
         cancel=label=="cancelled"
         image,witness,size=build(folder/(label+"-build"),raw,send,special,label=="masked",
-                                  oneshot,reopen,meta,cancel,opts.iommu)
+                                  oneshot,reopen,meta,cancel,iommu,opts.handoff,opts.handoff_no_ack)
         case=(folder/label).resolve()
-        row=boot(case,image,lambda m,c,p:observe(m,c,witness,send,special,label in ("run","reopened"),
-                                                  oneshot,reopen,meta,cancel,opts.iommu),
-                 configure_machine=lambda a,n,b:config(a,n,b,opts.iommu))
+        def inspect_case(m,c,p):
+            proof={}
+            if opts.handoff:
+                from tools.amd.audio_handoff import verify_handoff
+                proof["handoff"]=verify_handoff(m,c,meta,raw,opts.handoff_no_ack)
+            if not opts.handoff_no_ack:
+                proof.update(observe(m,c,witness,send,special,label in ("run","reopened"),
+                                     oneshot,reopen,meta,cancel,iommu))
+            return proof
+        row=boot(case,image,inspect_case,configure_machine=lambda a,n,b:config(a,n,b,iommu))
         captured,header_rebuilt=capture(case/"capture.wav")
         if send and not cancel:
             at=captured.find(raw)
@@ -379,7 +409,7 @@ def main():
         report.update(completion_mode="ac97_intx_or_rtc_alarm" if oneshot else "ac97_intx_or_pit_deadline",
                       guest_wait="cpl3_wait_sti_hlt" if ring3 else "sti_hlt", no_poll_in_wait=True)
     if reopen:
-        report.update(reopen=True, same_boot=True, iommu_revocation=opts.iommu)
+        report.update(reopen=True, same_boot=True, iommu_revocation=iommu and not opts.handoff_no_ack)
     if origin is not None:
         report["recovered_source"]=origin
     (folder/"report.json").write_text(json.dumps(report,indent=2)+"\n","ascii")

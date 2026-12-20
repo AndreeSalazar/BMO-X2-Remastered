@@ -64,6 +64,12 @@ ring3_gate:
     test dword [wait_usp], 7
     jnz fail
     mov [wait_rip], rcx
+%ifdef AUDIO_HANDOFF
+    cmp byte [handoff_phase], 2
+    je handoff_peer_gate
+    cmp rsi, 5
+    je handoff_measure
+%endif
 %ifdef REOPEN
     movzx r8d, byte [r14+60]
     add r8d, AUDIO_TOKEN-1
@@ -141,6 +147,13 @@ ring3_gate:
     cmp rdx, [wait_result]
     jne fail
     mov [r14+76], edx
+%ifdef AUDIO_HANDOFF
+    cmp byte [r14+60], 2
+    jne .continue
+    ; El permiso CPU del primer servicio no sobrevive al fin de DMA.
+    call handoff_drop
+.continue:
+%endif
     movzx eax, word [r14+16]
     pop r15
     pop r14

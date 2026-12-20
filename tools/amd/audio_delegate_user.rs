@@ -8,6 +8,15 @@ use call::{Reply,request};
 #[unsafe(no_mangle)]
 #[unsafe(link_section=".entry")]
 pub extern "C" fn start(handle:u64, _cancel:u64)->! {
+    #[cfg(page_handoff)]
+    {
+        let mut sum=0u64;
+        for i in 0..512 {
+            let word=unsafe { core::ptr::read_volatile((0x404000 + i*8) as *const u64) };
+            sum=sum.wrapping_add(word);
+        }
+        if request(handle,5,sum,1).0 != 0 { fail(); }
+    }
     // Un handle antiguo no puede consumir el recibo actual.
     if request(handle-1,0,0,0).0 != -2 { fail(); }
     #[cfg(reuse_session)]

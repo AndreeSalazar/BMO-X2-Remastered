@@ -1,0 +1,26 @@
+{
+  "scope": "qemu_hpet_one_sample_per_block_size",
+  "same_pcm": true,
+  "audible_latency_measured": false,
+  "master_load_measured": false,
+  "samples": {
+    "5": {
+      "elf_sha256": "f2f2d24211dac83a5cd4ee0d0bc25b71570a911b00223425c892fb40662d26f0",
+      "pcm_sha256": "a5076fcd302d17ab287773254b5897d093c78dbc8401e52c7b38eaf7baa9cade",
+      "frames": 20160,
+      "pcm_blocks": 84,
+      "sampled_video_p99_us": 35690,
+      "video_p99_sample_count": 120,
+      "accepted_to_mix_ms": 9.1239
+    },
+    "1": {
+      "elf_sha256": "658b6d385e7bd7d359d78f88092307d5cc567049b33c8c4e186ca9f0f0682494",
+      "pcm_sha256": "a5076fcd302d17ab287773254b5897d093c78dbc8401e52c7b38eaf7baa9cade",
+      "frames": 20160,
+      "pcm_blocks": 420,
+      "sampled_video_p99_us": 33471,
+      "video_p99_sample_count": 120,
+      "accepted_to_mix_ms": 9.4196
+    }
+  }
+}
