@@ -5,7 +5,7 @@
   "bytes": 725,
   "elf_bytes": 8848,
   "data_bytes": 57344,
-  "host_tool": "7600ddb0bfbe1bc35561d521e1e45b958a26ff36f1c536cbd15e997bcd798726",
+  "host_tool": "e453c756414edd5a46d5d3ab36caae7f5288ed96a79c6d20c1133529b424687e",
   "cpu_w": null,
   "cpu_c": null,
   "permissions": [],
@@ -143,7 +143,7 @@
     "normal": {
       "debug": "S",
       "count": 12,
-      "cpu_seconds": 5.0469,
+      "cpu_seconds": 4.875,
       "slots": [
         [
           0,
@@ -248,7 +248,7 @@
     "repeat": {
       "debug": "S",
       "count": 12,
-      "cpu_seconds": 4.9688,
+      "cpu_seconds": 5.2344,
       "slots": [
         [
           0,
@@ -353,56 +353,56 @@
     "single": {
       "debug": "N",
       "count": 1,
-      "cpu_seconds": 3.2344,
+      "cpu_seconds": 3.2969,
       "slots": [],
       "sha256": "b693111071ea84de981540f8ba9a639c46b9f908ba1beae36e9d01dd69378bde"
     },
     "two_sockets": {
       "debug": "N",
       "count": 12,
-      "cpu_seconds": 7.8125,
+      "cpu_seconds": 8.0938,
       "slots": [],
       "sha256": "b693111071ea84de981540f8ba9a639c46b9f908ba1beae36e9d01dd69378bde"
     },
     "vendor": {
       "debug": "C",
       "count": 12,
-      "cpu_seconds": 7.3906,
+      "cpu_seconds": 7.8125,
       "slots": [],
       "sha256": "b693111071ea84de981540f8ba9a639c46b9f908ba1beae36e9d01dd69378bde"
     },
     "model": {
       "debug": "C",
       "count": 12,
-      "cpu_seconds": 7.6406,
+      "cpu_seconds": 7.875,
       "slots": [],
       "sha256": "b693111071ea84de981540f8ba9a639c46b9f908ba1beae36e9d01dd69378bde"
     },
     "no_smt": {
       "debug": "C",
       "count": 12,
-      "cpu_seconds": 7.6719,
+      "cpu_seconds": 7.8906,
       "slots": [],
       "sha256": "b693111071ea84de981540f8ba9a639c46b9f908ba1beae36e9d01dd69378bde"
     },
     "no_topology": {
       "debug": "C",
       "count": 12,
-      "cpu_seconds": 7.3438,
+      "cpu_seconds": 8.0156,
       "slots": [],
       "sha256": "b693111071ea84de981540f8ba9a639c46b9f908ba1beae36e9d01dd69378bde"
     },
     "duplicate": {
       "debug": "N",
       "count": 12,
-      "cpu_seconds": 7.7031,
+      "cpu_seconds": 7.4688,
       "slots": [],
       "sha256": "0e40d71ed7f32505e5548cca3effa6a407b1bb56fc38d1854ab0ac06126423f8"
     },
     "missing": {
       "debug": "T",
       "count": 12,
-      "cpu_seconds": 35.6875,
+      "cpu_seconds": 37.6406,
       "slots": [
         [
           0,
@@ -418,7 +418,7 @@
     "wrong_sum": {
       "debug": "E",
       "count": 12,
-      "cpu_seconds": 5.1094,
+      "cpu_seconds": 5.2031,
       "slots": [
         [
           0,
