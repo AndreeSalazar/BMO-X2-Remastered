@@ -1,0 +1,15 @@
+{
+  "state": "qemu",
+  "same_boot": true,
+  "text_consumer": "guest-cpl3",
+  "supervisor_only_rx_limit_changed": true,
+  "image_sha256": "5767bda9b39a0d5568baf0ca51c1fcea68305596fdbe6ea7dda14b7ccf6d1c1a",
+  "reader_bytes": 4042,
+  "stack_bytes": 384,
+  "text": "\u00a1Hola, Per\u00fa! \u00f1 \u00d1 @ \u00fc",
+  "after_delete": "Hola, Per\u00fa! \u00f1 \u00d1 @ \u00fc",
+  "pixel_checks": 4,
+  "words": 72,
+  "frame_rgb_sha256": "fb9501454f6c4340752bdb5aeb737ca5ddf3048b4311c8db5cf6f1f59b768de0",
+  "png_sha256": "e4c20eeceb966b4abe69e54975af0a4c2af5402960439e199ca8400eef7341b1"
+}

@@ -56,7 +56,10 @@ pub(super) fn symbol(
             (Layout::Us, true) => b"!@#$%^&*()",
             (Layout::LatinAmerican, true) => b"!\"#$%&/()=",
         };
-        return Some(Char(char::from(row[usize::from(k - 0x1e)])));
+        return row
+            .get(usize::from(k - 0x1e))
+            .copied()
+            .map(|byte| Char(char::from(byte)));
     }
     let general = match k {
         0x2c => Some(' '),
@@ -108,15 +111,16 @@ pub(super) fn symbol(
 }
 
 pub(super) fn compose(mark: char, ch: char) -> Option<char> {
-    let index = "aeiouAEIOU".chars().position(|v| v == ch);
-    match (mark, ch, index) {
-        (m, ' ', _) => Some(m),
-        ('\u{b4}', _, Some(i)) => "\u{e1}\u{e9}\u{ed}\u{f3}\u{fa}\u{c1}\u{c9}\u{cd}\u{d3}\u{da}"
-            .chars()
-            .nth(i),
-        ('\u{a8}', _, Some(i)) => "\u{e4}\u{eb}\u{ef}\u{f6}\u{fc}\u{c4}\u{cb}\u{cf}\u{d6}\u{dc}"
-            .chars()
-            .nth(i),
-        _ => None,
+    if ch == ' ' {
+        return Some(mark);
     }
+    let at = b"aeiouAEIOU"
+        .iter()
+        .position(|&byte| u32::from(byte) == ch as u32)?;
+    let row: [u8; 10] = match mark {
+        '\u{b4}' => [225, 233, 237, 243, 250, 193, 201, 205, 211, 218],
+        '\u{a8}' => [228, 235, 239, 246, 252, 196, 203, 207, 214, 220],
+        _ => return None,
+    };
+    row.get(at).copied().map(char::from)
 }

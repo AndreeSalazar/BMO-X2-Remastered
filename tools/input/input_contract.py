@@ -48,7 +48,7 @@ def resume_map(role,blob,end):
 
 def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False, live=False, apps=False,
              apps_recovery=False, apps_doom_preview=False, live_surface=False, apps_surface_ipc=False,
-             apps_surface_rows=False, live_doom_input=False, live_cabina=False, cabina_theme="neon", cabina_hardware=False, cabina_tabs=False,
+             apps_surface_rows=False, live_doom_input=False, live_text=False, live_cabina=False, cabina_theme="neon", cabina_hardware=False, cabina_tabs=False,
              cabina_audio=None, cabina_delegate=None):
     require(cabina_tabs or (cabina_audio is None and cabina_delegate is None),
             "recibo importado requiere pestanas de Cabina")
@@ -57,8 +57,8 @@ def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False
     require(not cabina_hardware or live_cabina,"hardware exclusivo de Cabina")
     require(cabina_theme in ("neon","grafito","menta") and
             (cabina_theme=="neon" or live_cabina),"paleta exclusiva de Cabina")
-    require(not (live_surface or live_doom_input or live_cabina) or live,"fixture requiere escritorio directo")
-    require(sum((live_surface,live_doom_input,live_cabina))<=1,"fixtures live incompatibles")
+    require(not (live_surface or live_doom_input or live_text or live_cabina) or live,"fixture requiere escritorio directo")
+    require(sum((live_surface,live_doom_input,live_text,live_cabina))<=1,"fixtures live incompatibles")
     require(not (apps_recovery or apps_doom_preview) or apps,"fixture requiere el perfil apps")
     require(not (apps_surface_ipc or apps_surface_rows) or apps,"fixture requiere apps")
     require(sum((apps_recovery,apps_doom_preview,apps_surface_ipc,apps_surface_rows))<=1,
@@ -93,6 +93,9 @@ def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False
                                    BMO_CABINA_DONE=cabina_delegate[2])
                 if cabina_theme!="neon":
                     flags += ["--cfg","cabina_"+cabina_theme]
+            if live_text:
+                source = "ring3/desktop/qemu/live_text.rs"
+                flags += ["-Cjump-tables=no"]
             if live_doom_input:
                 from tools.doom.native_c import compile_guest
                 source = "ring3/desktop/doom/live_doom_input.rs"
@@ -524,7 +527,7 @@ def check_inventory_and_cleanup(ops, labels):
                            f"mov ecx, {count}", bytes.fromhex("f348ab")])
 
 
-def analyze(image,clients,labels,deps):
+def analyze(image,clients,labels,deps,*,live_text=False):
     bridge = "bridge_selector" in labels
     extra = 3 if bridge else 0
     unified = "service_gate" in labels
@@ -790,6 +793,7 @@ def analyze(image,clients,labels,deps):
                            sha256=sha256(image[pos:pos+b-a]),purpose=purpose,negative=negative,
                            evidence="Reports/parked.json" if parked else "Reports/unified.json" if unified else "Reports/input-bridge.json" if bridge else "Reports/input.json",allowed=sorted({i.mnemonic for i in ops if a<=i.address<b}))
     require(sum(m["bytes"] for m in modules.values())==size+aux,"modulos")
+    require(not live_text or (live and not apps),"mapa de texto solo para el escritorio directo")
     if live:
         from tools.desktop.live_contract import probes, user_sites
         if apps:
@@ -806,11 +810,14 @@ def analyze(image,clients,labels,deps):
         # Agrupar aristas consecutivas para leer el mapa de saltos por filas.
         sites["edges"] = [" ".join(edges[j:j+4]) for j in range(0,len(edges),4)]
         sites["user"] = user_sites(r,reader_end)
-        if apps:
+        if apps or live_text:
             sites["edges"] = [" ".join(edges[j:j+10]) for j in range(0,len(edges),10)]
             user = sites["user"]
             links = [f"{k}>{v}" for k,v in user["edges"].items()]
             user["edges"] = [" ".join(links[j:j+10]) for j in range(0,len(links),10)]
+        if live_text:
+            rows = sites["user"]["writes"]
+            sites["user"]["writes"] = [" | ".join(rows[j:j+5]) for j in range(0,len(rows),5)]
     listing = json.dumps(sites,indent=2)
     if not live:
         # Cuatro destinos por fila, sin cambiar los elementos del arreglo JSON.

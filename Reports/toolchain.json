@@ -65,6 +65,7 @@
     "test_doom_audio_recovery": "tools.doom.test_doom_audio_recovery",
     "input_bench": "tools.input.input_bench",
     "input_review": "tools.input.input_review",
+    "text_live": "tools.input.text_live",
     "typing_bench": "tools.input.typing_bench",
     "metal_bench": "tools.metal.metal_bench",
     "metal_host": "tools.metal.metal_host",
@@ -727,6 +728,13 @@
       "tools.input.input_dma",
       "tools.input.input_inventory"
     ],
+    "tools.input.text_live": [
+      "tools.desktop.live_bench",
+      "tools.input.input_bench",
+      "tools.input.input_contract",
+      "tools.input.typing_bench",
+      "tools.platform.platform_contract"
+    ],
     "tools.input.typing_bench": [
       "tools.input.input_bench",
       "tools.input.input_contract",
@@ -859,12 +867,21 @@
     ]
   },
   "external": {
+    "tools.input.text_live": [
+      "ring3/desktop/qemu/live_text.rs",
+      "ring3/desktop/qemu/text_glyph.rs",
+      "ring3/input/text/src/keyboard.rs",
+      "ring3/input/text/src/layout.rs",
+      "ring3/input/call.rs",
+      "ring3/input/client.ld"
+    ],
     "tools.input.typing_bench": [
       "ring3/Cargo.toml",
       "ring3/Cargo.lock",
       "ring3/input/text/Cargo.toml",
       "ring3/input/text/src/lib.rs",
       "ring3/input/text/src/layout.rs",
+      "ring3/input/text/src/keyboard.rs",
       "ring3/input/text/examples/replay.rs"
     ],
     "tools.amd.audio_delegate": [
@@ -1405,6 +1422,7 @@
     "tools.desktop.surface_ipc",
     "tools.desktop.surface_rows",
     "tools.doom.doom_preview",
+    "tools.input.text_live",
     "tools.amd.survey_bench",
     "tools.metal.quarantine_bench",
     "tools.metal.usb_b_bench",

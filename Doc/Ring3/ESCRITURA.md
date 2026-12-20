@@ -17,7 +17,7 @@ El raton no alimenta el compositor de texto.
   `reset_session` o `focus(false)`. No se heredan teclas ni acentos.
   Los atajos Ctrl/Alt/Super no producen texto.
 - No promete el mapa completo de Windows, teclados NKRO, IME, repeticion
-  temporizada ni una caja de escritura visible en el escritorio.
+  temporizada ni un editor general del escritorio.
 
 Redox separa xHCI, USB HID y el servidor de entrada, y Orbital distingue
 KeyEvent de TextInputEvent. Referencias, no se copio su implementacion:
@@ -35,3 +35,18 @@ en el componente Rust en el anfitrion. Verifica UTF-8, no renderizado ni
 ejecucion del servicio de escritura dentro del invitado ni USB en metal.
 
 [Informe QEMU + reproduccion host](../../Reports/ring3-text.json).
+
+## Campo visible Q35
+
+`python -B -m tools text_live --show` abre un perfil de prueba separado.
+F4 enfoca; Esc o Super quitan el foco. El campo admite 36 caracteres,
+insercion, borrado, flechas izquierda/derecha e Inicio/Fin. No agrega
+un editor a Doom ni al escritorio principal. Usa el contrato de filas
+existente, con una pagina RX para el lector y el limite del lector
+generado al enlazar. El controlador USB y el resto del codigo supervisor
+se comprueban contra el perfil de escritorio previo.
+
+`python -B -m tools text_live` escribe y edita por USB sintetico en un
+solo invitado; compara los pixeles del campo, prueba que no escribe sin
+foco y guarda la [captura](../../Reports/ring3-text-live.png) y el
+[recibo](../../Reports/ring3-text-live.json). Sigue sin ser prueba en metal.
