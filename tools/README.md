@@ -43,6 +43,10 @@ python -B -m tools closure --require-frozen
    delegados por review_ring0. No instala herramientas ni deduce las
    dependencias internas de programas externos.
 2. [build.ps1](build.ps1) y [verify.py](verify.py) conservan sus rutas.
+   [verify_elf.py](core/verify_elf.py) valida los segmentos ELF y las tablas
+   tempranas. En Doom USB, [doom_usb_live.py](doom/doom_usb_live.py) prepara
+   el banco y [doom_usb_observe.py](doom/doom_usb_observe.py) verifica lo
+   que ocurre dentro de Q35.
    HOST usa NASM para Ring 0. Cada banco ensambla su propio perfil.
    Para [parked](amd/parked_bench.py) el [constructor](services/unified_bench.py)
    reutiliza el [contrato de entrada](input/input_contract.py). Rust

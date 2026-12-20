@@ -373,6 +373,11 @@
     "tools.core.test_fault_contract": [
       "tools.core.fault_contract"
     ],
+    "tools.core.verify_elf": [
+      "tools.core.authority",
+      "tools.core.domain_contract",
+      "tools.core.fault_contract"
+    ],
     "tools.dependencies": [
       "tools.amd.ryzen_inventory"
     ],
@@ -648,6 +653,16 @@
       "tools.platform.platform_contract"
     ],
     "tools.doom.doom_usb_live": [
+      "tools.doom.doom_ac97_live",
+      "tools.doom.doom_ac97_queue",
+      "tools.doom.doom_audio_stream",
+      "tools.doom.doom_launch",
+      "tools.doom.doom_usb_layout",
+      "tools.doom.doom_usb_observe",
+      "tools.input.input_bench",
+      "tools.platform.platform_contract"
+    ],
+    "tools.doom.doom_usb_observe": [
       "tools.core.resources",
       "tools.doom.doom_ac97_live",
       "tools.doom.doom_ac97_queue",
@@ -655,10 +670,8 @@
       "tools.doom.doom_audio_recovery",
       "tools.doom.doom_audio_stream",
       "tools.doom.doom_guest",
-      "tools.doom.doom_launch",
       "tools.doom.doom_usb_input",
       "tools.doom.doom_usb_layout",
-      "tools.input.input_bench",
       "tools.platform.platform_contract"
     ],
     "tools.doom.doom_waveout": [
@@ -835,7 +848,8 @@
       "tools.core.authority",
       "tools.core.domain_contract",
       "tools.core.fault_contract",
-      "tools.core.resources"
+      "tools.core.resources",
+      "tools.core.verify_elf"
     ]
   },
   "external": {
@@ -1276,12 +1290,15 @@
     "tools.boot.check_boot",
     "tools.input.usb_session",
     "tools.core.test_fault_contract",
-    "tools.verify",
+    "tools.core.verify_elf",
     "tools.amd.ryzen_prt",
+    "tools.verify",
+    "tools.amd.ryzen_inventory",
     "tools.boot.visual",
     "tools.input.usb_bench",
     "tools.platform.platform_contract",
-    "tools.amd.ryzen_inventory",
+    "tools.amd.test_ryzen",
+    "tools.dependencies",
     "tools.boot.wake",
     "tools.amd.amd_contract",
     "tools.amd.ap_controls",
@@ -1291,6 +1308,7 @@
     "tools.amd.master_compare",
     "tools.amd.probe_versions",
     "tools.amd.resident_guard",
+    "tools.amd.ryzen_contract",
     "tools.desktop.apps_contract",
     "tools.desktop.cabina_ram",
     "tools.desktop.desktop_preview",
@@ -1309,9 +1327,6 @@
     "tools.metal.metal_contract",
     "tools.services.abi_lock",
     "tools.services.services_contract",
-    "tools.amd.ryzen_contract",
-    "tools.amd.test_ryzen",
-    "tools.dependencies",
     "tools.boot.diagnostic",
     "tools.checkpoint",
     "tools.platform.platform_bench",
@@ -1400,11 +1415,12 @@
     "tools.amd.audio_pair_device",
     "tools.amd.cabina_audio",
     "tools.amd.test_audio_pair_stream",
-    "tools.doom.doom_usb_live",
+    "tools.doom.doom_usb_observe",
     "tools.amd.audio_pair",
     "tools.desktop.cabina_bench",
-    "tools.doom.doom_ac97_stress",
+    "tools.doom.doom_usb_live",
     "tools.amd.frame_bands_smp",
+    "tools.doom.doom_ac97_stress",
     "tools.doom.doom_ac97_stress_test"
   ],
   "profiles": {
