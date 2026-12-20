@@ -16,6 +16,8 @@
     "pair_bench": "tools.amd.pair_bench",
     "parked_bench": "tools.amd.parked_bench",
     "resident_bench": "tools.amd.resident_bench",
+    "retire_bench": "tools.amd.retire_bench",
+    "retire_menu": "tools.amd.retire_menu",
     "retirement": "tools.amd.retirement",
     "rust_probe": "tools.amd.rust_probe",
     "ryzen_bench": "tools.amd.ryzen_bench",
@@ -258,6 +260,38 @@
       "tools.platform.platform_contract"
     ],
     "tools.amd.resident_guard": [
+      "tools.platform.platform_contract"
+    ],
+    "tools.amd.retire_bench": [
+      "tools.amd.retire_contract",
+      "tools.amd.survey_bench",
+      "tools.core.qmp",
+      "tools.core.resources",
+      "tools.input.input_bench",
+      "tools.metal.metal_bench",
+      "tools.metal.metal_contract",
+      "tools.platform.platform_contract"
+    ],
+    "tools.amd.retire_contract": [
+      "tools.amd.survey_contract",
+      "tools.metal.metal_contract",
+      "tools.platform.platform_contract"
+    ],
+    "tools.amd.retire_media": [
+      "tools.amd.master_compare",
+      "tools.amd.retire_contract",
+      "tools.platform.platform_contract"
+    ],
+    "tools.amd.retire_menu": [
+      "tools.amd.master_compare",
+      "tools.amd.master_menu",
+      "tools.amd.master_preflight",
+      "tools.amd.master_timing",
+      "tools.amd.retire_bench",
+      "tools.amd.retire_contract",
+      "tools.amd.retire_media",
+      "tools.input.input_bench",
+      "tools.metal.metal_contract",
       "tools.platform.platform_contract"
     ],
     "tools.amd.retirement": [
@@ -755,6 +789,7 @@
       "tools.platform.platform_contract"
     ],
     "tools.input.input_bench": [
+      "tools.amd.retire_media",
       "tools.core.qmp",
       "tools.core.resources",
       "tools.input.input_contract",
@@ -832,6 +867,7 @@
     ],
     "tools.metal.metal_status": [
       "tools.amd.master_compare",
+      "tools.amd.retire_media",
       "tools.platform.platform_contract"
     ],
     "tools.metal.quarantine_bench": [
@@ -1453,7 +1489,6 @@
     "tools.checkpoint",
     "tools.platform.platform_bench",
     "tools.amd.local_contract",
-    "tools.metal.metal_status",
     "tools.services.unified_contract",
     "tools.desktop.test_cabina_ram",
     "tools.platform.cabina_hw",
@@ -1477,10 +1512,13 @@
     "tools.doom.doom_audio_recovery",
     "tools.doom.test_audio_route",
     "tools.amd.ipi_contract",
-    "tools.input.input_bench",
+    "tools.amd.retire_contract",
     "tools.input.input_review",
     "tools.doom.doom_launch",
     "tools.doom.test_doom_audio_recovery",
+    "tools.amd.retire_media",
+    "tools.input.input_bench",
+    "tools.metal.metal_status",
     "tools.amd.amd_bench",
     "tools.amd.audio_delegate",
     "tools.amd.ryzen_bench",
@@ -1529,6 +1567,7 @@
     "tools.doom.doom_surface",
     "tools.doom.doom_usb_layout",
     "tools.desktop.surface_frame",
+    "tools.amd.retire_bench",
     "tools.amd.topology_gate",
     "tools.amd.master_menu",
     "tools.amd.recovery_checks",
@@ -1537,6 +1576,7 @@
     "tools.amd.audio_pair_stream",
     "tools.doom.doom_ac97_live",
     "tools.doom.doom_usb_input",
+    "tools.amd.retire_menu",
     "tools.amd.test_master_compare",
     "tools.amd.rust_probe",
     "tools.amd.test_recovery_retirement",
@@ -1949,6 +1989,29 @@
       "elf_sha256": "5c9dfe233c27364c84eef9715c9a2280ae3d11eaaf892c739f6faf00c12a25ff",
       "reports": [
         "Reports/ryzen-ipi.json"
+      ]
+    },
+    "ryzen_retire": {
+      "sources": [
+        "kernel/boot/ryzen_retire.conf",
+        "kernel/cpu/amd/ryzen_5_5600x/diagnostics/master_ap.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/diagnostics/retire.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/diagnostics/survey.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/diagnostics/survey.ld",
+        "kernel/cpu/amd/ryzen_5_5600x/ipi/local.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/ipi/memory.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/topology/parked.inc",
+        "kernel/entry/limine.inc",
+        "kernel/entry/requests.inc",
+        "kernel/metal/acpi.inc",
+        "kernel/metal/boot.asm",
+        "kernel/metal/display.inc",
+        "kernel/metal/font.inc"
+      ],
+      "sites": "kernel/cpu/amd/ryzen_5_5600x/contracts/retire-sites.json",
+      "elf_sha256": "d02cb28c2aa23c146571c80363a119b8a6da30edd4fcb6fd9ec5b3cd2d875b90",
+      "reports": [
+        "Reports/ryzen-retire.json"
       ]
     },
     "amd_master": {
@@ -2529,6 +2592,10 @@
     [
       "survey_bench",
       "--ipi",
+      "--review"
+    ],
+    [
+      "retire_bench",
       "--review"
     ],
     [

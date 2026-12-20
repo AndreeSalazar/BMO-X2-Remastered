@@ -117,3 +117,9 @@ Antes de instalarla hay que identificar de nuevo el volumen, respaldar y
 verificar los archivos sustituidos y documentar la vuelta. Despues del
 arranque se necesita la foto completa y el cotejo del medio. La congelacion
 del sistema exige ademas las pruebas integradas de CIERRE-V1.
+
+## Retirada sin dispositivos
+
+La [sonda 06](../Metal/SONDA-06.md) prueba la retirada en una raiz temporal
+con doce CPU. El perfil con USB sigue sin acuse remoto. El menu de tres
+opciones permite seleccionar este ensayo sin sustituir entry.elf.

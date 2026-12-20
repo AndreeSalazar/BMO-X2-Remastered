@@ -174,7 +174,11 @@ topology:
 %ifdef CPU_IPI
 %include "cpu/amd/ryzen_5_5600x/ipi/memory.inc"
 %include "cpu/amd/ryzen_5_5600x/ipi/local.inc"
+%ifdef CPU_RETIRE
+%include "cpu/amd/ryzen_5_5600x/diagnostics/retire.inc"
+%else
 %include "cpu/amd/ryzen_5_5600x/ipi/rounds.inc"
+%endif
 %endif
 %else
     mov byte [stage], 9
@@ -237,7 +241,9 @@ idle_bits: dd 0
 %endif
 panel:
     db ' BMO-X2_R / RYZEN 5 5600X       '
-%ifdef CPU_IPI
+%ifdef CPU_RETIRE
+    db ' SONDA 06 / RETIRADA / HEX      '
+%elifdef CPU_IPI
     db ' SONDA 03 / MASTER + IPI / HEX  '
 %elifdef CPU_AP
     db ' SONDA 02 / MASTER + AP / HEX   '
@@ -254,7 +260,12 @@ panel:
     db ' MAX ECX     -------- --------  '
     db ' ID CORE     -------- --------  '
     db ' NODE SMT    -------- --------  '
-%ifdef CPU_IPI
+%ifdef CPU_RETIRE
+    db ' MP LISTOS   -------- --------  '
+    db ' FASE ACUSE  -------- --------  '
+    db ' BAJA ERROR  -------- --------  '
+    db ' 12 HILOS / SIN DMA             '
+%elifdef CPU_IPI
     db ' MP LISTOS   -------- --------  '
     db ' RONDAS IPI  -------- --------  '
     db ' FIN ERROR   -------- --------  '
@@ -269,7 +280,9 @@ panel:
 %endif
     db ' PARADA / REVISAR FASE          '
 %include "metal/font.inc"
-%ifdef CPU_IPI
+%ifdef CPU_RETIRE
+complete: db ' FIN / 12 BAJAS VERIFICADAS     '
+%elifdef CPU_IPI
 complete: db ' FIN / 12 HILOS + 88 IPI OK     '
 %elifdef CPU_AP
 complete: db ' FIN / MASTER + AP 02 OK        '
@@ -280,7 +293,12 @@ state_end:
 section .bss align=4096
 %ifdef CPU_IPI
 stack_top:
+%ifdef CPU_RETIRE
+slots: resb 6*PAGE
+loan: resb PAGE
+%else
     resb (THREADS-1)*PAGE
+%endif
 root: resb PAGE
 pdpt: resb PAGE
 pd: resb PAGE

@@ -50,6 +50,7 @@ primer BMO-X2 son antecedentes externos al proyecto.
 
 ## Sondas e inventario
 
+- [SONDA 06 y retirada por CPU](Metal/SONDA-06.md)
 - [SONDA 05 y lectura del panel](Metal/SONDA-05.md)
 
 - [Inventario del perfil integrado de entrada](Metal/INVENTARIO-ACPI.md)

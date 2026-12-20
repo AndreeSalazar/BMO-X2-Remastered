@@ -9,7 +9,18 @@
 %define ID 8
 %define COUNT 12
 %define LIMIT 8
+%ifdef CPU_RETIRE
+%define TOP 2048
+%else
 %define TOP (PAGE-SLOT)
+%endif
+%ifdef CPU_RETIRE
+    %define ROOT_PAGE 9
+    %define END_PAGE 13
+%else
+    %define ROOT_PAGE 13
+    %define END_PAGE 17
+%endif
 prepare_map:
     mov byte [failure], 0x20
     ; El MSR del BSP ya concuerda con MADT. Solo la ventana UC medida.
@@ -43,18 +54,18 @@ prepare_map:
     jnz .bad
     cmp rbx, 0x100000
     jb .bad
-    mov eax, 0xfee00000-17*PAGE
+    mov eax, 0xfee00000-END_PAGE*PAGE
     cmp rbx, rax
     ja .bad
     mov r15, cr3
     mov rax, r15
     sub rax, rbx
-    cmp rax, 17*PAGE
+    cmp rax, END_PAGE*PAGE
     jae .map
 .bad:
     jmp finish
 .map:
-    lea rax, [rbx+13*PAGE]
+    lea rax, [rbx+ROOT_PAGE*PAGE]
     mov [root_pa], rax
     add rax, PAGE+3
     mov [root+511*8], rax
@@ -67,6 +78,17 @@ prepare_map:
     bts rax, 63
     add rax, 2
     lea rdi, [pt+8]
+%ifdef CPU_RETIRE
+    ; Estado, seis paginas de puestos y prestamo. Solo PT queda editable.
+    mov ecx, 8
+.page:
+    add rax, PAGE
+    stosq
+    loop .page
+    add rax, 4*PAGE
+    mov [pt+12*8], rax
+    mov dword [loan], 0x600d
+%else
     lea rsi, [pt+32*8]
     mov ecx, THREADS
 .page:
@@ -78,6 +100,7 @@ prepare_map:
     ; Las tablas no son accesibles una vez instalado CR3.
     mov rax, 0x80000000fee0001b
     mov [pt+17*8], rax
+%endif
     mov byte [failure], 0x30
     lea r14, [directory]
     mov ebp, THREADS-1
@@ -109,8 +132,13 @@ ipi_entry:
     jne terminal
 slot:
     mov eax, r8d
+%ifdef CPU_RETIRE
+    shl eax, 11
+    lea r9, [rax+H+2*PAGE]
+%else
     shl eax, 12
     lea r9, [rax+H+PAGE+SLOT]
+%endif
     lea rsp, [r9+TOP]
     mov [r9+ID], r8d
     test r8d, r8d

@@ -42,9 +42,11 @@ de aplicaciones se controlan por separado.
 
 [Topologia y retirada](TOPOLOGIA-02.md) distingue el BSP activo de los AP
 en reposo. Las pruebas locales con USB y los acuses de la sonda 05 cubren
-ELF distintos. El siguiente trabajo es medir si cabe una sonda Ryzen que
-observe las identidades y la retirada sin habilitar DMA ni reset. Antes de
-modificar codigo registrar consumidor, coste y caso adverso. En unified
+ELF distintos. La [sonda 06](../Metal/SONDA-06.md) ya reune las doce
+identidades y una retirada en QEMU con 3404 B RX y 49152 B RW. Falta
+el ensayo fisico y demostrar que la misma proteccion se sostiene en
+presencia de USB B. Mantener el grupo sin DMA ni reset hasta demostrar
+aislamiento o una concesion exclusiva. En unified
 quedan 28 bytes de codigo y 6 del subconjunto critico ya incluido. El
 presupuesto de datos Q35 con puente esta agotado. No trasladar esa
 excepcion a otro perfil ni sumar coberturas.

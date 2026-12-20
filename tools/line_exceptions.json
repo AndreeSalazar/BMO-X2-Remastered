@@ -1,1 +1,9 @@
-{}
+{
+  "kernel/manifest.json": {
+    "owner": "Verificacion de Ring 0",
+    "purpose": "Relacionar cada perfil enlazado con sus modulos, dependencias y controles negativos.",
+    "why_indivisible": "Los verificadores y el inventario leen un contrato comun para cotejar hashes entre perfiles. Conservar un modulo por linea permite revisar la sonda sin compactar las escrituras de entrada.",
+    "risk": "Una referencia compartida caducada puede afectar varias imagenes. Revisar los ELF previos y el grafo completo.",
+    "evidence": "Doc/Metal/SONDA-06.md"
+  }
+}

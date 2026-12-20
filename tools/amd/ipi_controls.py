@@ -9,7 +9,7 @@ from tools.platform.platform_contract import H, PAGE, require
 STOP = {"guard","stale","bad_frame","lost","expired","held","wrong_cpu","bad_base","bad_chip","busy"}
 
 
-def add_cases(cases,patch,l):
+def identity_cases(cases,patch,l):
     # La rama de metal contrasta EAX, EBX y ECX. Reproducir por ID en una copia.
     image = cases["replay"][0]
     start = PAGE+l["slot.amd"]-32
@@ -25,6 +25,11 @@ def add_cases(cases,patch,l):
     inject("bad_chip","prepare_map",13,"0009e0fe","0008e0fe")
     inject("wrong_cpu","slot.amd",-64,"4439c3","4439c1")
     inject("bad_base","slot.control",-6,"0008e0fe","0009e0fe")
+    return inject
+
+
+def add_cases(cases,patch,l):
+    inject = identity_cases(cases,patch,l)
     inject("guard","sleep",7,"41c7828003000000000008","498b83f8efffff90909090")
     inject("stale","dispatch.send",0,"896e04","909090")
     inject("bad_frame","interrupt",38,"08","10")

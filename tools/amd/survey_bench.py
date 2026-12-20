@@ -36,7 +36,7 @@ def machine(args,name,bridge):
     return args
 
 
-def probes(image,l,ap=False,ipi=False):
+def probes(image,l,ap=False,ipi=False,retire=False):
     def patch(key,n,old,new):
         a = PAGE+l[key]+n
         require(image[a:a+len(old)]==old and len(new)==len(old),"control "+key)
@@ -60,7 +60,13 @@ def probes(image,l,ap=False,ipi=False):
                 duplicate=(patch("survey.enabled",8,bytes.fromhex("0fb64603"),zero[:4]),"5"),
                 no_fb=(patch("_start",23,bytes.fromhex("488b0542100000"),zero),"F"),
                 no_rsdp=(patch("inventory.root",0,bytes.fromhex("488b05690f0000"),zero),"2"))
-    if ipi:
+    if retire:
+        inject = ipi_controls.identity_cases(cases,patch,l)
+        inject("kept","open_local.remove",2,"48870578b50000","90"*7)
+        inject("wrong_frame","confirm_fault",31,"08","09")
+        inject("stale","confirm_fault.accept",3,"02","01")
+        inject("missing","confirm_fault.accept",14,"f0440fab057c060000","90"*9)
+    elif ipi:
         ipi_controls.add_cases(cases,patch,l)
     elif ap:
         ap_cases(cases,patch,l,host)
@@ -107,11 +113,11 @@ def sample(m,c,p,blob,l,status,ap=False,ipi=False):
     return dict(**row,values=values,screen_sha256=validate_screen(c,blob,l,values))
 
 
-def validate(name,row,blob,status,ap=False,ipi=False):
+def validate(name,row,blob,status,ap=False,ipi=False,retire=False):
     require(row["debug"]==status and row["sha256"]==sha256(blob) and row["amdvi_events"]==0,name)
     if ipi:
         ipi_controls.validate(name,row,status)
-    elif ap:
+    elif ap and not retire:
         check_result(name,row,status)
     if status=="F":
         return

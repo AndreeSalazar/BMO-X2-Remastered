@@ -52,6 +52,7 @@ def capture_menu(m,case):
 
 
 def select(m,case,mode):
+    steps={"spin":0,"rest":1,"retire":2}[mode]
     until=time.monotonic()+20
     digest=None
     while time.monotonic()<until:
@@ -59,7 +60,7 @@ def select(m,case,mode):
         if digest:
             break
         time.sleep(.2)
-    require(digest is not None,"no aparecio el menu de dos entradas")
+    require(digest is not None,"no aparecio el menu")
     m.command("screendump",filename="menu-default.png",format="png")
     # Mas que los 2 s de los medios individuales. El menu no debe
     # abandonar por si solo el selector ni entrar al kernel.
@@ -71,22 +72,23 @@ def select(m,case,mode):
         m.command("send-key",keys=[{"type":"qcode","data":code}],**{"hold-time":60})
 
     selected=digest
-    if mode=="rest":
+    for _ in range(steps):
+        previous=selected
         key("down")
         deadline=time.monotonic()+5
         while time.monotonic()<deadline:
             candidate=capture_menu(m,case)
-            if candidate and candidate!=digest:
+            if candidate and candidate!=previous:
                 selected=candidate
                 break
             time.sleep(.12)
-        require(selected!=digest,"la tecla abajo no cambio la seleccion")
+        require(selected!=previous,"la tecla abajo no cambio la seleccion")
     m.command("screendump",filename="menu-selected.png",format="png")
     # No derivar la identidad del ELF del render del selector:
     # el banco verifica la leyenda y los recibos al terminar el arranque.
     key("ret")
     return dict(default_sha256=digest,selected_sha256=selected,
-                waited_without_keys_ms=3200,keys=["down","ret"] if mode=="rest" else ["ret"])
+                waited_without_keys_ms=3200,keys=["down"]*steps+["ret"])
 
 
 def main():

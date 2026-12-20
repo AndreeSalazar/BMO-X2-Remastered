@@ -180,6 +180,7 @@ def main():
     physical_bsp()
     run("survey_bench", "--ap", "--review")
     run("survey_bench", "--ipi", "--review")
+    run("retire_bench", "--review")
     run("rust_probe", "--review")
     run("resident_bench", "--review")
     run("tile_bench", "--review")

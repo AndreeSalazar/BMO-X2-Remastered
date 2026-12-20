@@ -18,6 +18,13 @@ def media(root):
     if all(digest(active/"BOOTX64.EFI" if path==LOADER else active/path if path=="limine.conf"
                   else root/path)==wanted for path,wanted in menu.items()):
         return "Menu PAUSE / REPOSO. El menu no selecciona entry.elf."
+    from tools.amd.retire_media import check_media
+    if (active/"retire06.elf").is_file():
+        try:
+            check_media(root)
+        except (ValueError,OSError):
+            return "Menu 06 incompleto o distinto. No arrancar la sonda."
+        return "PAUSE / REPOSO / RETIRADA 06. Opcion 3 manual, solo ensayo de CPU."
     recovery = json.loads((ROOT/"Reports/ryzen-recovery.json").read_bytes())
     if files==recovery["files"]:
         return "Sonda 05. Verificar topologia con rust_probe --recovery --preflight --media."

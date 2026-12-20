@@ -4,6 +4,15 @@
 %define IDTR 82
 %define TSS 96
 %define IDT 448
+%ifdef CPU_RETIRE
+%define FAULT 1152
+%define DOUBLE 1344
+%define NMI 1536
+%define IRQ 1728
+%if IDT+32*16 > FAULT-128 || IRQ+128 > TOP
+    %error "puesto insuficiente"
+%endif
+%else
 %define FAULT 1664
 %define DOUBLE 1856
 %define NMI 2048
@@ -11,13 +20,18 @@
 %if SLOT+TOP != PAGE || IDT+64*16 > FAULT-128 || IRQ+128 > TOP
     %error "pilas superpuestas"
 %endif
+%endif
 install:
     mov rax, [root_pa]
     mov cr3, rax
+%ifdef CPU_RETIRE
+    mov r11, rsp
+%else
     mov eax, r8d
     shl eax, 13
     lea r11, [rax+ALIAS+PAGE]
     mov rsp, r11
+%endif
     mov rax, 0x00af9b000000ffff
     mov [r9+GDT+8], rax
     mov rax, 0x00cf93000000ffff
@@ -46,7 +60,11 @@ install:
     mov word [r9+GDTR], 39
     mov [r9+GDTR+2], rdi
     lea rdi, [r9+IDT]
+%ifdef CPU_RETIRE
+    mov word [r9+IDTR], 511
+%else
     mov word [r9+IDTR], 1023
+%endif
     mov [r9+IDTR+2], rdi
     lea rax, [fault]
     movzx eax, ax
@@ -54,7 +72,11 @@ install:
     mov edx, 0x80008e01
     shl rdx, 32
     or rax, rdx
+%ifdef CPU_RETIRE
+    mov ecx, 32
+%else
     mov ecx, 64
+%endif
 .gate:
     stosq
     mov dword [rdi], -1
@@ -62,12 +84,17 @@ install:
     loop .gate
     mov byte [r9+IDT+8*16+4], 2
     mov byte [r9+IDT+2*16+4], 3
+%ifdef CPU_RETIRE
+    lea rax, [confirm_fault]
+    mov [r9+IDT+14*16], ax
+%else
     lea rax, [expired]
     mov [r9+IDT+49*16], ax
     mov byte [r9+IDT+49*16+4], 4
     lea rax, [interrupt]
     mov [r9+IDT+50*16], ax
     mov byte [r9+IDT+50*16+4], 4
+%endif
     lgdt [r9+GDTR]
     mov ax, 24
     ltr ax
@@ -79,6 +106,7 @@ install:
     push rax
     retfq
 
+%ifndef CPU_RETIRE
 open_local:
     mov r10, LAPIC
     mov eax, [r10+0x20]
@@ -174,3 +202,4 @@ fault:
 terminal:
     hlt
     jmp terminal
+%endif
