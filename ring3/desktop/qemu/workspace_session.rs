@@ -9,11 +9,11 @@ mod keyboard;
 #[path="../../input/text/src/field.rs"]
 mod field;
 mod text_glyph;
-include!(env!("BMO_WORKSPACE_FONT"));
+const CAPTIONS:[[u32;14];2]=include!(env!("BMO_WORKSPACE_FONT"));
 
 use call::{request, Reply};
 use field::{Field,SIZE};
-use keyboard::{Layout,TextInput};
+use keyboard::{Edit,Layout,TextEvent,TextInput};
 
 const TAG:u32=0x8000_0000;
 const TILE:usize=0x404000;
@@ -24,16 +24,22 @@ const CARD:u32=0x202633;
 const FOCUS:u32=0x52f2ed;
 const INK:u32=0xd8e3eb;
 const EDIT:u64=0x50000;
+const LINES:usize=6;
+
+#[repr(C)]
+struct TextLine {
+    len:u8, at:u8, anchor:u8, kind:u8, cells:[u16;SIZE],
+}
 
 #[repr(C)]
 struct TextTile {
-    len:u8, at:u8, anchor:u8, reserved:u8, cells:[u16;SIZE],
+    lines:[TextLine;LINES], active:u8, last:u8,
 }
 
 #[repr(C)]
 struct Editor {
     input:TextInput,
-    field:Field,
+    lines:[Field;LINES],
 }
 
 fn stop()->! {
@@ -60,10 +66,8 @@ pub extern "C" fn worker(reply:u64,cmd:u64)->! {
             if k.read_volatile()!=0 { stop(); }
             k.write_volatile(cmd);
             if cmd==1 {
-                editor.write(Editor {
-                    input:TextInput::new(Layout::LatinAmerican),
-                    field:Field{cells:[0;SIZE],len:0,at:0,anchor:0},
-                });
+                // La instancia recien concedida tiene datos y superficie en cero.
+                core::ptr::addr_of_mut!((*editor).input).write(TextInput::new(Layout::LatinAmerican));
             } else {
                 let tile=&mut *(TILE as *mut [u32;1024]);
                 for (i,p) in tile.iter_mut().enumerate() {*p=bar(i%32,i/32,4+(i%32/4*7)%23);}
@@ -74,16 +78,36 @@ pub extern "C" fn worker(reply:u64,cmd:u64)->! {
             if cmd==3 {
                 e.input.reset_session();
             } else {
+                let tile=&mut *(TILE as *mut TextTile);
                 e.input.focus(true);
                 e.input.word_latin(0x10000 | (cmd&0x1ff), |event| {
-                    e.field.event(event);
+                    let id=tile.active as usize;
+                    let Some(r)=tile.lines.get_mut(id) else {return};
+                    let Some(f)=e.lines.get_mut(id) else {return};
+                    match event {
+                        TextEvent::Edit{key:Edit::Enter,..} => {
+                            if id+1<LINES {
+                                tile.active+=1;
+                                if tile.active>tile.last {
+                                    tile.last=tile.active;
+                                    let kind=if r.kind==2 {3} else {0};
+                                    if let Some(next)=tile.lines.get_mut(id+1){next.kind=kind;}
+                                }
+                            }
+                        }
+                        TextEvent::Edit{key:Edit::Up,..} => tile.active=tile.active.saturating_sub(1),
+                        TextEvent::Edit{key:Edit::Down,..} => tile.active=(tile.active+1).min(tile.last),
+                        TextEvent::Edit{key:Edit::Tab,..} => r.kind=(r.kind+1)&3,
+                        _=>{
+                            f.event(event);
+                            r.len=f.len;
+                            r.at=f.at;
+                            r.anchor=f.anchor;
+                            for (dst,&src) in r.cells.iter_mut().zip(&f.cells) {core::ptr::write_volatile(dst,src);}
+                        }
+                    }
                     changed=1;
                 });
-                if changed!=0 {
-                    (TILE as *mut TextTile).write(TextTile {
-                        len:e.field.len,at:e.field.at,anchor:e.field.anchor,reserved:0,cells:e.field.cells,
-                    });
-                }
             }
         } else if k.read_volatile()==2 && cmd>>16==1 {
             let x=(cmd as usize&31)/4;
@@ -232,30 +256,13 @@ impl Canvas<'_>{
     }
 
     #[inline(never)]
-    fn title(&mut self,label:usize,mut x:i32,y:i32,bg:u32) {
-        let row=self.y-y;
-        if !(0..14).contains(&row){return;}
-        let Some([s,e])=ENDS.get(label..label+2) else {return};
-        let Some(letters)=LETTERS.get(*s as usize..*e as usize) else {return};
-        for &id in letters {
-            let Some(&bits)=GLYPHS.get(id as usize) else {return};
-            let w=((bits>>10)&31) as i32;
-            let top=((bits>>15)&15) as i32;
-            let end=(bits>>19) as i32;
-            if (top..end).contains(&row) {
-                let offset=(bits&1023) as usize+((row-top)*((w+3)/4)) as usize;
-                for col in 0..w {
-                    let byte=DATA.get(offset+(col/4) as usize).copied().unwrap_or(0) as u32;
-                    let a=(byte>>((col&3)*2))&3;
-                    if a!=0 {
-                        let alpha=if a==3 {4} else {a};
-                        let rb=(((bg&0xff00ff)*(4-alpha)+(INK&0xff00ff)*alpha)>>2)&0xff00ff;
-                        let g=(((bg&0xff00)*(4-alpha)+(INK&0xff00)*alpha)>>2)&0xff00;
-                        self.rect(x+col,1,rb|g);
-                    }
-                }
-            }
-            x+=w;
+    fn title(&mut self,bar:bool,mut x:i32,y:i32) {
+        let Some(&bits)=CAPTIONS[bar as usize].get((self.y-y) as usize) else {return};
+        let mut bits=bits;
+        while bits!=0 {
+            if bits&1!=0 {self.rect(x,1,INK);}
+            x+=1;
+            bits>>=1;
         }
     }
 
@@ -266,10 +273,14 @@ impl Canvas<'_>{
         self.line.fill(BASE);
         if y<48 {
             self.line.fill(BAR);
-            self.title(0,34,16,BAR);
-            self.title(1,172,16,BAR);
-            self.title(2,290,16,BAR);
-            if token!=0 {self.title(3,660,16,BAR);}
+            if (18..30).contains(&y) {self.rect(35,12,FOCUS);}
+            self.title(false,172,16);
+            self.title(true,290,16);
+            let d=y-18;
+            if token!=0 && (0..10).contains(&d) {
+                self.rect(664+d,1,INK);
+                self.rect(673-d,1,INK);
+            }
         }
         if (520..578).contains(&y) {
             self.rect(163,472,BAR);
@@ -284,22 +295,12 @@ impl Canvas<'_>{
         }
         if token&TAG!=0 && (170..389).contains(&y) {
             self.rect(138,524,CARD);
-            self.title(1,166,183,CARD);
+            self.title(false,166,183);
             if y==177 {self.rect(155,4,FOCUS);}
-            let tile=unsafe {&*(TILE as *const TextTile)};
-            let len=(tile.len as usize).min(SIZE);
-            let at=(tile.at as usize).min(len);
-            let anchor=(tile.anchor as usize).min(len);
-            let a=at.min(anchor); let b=at.max(anchor);
-            if (229..255).contains(&y) {
-                self.rect(158,484,BAR);
-                self.rect(164+12*a as i32,12*(b-a) as i32,0x345061);
-                if let Some(cells)=tile.cells.get(..len){self.letters(166,233,cells,2,INK);}
-                self.rect(164+12*at as i32,1,FOCUS);
-            }
+            self.script();
         } else if token!=0 && (170..389).contains(&y) {
             self.rect(304,192,CARD);
-            self.title(2,321,168,CARD);
+            self.title(true,321,168);
             if (184..344).contains(&y) {
                 let pixels=unsafe {&*(TILE as *const [u32;1024])};
                 let start=((y-184)/5) as usize*32;
@@ -310,6 +311,29 @@ impl Canvas<'_>{
         }
         let seat=desk.seat();
         self.pointer(seat);
+    }
+
+    #[inline(never)]
+    fn script(&mut self) {
+        if !(215..371).contains(&self.y) {return;}
+        let row=(self.y-215)/26;
+        let top=215+row*26;
+        let tile=unsafe {&*(TILE as *const TextTile)};
+        if row>tile.last as i32 {return;}
+        let Some(line)=tile.lines.get(row as usize) else {return;};
+        let total=(line.len as usize).min(SIZE);
+        let at=(line.at as usize).min(total) as i32;
+        let mark=(line.anchor as usize).min(total) as i32;
+        let x=match line.kind {2=>216,3=>190,_=>164};
+        let focus=row==tile.active as i32;
+        if focus {
+            self.rect(158,484,BAR);
+            self.rect(x+12*at.min(mark),12*(at-mark).abs(),0x345061);
+        }
+        let color=if line.kind==1 {FOCUS}else{INK};
+        self.rect(150,3,match line.kind {1=>FOCUS,2=>0xc29cff,3=>0x9abeeb,_=>CARD});
+        if let Some(text)=line.cells.get(..total){self.letters(x+2,top+4,text,2,color);}
+        if focus {self.rect(x+12*at,1,FOCUS);}
     }
 
     #[inline(never)]

@@ -54,3 +54,20 @@ def prepare(folder,fetch=False,labels=LABELS):
     )
     (folder/"OFL-IBM.txt").write_bytes(license)
     return out,sha256(out.read_bytes())
+
+def prepare_script_labels(folder,fetch=False):
+    """Two compact IBM Plex masks for the integrated screenwriting guest."""
+    from PIL import Image,ImageDraw,ImageFont
+    FONT_DIR.mkdir(parents=True,exist_ok=True)
+    raw,license=(source(*entry,fetch) for entry in SOURCES[2:])
+    font=ImageFont.truetype(io.BytesIO(raw),11)
+    words=[]
+    for label in ("Guion","Barras"):
+        require(font.getbbox(label,anchor="ls")[2]<=32,"titulo de Guion fuera del atlas")
+        image=Image.new("L",(32,HEIGHT))
+        ImageDraw.Draw(image).text((0,12),label,font=font,fill=255,anchor="ls")
+        words.append([sum((image.getpixel((x,y))>=96)<<x for x in range(32)) for y in range(HEIGHT)])
+    path=folder/"script-labels.rs"
+    path.write_text(str(words),"ascii")
+    (folder/"OFL-IBM.txt").write_bytes(license)
+    return path,sha256(path.read_bytes())

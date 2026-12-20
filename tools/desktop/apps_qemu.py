@@ -261,11 +261,11 @@ def exercise(m,case,proc,l,name,preview=None):
         require(text_sample(value,last,first)==original and page(26)==bars,"estado perdido al volver")
         m.command("screendump",filename="texto.ppm")
         raw=(case/"texto.ppm").read_bytes()
-        lo=15+3*(250*800+164+12*first+1)
+        lo=15+3*(236*800+164+12*first+1)
         require(raw[lo:lo+9]==bytes.fromhex("345061")*3,
                 "seleccion conservada pero no dibujada")
-        m.command("screendump",filename="01-texto-seleccion.png",format="png")
-        result["pictures"]["01-texto-seleccion"]=sha256((case/"01-texto-seleccion.png").read_bytes())
+        m.command("screendump",filename="01-guion-seleccion.png",format="png")
+        result["pictures"]["01-guion-seleccion"]=sha256((case/"01-guion-seleccion.png").read_bytes())
         key("x")
         text_sample(value[:first]+"x"+value[last:],first+1,first+1)
         require(page(26)==bars,"editar Texto altero Barras")
@@ -273,6 +273,50 @@ def exercise(m,case,proc,l,name,preview=None):
                 "cerrar Texto no limpio solo su instancia")
         require(key("f4")[5]==0x20010,"reabrir Texto no cambia generacion")
         text_sample("",0,0)
+        def type_keys(keys):
+            for k in keys: key(k)
+
+        key("tab")
+        physical("shift",True)
+        type_keys("int")
+        physical("shift",False)
+        type_keys(("dot","spc"))
+        physical("shift",True)
+        type_keys("casa")
+        physical("shift",False)
+        key("ret")
+        type_keys("llueve")
+        key("ret")
+        type_keys(("tab","tab"))
+        physical("shift",True)
+        type_keys("ana")
+        physical("shift",False)
+        key("ret")
+        type_keys("hola")
+        script=page(24)
+        entries=(("INT. CASA",1),("llueve",0),("ANA",2),("hola",3))
+        for i,(line,kind) in enumerate(entries):
+            base_at=i*76
+            n,_,_,seen_kind=struct.unpack_from("<4B",script,base_at)
+            require(script[base_at+4:base_at+4+2*n].decode("utf-16-le")==line and
+                    seen_kind==kind,"texto o tipo de bloque del guion")
+        require(script[456:458]==bytes([3,3]),"linea activa del guion")
+        require(switch(1)[5]==0x10011 and page(26)==bars,"Guion altero Barras")
+        require(switch(0)[5]==0x20010 and page(24)==script,"guion se pierde al cambiar de espacio")
+        key("up")
+        require(page(24)[456:458]==bytes([2,3]),"navegacion vertical")
+        key("down")
+        require(page(24)==script,"volver al dialogo cambia el texto")
+        m.command("screendump",filename="script.ppm")
+        raw=(case/"script.ppm").read_bytes()
+        def ink(x,y):
+            p=15+3*(y*800+x)
+            return raw[p:p+3]
+        for i,kind in enumerate((b"\x52\xf2\xed",b"\x20\x26\x33",b"\xc2\x9c\xff",b"\x9a\xbe\xeb")):
+            require(ink(151,216+26*i)==kind,"estilo de bloque no representado")
+        m.command("screendump",filename="04-guion-bloques.png",format="png")
+        result["pictures"]["04-guion-bloques"]=sha256((case/"04-guion-bloques.png").read_bytes())
+        result["script_blocks"]=[{"text":line,"kind":kind} for line,kind in entries]
         if preview is not None:
             # Se toma fondo limpio de dos posiciones disjuntas y se coteja
             # la flecha completa pixel a pixel, no solo un color testigo.

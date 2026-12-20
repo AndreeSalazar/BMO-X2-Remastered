@@ -93,10 +93,10 @@ cliente y compositor; [i3](https://i3wm.org/screenshots/) para espacios.
 - Cabina sigue siendo la vista rapida; Texto y sus fuentes no cambian.
 
 
-## Sesion integrada: Texto y Barras
+## Sesion integrada: Guion y Barras
 
 - `python -B -m tools apps_bench --primary --show`. Abrir Texto
-  con F4, cambiar al espacio 2 con Super + Num 2 (o el selector de la
+  (ahora [Guion](GUION.md)) con F4, cambiar al espacio 2 con Super + Num 2 (o el selector de la
   barra), abrir Barras con F5 y regresar con Super + Num 1. F6 o
   Cerrar retira la app activa. Los botones superiores hacen lo mismo.
 - Tambien se puede probar sin `--show`. Si no hay IBM Plex local,
@@ -129,6 +129,7 @@ cliente y compositor; [i3](https://i3wm.org/screenshots/) para espacios.
   Agrega `--breeze` para probar la flecha BreezeX Dark local.
   Sin `--show` se verifican arranque, entrada, estado de ambas apps
   y, con BreezeX, punto de clic, recorte y restauracion pixel a pixel.
+- El editor de la sesion principal ahora se llama [Guion](GUION.md).
 - La ESP virtual generada para ese comando tiene una unica entrada,
   `Arranque_Principal`. No carga PAUSE, REPOSO ni ninguna imagen anterior.
   Los perfiles de diagnostico que se usan en los contratos no son

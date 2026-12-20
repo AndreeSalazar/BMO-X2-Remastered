@@ -96,8 +96,8 @@ def build_night(folder,graphite_atlas=None):
 
 
 def primary_session(folder,show=False,fetch=False,breeze=False):
-    from tools.desktop.graphite_font import prepare
-    atlas,font_sha=prepare(folder,fetch,labels=("BMO","Texto","Barras","Cerrar"))
+    from tools.desktop.graphite_font import prepare_script_labels
+    atlas,font_sha=prepare_script_labels(folder,fetch)
     base=json.loads((ROOT/"Reports/apps-baseline.json").read_bytes())
     cursor=None
     rows=None
@@ -135,7 +135,7 @@ def primary_session(folder,show=False,fetch=False,breeze=False):
     report=dict(state="qemu",same_boot=True,entry="Arranque_Principal",image_sha256=sha256(image),
                 cursor="BreezeX Dark local" if breeze else "Menta",clients=pin["clients"], stack_bytes=stack,font_atlas_sha256=font_sha,**stats)
     (folder/"report.json").write_text(json.dumps(report,indent=2)+"\n","ascii",newline="\n")
-    print("GREEN Q35: Texto y Barras aislados en una sola sesion.")
+    print("GREEN Q35: Guion y Barras aislados; cuatro tipos de bloque verificados.")
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
