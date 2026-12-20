@@ -28,8 +28,11 @@ REBUILD=("renew_reader","renew_stall","reader_twice")
 RESTART=("restart","relocated_restart","combined","exhaust",*FORCED,*FAILED)
 
 
-def stage_esp(case,image,bridge,local,parked,survey,prepared):
+def stage_esp(case,image,bridge,local,parked,survey,prepared,main_config=False):
     esp=case/"esp"
+    require(not main_config or (not any((prepared,bridge,local,parked,survey))
+                                and case.resolve().is_relative_to((ROOT/"build/host").resolve())),
+            "Arranque_Principal solo en la ESP virtual Q35 bajo build/host")
     if prepared is not None:
         common={"limine.conf","EFI/BOOT/BOOTX64.EFI"}
         entries=set(prepared)-common
@@ -48,6 +51,8 @@ def stage_esp(case,image,bridge,local,parked,survey,prepared):
     target=loader if local and not timing else esp
     require(not parked or (bridge and not local),"perfil BSP exclusivo de Q35 con puente")
     config="ryzen_5_5600x.conf" if parked else "diagnostic.conf" if local else "limine.conf"
+    if main_config:
+        config="arranque_principal.conf"
     if survey:
         require(local and not bridge and not parked,"sonda BSP local sin dispositivos")
         config={True:"ryzen_survey.conf","ap":"ryzen_ap.conf","ipi":"ryzen_ipi.conf",
@@ -62,11 +67,11 @@ def stage_esp(case,image,bridge,local,parked,survey,prepared):
 
 
 def boot(case,image,observe,bridge=False,local=False,configure_machine=configure,
-         parked=False,survey=False,interactive=False,interactive_title=None,prepared=None,before_boot=None):
+         parked=False,survey=False,interactive=False,interactive_title=None,prepared=None,before_boot=None,main_config=False):
     require(prepared is None or not interactive,"verificacion de ESP sin ventana")
     require(before_boot is None or (prepared is not None and survey=="timing" and not interactive),
             "seleccion automatizada solo en menu QEMU de la sonda")
-    stage_esp(case,image,bridge,local,parked,survey,prepared)
+    stage_esp(case,image,bridge,local,parked,survey,prepared,main_config)
     q=LLVM.parent.parent/"qemu/qemu-system-x86_64.exe"
     for name,src in [("code","edk2-x86_64-code.fd"),("vars","edk2-i386-vars.fd")]:
         shutil.copyfile(q.parent/"share"/src,case/(name+".fd"))

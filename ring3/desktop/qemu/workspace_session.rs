@@ -309,12 +309,32 @@ impl Canvas<'_>{
             }
         }
         let seat=desk.seat();
-        let d=y-seat.y as i32;
-        if (0..12).contains(&d) {
-            self.rect(seat.x as i32,d.min(7)+1,BASE);
-            self.rect(seat.x as i32,d.min(7),FOCUS);
+        self.pointer(seat);
+    }
+
+    #[inline(never)]
+    fn pointer(&mut self,seat:Seat) {
+        // Mascara de dos tonos: la punta coincide con el clic.
+        #[cfg(workspace_breeze)]
+        const ROWS:[u16;13]=include!(env!("BMO_WORKSPACE_CURSOR"));
+        #[cfg(not(workspace_breeze))]
+        const ROWS:[u16;13]=[2,10,38,150,598,2390,9558,38230,43670,614,2442,2434,640];
+        let Some(&mask)=ROWS.get((self.y-seat.y as i32) as usize) else {return};
+        let mut bits=mask;
+        let mut x=seat.x as i32;
+        while bits!=0 {
+            let tone=bits&3;
+            if tone!=0 {
+                let color=if cfg!(workspace_breeze) {
+                    if tone==1 {0x454545}else{0xf4f4f4}
+                } else if tone==1 {BASE}else{FOCUS};
+                self.rect(x,1,color);
+            }
+            bits>>=2;
+            x+=1;
         }
     }
+
 }
 
 #[unsafe(no_mangle)]

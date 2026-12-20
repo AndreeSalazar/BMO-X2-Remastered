@@ -46,6 +46,7 @@ EXTERNAL = {
     "tools.desktop.refresh":["Reports/apps-baseline.json","tools/desktop/swap_test.rs",
         "ring3/desktop/surface/damage.rs","ring3/desktop/surface/swap.rs"],
     "tools.desktop.apps_bench":["kernel/manifest.json","Reports/apps-pixel.png","Reports/apps-bars.png",
+                                "kernel/boot/arranque_principal.conf",
                                 "ring3/desktop/qemu/workspace_session.rs",
                                 "ring3/desktop/qemu/text_glyph.rs","ring3/input/text/src/keyboard.rs",
                                 "ring3/input/text/src/layout.rs","ring3/input/text/src/field.rs"],

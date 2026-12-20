@@ -120,3 +120,23 @@ cliente y compositor; [i3](https://i3wm.org/screenshots/) para espacios.
   El contenido escrito usa el atlas compacto; el modo separado
   de Texto conserva JetBrains Mono y la repeticion sostenida.
   CABINA completa y Doom aun no arrancan desde esta sesion.
+
+
+## Arranque_Principal (candidato Q35)
+
+- `python -B -m tools apps_bench --primary --show`: entra en la
+  sesion de Texto y Barras con el puntero Menta de dos tonos.
+  Agrega `--breeze` para probar la flecha BreezeX Dark local.
+  Sin `--show` se verifican arranque, entrada, estado de ambas apps
+  y, con BreezeX, punto de clic, recorte y restauracion pixel a pixel.
+- La ESP virtual generada para ese comando tiene una unica entrada,
+  `Arranque_Principal`. No carga PAUSE, REPOSO ni ninguna imagen anterior.
+  Las pruebas antiguas siguen disponibles por sus comandos propios.
+- La variante BreezeX convierte unicamente la flecha regular, conserva
+  el hotspot y deja su GPL y el origen fuera del codigo Apache.
+  Es una compilacion local de prueba, no un cargador de temas en
+  caliente, ni una imagen lista para publicar o instalar.
+- Se verifica en QEMU; no es reemplazo de la entrada Ryzen fisica.
+  No se cambia A:, su menu de pruebas, la NVRAM, Windows ni ULTRA.
+  No retirar los archivos de recuperacion antes de validar en metal
+  el mismo arranque integrado con USB, video y limites del supervisor.

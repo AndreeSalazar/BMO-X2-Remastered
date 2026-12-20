@@ -273,6 +273,44 @@ def exercise(m,case,proc,l,name,preview=None):
                 "cerrar Texto no limpio solo su instancia")
         require(key("f4")[5]==0x20010,"reabrir Texto no cambia generacion")
         text_sample("",0,0)
+        if preview is not None:
+            # Se toma fondo limpio de dos posiciones disjuntas y se coteja
+            # la flecha completa pixel a pixel, no solo un color testigo.
+            def move_to(x,y):
+                pos=stable()[3]
+                for axis,target,current in (("x",x,pos&65535),("y",y,pos>>16)):
+                    while current!=target:
+                        delta=max(-100,min(100,target-current))
+                        send("rel",axis=axis,value=delta)
+                        current+=delta
+                require(stable()[3]==x+(y<<16),"punto del puntero")
+                m.command("screendump",filename="pointer.ppm")
+                raw=(case/"pointer.ppm").read_bytes()
+                require(raw[:15]==b"P6\n800 600\n255\n" and len(raw)==1440015,"cuadro del puntero")
+                return raw[15:]
+
+            a,b=(680,410),(695,450)
+            ref=bytearray(move_to(*a))
+            clean=move_to(*b)
+            for y in range(a[1],a[1]+13):
+                lo,hi=3*(y*800+a[0]-4),3*(y*800+a[0]+12)
+                ref[lo:hi]=clean[lo:hi]
+            def expected(x,y):
+                rgb=bytearray(ref)
+                for dy,mask in enumerate(preview):
+                    for j in range(16):
+                        xx,yy=x+j-4,y+dy
+                        tone=(mask>>(2*j))&3
+                        if tone and 0<=xx<800 and 0<=yy<600:
+                            i=3*(yy*800+xx)
+                            rgb[i:i+3]=bytes.fromhex("454545" if tone==1 else "f4f4f4")
+                return rgb
+            points=(a,b,(0,0),(799,599),(201,232))
+            for x,y in points:
+                require(move_to(x,y)==expected(x,y),f"punto de clic o rastro {x},{y}")
+            m.command("screendump",filename="03-breeze-primario.png",format="png")
+            result["pictures"]["03-breeze-primario"]=sha256((case/"03-breeze-primario.png").read_bytes())
+            result["pointer_points"]=points
         result.update(spanish_input=True, selection_preserved=True, blur_cleared_modifier=True,
                       independent_surfaces=True, selection_sha256=saved, neighbor_sha256=sha256(bars))
     elif name in ("night","graphite"):

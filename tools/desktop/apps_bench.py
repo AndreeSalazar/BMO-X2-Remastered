@@ -95,27 +95,46 @@ def build_night(folder,graphite_atlas=None):
     return seq[0]
 
 
-def session_demo(folder,show=False,fetch=False):
+def session_demo(folder,show=False,fetch=False,primary=False,breeze=False):
     from tools.desktop.graphite_font import prepare
     atlas,font_sha=prepare(folder,fetch,labels=("BMO","Texto","Barras","Cerrar"))
     base=json.loads((ROOT/"Reports/apps-baseline.json").read_bytes())
+    cursor=None
+    rows=None
+    if breeze:
+        from tools.desktop.breeze_assets import cache,cursor_rows
+        resources=cache()
+        rows=cursor_rows(resources/"BreezeX-Dark.tar.xz")
+        cursor=folder/"workspace-cursor.rs"
+        require(all((r&255)==0 and r>>8<65536 for r in rows),"recorte del origen BreezeX")
+        # Las columnas 0..3 son transparentes; x=4 es el punto de clic.
+        cursor.write_text(repr([r>>8 for r in rows]),"ascii")
+        (folder/"GPL-BreezeX.txt").write_bytes((resources/"LICENSE").read_bytes())
     candidates=[]
     for name in ("first","repeat"):
         stage=folder/name
         stage.mkdir()
-        image,clients,labels=assemble(stage,apps=True,desktop_session=atlas)
+        image,clients,labels=assemble(stage,apps=True,desktop_session=atlas,session_cursor=cursor)
         pin,sites=analyze(image,clients,labels,dependencies(stage))
         unchanged_kernel(image,base)
         candidates.append((image,labels,pin,json.loads(sites)["user"]["stack_bytes"]))
     require(candidates[0][:2]==candidates[1][:2],"enlace de sesion distinto")
     image,l,pin,stack=candidates[0]
     if show:
-        boot(folder/"live",image,None,interactive=True,interactive_title="BMO-X2_R / Texto y Barras")
+        title="Arranque_Principal / Q35" if primary else "Texto y Barras"
+        boot(folder/"live",image,None,interactive=True,interactive_title="BMO-X2_R / "+title,main_config=primary)
         return
-    stats=boot(folder/"session",image,lambda m,c,p:exercise(m,c,p,l,"session"))
+    stats=boot(folder/"session",image,lambda m,c,p:exercise(m,c,p,l,"session",rows),
+               main_config=primary)
+    if primary:
+        installed=(folder/"session/esp/limine.conf").read_bytes()
+        require(installed==(ROOT/"kernel/boot/arranque_principal.conf").read_bytes() and
+                [row for row in installed.splitlines() if row.startswith(b"/")]==[b"/Arranque_Principal"],
+                "el menu debe contener solo Arranque_Principal")
     require(stats["events"]==stats["sent"]==stats["received"] and not stats["last_fault"]
             and stats["debug"]=="K" and stats["idle_ticks"]>0,"continuidad de la sesion")
-    report=dict(state="qemu",same_boot=True,clients=pin["clients"], stack_bytes=stack,font_atlas_sha256=font_sha,**stats)
+    report=dict(state="qemu",same_boot=True,entry="Arranque_Principal" if primary else None,
+                cursor="BreezeX Dark local" if breeze else "Menta",clients=pin["clients"], stack_bytes=stack,font_atlas_sha256=font_sha,**stats)
     (folder/"report.json").write_text(json.dumps(report,indent=2)+"\n","ascii",newline="\n")
     print("GREEN Q35: Texto y Barras aislados en una sola sesion.")
 
@@ -130,13 +149,17 @@ def main():
     parser.add_argument("--graphite",action="store_true",help="Grafito con IBM Plex Sans")
     parser.add_argument("--fetch-fonts",action="store_true",help="Descargar IBM Plex y su licencia")
     parser.add_argument("--workspace",action="store_true",help="Texto y Barras en el mismo arranque")
+    parser.add_argument("--primary",action="store_true",help="Arranque_Principal en una ESP virtual Q35")
+    parser.add_argument("--breeze",action="store_true",help="Puntero BreezeX Dark privado para la sesion")
     args = parser.parse_args()
-    if args.workspace:
-        if any((args.night,args.graphite,args.review,args.record,args.recovery_demo)):
+    if args.breeze and not (args.workspace or args.primary):
+        parser.error("--breeze requiere --workspace o --primary")
+    if args.workspace or args.primary:
+        if any((args.night,args.graphite,args.review,args.record,args.recovery_demo)) or (args.workspace and args.primary):
             parser.error("--workspace solo se combina con --show y --fetch-fonts")
         folder=Path(tempfile.mkdtemp(prefix="desktop-session-",dir=ROOT/"build/host"))
         print(folder,flush=True)
-        session_demo(folder,args.show,args.fetch_fonts)
+        session_demo(folder,args.show,args.fetch_fonts,args.primary,args.breeze)
         return
     if (args.night and args.graphite) or (args.fetch_fonts and not args.graphite):
         parser.error("elige un estilo; --fetch-fonts requiere --graphite")
