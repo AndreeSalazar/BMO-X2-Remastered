@@ -141,6 +141,7 @@
       "tools.platform.platform_contract"
     ],
     "tools.amd.branch_bench": [
+      "tools.amd.group_reservation",
       "tools.amd.retire_bench",
       "tools.amd.retire_contract",
       "tools.amd.retire_media",
@@ -176,6 +177,11 @@
       "tools.amd.pair_contract",
       "tools.doom.doom_color",
       "tools.input.input_bench",
+      "tools.platform.platform_contract"
+    ],
+    "tools.amd.group_reservation": [
+      "tools.metal.metal_contract",
+      "tools.metal.quarantine_bench",
       "tools.platform.platform_contract"
     ],
     "tools.amd.ipi_contract": [
@@ -401,6 +407,7 @@
     "tools.amd.test_topology_gate": [
       "tools.amd.branch_bench",
       "tools.amd.flush_audit",
+      "tools.amd.group_reservation",
       "tools.amd.parked_bench",
       "tools.amd.retirement",
       "tools.amd.topology_gate",
@@ -1585,6 +1592,7 @@
     "tools.doom.doom_usb_layout",
     "tools.desktop.surface_frame",
     "tools.amd.retire_bench",
+    "tools.amd.group_reservation",
     "tools.amd.topology_gate",
     "tools.amd.master_menu",
     "tools.amd.recovery_checks",
@@ -2055,6 +2063,30 @@
       "elf_sha256": "c5b02ee7668f57fe5f17a19759b5861cbd4a736d4837d0a4a44af0235064f390",
       "reports": [
         "Reports/ryzen-branch.json"
+      ]
+    },
+    "ryzen_owner": {
+      "sources": [
+        "kernel/boot/ryzen_owner.conf",
+        "kernel/cpu/amd/ryzen_5_5600x/diagnostics/master_ap.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/diagnostics/retire.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/diagnostics/survey.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/diagnostics/survey.ld",
+        "kernel/cpu/amd/ryzen_5_5600x/ipi/local.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/ipi/memory.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/topology/parked.inc",
+        "kernel/entry/limine.inc",
+        "kernel/entry/requests.inc",
+        "kernel/metal/acpi.inc",
+        "kernel/metal/boot.asm",
+        "kernel/metal/display.inc",
+        "kernel/metal/font.inc",
+        "kernel/usb_b/observe.inc"
+      ],
+      "sites": "kernel/usb_b/owner-sites.json",
+      "elf_sha256": "e1ec771ca58297edf686ddc0d3fe8a4e0f0c9347a7a8b3e21557706bfd61078f",
+      "reports": [
+        "Reports/ryzen-owner.json"
       ]
     },
     "amd_master": {
@@ -2643,6 +2675,11 @@
     ],
     [
       "branch_bench",
+      "--review"
+    ],
+    [
+      "branch_bench",
+      "--owner",
       "--review"
     ],
     [

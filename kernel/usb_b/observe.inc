@@ -99,6 +99,55 @@ observe_b:
     jne .bad
 .command:
     bts [members], edi
+%ifdef CPU_OWNER
+    ; 08. BME bajo, IO o MEM en la mitad alta. Estado PCIe aparte.
+    mov eax, [rbx+4]
+    cmp ax, -1
+    je .unknown
+    test ah, 4
+    jnz .master
+    lea ecx, [rdi+16]
+    bts [pending_mask], ecx
+.master:
+    test al, 4
+    jz .decode
+    bts [masters], edi
+.decode:
+    test al, 3
+    jz .express
+    lea ecx, [rdi+16]
+    bts [masters], ecx
+.express:
+    bt eax, 20
+    jnc .unknown
+    movzx ecx, byte [rbx+0x34]
+    mov esi, 48
+.cap:
+    cmp cl, 0x40
+    jb .unknown
+    test cl, 3
+    jnz .unknown
+    mov eax, [rbx+rcx]
+    cmp al, 0x10
+    je .status
+    movzx ecx, ah
+    dec esi
+    jnz .cap
+    jmp .unknown
+.status:
+    cmp cl, 0xf4
+    ja .unknown
+    mov ax, [rbx+rcx+10]
+    cmp ax, -1
+    je .unknown
+.mask:
+    test al, 0x20
+    jz .next
+    bts [pending_mask], edi
+    jmp .next
+.unknown:
+    bts [unknown_mask], edi
+%else
     test word [rbx+4], 4
     jz .acs
     bts [masters], edi
@@ -136,6 +185,7 @@ observe_b:
     je .next
 .gap:
     bts [gaps], edi
+%endif
 .next:
     cmp dword [scanned], 1
     jne .advance

@@ -234,7 +234,13 @@ ack: dd 0
 %ifdef CPU_BRANCH
 members: dd 0
 masters: dd 0
+%ifdef CPU_OWNER
+pending_mask:
+%endif
 gaps: dd 0
+%ifdef CPU_OWNER
+unknown_mask:
+%endif
 port_acs: dd 0
 scanned: dd 0
 reason: dd 0x70
@@ -261,7 +267,11 @@ models: dd 0x14851022,0x14861022,0,0x149c1022,0x14871022,0x14841022
 panel:
     db ' BMO-X2_R / RYZEN 5 5600X       '
 %ifdef CPU_BRANCH
+%ifdef CPU_OWNER
+    db ' SONDA 08 / USB B / HEX         '
+%else
     db ' SONDA 07 / USB B / HEX         '
+%endif
 %elifdef CPU_RETIRE
     db ' SONDA 06 / RETIRADA / HEX      '
 %elifdef CPU_IPI
@@ -286,8 +296,16 @@ panel:
     db ' FASE ACUSE  -------- --------  '
     db ' BAJA ERROR  -------- --------  '
 %ifdef CPU_BRANCH
+%ifdef CPU_OWNER
+    db ' GRUPO CMD   -------- --------  '
+%else
     db ' GRUPO BME   -------- --------  '
+%endif
+%ifdef CPU_OWNER
+    db ' IRQP DUDA   -------- --------  '
+%else
     db ' HUECO ACS   -------- --------  '
+%endif
     db ' VISTOS COD  -------- --------  '
     db ' USB B DENEGADO / SIN DMA       '
 %else

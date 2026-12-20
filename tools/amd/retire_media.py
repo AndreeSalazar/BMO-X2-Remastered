@@ -2,7 +2,7 @@
 import json
 
 from tools.amd.master_compare import LOADER, MENU_CONFIG, SHADOW_CONFIGS, menu_reference, references
-from tools.amd.retire_contract import PIN, BRANCH_PIN
+from tools.amd.retire_contract import PIN, BRANCH_PIN, OWNER_PIN
 from tools.platform.platform_contract import ROOT, require, sha256
 
 BASE = "EFI/BMO-X2/"
@@ -26,7 +26,17 @@ BRANCH_OPTION = b"""
 """
 
 
-def expected(branch=False):
+OWNER_ELF = BASE+"owner08.elf"
+OWNER_OPTION = b"""
+/5 - USB B 08 - permisos y pendientes
+    protocol: limine
+    path: boot():/EFI/BMO-X2/owner08.elf
+    resolution: 800x600x32
+"""
+
+
+def expected(branch=False,owner=False):
+    require(not owner or branch,"menu 08 requiere 07")
     data = menu_reference(references())
     require(data==json.loads((ROOT/"Reports/amd-master-menu.json").read_bytes())["files"],"menu previo")
     data[BOOT] = data.pop(LOADER)
@@ -34,19 +44,22 @@ def expected(branch=False):
     data[ELF] = PIN
     if branch:
         data[BRANCH_ELF] = BRANCH_PIN
-    data[CONF] = sha256(MENU_CONFIG.read_bytes()+OPTION+(BRANCH_OPTION if branch else b""))
+    if owner:
+        data[OWNER_ELF] = OWNER_PIN
+    data[CONF] = sha256(MENU_CONFIG.read_bytes()+OPTION+(BRANCH_OPTION if branch else b"")
+                        +(OWNER_OPTION if owner else b""))
     return data
 
 
-def check_package(content,branch=False):
-    require({k:sha256(v) for k,v in content.items()}==expected(branch),"archivos de menu")
+def check_package(content,branch=False,owner=False):
+    require({k:sha256(v) for k,v in content.items()}==expected(branch,owner),"archivos de menu")
 
 
-def check_media(root,branch=False):
+def check_media(root,branch=False,owner=False):
     root = root.resolve(strict=True)
     for path in (*SHADOW_CONFIGS,"limine.conf"):
         require(not (root/path).exists(),"otra configuracion "+path)
-    for path,wanted in expected(branch).items():
+    for path,wanted in expected(branch,owner).items():
         p = root/path
         require(p.resolve().is_relative_to(root) and p.is_file() and sha256(p.read_bytes())==wanted,
                 "archivo distinto "+path)

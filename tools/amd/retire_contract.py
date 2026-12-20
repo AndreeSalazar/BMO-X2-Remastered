@@ -31,6 +31,9 @@ ALLOWED = set(("add and bt bts call cld cli cmovb cmp cpuid dec div hlt imul inc
 ALLOWED.update(("lock bts","lock cmpxchg","lock inc","rep movsb"))
 
 
+OWNER_PIN = "e1ec771ca58297edf686ddc0d3fe8a4e0f0c9347a7a8b3e21557706bfd61078f"
+OWNER_REPORT = "Reports/ryzen-owner.json"
+OWNER_SITES = "kernel/usb_b/owner-sites.json"
 BRANCH_PIN = "c5b02ee7668f57fe5f17a19759b5861cbd4a736d4837d0a4a44af0235064f390"
 BRANCH_REPORT = "Reports/ryzen-branch.json"
 BRANCH_SITES = "kernel/usb_b/observe-sites.json"
@@ -41,8 +44,9 @@ BRANCH_PARTS = PARTS[:-1]+(
 )
 
 
-def analyze(image,l,deps,*,branch=False):
-    pin = BRANCH_PIN if branch else PIN
+def analyze(image,l,deps,*,branch=False,owner=False):
+    require(not owner or branch,"08 requiere grupo B")
+    pin = OWNER_PIN if owner else BRANCH_PIN if branch else PIN
     parts = BRANCH_PARTS if branch else PARTS
     allowed = ALLOWED|{"invlpg","repe cmpsq"} if branch else ALLOWED
     size = l["code_end"]
@@ -59,6 +63,9 @@ def analyze(image,l,deps,*,branch=False):
     state = ([4616,4712,4792,5432,5752,5784] if branch else [4592,4688,4696,5240,5560,5592])
     data_pin = ("5d95da9167f5595817904025fa2a8b514175d8355167298fe9871666d5608eb3" if branch else
                 "7000ae23c3e81f09946c84b65718a89ea43ad55a0fd19042cecf87b78c2f1aa2")
+    if owner:
+        data_pin = "07d5e304c8fee26dd122ebf25d3052dc462798bb355edeb3e40464726a457b64"
+        require(l["pending_mask"]==l["gaps"] and l["unknown_mask"]==l["port_acs"],"estado 08")
     require([l[k] for k in keys.split()]==[4464,4488,*state,8192,8192,32768,36864,40960,45056,49152]
             and sha256(image[2*PAGE:2*PAGE+used])==data_pin,"datos")
     rx = image[PAGE:PAGE+size]
@@ -84,7 +91,14 @@ def analyze(image,l,deps,*,branch=False):
     if branch:
         addresses.update(l[k] for k in ("mcfg","board","models"))
         exact("observe_b.map","48890584b300000f013b8b13")
+        if owner:
+            exact("observe_b.command","0fab3d8b0400008b43046683f8ff746ef6c404750a8d4f10")
+            exact("observe_b.cap","80f9407232f6c103752d8b040b3c1074090fb6ccffce75e8eb1d")
+            exact("observe_b.status","80f9f47718668b440b0a6683f8ff740da820")
         exact("close_map","48c70566b40000000000000f013c2500d00080410f22df")
+        masks = {l[k] for k in ("members","gaps","masters")}
+        if owner:
+            masks.add(l["unknown_mask"])
         require([i.address for i in ops if i.mnemonic=="invlpg"]==
                 [l["close_map"]+11,l["observe_b.map"]+7],"invalidacion ECAM")
     calls = {l[k] for k in ("span","checksum","mp_span","draw")}
@@ -123,7 +137,7 @@ def analyze(image,l,deps,*,branch=False):
                     require((mn=="mov" and (dst,a.size) in {
                         (l["pt"]+104,8),(l["stage"],1),(l["window_ok"],1),(l["reason"],1),
                         (l["members"],8),(l["gaps"],8),(l["scanned"],4),(l["port_acs"],4)})
-                        or (mn=="bts" and a.size==4 and dst in {l[k] for k in ("members","gaps","masters")})
+                        or (mn=="bts" and a.size==4 and dst in masks)
                         or (mn=="inc" and dst==l["scanned"] and a.size==4),site)
                     continue
                 if branch and i.address==l["close_map"]:
@@ -156,8 +170,10 @@ def analyze(image,l,deps,*,branch=False):
         require(a in starts and 0<b-a<=(512 if a==0 else 2048),"modulo "+key)
         if branch:
             negative = {"model":"vendor","no_smt":"bad_core"}.get(negative,negative)
+        if owner and key=="observe_b":
+            purpose,negative = "Comparar permisos, pendientes e incertidumbre de todo el grupo","drift"
         modules[key] = dict(source=src,binary="entry.elf",offset=a,bytes=b-a,sha256=sha256(rx[a:b]),
-                            purpose=purpose,negative=negative,evidence=BRANCH_REPORT if branch else REPORT,
+                            purpose=purpose,negative=negative,evidence=OWNER_REPORT if owner else BRANCH_REPORT if branch else REPORT,
                             allowed=sorted({i.mnemonic for i in ops if a<=i.address<b}))
     return dict(bytes=size,critical_bytes=size,data_bytes=12*PAGE,state_bytes=used,sha256=pin,
-                dependencies=deps,modules=modules,sites=BRANCH_SITES if branch else SITES,sites_sha256=sha256(sites)),sites
+                dependencies=deps,modules=modules,sites=OWNER_SITES if owner else BRANCH_SITES if branch else SITES,sites_sha256=sha256(sites)),sites

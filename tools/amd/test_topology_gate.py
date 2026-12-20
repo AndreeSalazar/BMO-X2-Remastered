@@ -3,6 +3,7 @@ import struct
 import unittest
 
 from tools.amd.branch_bench import check_routes
+from tools.amd.group_reservation import decode, exercise, Receipt, Reservation
 from tools.amd.flush_audit import snapshot
 from tools.amd.retirement import trace_users
 from tools.platform.platform_contract import H, PAGE
@@ -62,6 +63,27 @@ class TopologyTest(unittest.TestCase):
             obs = dict(record["observed"],**{key:["00000000","00000000"]})
             with self.subTest(key=key), self.assertRaises(ValueError):
                 check_branch(dict(record,observed=obs),manifest,seen)
+
+    def test_owner_sample(self):
+        baseline = [0x11b,0x10b0108,0x1030010,0x1,257,0]
+        self.assertEqual(decode(baseline),dict(master=0x108,decode=0x10b,intx_unmasked=0x103,
+                                              pending=0x10,unknown=1))
+        for i,value in enumerate([0x10b,0x200,0x02000000,4,256,0x73]):
+            bad = baseline.copy()
+            bad[i] = value
+            with self.subTest(field=i), self.assertRaises(ValueError):
+                decode(bad)
+
+    def test_group_reservation(self):
+        group = (65,11008,11009,11011,11012)
+        self.assertEqual(exercise(group)["partial_rejections"],62)
+        gate = Reservation(group)
+        foreign = (40,256,257,259,260)
+        self.assertIsNone(gate.reserve(group,Receipt(1,foreign,foreign,0,0)))
+        self.assertIsNone(gate.reserve(group,Receipt(2,group,group,0,0)))
+        self.assertFalse(gate.retire(None))
+        with self.assertRaises(ValueError):
+            Reservation(group[:-1]+(65,))
 
     def test_branch_routes(self):
         group = [65,11008,11009,11011,11012]

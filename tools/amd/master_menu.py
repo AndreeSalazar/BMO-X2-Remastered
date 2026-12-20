@@ -52,13 +52,16 @@ def capture_menu(m,case):
 
 
 def select(m,case,mode):
-    steps={"spin":0,"rest":1,"retire":2,"branch":3}[mode]
+    steps={"spin":0,"rest":1,"retire":2,"branch":3,"owner":4}[mode]
     until=time.monotonic()+20
     digest=None
     while time.monotonic()<until:
         digest=capture_menu(m,case)
         if digest:
-            break
+            time.sleep(.25)
+            if capture_menu(m,case)==digest:
+                break
+            digest=None
         time.sleep(.2)
     require(digest is not None,"no aparecio el menu")
     m.command("screendump",filename="menu-default.png",format="png")
@@ -79,8 +82,10 @@ def select(m,case,mode):
         while time.monotonic()<deadline:
             candidate=capture_menu(m,case)
             if candidate and candidate!=previous:
-                selected=candidate
-                break
+                time.sleep(.15)
+                if capture_menu(m,case)==candidate:
+                    selected=candidate
+                    break
             time.sleep(.12)
         require(selected!=previous,"la tecla abajo no cambio la seleccion")
     m.command("screendump",filename="menu-selected.png",format="png")

@@ -142,3 +142,11 @@ por si solo la cuota actual de 57344 B RW. No trasladar sus reservas.
 Medir primero las ventanas de lectura y el estado minimo de los cinco
 miembros. Separar el coste critico de los recorridos de inventario segun
 Rule-RING0 y medir el ELF enlazado antes de decidir su viabilidad.
+
+## Ensayo 08 y reserva del grupo
+
+La [sonda 08](../Metal/SONDA-08.md) conserva el inventario y la retirada
+de 07. Sustituye la medicion ACS por Command y Device Status. El filtro
+sigue denegando la rama completa. No combinar dos arranques para afirmar
+que se observaron todos los estados a la vez. El cierre activo se ensaya
+solo en el perfil virtual quarantine. La propiedad fisica sigue pendiente.

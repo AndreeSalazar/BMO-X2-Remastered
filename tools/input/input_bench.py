@@ -33,11 +33,11 @@ def stage_esp(case,image,bridge,local,parked,survey,prepared,main_config=False):
     require(not main_config or (not any((prepared,bridge,local,parked,survey))
                                 and case.resolve().is_relative_to((ROOT/"build/host").resolve())),
             "Arranque_Principal solo en la ESP virtual Q35 bajo build/host")
-    if prepared is not None and survey in ("retire_menu","branch_menu"):
+    if prepared is not None and survey in ("retire_menu","branch_menu","owner_menu"):
         from tools.amd.retire_media import check_package
         require(local and not bridge and not parked and
                 case.resolve().is_relative_to((ROOT/"build/host").resolve()),"menu 06 solo en banco")
-        check_package(prepared,branch=survey=="branch_menu")
+        check_package(prepared,branch=survey!="retire_menu",owner=survey=="owner_menu")
         require(image in [prepared[path] for path in prepared if path.endswith(".elf")],"ELF ajeno")
         for relative,raw in prepared.items():
             target=esp/relative
@@ -68,7 +68,7 @@ def stage_esp(case,image,bridge,local,parked,survey,prepared,main_config=False):
     if survey:
         require(local and not bridge and not parked,"sonda BSP local sin dispositivos")
         config={True:"ryzen_survey.conf","ap":"ryzen_ap.conf","ipi":"ryzen_ipi.conf","retire":"ryzen_retire.conf",
-                "branch":"ryzen_branch.conf",
+                "branch":"ryzen_branch.conf","owner":"ryzen_owner.conf",
                 "rust":"ryzen_rust.conf","recovery":"ryzen_recovery.conf","timing":"ryzen_timing.conf"}[survey]
     shutil.copyfile(ROOT/"kernel/boot"/config,target/"limine.conf")
     payload=esp/"EFI/BMO-X2" if timing else target
@@ -82,7 +82,7 @@ def stage_esp(case,image,bridge,local,parked,survey,prepared,main_config=False):
 def boot(case,image,observe,bridge=False,local=False,configure_machine=configure,
          parked=False,survey=False,interactive=False,interactive_title=None,prepared=None,before_boot=None,main_config=False):
     require(prepared is None or not interactive,"verificacion de ESP sin ventana")
-    require(before_boot is None or (prepared is not None and survey in ("timing","retire_menu","branch_menu") and not interactive),
+    require(before_boot is None or (prepared is not None and survey in ("timing","retire_menu","branch_menu","owner_menu") and not interactive),
             "seleccion automatizada solo en menu QEMU de la sonda")
     stage_esp(case,image,bridge,local,parked,survey,prepared,main_config)
     q=LLVM.parent.parent/"qemu/qemu-system-x86_64.exe"
