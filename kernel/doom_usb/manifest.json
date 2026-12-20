@@ -63,5 +63,7 @@
   "ac97_evidence": "python -B -m tools doom_usb_live --audio --clock --compositor --ac97-test",
   "ac97_queue_rx_bytes": [4091, 4079],
   "ac97_queue_evidence": "python -B -m tools doom_usb_live --audio --clock --compositor --ac97-queue-test",
+  "ac97_recover_rx_bytes": [4077, 4087],
+  "ac97_recover_evidence": "python -B -m tools doom_usb_live --audio --clock --compositor --ac97-recover-test",
   "ac97_scope": "Q35 TCG: un disparo en el mismo arranque; consulta sin espera desde el cliente; sin reusar."
 }

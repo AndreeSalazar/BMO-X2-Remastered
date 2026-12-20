@@ -304,3 +304,26 @@ revocacion y reapertura en vivo.
 
 [Positivo](../../Reports/doom-ac97-queue.json) y
 [control sin IRQ](../../Reports/doom-ac97-queue-hold.json).
+
+## Reapertura AC97 sin reiniciar Freedoom
+
+    python -B -m tools doom_usb_live --audio --clock --compositor --ac97-recover-test
+
+El banco deshabilita INTx en la primera generacion, no en el teclado.
+Publica 240 ms de silencio y deja atras 80 ms del disparo real.
+El reloj HPET marca el vencimiento a 160 ms. No se inventa un acuse:
+el invitado exige DMA aun activo, quita RUN, confirma DCH, corta PCI
+Bus Master Enable y rechaza el handle previo. Una INTx atrasada sin
+estado AC97 no devuelve ranuras. Se guarda el testigo de PCM no leido.
+
+El motor sigue presentando y responde al teclado durante el corte. El
+segundo disparo, posterior al descarte, inicia otra generacion con IRQ.
+Se reutiliza la misma arena privada solo tras detener y cerrar el
+dispositivo; se comprueba que no hay lecturas DMA entre las dos
+generaciones y que el WAV solo contiene la forma de onda nueva. Esto
+es recuperacion de una interrupcion que no llego al invitado, no
+recuperacion del controlador fisico ni revocacion de las traducciones
+AMD-Vi. Para prestar la memoria a otro cliente se requeriria retirar
+las hojas y esperar su invalidacion.
+
+[Recibo de reapertura](../../Reports/doom-ac97-recover.json).

@@ -21,7 +21,7 @@ def put(path,data):
     path.write_text(data,"ascii",newline="\n")
 
 
-def overlay(folder,video=False,hud=False,clock=False,stall=False,ac97=False,queue=False,hold_irq=False):
+def overlay(folder,video=False,hud=False,clock=False,stall=False,ac97=False,queue=False,hold_irq=False,recover=False):
     def patch(name,*pairs):
         dst=folder/name
         raw=(dst if dst.is_file() else ROOT/"kernel"/name).read_text("ascii")
@@ -134,9 +134,26 @@ def overlay(folder,video=False,hud=False,clock=False,stall=False,ac97=False,queu
             anchor="%ifdef INPUT_UNIFIED\n    %define hot(x)"
             require(boot_text.count(anchor)==1,"macros compactas no localizadas")
             put(boot,boot_text.replace(anchor,"%if 1\n    %define hot(x)"))
+            irq_edits=[]
+            if recover:
+                irq_edits.append(("    mov al, 0x20\n    out 0xa0, al\n    out 0x20, al\n"
+                                  "    inc qword [irq_count]\n    mov byte [reason], 1",
+                                  "    inc qword [irq_count]\n    mov byte [reason], 1\n.audio_eoi:"
+                                  "\n    mov al, 0x20\n    out 0xa0, al\n    out 0x20, al"))
+                patch("input/schedule.inc",
+                      ("%ifdef INPUT_UNIFIED\n    push rbx\n    lea rbx", "%if 1\n    push rbx\n    lea rbx"),
+                      ("%ifndef INPUT_UNIFIED\n    push rbx\n%endif", ""),
+                      ("%ifdef INPUT_UNIFIED\n    pop rbx\n%endif", "    pop rbx"))
             patch("input/irq.inc",("    not al\n    out 0xa1, al",f"    not al\n    and al, {0xff if hold_irq else 0xf7:#x}\n    out 0xa1, al"),
-                  ("    in al, 0xa0\n    cmp al, [irq_bit]","    in al, 0xa0\n    cmp al, 8\n    je ac97_on_irq\n    cmp al, [irq_bit]"))
-        patch("input/gate.inc",("    jne scanline","    jne ac97_gate"))
+                  ("    in al, 0xa0\n    cmp al, [irq_bit]","    in al, 0xa0\n    cmp al, 8\n    je ac97_on_irq\n    cmp al, [irq_bit]"),*irq_edits)
+        gate=[("    jne scanline","    jne ac97_gate")]
+        if recover:
+            # USB sigue igual, salvo la ruta de reset que este perfil no concede.
+            gate.append(("    cmp byte [hot(closed)], 3\n    je reset_gate\n",""))
+            patch("input/schedule.inc",(
+                "    cmp byte [tick(closed)], 3\n    jne .normal\n"
+                "    cmp qword [tick(driver_budget)], 16\n    jb .same\n    jmp .expired\n.normal:\n",""))
+        patch("input/gate.inc",*gate)
         patch("input/pci.inc",("    lea rdi, [devices]","    lea rdi, [ac97_dte]"),
               ("    mov [commands], r12w","    mov [commands+16], r12w"),
               ("    lea rdi, [commands+16]","    lea rdi, [commands+32]"))
@@ -147,6 +164,11 @@ def overlay(folder,video=False,hud=False,clock=False,stall=False,ac97=False,queu
                                   "    lea rax, [r14+ac97_dte_delta+1]"),
               ("    mov eax, 32","    mov eax, 48"),("    cmp al, 32","    cmp al, 48"),
               ("    mov eax, 64","    mov eax, 80"),("    mov eax, 128","    mov eax, 144"))
+        if recover:
+            patch("memory/domain.inc",
+                  ("    cmp al, 96\n    je dma_reopen\n",""),
+                  ("    cmp byte [closed], 3\n    je .retired\n",""))
+            patch("input/lifetime.inc",("reset_gate:\n    jmp domain_fault\ndma_reopen:\n    jmp domain_fault\n",""))
         code=(ROOT/"kernel/doom_usb/doom_usb_map.inc").read_text("ascii")
         put(folder/"doom_usb_map.inc",code.replace("    jmp publish_domain",
             "    call ac97_prepare\n    jmp publish_domain"))
@@ -247,12 +269,16 @@ def image(folder,app,plan,video=False,hud=False,clock=False,stall_redirect=True,
     queue=plan.get("ac97_queue",False)
     ac97=plan.get("ac97_single_clip",False) or queue
     require(not hold_irq or queue,"solo la cola admite el control sin IRQ")
-    overlay(folder,video,hud,clock,stall,ac97,queue,hold_irq)
+    recover=plan.get("ac97_recover",False)
+    require(not (hold_irq and recover),"el control sin IRQ es para la cola sin reapertura")
+    overlay(folder,video,hud,clock,stall,ac97,queue,hold_irq,recover)
     dbits=struct.unpack_from("<I",(folder/"driver.bits").read_bytes())[0]
     obj=folder/"boot.o"
     clock_flags=["-DDOOM_REAL_CLOCK=1"] if clock else []
     if queue:
         clock_flags.append("-DAC97_QUEUE=1")
+    if recover:
+        clock_flags.append("-DAC97_RECOVER=1")
     run("nasm","-f","elf64","-Wall","-Werror","-w-reloc-rel-dword","-w-reloc-abs-dword",
         "-w-reloc-abs-qword","-DINPUT_DESK=1",f"-DREADER_BYTES={stub}",f"-DDRIVER_BYTES={dbits}",*clock_flags,
         "-I",folder.as_posix()+"/","-I","kernel/","-I","kernel/doom_usb/","-p",
@@ -285,7 +311,7 @@ def image(folder,app,plan,video=False,hud=False,clock=False,stall_redirect=True,
     if stall:
         key="stall_rx_bytes"
     if ac97:
-        key="ac97_queue_rx_bytes" if queue else "ac97_rx_bytes"
+        key="ac97_recover_rx_bytes" if recover else "ac97_queue_rx_bytes" if queue else "ac97_rx_bytes"
     expected=contract.get(key)
     if expected is None:
         raise ValueError(f"falta fijar {key}: {lengths}")

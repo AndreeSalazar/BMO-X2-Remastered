@@ -366,7 +366,11 @@ def observe(m,case,l,entries,plan,proc=None,stall_negative=False,route_test=Fals
         if plan.get("ac97_queue"):
             from tools.doom.doom_ac97_queue import observe_queue
             m.command("human-monitor-command",**{"command-line":"trace-event pci_cfg_write on"})
-            output=observe_queue(case,ram,base,l,pointer,snapshot,send,key,audio_fields,hold_ac97_irq)
+            retry=plan.get("ac97_recover",False)
+            def voice_finished():
+                return any(v[0]==1 and v[2]==4 for v in audio_events())
+            output=observe_queue(case,ram,base,l,pointer,snapshot,send,key,audio_fields,hold_ac97_irq,
+                                 voice_finished if retry else None)
             require((case/"debug.log").read_bytes()==b"K" and not m.memory(H+l["last_fault"]),
                     "el invitado fallo durante la cola AC97")
             return dict(ac97_queue=output,initial=initial)
@@ -624,11 +628,13 @@ def main():
     route_mode.add_argument("--audio-recovery-test",action="store_true",
                             help="Probar perdida y nueva captura PCM con Doom activo")
     route_mode.add_argument("--ac97-queue-test",action="store_true",help="Cola circular AC97 liberada por IRQ")
+    route_mode.add_argument("--ac97-recover-test",action="store_true",help="Recuperar la cola AC97 tras perder IRQ")
     p.add_argument("--ac97-hold-irq",action="store_true",help="Control: DMA listo, sin devolucion IRQ")
     args=p.parse_args()
     if args.ac97_hold_irq and not args.ac97_queue_test:
         p.error("--ac97-hold-irq requiere --ac97-queue-test")
-    ac97=args.ac97_test or args.ac97_queue_test
+    queue=args.ac97_queue_test or args.ac97_recover_test
+    ac97=args.ac97_test or queue
     if ac97 and (args.audio!=5 or args.block_ms not in (None,5) or not args.clock or args.show or args.hud
             or args.replay_isolated or args.pause_audio_test or args.stall_audio_test or args.gain!=100 or args.limit):
         p.error("AC97 requiere --audio --clock a 100%, sin HUD ni otros ensayos")
@@ -674,7 +680,7 @@ def main():
         launch(out.resolve(),usb_live=True,video=video,hud=args.hud,clock=args.clock,
                autofocus=autofocus,full_rows=args.full_rows,compositor=args.compositor,audio=args.audio,audio_gain=args.gain,
                audio_pause=args.pause_audio_test,audio_limit=args.limit,audio_stall=args.stall_audio_test,ac97=args.ac97_test,
-               ac97_queue=args.ac97_queue_test)
+               ac97_queue=queue,ac97_recover=args.ac97_recover_test)
         app=out/"doom.elf"
     plan=json.loads(app.with_name("loader.json").read_bytes())
     require(plan["keys"]=="usb" and bool(plan.get("scanout"))==video
@@ -690,7 +696,8 @@ def main():
     require(not (args.audio_route or args.audio_route_test or args.audio_recovery_test) or plan.get("audio_events_version") in (2,3),
             "ELF sin recibos de Cabina Audio: reconstruir sin --elf")
     require(bool(plan.get("ac97_single_clip"))==args.ac97_test and
-            bool(plan.get("ac97_queue"))==args.ac97_queue_test,"ELF de otro proveedor AC97")
+            bool(plan.get("ac97_queue"))==queue and
+            bool(plan.get("ac97_recover"))==args.ac97_recover_test,"ELF de otro proveedor AC97")
     require(bool(plan.get("compositor"))==args.compositor,"ELF de otro compositor")
     require(bool(plan.get("autofocus"))==autofocus,"ELF de otro modo de foco")
     require(bool(plan.get("dirty_rows"))==(video and not args.full_rows),"ELF de otro modo de filas")
@@ -716,7 +723,7 @@ def main():
     def active_machine(a,n,b):
         machine(a,n,b)
         if ac97:
-            slot="0a.0" if args.ac97_queue_test else "1b.0"
+            slot="0a.0" if queue else "1b.0"
             i=a.index("amd-iommu,dma-remap=on")+1
             a[i:i]=["-device",f"AC97,addr={slot},audiodev=capture",
                 "-audiodev","wav,id=capture,path=ac97.wav,out.frequency=48000,out.channels=2,out.format=s16"]
@@ -736,10 +743,10 @@ def main():
         from tools.doom.doom_ac97_live import check_output
         proof=result["ac97"]
         check_output(folder/"run",proof,*proof.pop("_addresses"))
-    if args.ac97_queue_test:
+    if queue:
         from tools.doom.doom_ac97_queue import verify_output
         proof=result["ac97_queue"]
-        verify_output(folder/"run",proof,*proof.pop("_addresses"),hold_irq=args.ac97_hold_irq)
+        verify_output(folder/"run",proof,*proof.pop("_addresses"),hold_irq=args.ac97_hold_irq,recover=args.ac97_recover_test)
     report_path=folder/"report.json"
     report_path.write_text(json.dumps(report,indent=2)+"\n","ascii")
     if args.replay_isolated:
@@ -749,8 +756,10 @@ def main():
     if args.audio_recovery_test:
         print("GREEN Q35: voz descartada no reaparece; Doom responde y el siguiente PCM coincide.")
         return
-    if args.ac97_queue_test:
-        if args.ac97_hold_irq:
+    if queue:
+        if args.ac97_recover_test:
+            print("GREEN AC97: la partida conserva audio nuevo tras perder IRQ; no repite PCM viejo.")
+        elif args.ac97_hold_irq:
             print("GREEN AC97: sin IRQ no se devolvio ni se reutilizo ningun periodo.")
         else:
             print("GREEN AC97: cola circular de Freedoom con devoluciones por IRQ.")

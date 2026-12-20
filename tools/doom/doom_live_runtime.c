@@ -229,7 +229,11 @@ static void service_audio(uint64_t now)
     ac97_step();
 #endif
 #ifdef BMO_DOOM_AC97_QUEUE
+#ifdef BMO_DOOM_AC97_RECOVER
+    ac97_retry_step(now);
+#else
     ac97_queue_step();
+#endif
 #endif
 }
 #endif

@@ -98,11 +98,12 @@ def usb_replay(report):
     return dict(WALK=walk["usb_word"],BLURRED=blur["usb_word"],TURN=turn["usb_word"])
 
 
-def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud=False,clock=False,autofocus=False,full_rows=False,compositor=False,audio=0,audio_gain=100,audio_pause=False,audio_limit=False,audio_stall=False,paired=False,ac97=False,ac97_queue=False):
+def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud=False,clock=False,autofocus=False,full_rows=False,compositor=False,audio=0,audio_gain=100,audio_pause=False,audio_limit=False,audio_stall=False,paired=False,ac97=False,ac97_queue=False,ac97_recover=False):
     print(folder,flush=True)
     require(not audio or (usb_live and clock) or paired,"el audio necesita reloj HPET del invitado")
     require(not paired or (audio==5 and not (usb_live or video or clock or hud)),
             "SMP: solo productor sin pantalla ni USB")
+    require(not ac97_recover or ac97_queue,"la reapertura requiere la cola AC97")
     require(not (ac97 and ac97_queue),"variantes AC97 excluyentes")
     require(not (ac97 or ac97_queue) or (usb_live and clock and audio==5 and not (audio_pause or audio_stall)),
             "AC97 requiere un banco USB con audio de 5 ms")
@@ -127,6 +128,8 @@ def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud
         fixture_flags.append("-DBMO_DOOM_AC97")
     if ac97_queue:
         fixture_flags.append("-DBMO_DOOM_AC97_QUEUE")
+    if ac97_recover:
+        fixture_flags.append("-DBMO_DOOM_AC97_RECOVER")
     if audio_pause or audio_stall:
         require(audio and not autofocus and not (audio_pause and audio_stall),
                 "pausa o atasco solo en el banco de audio sin ventana")
@@ -220,6 +223,9 @@ def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud
             info["ac97_single_clip"]=True
         if ac97_queue:
             info["ac97_queue"]=True
+            if ac97_recover:
+                info["ac97_recover"]=True
+                evidence["bmo_doom_ac97_retry"]=syms["bmo_doom_ac97_retry"]
             for name in ("ac97_queue","ac97_dma","ac97_audit"):
                 evidence["bmo_doom_"+name]=syms["bmo_doom_"+name]
         if audio_pause or audio_stall:

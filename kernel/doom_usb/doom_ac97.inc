@@ -65,9 +65,11 @@ ac97_prepare:
     bts rax, 63
     mov [paging_pt+501*8], rax
 %ifdef AC97_QUEUE
+%ifndef AC97_RECOVER
     jmp ac97_descriptors
 section .aux
 ac97_descriptors:
+%endif
 %endif
     lea rdi, [ac97_bdl]
     mov eax, 0x2000
@@ -101,11 +103,21 @@ ac97_command:
 
 section .aux
 ac97_gate:
+%ifdef AC97_RECOVER
+    mov r8, AC_STATE+0x100
+    movzx r9d, byte [r8+0x15]
+    shl r9d, 16
+    add r9d, 0x1000a
+    cmp rdi, r9
+%else
     cmp rdi, 0x1000a
+%endif
     jne scanline
     cmp byte [closed], 0
     jne refuse
+%ifndef AC97_RECOVER
     mov r8, AC_STATE+0x100
+%endif
 %ifdef AC97_QUEUE
     cmp rsi, 1
     jne ac97_queue_gate
@@ -167,8 +179,19 @@ ac97_gate:
 %endif
     out dx, al
     mov eax, 5
+%ifdef AC97_RECOVER
+    cmp byte [r8+0x15], 0
+    jne .device_on
+    or ah, 4
+.device_on:
+    mov r9d, eax
+%endif
     call ac97_command
+%ifdef AC97_RECOVER
+    cmp ax, r9w
+%else
     cmp ax, 5
+%endif
     jne domain_stop
     mov dx, [r8+0x12]
     add dx, 0x1b
@@ -210,6 +233,13 @@ ac97_stop:
     add dx, 0x1b
     xor eax, eax
     out dx, al
+%ifdef AC97_RECOVER
+    sub dx, 5
+    in ax, dx
+    test al, 1
+    jz domain_stop
+    movzx r10d, ax
+%endif
     mov ax, 0x400
     call ac97_command
     cmp ax, 0x400
@@ -239,6 +269,10 @@ ac97_queue_gate:
     jne refuse
     test eax, eax
     jz .receipt
+%ifdef AC97_RECOVER
+    cmp rsi, 4
+    je ac97_cancel_unheard
+%endif
     cmp rsi, 3
     jne pair_gate.invalid
     mov al, [r8+0x1a]
@@ -255,26 +289,57 @@ ac97_queue_gate:
     xor eax, eax
     jmp return_pair
 
+%ifdef AC97_RECOVER
+ac97_cancel_unheard:
+    cmp byte [r8+0x15], 0
+    jne refuse
+    mov dx, [r8+0x12]
+    add dx, 0x14
+    in eax, dx
+    test eax, 0x10000
+    jnz refuse
+    mov r9d, eax
+    call ac97_stop
+    mov word [r8+0x14], 0x100
+    shl r10, 32
+    lea rdx, [r9+r10]
+    xor eax, eax
+    jmp return_pair
+section .text
+%endif
 ac97_on_irq:
     push rdx
     mov dx, [abs AC_NABM]
     add dx, 0x14
     in eax, dx
+%ifdef AC97_RECOVER
+    test eax, 0x1c0000
+    jz .eoi ; Una INTx retenida no confirma ningun descriptor.
+    mov [abs AC_STATE+0x118], eax
+    shr eax, 16
+%else
     mov [abs AC_STATE+0x118], eax
     shr eax, 16
     test al, 0x1c
     jz domain_stop
+%endif
     add dx, 2
     and al, 0x1c
     out dx, ax
     inc dword [abs AC_STATE+0x11c]
+.eoi:
     pop rdx
+%ifdef AC97_RECOVER
+    mov byte [reason], 2
+    jmp device_irq.audio_eoi
+%else
     mov al, 0x20
     out 0xa0, al
     out 0x20, al
     mov byte [reason], 2
     and qword [rsp+16], ~512
     iretq
+%endif
 %endif
 
 section .doom_ac97 nobits alloc noexec write align=4096
