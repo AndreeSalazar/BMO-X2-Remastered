@@ -53,8 +53,8 @@
     "driver_pages_after": 0,
     "pci_command_mask_6_after": 0,
     "dma_frame": "quarantine",
-    "qemu_cpu_seconds": 3.6719,
-    "wall_seconds": 2.8375,
+    "qemu_cpu_seconds": 3.7344,
+    "wall_seconds": 2.8332,
     "image_sha256": "411a96f395bcc1b41d0caeae5ad6e6e505b816813d4b3f433539ad8b3e4790ad",
     "translations": 177,
     "faults": []
@@ -86,8 +86,8 @@
     "driver_pages_after": 0,
     "pci_command_mask_6_after": 0,
     "dma_frame": "quarantine",
-    "qemu_cpu_seconds": 4.0469,
-    "wall_seconds": 3.1639,
+    "qemu_cpu_seconds": 4.1562,
+    "wall_seconds": 3.1691,
     "image_sha256": "554b93ddcf353cb15b31ab8840f8641ef85679d6fed154c4dccbec28c91a14a1",
     "translations": 6,
     "faults": [
@@ -100,8 +100,8 @@
   "missing_handle": {
     "marker": "K!",
     "grant": "denied",
-    "qemu_cpu_seconds": 3.8594,
-    "wall_seconds": 2.9211,
+    "qemu_cpu_seconds": 3.7969,
+    "wall_seconds": 2.7929,
     "image_sha256": "447a1c834c73107e83e5573aa5d37bfc020da571fac5b0a3855b45315eb4dc1a",
     "translations": 0,
     "faults": []
@@ -133,8 +133,8 @@
     "driver_pages_after": 0,
     "pci_command_mask_6_after": 0,
     "dma_frame": "quarantine",
-    "qemu_cpu_seconds": 3.5938,
-    "wall_seconds": 2.7595,
+    "qemu_cpu_seconds": 3.75,
+    "wall_seconds": 2.7566,
     "image_sha256": "411a96f395bcc1b41d0caeae5ad6e6e505b816813d4b3f433539ad8b3e4790ad",
     "translations": 28,
     "faults": []
@@ -165,9 +165,9 @@
       "percent_one_host_cpu": 0.0
     },
     "active": {
-      "wall_seconds": 0.6537,
-      "qemu_cpu_seconds": 0.2344,
-      "percent_one_host_cpu": 35.86
+      "wall_seconds": 0.6594,
+      "qemu_cpu_seconds": 0.3125,
+      "percent_one_host_cpu": 47.39
     },
     "events": 85,
     "connections_each": 3,
@@ -179,10 +179,10 @@
     "controller_recoveries": 0,
     "last_error": "0x0",
     "online_mask": 3,
-    "qemu_cpu_seconds": 4.5469,
-    "wall_seconds": 5.8557,
+    "qemu_cpu_seconds": 4.25,
+    "wall_seconds": 5.4699,
     "image_sha256": "fa91a8487a33b38ed3ee7ed15bd96bb091cacc2b03d49027fb9d627d3a4363dc",
-    "translations": 1436,
+    "translations": 1430,
     "faults": []
   },
   "recovery": {
@@ -206,14 +206,14 @@
     "irq10_total": 90,
     "irq10_during_idle": 0,
     "idle": {
-      "wall_seconds": 2.0001,
-      "qemu_cpu_seconds": 0.0156,
-      "percent_one_host_cpu": 0.78
+      "wall_seconds": 2.0003,
+      "qemu_cpu_seconds": 0.0312,
+      "percent_one_host_cpu": 1.56
     },
     "active": {
-      "wall_seconds": 0.6579,
-      "qemu_cpu_seconds": 0.2344,
-      "percent_one_host_cpu": 35.63
+      "wall_seconds": 0.6528,
+      "qemu_cpu_seconds": 0.2188,
+      "percent_one_host_cpu": 33.52
     },
     "events": 85,
     "connections_each": 3,
@@ -225,10 +225,10 @@
     "controller_recoveries": 1,
     "last_error": "0x31",
     "online_mask": 3,
-    "qemu_cpu_seconds": 4.3906,
-    "wall_seconds": 5.855,
+    "qemu_cpu_seconds": 4.3594,
+    "wall_seconds": 5.8203,
     "image_sha256": "737ec9fdde6f3ebb0075b49e4d9dfca84895a6321f8fd4ebea9771e852b08e6f",
-    "translations": 1444,
+    "translations": 1438,
     "faults": [
       "0x2080",
       "0x2084",

@@ -80,8 +80,8 @@
     },
     "irq_timeout": {
       "unit": "TSC",
-      "expired_after": 50357,
-      "elapsed": 1001827945,
+      "expired_after": 51171,
+      "elapsed": 1002095882,
       "cause": "irq_timeout",
       "irq_count": 27,
       "irq_rip": "0x4004a4",
@@ -99,8 +99,8 @@
     "irq_variant_sha256": "72dd314e5f687ddb574e260104e30a0fa455a06ccd186b367072806b1d3a0344",
     "timing": {
       "unit": "TSC",
-      "expired_after": 48581,
-      "elapsed": 797979,
+      "expired_after": 67303,
+      "elapsed": 1021866,
       "cause": "signal",
       "irq_count": 0,
       "irq_rip": "0x0",
