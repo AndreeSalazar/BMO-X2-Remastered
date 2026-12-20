@@ -20,10 +20,10 @@ TAGS=("game_code","game_const","game_data","game_stack","game_wad")
 FLAGS=(5,NX|5,NX|7,NX|7,NX|5)
 
 
-def payload(work,flow=False):
+def payload(work,flow=False,output=False,restart=False):
     folder=work/"doom"
     folder.mkdir()
-    launch(folder.resolve(),audio=5,paired=True,pair_flow=flow)
+    launch(folder.resolve(),audio=5,paired=True,pair_flow=flow,pair_restart=restart)
     plan=json.loads((folder/"loader.json").read_bytes())
     wad=WAD.read_bytes()
     require(len(wad)==plan["iwad"]["bytes"] and sha256(wad)==plan["iwad"]["sha256"],"IWAD de sonda")
@@ -48,6 +48,11 @@ def payload(work,flow=False):
                      f'resb {segments[3]["pages"]*PAGE}'))
     commands.extend(("section .game_pcm nobits alloc noexec write align=4096",
                      "global game_pcm",f"game_pcm: resb {PCM_PAGES*PAGE}"))
+    if output:
+        commands.extend(("section .game_output nobits alloc noexec write align=4096",
+                         "global pair_out, pair_out_end",
+                         "pair_out: resb 7*4096",
+                         "pair_out_end:"))
     source=work/"game.asm"
     source.write_text("\n".join(commands)+"\n","ascii",newline="\n")
     obj=work/"game.o"
@@ -55,7 +60,7 @@ def payload(work,flow=False):
     return obj,plan
 
 
-def configure(work,script,plan,patch):
+def configure(work,script,plan,patch,output=False):
     lo=plan["segments"][0]["va"]
     hi=lo+plan["segments"][0]["file_bytes"]
     stack=plan["segments"][3]["va"]
@@ -112,6 +117,11 @@ def configure(work,script,plan,patch):
     .game_pcm (NOLOAD) : {{ *(.game_pcm) }} :game_data
     game_end = .;
     /DISCARD/""")
+    if output:
+        require(script_text.count("    game_end = .;")==1,"layout de salida")
+        script_text=script_text.replace("    game_end = .;",
+            "    .game_output ALIGN(4096) (NOLOAD) : { *(.game_output) } :game_data\n    game_end = .;")
+        patch(PAIR+"gate.inc",("    jmp channel","    jmp pair_out_dispatch"))
     new=work/"game.ld"
     new.write_text(script_text,"ascii",newline="\n")
     maps=plan["segments"]+[dict(va=plan["iwad"]["va"],pages=(plan["iwad"]["bytes"]+PAGE-1)//PAGE)]
@@ -185,6 +195,11 @@ verify_game_sp:
     ja bad_frame
     jmp local_irq.stack
 """
+    if output:
+        anchor="    loop .pcm\n    ret"
+        require(mapper.count(anchor)==1,"mapeo de salida ausente")
+        mapper=mapper.replace(anchor,"    loop .pcm\n    jmp pair_out_map")
+        mapper+='\n%include "cpu/amd/ryzen_5_5600x/pair/audio_output.inc"\n'
     (work/"game_map.inc").write_text(mapper,"ascii",newline="\n")
     return new
 
@@ -212,7 +227,8 @@ def verify_tables(raw,base,labels,plan,table):
     require(len(table)==PT_COUNT*PAGE,"extension de tablas")
     for i,(pte,) in enumerate(struct.iter_unpack("<Q",table)):
         require(pte&~0x60==expected.get(i,0),"PTE de Doom distinta del ELF")
-    require(labels["game_pcm"]%PAGE==0 and labels["game_pcm"]+PCM_PAGES*PAGE==labels["game_end"],
+    end=labels.get("pair_out",labels["game_end"])
+    require(labels["game_pcm"]%PAGE==0 and labels["game_pcm"]+PCM_PAGES*PAGE==end,
             "reserva PCM privada")
     require(all(not ((base+labels["game_pcm"]) <= (pte&0x000ffffffffff000) <
                      (base+labels["game_end"])) for pte in expected.values()),

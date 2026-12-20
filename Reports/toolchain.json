@@ -103,6 +103,7 @@
       "tools.platform.platform_contract"
     ],
     "tools.amd.audio_pair": [
+      "tools.amd.audio_pair_device",
       "tools.amd.audio_pair_game",
       "tools.amd.audio_pair_stream",
       "tools.amd.pair_bench",
@@ -110,6 +111,13 @@
       "tools.core.qmp",
       "tools.doom.doom_iwad",
       "tools.input.input_bench",
+      "tools.platform.platform_contract"
+    ],
+    "tools.amd.audio_pair_device": [
+      "tools.amd.audio_delegate",
+      "tools.amd.audio_pair_game",
+      "tools.amd.audio_pair_stream",
+      "tools.core.qmp",
       "tools.platform.platform_contract"
     ],
     "tools.amd.audio_pair_game": [
@@ -1009,6 +1017,9 @@
     ],
     "tools.amd.audio_pair_game": [
       "kernel/cpu/amd/ryzen_5_5600x/pair/context.inc",
+      "kernel/cpu/amd/ryzen_5_5600x/pair/audio_output.inc",
+      "kernel/cpu/amd/ryzen_5_5600x/pair/audio_output_restart.inc",
+      "kernel/cpu/amd/ryzen_5_5600x/pair/barrier.inc",
       "kernel/cpu/amd/ryzen_5_5600x/pair/memory.inc",
       "kernel/cpu/amd/ryzen_5_5600x/local/map.inc"
     ],
@@ -1386,13 +1397,14 @@
     "tools.amd.test_master_compare",
     "tools.amd.rust_probe",
     "tools.amd.test_recovery_retirement",
-    "tools.amd.audio_pair",
+    "tools.amd.audio_pair_device",
     "tools.amd.cabina_audio",
     "tools.amd.test_audio_pair_stream",
     "tools.doom.doom_usb_live",
-    "tools.amd.frame_bands_smp",
+    "tools.amd.audio_pair",
     "tools.desktop.cabina_bench",
     "tools.doom.doom_ac97_stress",
+    "tools.amd.frame_bands_smp",
     "tools.doom.doom_ac97_stress_test"
   ],
   "profiles": {

@@ -224,7 +224,17 @@ fn restarted(channel:u64,finish:u64)->! {
 
 #[cfg(live_doom)]
 fn live_game(channel:u64)->! {
-    if channel!=0x10004 || call(channel,1,0,1).0!=0 { fail(); }
+    #[cfg(dma_restart)]
+    let later=channel==0x10104;
+    #[cfg(not(dma_restart))]
+    let later=false;
+    if !later && (channel!=0x10004 || call(channel,1,0,1).0!=0) { fail(); }
+    #[cfg(dma_restart)]
+    if later {
+        // El supervisor limpio la pila anterior antes de recrear el marco.
+        let cleared=(0..5).all(|i| unsafe {(0x402000 as *const u64).add(i).read_volatile()}==0);
+        if !cleared || call(0x10104,4,0,1).0!=-2 { fail(); }
+    }
     let mut ready=false;
     for _ in 0..8 {
         match call(channel,25_000_000,0,0).0 {
@@ -238,7 +248,7 @@ fn live_game(channel:u64)->! {
     if received.0!=0 { fail(); }
     let bank=unsafe { core::slice::from_raw_parts(0x404000 as *const u8,BANK_BYTES) };
     let mut m=Mixer::default();
-    if !admit(&mut m,bank,received.1,1) { fail(); }
+    if !admit(&mut m,bank,received.1,if later {2} else {1}) { fail(); }
     witness(4,received.1);
     let next=channel+256;
     if call(next,1,0,1).0!=0 { fail(); }
@@ -257,5 +267,7 @@ fn live_game(channel:u64)->! {
     }
     witness(1,proof);
     witness(3,m.voice(((received.1>>32)&255) as usize).is_none() as u64);
+    #[cfg(dma_output)]
+    if call(next,4,0,1).0!=0 { fail(); }
     parked()
 }

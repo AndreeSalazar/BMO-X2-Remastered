@@ -1,0 +1,61 @@
+{
+  "state": "qemu",
+  "same_boot": true,
+  "game": true,
+  "display": false,
+  "scripted_input": true,
+  "audio_device": true,
+  "separate_cr3": true,
+  "engine_stalled": false,
+  "device_output": {
+    "restarted": true,
+    "first": {
+      "device": "qemu_intel_ac97",
+      "iommu": true,
+      "post_play_ack": 480,
+      "game_frames_during_dma": [
+        101,
+        159
+      ],
+      "safe_dma_release": true,
+      "dma_permissions_finally_empty": true,
+      "host_pcm_injection": false,
+      "real_hardware": false
+    },
+    "second": {
+      "device": "qemu_intel_ac97",
+      "iommu": true,
+      "post_play_ack": 928,
+      "game_frames_during_dma": [
+        256,
+        316
+      ],
+      "safe_dma_release": true,
+      "dma_permissions_finally_empty": true,
+      "host_pcm_injection": false,
+      "real_hardware": false
+    },
+    "first_voice": "3b559db120415a17ae7f9c02ab7424c29cea30a0b250efceaeb5d57351af7259",
+    "second_voice": "c009dd306c1efec2d01e3f8c995a3402d1747785e52a79c1026277d98289e704",
+    "second_service_cleared_stack": true,
+    "stale_submit_rejected": true,
+    "submitted_on_frames": [
+      22,
+      164
+    ],
+    "last_game_frame": 318,
+    "pcm_exact": true,
+    "pcm_frames_each": 24960,
+    "old_voice_not_replayed": true,
+    "dma_revocation_acks": [
+      480,
+      928
+    ],
+    "validated_dma_translations": 258
+  },
+  "timing": "scripted_no_hpet",
+  "game_order_replayed": false,
+  "elf_sha256": "4ae1a86353f19e65e70974b340e7f3fa25a46546c7d47804a2cf4953323511cc",
+  "client_bytes": 2704,
+  "client_sha256": "8c55555f6df875261a9d37821e8b7576bb2eda1aac4567acbe50eb351cbae295"
+}

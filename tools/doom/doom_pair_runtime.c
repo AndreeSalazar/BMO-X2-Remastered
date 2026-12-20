@@ -7,6 +7,11 @@ static uint64_t now;
 static unsigned released;
 #endif
 volatile uint64_t bmo_pair_game[6];
+#ifdef BMO_PAIRED_AUDIO_RESTART
+volatile uint64_t bmo_pair_restart[3];
+static unsigned retry_key;
+static uint64_t last_query_frame;
+#endif
 extern volatile uint32_t bmo_doom_boot_phase;
 
 struct reply { int64_t status; uint64_t word; };
@@ -38,6 +43,14 @@ uint32_t bmo_doom_take_key(void)
 #ifdef BMO_PAIRED_DOOM_FLOW
     if (bmo_pair_game[4]==2 && !released) { released=1; return 0xa3; }
 #endif
+#ifdef BMO_PAIRED_AUDIO_RESTART
+    if (released && retry_key==0 && !(bmo_pair_game[0]&7) && last_query_frame!=bmo_pair_game[0]) {
+        last_query_frame=bmo_pair_game[0];
+        const struct reply stage=bmo_pair_game_call(0x10102,6,0,1);
+        if (!stage.status && stage.word==1) { retry_key=1; return 0x1a3; }
+    }
+    if (retry_key==1 && bmo_pair_restart[2]) { retry_key=2; return 0xa3; }
+#endif
     if (bmo_pair_game[0]<18 || bmo_pair_game[1]) return 0;
     bmo_pair_game[1]=1;
     return 0x1a3; /* Flanco Ctrl del ensayo. */
@@ -62,7 +75,19 @@ _Noreturn
 void bmo_doom_pair_publish(uint64_t word)
 {
 #ifdef BMO_PAIRED_DOOM_FLOW
-    if (bmo_pair_game[4]==2) return;
+    if (bmo_pair_game[4]==2) {
+#ifdef BMO_PAIRED_AUDIO_RESTART
+        if (retry_key!=1 || bmo_pair_restart[2]) return;
+        const uint64_t half=((word>>40)&127)/2;
+        word=((word^(UINT64_C(3)<<16))&~(UINT64_C(127)<<40))|(half<<40);
+        bmo_pair_restart[0]=word;
+        bmo_pair_restart[1]=bmo_pair_game[0];
+        const struct reply again=bmo_pair_game_call(0x10102,1,word,1);
+        if (again.status || again.word) bmo_doom_retire(28);
+        bmo_pair_restart[2]=1;
+#endif
+        return;
+    }
 #endif
     bmo_pair_game[2]=word;
     struct reply sent=bmo_pair_game_call(0x10002,1,word,1);
@@ -70,6 +95,10 @@ void bmo_doom_pair_publish(uint64_t word)
     bmo_pair_game[3]=bmo_pair_game[0];
 #ifdef BMO_PAIRED_DOOM_FLOW
     bmo_pair_game[4]=2;
+#ifdef BMO_PAIRED_AUDIO_RESTART
+    if (bmo_pair_game_call(0x10002,25000000,0,0).status ||
+        bmo_pair_game_call(0x10002,2,0,1).status) bmo_doom_retire(27);
+#endif
 #else
     bmo_pair_game[4]=1;
     __asm__ volatile("1: pause\njmp 1b" ::: "memory");

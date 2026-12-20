@@ -416,3 +416,31 @@ sintetica, sin HPET del juego, sin ventana, y sin dispositivo AC97.
 El control anterior con Doom detenido permanece separado. Todavia falta
 conectar este servicio al dispositivo en el perfil jugable y probar su
 reinicio independiente.
+
+## Salida AC97 y reinicio del mezclador SMP en el mismo arranque
+
+    python -B -m tools audio_pair --live-game --stream-check --game-flow --ac97-device
+    python -B -m tools audio_pair --live-game --stream-check --game-flow --ac97-device --restart-device-service
+
+Doom publica una orden desde AP2; el mezclador Rust en AP4 llena su
+arena PCM, que no es accesible desde Doom. El AC97 de Q35 recibe esa
+misma arena por AMD-Vi, de solo lectura y sin inyectar PCM desde QMP
+o Windows. La salida finita usa sondeo acotado de DCH en el AP de
+audio, no la ruta de IRQ del banco interactivo. Doom sigue generando
+cuadros antes, durante y despues del DMA. Se comparan los 24960
+cuadros estereo con la referencia y el WAV del dispositivo.
+
+La variante de reinicio espera DCH, corta Bus Master y confirma el
+acuse de invalidacion antes de recrear solo el marco CPL3 del
+mezclador. Limpia su pila, restaura el estado inicial de punto
+flotante y vuelve a su entrada sin reiniciar Doom ni compartir CR3
+con el productor. La nueva instancia rechaza el permiso anterior.
+Doom envia otra orden con una intensidad menor para distinguir la
+voz nueva en el WAV. El segundo DMA usa otro rango IOVA y ambos
+permisos se retiran. No se reenvia la voz antigua.
+
+[Salida directa](../../Reports/amd-audio-isolated-ac97.json) y
+[reinicio](../../Reports/amd-audio-isolated-ac97-restart.json).
+Este es un banco SMP sin ventana y con entrada guionizada. No es aun
+el perfil interactivo USB, no mide rendimiento y no inyecta una
+caida abrupta en medio de DMA: reinicia el servicio entre dos lotes.

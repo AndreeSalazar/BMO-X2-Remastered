@@ -98,7 +98,7 @@ def usb_replay(report):
     return dict(WALK=walk["usb_word"],BLURRED=blur["usb_word"],TURN=turn["usb_word"])
 
 
-def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud=False,clock=False,autofocus=False,full_rows=False,compositor=False,audio=0,audio_gain=100,audio_pause=False,audio_limit=False,audio_stall=False,paired=False,ac97=False,ac97_queue=False,ac97_recover=False,pair_flow=False):
+def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud=False,clock=False,autofocus=False,full_rows=False,compositor=False,audio=0,audio_gain=100,audio_pause=False,audio_limit=False,audio_stall=False,paired=False,ac97=False,ac97_queue=False,ac97_recover=False,pair_flow=False,pair_restart=False):
     print(folder,flush=True)
     require(not audio or (usb_live and clock) or paired,"el audio necesita reloj HPET del invitado")
     require(not paired or (audio==5 and not (usb_live or video or clock or hud)),
@@ -160,6 +160,8 @@ def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud
         fixture_flags=[f"-DBMO_REPLAY_{name}={value}" for name,value in replay.items()]
     if pair_flow:
         fixture_flags.append("-DBMO_PAIRED_DOOM_FLOW")
+    if pair_restart:
+        fixture_flags.append("-DBMO_PAIRED_AUDIO_RESTART")
     provider=("tools/doom/doom_pair_runtime.c" if paired else
               "tools/doom/doom_live_runtime.c" if usb_live else "tools/doom/doom_boot_fixture.c")
     fixture=compile_guest(folder,provider,"-ffunction-sections","-fdata-sections",*fixture_flags)
@@ -195,6 +197,8 @@ def launch(folder,headers=ARCHIVE,usb_report=None,usb_live=False,video=False,hud
     if paired:
         info=dict(**spec,sha256=sha256(raw),witnesses={"bmo_pair_game":syms["bmo_pair_game"],
                   "bmo_doom_boot_phase":syms["bmo_doom_boot_phase"]})
+        if pair_restart:
+            info["witnesses"]["bmo_pair_restart"]=syms["bmo_pair_restart"]
         (folder/"loader.json").write_text(json.dumps(info,indent=2)+"\n","ascii",newline="\n")
         return
     evidence={name:syms[name] for name in ("bmo_doom_boot_phase","bmo_doom_frame_ready",

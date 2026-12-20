@@ -25,7 +25,7 @@ PH=struct.Struct("<II6Q")
 USER=0x400000
 
 
-def build(folder,voice=None,request=None,restart=False,live_game=False,flow=False):
+def build(folder,voice=None,request=None,restart=False,live_game=False,flow=False,output=False,device_restart=False):
     base,labels,deps,normal=assemble(folder/"baseline")
     analyze(base,labels,deps,normal)
     work=folder/"probe"
@@ -41,7 +41,7 @@ def build(folder,voice=None,request=None,restart=False,live_game=False,flow=Fals
     extra_objects=[]
     if voice is not None:
         overlay_source(work,PAIR+"context.inc",
-            ("add rax, 50000000","add rax, 250000000"))
+            ("add rax, 50000000",f"add rax, {500000000 if device_restart else 250000000}"))
         overlay_source(work,DIR+"local/map.inc",
             ("128*1024*1024-28*PAGE","128*1024*1024-33*PAGE"))
         overlay_source(work,PAIR+"memory.inc",("    loop .space", """    loop .space
@@ -87,10 +87,13 @@ def build(folder,voice=None,request=None,restart=False,live_game=False,flow=Fals
         run("nasm","-f","elf64","-I",work.as_posix()+"/","-o",bank_o,bank_source)
         extra_objects.append(bank_o)
     plan=None
+    if device_restart:
+        overlay_source(work,PAIR+"barrier.inc",("await_pair:\n    mov edi, 1024",
+                                               "await_pair:\n    mov edi, 8192"))
     if live_game:
-        game_obj,plan=game.payload(work,flow)
+        game_obj,plan=game.payload(work,flow,output,device_restart)
         extra_objects.append(game_obj)
-        scripts=game.configure(work,scripts,plan,lambda name,*pairs:append_overlay(work,name,*pairs))
+        scripts=game.configure(work,scripts,plan,lambda name,*pairs:append_overlay(work,name,*pairs),output)
     o=work/"audio.o"
     previous=os.environ.get("BMO_PAIR_ORDER")
     try:
@@ -103,6 +106,8 @@ def build(folder,voice=None,request=None,restart=False,live_game=False,flow=Fals
             "-Cjump-tables=no","-Dwarnings",*(["--cfg","voice_bank"] if voice is not None else []),
             *(["--cfg","restart_voice"] if restart else []),
             *(["--cfg","live_doom"] if live_game else []),
+            *(["--cfg","dma_output"] if output else []),
+            *(["--cfg","dma_restart"] if device_restart else []),
             f"--emit=obj={o}",SOURCE)
     finally:
         if previous is None:
@@ -127,6 +132,7 @@ def build(folder,voice=None,request=None,restart=False,live_game=False,flow=Fals
             not forbidden&{i.mnemonic for i in instructions},"RX del cliente audio")
     asm=work/"kernel.o"
     run("nasm","-Wall","-Werror","-w-reloc-rel-dword","-DAMD_MASTER=1","-DAMD_LOCAL=1","-DAMD_PAIR=1",
+        *(["-DPAIR_AC97_RESTART=1"] if device_restart else []),
         "-I",work.as_posix()+"/","-I","kernel/","-f","elf64","-MD",work/"kernel.d",DIR+"bootstrap/boot.asm","-o",asm)
     require(overlay.as_posix() in (work/"kernel.d").read_text("ascii"),"no se uso el marco QEMU")
     kernel=work/"entry.elf"
@@ -385,7 +391,7 @@ def inspect_restart(m,c,p,l,bank,first):
                 bank_revoked=True,final_tlb_acks=12,pcm_witness=[f"{v:016x}" for v in proofs])
 
 
-def inspect_live_game(m,c,p,l,bank,plan,stream=False,listen=False,flow=False):
+def inspect_live_game(m,c,p,l,bank,plan,stream=False,listen=False,flow=False,output=False):
     segment=plan["segments"][2]
     where=l["game_data"]+plan["witnesses"]["bmo_pair_game"]-segment["va"]
     require(l["game_data"]<=where and where+48<=l["game_data"]+segment["pages"]*PAGE,
@@ -416,6 +422,10 @@ def inspect_live_game(m,c,p,l,bank,plan,stream=False,listen=False,flow=False):
                 print(cpu,{key:hex(m.memory(H+off+key)) for key in (112,136,152,160,168,216,240,248)},flush=True)
             raise ValueError("el juego no completo su voz: "+debug)
         time.sleep(.015)
+    device=None
+    if output:
+        from tools.amd.audio_pair_device import observe_device
+        device=observe_device(m,c,l,where)
     m.command("stop")
     base=read("root_pa")-13*PAGE
     require(base%PAGE==0 and PAGE<=base<game.RAM-l["game_end"],"base fisica")
@@ -425,6 +435,9 @@ def inspect_live_game(m,c,p,l,bank,plan,stream=False,listen=False,flow=False):
     raw=dump("smp-live.bin",0,33*PAGE)
     table=dump("doom-pts.bin",l["game_pts"],game.PT_COUNT*PAGE)
     clean=game.verify_tables(raw,base,l,plan,table)
+    if output:
+        from tools.amd.audio_pair_device import verify_aliases
+        verify_aliases(raw,clean,base,l)
     pcm_leaves=game.verify_pcm_leaves(raw,clean,base,l)
     for i in range(3):
         off=l["low_b"]+2*PAGE+(4+i)*8
@@ -464,17 +477,20 @@ def inspect_live_game(m,c,p,l,bank,plan,stream=False,listen=False,flow=False):
     index=pcm_leaves-l["low_b"]-2*PAGE
     require(not any(after[index:index+game.PCM_PAGES*8]) and not any(after[32:56]),
             "quedaron hojas de PCM o del banco")
-    with wave.open(str(c/"freedoom-disparo-aislado.wav"),"wb") as output:
-        output.setparams((2,2,48000,0,"NONE","not compressed"))
-        output.writeframes(pcm)
+    with wave.open(str(c/"freedoom-disparo-aislado.wav"),"wb") as wav_out:
+        wav_out.setparams((2,2,48000,0,"NONE","not compressed"))
+        wav_out.writeframes(pcm)
     shutil.copyfile(WAD.with_name("COPYING.txt"),c/"Freedoom-COPYING.txt")
-    return dict(state="qemu",same_boot=True,game=True,display=False,scripted_input=True,
+    row=dict(state="qemu",same_boot=True,game=True,display=False,scripted_input=True,
                 motor_frames=frame,producer_calls=calls,engine_stalled=not flow,separate_cr3=True,
                 doom_memory_in_audio=False,audio_pcm_in_doom=False,pcm_frames=game.PCM_FRAMES,
                 pcm_blocks=n,pcm_block_ms=5,pcm_rate=48000,pcm_pages=game.PCM_PAGES,
                 pcm_sha256=sha256(pcm),pcm_guest_capture=True,pcm_matches_oracle=True,
                 pcm_unmapped=True,pcm_wav="run/freedoom-disparo-aislado.wav",delivery=delivery,
-                voice_order=request.hex(),pcm_witness=f"{digest:016x}",audio_device=False)
+                voice_order=request.hex(),pcm_witness=f"{digest:016x}",audio_device=output)
+    if device is not None:
+        row["device_output"]=device
+    return row
 
 
 def main():
@@ -484,10 +500,16 @@ def main():
     parser.add_argument("--restart-voice",action="store_true",help="Dos sesiones CPL3 en un solo arranque")
     parser.add_argument("--live-game",action="store_true",help="Ejecutar Doom en el productor y mezclar por IPC en el mismo SMP")
     parser.add_argument("--game-flow",action="store_true",help="Doom avanza durante la mezcla aislada")
+    parser.add_argument("--ac97-device",action="store_true",help="Salida AC97 virtual del mezclador independiente")
+    parser.add_argument("--restart-device-service",action="store_true",help="Recrear el mezclador sin reiniciar Doom")
     delivery=parser.add_mutually_exclusive_group()
     delivery.add_argument("--listen",action="store_true",help="Escuchar el PCM aislado con WaveOut; requiere --live-game")
     delivery.add_argument("--stream-check",action="store_true",help="Verificar el puente durante la mezcla, sin parlantes")
     opts=parser.parse_args()
+    if opts.restart_device_service and not opts.ac97_device:
+        parser.error("--restart-device-service requiere --ac97-device")
+    if opts.ac97_device and not opts.game_flow:
+        parser.error("--ac97-device requiere --game-flow")
     if opts.game_flow and not (opts.live_game and opts.stream_check):
         parser.error("--game-flow requiere --live-game --stream-check")
     if (opts.listen or opts.stream_check) and not opts.live_game:
@@ -504,7 +526,7 @@ def main():
     print(folder,flush=True)
     index,bank=pistol() if opts.isolated_voice else (None,None)
     request=voice_order(index,opts.from_doom) if bank else None
-    image,l,client,plan=build(folder,bank,request,opts.restart_voice,opts.live_game,opts.game_flow)
+    image,l,client,plan=build(folder,bank,request,opts.restart_voice,opts.live_game,opts.game_flow,opts.ac97_device,opts.restart_device_service)
     captured=captured_digest(opts.from_doom) if opts.from_doom else None
     check=(lambda m,c,p:inspect_bank(m,c,p,l,bank,request,captured)) if bank else (lambda m,c,p:observe(m,c,p,l))
     if opts.restart_voice:
@@ -513,11 +535,20 @@ def main():
         args=machine(args,name,bridge)
         if opts.live_game:
             args[args.index("-m")+1]="256M"
+        if opts.ac97_device:
+            args+=["-device","amd-iommu,dma-remap=on","-device","AC97,addr=1b.0,audiodev=pair",
+                   "-audiodev","wav,id=pair,path=pair-ac97.wav,out.frequency=48000,out.channels=2,out.format=s16"]
         return args
     if opts.live_game:
-        check=lambda m,c,p:inspect_live_game(m,c,p,l,bank,plan,opts.listen or opts.stream_check,opts.listen,opts.game_flow)
+        check=lambda m,c,p:inspect_live_game(m,c,p,l,bank,plan,opts.listen or opts.stream_check,opts.listen,opts.game_flow,opts.ac97_device)
+    if opts.restart_device_service:
+        from tools.amd.audio_pair_device import inspect_restart_device
+        check=lambda m,c,p:inspect_restart_device(m,c,l,plan,lambda order:reference_pcm(bank,order))
     row=boot((folder/"run").resolve(),image,check,configure_machine=config)
     row.update(game_order_replayed=bool(opts.from_doom),elf_sha256=sha256(image),client_bytes=len(client),client_sha256=sha256(client))
+    if opts.ac97_device:
+        from tools.amd.audio_pair_device import verify_output
+        verify_output(folder/"run",row)
     if opts.game_flow:
         row["timing"]="scripted_no_hpet"
     (folder/"report.json").write_text(json.dumps(row,indent=2)+"\n","ascii")
