@@ -11,6 +11,9 @@ ROOT = Path(__file__).resolve().parents[1]
 TARGET = ROOT/"Reports/toolchain.json"
 # Entradas del anfitrion que no son imports Python.
 EXTERNAL = {
+    "tools.input.typing_bench":["ring3/Cargo.toml","ring3/Cargo.lock","ring3/input/text/Cargo.toml",
+                               "ring3/input/text/src/lib.rs","ring3/input/text/src/layout.rs",
+                               "ring3/input/text/examples/replay.rs"],
     "tools.amd.audio_delegate":["tools/amd/audio_delegate.asm","tools/amd/audio_delegate.ld",
                                 "tools/amd/audio_delegate_irq.inc","tools/amd/audio_delegate_rtc.inc",
                                 "tools/amd/audio_delegate_reopen.inc","tools/amd/audio_delegate_wait_gate.inc",

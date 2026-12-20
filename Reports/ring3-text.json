@@ -1,0 +1,8 @@
+{
+  "usb_capture": "qemu",
+  "text_consumer": "host-replay",
+  "same_usb_boot": true,
+  "elf_sha256": "3ff0185ff7de2e8fff1ff2d086ebe38628037bf6293888118aef293679b50558",
+  "words": 62,
+  "text": "\u00a1Hola, Per\u00fa! \u00f1 \u00d1 @ \u00fc\n"
+}

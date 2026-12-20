@@ -65,6 +65,7 @@
     "test_doom_audio_recovery": "tools.doom.test_doom_audio_recovery",
     "input_bench": "tools.input.input_bench",
     "input_review": "tools.input.input_review",
+    "typing_bench": "tools.input.typing_bench",
     "metal_bench": "tools.metal.metal_bench",
     "metal_host": "tools.metal.metal_host",
     "quarantine_bench": "tools.metal.quarantine_bench",
@@ -726,6 +727,11 @@
       "tools.input.input_dma",
       "tools.input.input_inventory"
     ],
+    "tools.input.typing_bench": [
+      "tools.input.input_bench",
+      "tools.input.input_contract",
+      "tools.platform.platform_contract"
+    ],
     "tools.input.usb_bench": [
       "tools.core.domain_contract",
       "tools.core.qmp",
@@ -853,6 +859,14 @@
     ]
   },
   "external": {
+    "tools.input.typing_bench": [
+      "ring3/Cargo.toml",
+      "ring3/Cargo.lock",
+      "ring3/input/text/Cargo.toml",
+      "ring3/input/text/src/lib.rs",
+      "ring3/input/text/src/layout.rs",
+      "ring3/input/text/examples/replay.rs"
+    ],
     "tools.amd.audio_delegate": [
       "tools/amd/audio_delegate.asm",
       "tools/amd/audio_delegate_handoff.inc",
@@ -1363,6 +1377,7 @@
     "tools.desktop.apps_qemu",
     "tools.desktop.live_qemu",
     "tools.desktop.workspace_bench",
+    "tools.input.typing_bench",
     "tools.metal.metal_bench",
     "tools.services.frame_lease",
     "tools.services.services_bench",

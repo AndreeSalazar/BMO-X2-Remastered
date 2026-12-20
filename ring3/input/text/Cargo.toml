@@ -1,0 +1,7 @@
+[package]
+name = "bmo-ring3-text"
+version = "0.1.0"
+edition = "2024"
+
+[dev-dependencies]
+orquestador-usb-hid-boot = { path = "../../drivers/usb-hid-boot" }

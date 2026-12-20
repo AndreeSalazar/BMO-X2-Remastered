@@ -7,5 +7,12 @@ name = "bmo-ring3-audio"
 version = "0.1.0"
 
 [[package]]
+name = "bmo-ring3-text"
+version = "0.1.0"
+dependencies = [
+ "orquestador-usb-hid-boot",
+]
+
+[[package]]
 name = "orquestador-usb-hid-boot"
 version = "0.1.0"

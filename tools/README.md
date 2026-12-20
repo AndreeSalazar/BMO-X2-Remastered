@@ -12,7 +12,7 @@ por su ruta completa. El directorio del script no decide que modulo cargar.
 | [core](core) | Autoridad, DMA, fallos, QMP y contabilidad | `test_fault_contract` |
 | [boot](boot) | Entrega UEFI, marcadores e imagen de diagnostico | `wake --help` |
 | [platform](platform) | ACPI, PCI, reloj y dimensionamiento DTE | `platform_bench --help` |
-| [input](input) | USB, IPC, IRQ, inventario y recibos DMA | `input_review --bridge` |
+| [input](input) | USB, IPC, IRQ, inventario y recibos DMA | `input_review --bridge`, `typing_bench` |
 | [services](services) | Procesos y servicios integrados | `unified_bench --review` |
 | [amd](amd) | Inventario Ryzen, MP, MASTER, relojes SMP, FX, NMI y sondas BSP, AP, IPI y Rust | `survey_bench --ipi --review`, `master_bench --review --show`, `local_bench --review`, `pair_bench --review`, `rust_probe --review` |
 | [desktop](desktop) | Cuadros locales, transporte y pantalla en Q35 | `desktop_preview`, `tile_bench --review`, `surface_bench --review`, `display_bench --review`, `display_bench --show` |
