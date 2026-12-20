@@ -16,6 +16,8 @@ use keyboard::{Edit, Layout, TextEvent, TextInput};
 const PAPER: u32 = 0x211733;
 const INK: u32 = 0xd8e3eb;
 const CYAN: u32 = 0x52f2ed;
+// Cinco glifos propios de 5x7, con una columna de separacion.
+const TITLE: [u32; 7] = [0x1f000100, 0x4000100, 0x43917ce, 0x444a111, 0x47c4111, 0x440a151, 0x43d108e];
 
 #[inline(never)]
 fn note(slot: usize, value: u64) {
@@ -55,13 +57,29 @@ fn glyph(x: usize, row: usize, code: u16, color: u32) {
 }
 
 #[inline(never)]
-fn draw(field: &Field, rx: u64, focus: bool, full: bool) {
-    let (start, stop) = if full { (0, 600) } else { (185, 235) };
-    for y in start..stop {
+fn draw(field: &Field, rx: u64, focus: bool, rows: (usize, usize)) {
+    for y in rows.0..rows.1 {
         span(0, 800, 0x110e20);
-        if (185..235).contains(&y) {
+        if (151..245).contains(&y) {
             let border = if focus { CYAN } else { 0x695c7e };
-            span(64, 736, if y == 185 || y == 234 { border } else { PAPER });
+            span(63, 737, border);
+            if y != 151 && y != 244 {
+                span(64, 736, if y < 186 { 0x191529 } else { PAPER });
+            }
+            if (161..175).contains(&y) {
+                let mut bits = TITLE[(y - 161) / 2];
+                let mut x = 137;
+                while bits != 0 {
+                    if bits & 1 != 0 {
+                        span(x, x + 2, INK);
+                    }
+                    bits >>= 1;
+                    x -= 2;
+                }
+            }
+            if (165..171).contains(&y) {
+                span(714, 720, border);
+            }
             if (195..223).contains(&y) {
                 let row = (y - 195) / 4;
                 for (i, code) in field
@@ -132,9 +150,11 @@ pub extern "C" fn start() -> ! {
                     edit = true;
                 });
                 if word == 0x10003 || word == 0x20003 {
-                    draw(&field, rx, false, true);
-                } else if edit || old != focused {
-                    draw(&field, rx, focused, false);
+                    draw(&field, rx, false, (0, 600));
+                } else if old != focused {
+                    draw(&field, rx, focused, (151, 245));
+                } else if edit {
+                    draw(&field, rx, focused, (195, 227));
                 }
                 count += 1;
                 note(2, word);
@@ -158,7 +178,7 @@ pub extern "C" fn start() -> ! {
                         continue;
                     }
                 }
-                draw(&field, rx, focused, false);
+                draw(&field, rx, focused, (195, 227));
                 state(&field, focused);
             }
             Reply(-5, 0) => {}

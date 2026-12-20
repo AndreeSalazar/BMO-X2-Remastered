@@ -75,6 +75,24 @@ def pixels(case, m, expected, selected=None):
     return sha256(rgb)
 
 
+def chrome(case, m, focused):
+    m.command("screendump",filename="frame.ppm")
+    rgb=(case/"frame.ppm").read_bytes().removeprefix(b"P6\n800 600\n255\n")
+
+    def pixel(x,y):
+        start=3*(y*800+x)
+        return rgb[start:start+3]
+
+    border=bytes.fromhex("52f2ed" if focused else "695c7e")
+    for x,y in ((63,151),(400,151),(736,186),(63,227),(400,244)):
+        require(pixel(x,y)==border,f"borde del marco {x},{y}")
+    require(pixel(400,168)==bytes.fromhex("191529") and pixel(400,240)==bytes.fromhex("211733"),
+            "barra y contenido deben ser distintos")
+    require(pixel(81,161)==bytes.fromhex("d8e3eb"),"rotulo Texto")
+    require(pixel(716,168)==border,"indicador de foco")
+    require(pixel(62,168)==bytes.fromhex("110e20"),"marco fuera de su rectangulo")
+
+
 def check(m, case, labels):
     def regs():
         return m.command("human-monitor-command",**{"command-line":"info registers"})
@@ -110,6 +128,7 @@ def check(m, case, labels):
 
     stable()
     require(press(("z",))==0,"texto sin foco")
+    chrome(case,m,False)
     blank=pixels(case,m,"")
     expected=EXPECTED.rstrip("\n")
     length=len(expected)
@@ -118,12 +137,14 @@ def check(m, case, labels):
 
     require(press(("f4",)+KEYS[:-1])==state(length,length),"destino de escritura")
     rendered=pixels(case,m,expected)
+    chrome(case,m,True)
     require(rendered!=blank,"sin cambios de pantalla")
     m.command("screendump",filename="texto.png",format="png")
     require(press(("home","delete"))==state(length-1,0),"edicion desde inicio")
     pixels(case,m,expected[1:])
     require(press(("esc","z"))==state(length-1,0,False),"edicion sin foco")
     pixels(case,m,expected[1:])
+    chrome(case,m,False)
     require(press(("f4","end","+shift","left","-shift"))==state(length-1,length-2,True,length-1),
             "seleccion por desplazamiento")
     pixels(case,m,expected[1:],(length-2,length-1))
@@ -189,7 +210,7 @@ def check(m, case, labels):
     require(stable()[1]==unplugged,"Retroceso siguio con teclado desconectado")
     require(m.memory(H+labels["sent"])==m.memory(H+labels["received"])==count
             and m.memory(H+labels["last_fault"])==0,"balance del lector")
-    return dict(text=expected,after_delete=expected[1:],pixel_checks=12, select_all=True, selection_replace=True,
+    return dict(text=expected,after_delete=expected[1:],pixel_checks=12,window_focus_pixel_checks=3, select_all=True, selection_replace=True,
                 held_shift_left=True,held_shift_right=True,held_selection_stops_on_release=True,
                 selection_png_sha256=sha256((case/"seleccion.png").read_bytes()),
                 repeat=True, repeat_clears_field=True, repeat_stops_on_release_blur_and_unplug=True, words=count-3,frame_rgb_sha256=rendered,png_sha256=sha256((case/"texto.png").read_bytes()))
@@ -203,7 +224,7 @@ def main():
     print(folder,flush=True)
     image,pin,sites,labels=make(folder)
     if args.show:
-        boot(folder/"live",image,None,interactive=True,interactive_title="BMO-X2_R / Texto USB (F4 foco, Esc salir)")
+        boot(folder/"live",image,None,interactive=True,interactive_title="BMO-X2_R / Texto USB (F4 foco, Esc desenfoca)")
         return
     stats=boot(folder/"live",image,lambda m,c,_:check(m,c,labels))
     report=dict(state="qemu",same_boot=True,text_consumer="guest-cpl3",supervisor_only_rx_limit_changed=True,
