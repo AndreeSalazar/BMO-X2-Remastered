@@ -87,3 +87,12 @@ y elimina los candidatos. No ejecutar durante compilaciones o revisiones.
   instalacion y copias de retorno. Nunca usar esta tarea en el volumen EFI.
   Las ejecuciones filtradas se reconstruyen con el comando del area.
   La cifra de bytes no mide espacio fisico libre ni RAM del invitado.
+
+Para los bancos nuevos, `./tools/maintenance/clean-runs.ps1 -Intermediates`
+solo lista objetos de enlace y ELF con simbolos de ejecuciones terminadas
+de Doom USB, Doom guest, IWAD y audio pair. Conserva el ELF arrancable, la
+ESP de QEMU, los informes, capturas y WAV. Omite los bancos sin informe QEMU
+valido, los citados en el repositorio y los tres ultimos de cada familia,
+ademas de los tres ultimos con informe. Comprueba el SHA-256 de la imagen
+conservada antes de ofrecer sus intermediarios. Agregar `-Apply` solo con
+los bancos detenidos. No borra directorios en este modo.
