@@ -211,6 +211,67 @@ def exercise(m,case,proc,l,name,preview=None):
         require(super_one()[5]==0x20010,"reapertura de Doom")
         shot(True)
         require(key("f6")[5]==0 and not any(page(23,2)),"F6 retira Doom")
+    elif name=="night":
+        focus=bytes.fromhex("52f2ed")
+        occupied=bytes.fromhex("c29cff")
+        hover=bytes.fromhex("38294c")
+        surface=bytes.fromhex("211733")
+        border=bytes.fromhex("695c7e")
+
+        def color(*checks, label=None):
+            m.command("screendump",filename="view.ppm")
+            raw=(case/"view.ppm").read_bytes()
+            require(raw[:15]==b"P6\n800 600\n255\n" and len(raw)==1440015,"pantalla")
+            for x,y,expected in checks:
+                pos=15+3*(y*800+x)
+                require(raw[pos:pos+3]==expected,f"color de interfaz {x},{y}: {raw[pos:pos+3].hex()}")
+            if label:
+                m.command("screendump",filename=label+".png",format="png")
+                result["pictures"][label]=sha256((case/(label+".png")).read_bytes())
+
+        def move(x,y):
+            pos=stable()[3]
+            for axis,target,current in (("x",x,pos&65535),("y",y,pos>>16)):
+                while current!=target:
+                    step=max(-100,min(100,target-current))
+                    send("rel",axis=axis,value=step)
+                    current+=step
+            require(stable()[3]==x+(y<<16),"posicion del cursor")
+
+        def click(x,y):
+            move(x,y)
+            before=send("btn",button="left",down=True)
+            after=send("btn",button="left",down=False)
+            require(before[5]==after[5],"soltar repitio la accion")
+            return after
+
+        color((177,529,focus),(227,529,border),(197,559,surface),(247,559,surface))
+        move(200,24)
+        color((189,36,hover))
+        move(460,24)
+        color((189,36,surface))
+        pixel=click(200,24)[5]
+        require(pixel==0x10010,"boton Pixel")
+        color((197,559,occupied),(308,168,focus))
+        require(click(245,549)[2]&255==1,"segundo espacio por raton")
+        require(key("f5")[5]==0x10011,"Barras por teclado")
+        move(600,420)
+        picture(2,False)
+        color((197,559,occupied),(247,559,occupied),(227,529,focus),(177,529,border),
+              label="noche-dos-espacios")
+        click(550,24)
+        require((stable()[2]>>8)&255==1,"Cabina por boton")
+        color((166,167,focus),(490,385,bytes.fromhex("110e20")),label="noche-cabina")
+        require(key("esc")[2]&65535==1,"Escape devuelve foco")
+        picture(2,False)
+        require(switch(0)[5]==pixel,"Pixel sobrevive al cambiar espacio")
+        picture(1,False)
+        click(480,175)
+        require(not stable()[5] and not any(page(23,2)) and any(page(26)),
+                "cerrar elimina solo la instancia en foco")
+        color((197,559,surface),(247,559,occupied))
+        result.update(focus_colors=True,hover_repaint=True,dock=True,mouse_close=True,
+                      keyboard_switch=True,neighbor_preserved=True)
     elif name=="recovery_demo":
         pixel = key("f4")[5]
         require(pixel==0x10010,"alta Pixel")

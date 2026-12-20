@@ -13,7 +13,12 @@ TARGET = ROOT/"Reports/toolchain.json"
 EXTERNAL = {
     "tools.desktop.breeze_assets":["ring3/desktop/qemu/live.rs","ring3/desktop/render/compositor.rs",
                                   "ring3/desktop/render/horizon.rs"],
-    "tools.input.text_live":["ring3/desktop/qemu/live_text.rs","ring3/desktop/qemu/text_glyph.rs",
+    "tools.desktop.window_style":["ring3/desktop/style/chrome.rs","ring3/desktop/style/geometry.rs",
+                                  "ring3/desktop/style/palette.rs","ring3/desktop/render/horizon.rs",
+                                  "ring3/desktop/render/compositor.rs","ring3/desktop/qemu/live.rs",
+                                  "ring3/desktop/workspace/instances.rs","ring3/desktop/workspace/spaces.rs",
+                                  "ring3/desktop/surface/damage.rs"],
+    "tools.input.text_live":["ring3/desktop/style/palette.rs","ring3/desktop/qemu/live_text.rs","ring3/desktop/qemu/text_glyph.rs",
                              "ring3/input/text/src/keyboard.rs","ring3/input/text/src/layout.rs",
                              "ring3/input/text/src/field.rs","ring3/input/call.rs","ring3/input/client.ld"],
     "tools.input.text_fonts":["ring3/desktop/qemu/text_fonts.rs","ring3/desktop/qemu/text_glyph.rs"],

@@ -48,3 +48,30 @@ cliente y compositor; [i3](https://i3wm.org/screenshots/) para espacios.
   las sumas de ambos TTF y conserva sus avisos OFL independientes, tanto
   en la cache como junto al atlas. Apache 2.0 permanece en el codigo BMO.
   No redistribuir la imagen de prueba sin los avisos/licencias aplicables.
+
+
+## Estandar visual: Noche (opcional)
+
+- Lanzar: `python -B -m tools apps_bench --night --show`.
+  Verificar: `python -B -m tools apps_bench --night`.
+  El comando sin `--night` mantiene el escritorio anterior.
+- Paleta comun en `ring3/desktop/style/palette.rs`. Carbon de fondo,
+  morado para superficies y blanco suave para leer; el cian marca el
+  foco. Un punto violeta significa instancia abierta; no basta el color:
+  el espacio activo tiene contorno y numero destacado.
+- La barra usa margenes de 8 px. Se puede usar el raton o F4 (Pixel),
+  F5 (Barras), F2 (vista rapida de Cabina) y F3 (Sistema). La X y F6
+  cierran la instancia actual. Esc sale de los paneles; Super con
+  teclado numerico cambia de espacio. No hay botones de adorno.
+- Se comparte geometria entre raton y dibujo. El paso del puntero por un
+  control repinta su zona; cuando no cambia de control se conservan las
+  bandas de dano del puntero. No hay sombras animadas ni sondeo visual.
+- Se comprueba la seleccion de espacios, apertura/cierre con raton,
+  uso por teclado, borrado de los recursos cerrados, persistencia de
+  la otra instancia y restauracion de pixeles. Los dos enlaces son
+  iguales; se coteja el supervisor contra el perfil previo de apps.
+- Limites de esta entrega: la vista rapida no es la Cabina completa.
+  Texto conserva su banco; Noche comparte sus colores, pero el
+  escritorio sigue usando la fuente compacta. IBM Plex general,
+  ventanas arrastrables y el resto de estados del puntero quedan
+  para el compositor con apps reales.

@@ -533,6 +533,9 @@
       "tools.amd.resident_bench",
       "tools.input.input_bench"
     ],
+    "tools.desktop.window_style": [
+      "tools.platform.platform_contract"
+    ],
     "tools.desktop.workspace_bench": [
       "tools.core.resources",
       "tools.input.input_bench",
@@ -723,6 +726,7 @@
       "tools.desktop.apps_contract",
       "tools.desktop.breeze_assets",
       "tools.desktop.live_contract",
+      "tools.desktop.window_style",
       "tools.doom.native_c",
       "tools.input.bridge_contract",
       "tools.platform.platform_contract",
@@ -889,7 +893,19 @@
       "ring3/desktop/render/compositor.rs",
       "ring3/desktop/render/horizon.rs"
     ],
+    "tools.desktop.window_style": [
+      "ring3/desktop/style/chrome.rs",
+      "ring3/desktop/style/geometry.rs",
+      "ring3/desktop/style/palette.rs",
+      "ring3/desktop/render/horizon.rs",
+      "ring3/desktop/render/compositor.rs",
+      "ring3/desktop/qemu/live.rs",
+      "ring3/desktop/workspace/instances.rs",
+      "ring3/desktop/workspace/spaces.rs",
+      "ring3/desktop/surface/damage.rs"
+    ],
     "tools.input.text_live": [
+      "ring3/desktop/style/palette.rs",
       "ring3/desktop/qemu/live_text.rs",
       "ring3/desktop/qemu/text_glyph.rs",
       "ring3/input/text/src/keyboard.rs",
@@ -1376,6 +1392,7 @@
     "tools.desktop.pointer_qemu",
     "tools.desktop.refresh",
     "tools.desktop.surface_guard",
+    "tools.desktop.window_style",
     "tools.doom.doom_host",
     "tools.doom.doom_waveout",
     "tools.doom.native_c",

@@ -6,7 +6,7 @@ from pathlib import Path
 
 from tools.core.resources import source_lines
 from tools.desktop.apps_contract import probes
-from tools.desktop.apps_qemu import trials, canvas, recovery_demo
+from tools.desktop.apps_qemu import trials, canvas, recovery_demo, exercise
 from tools.desktop.live_bench import build
 from tools.desktop.refresh import compare, swap_test, unchanged_kernel
 from tools.input.input_bench import boot
@@ -81,6 +81,20 @@ def build_recovery_demo(folder,image,original_labels):
     return cases[0]
 
 
+def build_night(folder):
+    base=json.loads((ROOT/"Reports/apps-baseline.json").read_bytes())
+    seq=[]
+    for name in ("first","repeat"):
+        stage=folder/name
+        stage.mkdir()
+        image,clients,labels=assemble(stage,apps=True,night=True)
+        pin,sites=analyze(image,clients,labels,dependencies(stage))
+        unchanged_kernel(image,base)
+        seq.append((image,labels,pin,json.loads(sites)["user"]["stack_bytes"]))
+    require(seq[0][:2]==seq[1][:2],"dos enlaces distintos")
+    return seq[0]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group()
@@ -88,7 +102,24 @@ def main():
         group.add_argument("--"+name,action="store_true")
     group.add_argument("--recovery-demo",action="store_true",
                        help="una app vence su plazo y la vecina conserva su superficie")
+    parser.add_argument("--night",action="store_true",help="Estilo Noche opcional en el escritorio de apps")
     args = parser.parse_args()
+    if args.night:
+        if args.review or args.record or args.recovery_demo:
+            parser.error("--night solo se combina con --show")
+        folder=Path(tempfile.mkdtemp(prefix="desktop-night-",dir=ROOT/"build/host"))
+        print(folder,flush=True)
+        image,l,pin,stack=build_night(folder)
+        if args.show:
+            boot(folder/"live",image,None,interactive=True,interactive_title="BMO-X2_R / Escritorio Noche")
+            return
+        stats=boot(folder/"night",image,lambda m,c,p:exercise(m,c,p,l,"night"))
+        require(stats["events"]==stats["sent"]==stats["received"] and not stats["last_fault"]
+                and stats["debug"]=="K" and stats["idle_ticks"]>0,"continuidad del escritorio Noche")
+        report=dict(state="qemu",style="noche",clients=pin["clients"],stack_bytes=stack,**stats)
+        (folder/"report.json").write_text(json.dumps(report,indent=2)+"\n","ascii",newline="\n")
+        print("GREEN Q35 Noche: foco, hover, controles y espacios conservan su estado.")
+        return
     source_lines(ROOT)
     if args.recovery_demo:
         folder = Path(tempfile.mkdtemp(prefix="ring3-recovery-",dir=ROOT/"build/host"))

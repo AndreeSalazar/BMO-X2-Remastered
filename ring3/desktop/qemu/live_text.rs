@@ -16,9 +16,10 @@ use call::{Reply, expect, request};
 use field::{Field, SIZE};
 use keyboard::{Edit, Layout, TextEvent, TextInput};
 
-const PAPER: u32 = 0x211733;
-const INK: u32 = 0xd8e3eb;
-const CYAN: u32 = 0x52f2ed;
+#[path = "../style/palette.rs"]
+#[allow(dead_code)]
+mod palette;
+use palette::{BASE,BAR,BORDER,FOCUS as CYAN,INK,SURFACE as PAPER};
 // Cinco glifos propios de 5x7, con una columna de separacion.
 #[cfg(not(text_fonts))]
 const TITLE: [u32; 7] = [0x1f000100, 0x4000100, 0x43917ce, 0x444a111, 0x47c4111, 0x440a151, 0x43d108e];
@@ -93,12 +94,12 @@ const STEP: usize = 18;
 #[inline(never)]
 fn draw(field: &Field, rx: u64, focus: bool, rows: (usize, usize)) {
     for y in rows.0..rows.1 {
-        span(0, 800, 0x110e20);
+        span(0, 800, BASE);
         if (151..245).contains(&y) {
-            let border = if focus { CYAN } else { 0x695c7e };
+            let border = if focus { CYAN } else { BORDER };
             span(63, 737, border);
             if y != 151 && y != 244 {
-                span(64, 736, if y < 186 { 0x191529 } else { PAPER });
+                span(64, 736, if y < 186 { BAR } else { PAPER });
             }
             #[cfg(not(text_fonts))]
             if (161..175).contains(&y) {

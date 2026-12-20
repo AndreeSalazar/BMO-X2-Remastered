@@ -49,7 +49,7 @@ def resume_map(role,blob,end):
 def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False, live=False, apps=False,
              apps_recovery=False, apps_doom_preview=False, live_surface=False, apps_surface_ipc=False,
              apps_surface_rows=False, live_doom_input=False, live_text=False, live_cabina=False, cabina_theme="neon", cabina_hardware=False, cabina_tabs=False,
-             cabina_audio=None, cabina_delegate=None, breeze_cursor=None, text_atlas=None):
+             cabina_audio=None, cabina_delegate=None, breeze_cursor=None, text_atlas=None, night=False):
     require(cabina_tabs or (cabina_audio is None and cabina_delegate is None),
             "recibo importado requiere pestanas de Cabina")
     require(cabina_audio is None or cabina_delegate is None,"un solo recibo por panel")
@@ -67,6 +67,8 @@ def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False
             "fixtures incompatibles")
     require(text_atlas is None or (apps and not any((apps_recovery,apps_doom_preview,apps_surface_ipc,apps_surface_rows))),
             "atlas solo en banco de Texto con el perfil de aplicaciones")
+    require(not night or (apps and text_atlas is None and not any((apps_recovery,apps_doom_preview,apps_surface_ipc,apps_surface_rows))),
+            "Noche solo en el escritorio de aplicaciones")
     ld=LLVM/"ld.lld.exe"
     clients={}
     limits=[]
@@ -122,6 +124,9 @@ def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False
                 source = "ring3/desktop/qemu/live_text.rs"
                 flags += ["--cfg","text_fonts","-Cjump-tables=no"]
                 env = dict(os.environ,BMO_TEXT_ATLAS=os.path.relpath(text_atlas,(ROOT/source).parent).replace("\\","/"))
+            if night:
+                from tools.desktop.window_style import overlay
+                source=overlay(folder)
             limits.append("-DINPUT_APPS=1")
         run("rustc",*flags,"--out-dir",folder,"--crate-type=lib","--edition=2024","--target","x86_64-unknown-none","-Dwarnings",
             "-Copt-level=z","-Cpanic=abort","-Crelocation-model=static",
