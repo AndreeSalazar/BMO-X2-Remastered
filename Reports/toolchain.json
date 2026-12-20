@@ -394,6 +394,7 @@
     "tools.amd.topology_gate": [
       "tools.amd.amd_bench",
       "tools.amd.parked_bench",
+      "tools.amd.retire_media",
       "tools.amd.ryzen_inventory",
       "tools.core.qmp",
       "tools.input.input_bench",

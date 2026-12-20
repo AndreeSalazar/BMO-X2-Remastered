@@ -110,16 +110,31 @@ Devuelve 2 porque no existe un instalador verificado del candidato 0.2.
 El menu PAUSE / REPOSO selecciona archivos de EFI/BMO-TEST. Reemplazar
 solo entry.elf no cambia lo que arranca ese menu.
 
-Un primer ensayo fisico requiere una sonda especifica del Ryzen con ELF,
-cargador y configuracion cotejados, limites medidos y una salida observable
-de exito o parada. La sonda puede limitarse a observacion sin DMA ni reset.
-Antes de instalarla hay que identificar de nuevo el volumen, respaldar y
-verificar los archivos sustituidos y documentar la vuelta. Despues del
-arranque se necesita la foto completa y el cotejo del medio. La congelacion
-del sistema exige ademas las pruebas integradas de CIERRE-V1.
+## Retirada sin dispositivos completada en metal
 
-## Retirada sin dispositivos
+La [sonda 06](../Metal/SONDA-06.md) obtuvo doce acuses en la raiz temporal
+del Ryzen. El menu ofrece la prueba como tercera opcion manual. La revision
+cruza la foto y el medio con las doce identidades. Las mascaras de la sonda
+03 y la 06 son distintas porque solo la segunda incluye al BSP en el acuse.
 
-La [sonda 06](../Metal/SONDA-06.md) prueba la retirada en una raiz temporal
-con doce CPU. El perfil con USB sigue sin acuse remoto. El menu de tres
-opciones permite seleccionar este ensayo sin sustituir entry.elf.
+## Siguiente prueba de 0.2
+
+Medir un ELF Ryzen con el consumidor de memoria de la sonda 06 y el
+inventario de solo lectura de los cinco miembros de USB B. Antes de
+instalar, demostrar en el banco que falta de acuse, funciones ausentes,
+adicionales o sustituidas y bus master heredado bloquean la concesion.
+Conservar las cuotas y comprobar ausencia de escrituras PCI, reset y DMA
+de la sonda. El inventario solo permite decidir si hay que rechazar la
+rama. Para cerrar 0.2 exigir aislamiento demostrado o control exclusivo
+del grupo junto con la retirada por CPU en el mismo perfil.
+
+### Coste antes de integrar
+
+El [manifiesto](../../kernel/manifest.json) mide 3404 B criticos y 49152 B
+RW en ryzen_retire. Con ese reparto quedan 692 B criticos y 8192 B RW.
+El perfil separado usb_b declara 4516 B de codigo, 3803 B criticos y
+180224 B RW. Solo su modulo branch ocupa 929 B. El perfil completo supera
+por si solo la cuota actual de 57344 B RW. No trasladar sus reservas.
+Medir primero las ventanas de lectura y el estado minimo de los cinco
+miembros. Separar el coste critico de los recorridos de inventario segun
+Rule-RING0 y medir el ELF enlazado antes de decidir su viabilidad.

@@ -43,9 +43,9 @@ de aplicaciones se controlan por separado.
 [Topologia y retirada](TOPOLOGIA-02.md) distingue el BSP activo de los AP
 en reposo. Las pruebas locales con USB y los acuses de la sonda 05 cubren
 ELF distintos. La [sonda 06](../Metal/SONDA-06.md) ya reune las doce
-identidades y una retirada en QEMU con 3404 B RX y 49152 B RW. Falta
-el ensayo fisico y demostrar que la misma proteccion se sostiene en
-presencia de USB B. Mantener el grupo sin DMA ni reset hasta demostrar
+identidades y una retirada en [metal](../../Reports/metal-377bee4.json)
+con 3404 B RX y 49152 B RW. Queda cerrado el ensayo de CPU sin dispositivos.
+Falta repetir la retirada con USB B en la misma imagen. Mantener el grupo sin DMA ni reset hasta demostrar
 aislamiento o una concesion exclusiva. En unified
 quedan 28 bytes de codigo y 6 del subconjunto critico ya incluido. El
 presupuesto de datos Q35 con puente esta agotado. No trasladar esa

@@ -1,0 +1,71 @@
+{
+  "state": "metal",
+  "profile": "ryzen_retire",
+  "commit": "377bee43e8abb3f07b471b245419fa2e7816eec8",
+  "scope": "Un arranque del Ryzen 5 5600X. Retirada en raiz temporal. Sin USB, DMA, reciclaje ni servicios CPL3.",
+  "photo": "metal-377bee4.png",
+  "photo_sha256": "298de084743b3210611d7819c5255424d1fef1177c24e5ccdc062ace7089d566",
+  "files_checked_after_boot": {
+    "EFI/BMO-TEST/pause.elf": "d9468d4160a9f850a05ae16655a55d3265141becbf7818e53791b344636bb6c1",
+    "EFI/BMO-TEST/reposo.elf": "b80f40c35b93a3e1b40eb966c01fa67fc8c6ed6fd33a53b89bc3000e9918356a",
+    "EFI/BMO-X2/BOOTX64.EFI": "fd626947031dda41f0c2f972c17d0efa8d703a4ca8098dbf10b9af55da564c68",
+    "EFI/BMO-X2/limine.conf": "5398922172bc959eaacb2a09188468c347bfb995bd88c92bebdc6dacd62b496e",
+    "EFI/BMO-X2/retire06.elf": "d02cb28c2aa23c146571c80363a119b8a6da30edd4fcb6fd9ec5b3cd2d875b90"
+  },
+  "observed": {
+    "stage_leaf": [
+      "00000009",
+      "8000001E"
+    ],
+    "signature_bsp": [
+      "00A20F12",
+      "00000000"
+    ],
+    "edx_ext": [
+      "178BFBFF",
+      "2FD3FBFF"
+    ],
+    "apic": [
+      "FEE00900",
+      "00000000"
+    ],
+    "madt_flags": [
+      "0000015E",
+      "00000001"
+    ],
+    "on_off": [
+      "0000000C",
+      "00000014"
+    ],
+    "mask_io": [
+      "00000FFF",
+      "00000002"
+    ],
+    "max_ecx": [
+      "80000023",
+      "75C237FF"
+    ],
+    "id_core": [
+      "00000000",
+      "00000100"
+    ],
+    "node_smt": [
+      "00000000",
+      "00000002"
+    ],
+    "mp_ready": [
+      "00000FFF",
+      "00000FFF"
+    ],
+    "rounds_ack": [
+      "00000001",
+      "0000000C"
+    ],
+    "done_error": [
+      "00000FFF",
+      "00000000"
+    ]
+  },
+  "final": "FIN / 12 BAJAS VERIFICADAS",
+  "frozen": false
+}

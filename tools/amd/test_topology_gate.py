@@ -7,7 +7,7 @@ from tools.amd.retirement import trace_users
 from tools.platform.platform_contract import H, PAGE
 
 from tools.amd.parked_bench import topology
-from tools.amd.topology_gate import identities, read
+from tools.amd.topology_gate import check_retirement, identities, read
 from tools.input.input_bench import verify_rejection
 
 
@@ -47,6 +47,19 @@ class TopologyTest(unittest.TestCase):
             identities(host,probe,dict(variant,ap_ids=[1]*11))
         with self.assertRaises(ValueError):
             identities(dict(host,madt_order=[0]*12),probe,variant)
+
+    def test_retirement_evidence(self):
+        proof = read("metal-377bee4")
+        ids = list(range(12))
+        manifest = {"ryzen_retire":{"sha256":read("ryzen-retire")["files"]["entry.elf"]}}
+        check_retirement(proof,ids,manifest)
+        for key,pair in (("mp_ready",["00000FFF","00000FFE"]),("rounds_ack",["00000001","0000000B"]),
+                         ("done_error",["00000FFF","00000050"]),("done_error",["00000FFE","00000000"])):
+            with self.subTest(key=key,pair=pair), self.assertRaises(ValueError):
+                check_retirement(dict(proof,observed=dict(proof["observed"],**{key:pair})),ids,manifest)
+        for key,value in (("files_checked_after_boot",{}),("photo_sha256","0"*64),("profile","unified")):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                check_retirement(dict(proof,**{key:value}),ids,manifest)
 
     def test_missing_or_active_trace(self):
         start = "amdvi_iotlb_reset IOTLB\n"

@@ -216,7 +216,7 @@ def main():
         else:
             target = folder/"report.json"
         target.write_text(json.dumps(report,indent=2)+"\n","ascii",newline="\n")
-    print("GREEN QEMU 06",len(cases),"casos. Sin USB ni DMA. Metal pendiente.")
+    print("GREEN QEMU 06",len(cases),"casos. Sin USB ni DMA. Evidencia fisica separada en topology_gate.")
 
 
 if __name__=="__main__":

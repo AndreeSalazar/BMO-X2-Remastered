@@ -9,6 +9,21 @@ Prueba positiva: los doce LAPIC leen la pagina, recargan CR3 y confirman
 un fallo de pagina al repetir la lectura. Si se conserva la hoja o falta
 un participante no se admite el cierre. No reutilizar la pagina.
 
+## Metal verificado en un arranque
+
+[Foto original](../../Reports/metal-377bee4.png) e
+[informe](../../Reports/metal-377bee4.json) del Ryzen 5 5600X con la
+revision 377bee4. El propietario obtuvo fase 9 en la hoja AMD 8000001E.
+Los doce hilos estaban listos. Los doce confirmaron la retirada en una
+ronda con mascara FFF y error cero. Tras el arranque se cotejaron el
+cargador, el menu y los tres ELF seleccionables del volumen BMO-X2.
+El inventario MADT y CPUID del host coincide con el registrado.
+
+Para revisar la transcripcion y la identidad de la foto y del ELF usar
+`python -B -m tools topology_gate --review`. El panel acredita el
+resultado del ensayo de CPU. Los volcados y trazas son del banco QEMU.
+USB B queda fuera de esta medicion.
+
 ## Resultado y alcance
 
 [Informe](../../Reports/ryzen-retire.json) y [panel QEMU](../../Reports/ryzen-retire.png).

@@ -6,6 +6,7 @@ from pathlib import Path
 
 from tools.amd.amd_bench import host_check, physical
 from tools.amd.parked_bench import machine, parked, topology
+from tools.amd.retire_media import ELF, expected
 from tools.amd.ryzen_inventory import review
 from tools.core.qmp import registers
 from tools.input.input_bench import boot, verify_rejection
@@ -36,6 +37,23 @@ def identities(host, probe, variant):
     return ids
 
 
+def check_retirement(record,ids,manifest):
+    files = expected()
+    require(record["state"]=="metal" and record["profile"]=="ryzen_retire" and not record["frozen"]
+            and record["commit"]=="377bee43e8abb3f07b471b245419fa2e7816eec8"
+            and record["photo"]=="metal-377bee4.png"
+            and sha256((ROOT/"Reports"/record["photo"]).read_bytes())==record["photo_sha256"]
+            =="298de084743b3210611d7819c5255424d1fef1177c24e5ccdc062ace7089d566"
+            and record["files_checked_after_boot"]==files==read("ryzen-retire-menu")["files"]
+            and files[ELF]==manifest["ryzen_retire"]["sha256"]==read("ryzen-retire")["files"]["entry.elf"],
+            "procedencia de retirada 06")
+    mask = f"{sum(1 << i for i in ids):08X}"
+    require(ids==list(range(12)) and record["final"]=="FIN / 12 BAJAS VERIFICADAS"
+            and record["observed"]==dict(read("metal-5d0b3ae")["observed"],mp_ready=[mask,mask],
+                rounds_ack=["00000001","0000000C"],done_error=[mask,"00000000"]),
+            "acuses de retirada 06")
+
+
 def reference(manifest, live):
     host = read("amd-mp")["host"]
     if live:
@@ -50,6 +68,7 @@ def reference(manifest, live):
     require(variant["state"]=="qemu" and variant["image_sha256"]==manifest["parked"]["image_sha256"]
             and variant["image_sha256"]!=manifest["unified"]["image_sha256"],"perfiles distintos")
     ids = identities(host,ipi["observed"],variant)
+    check_retirement(read("metal-377bee4"),ids,manifest)
     branch = review()["branches"][1]
     seen = metal(manifest)
     require(branch["members"]==seen["group"]==[branch["port"]]+[0x2b00+fn for fn in GROUPS["usb_b"]]

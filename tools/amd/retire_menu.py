@@ -21,7 +21,7 @@ def main():
     args = parser.parse_args()
     if args.media:
         check_media(args.media)
-        print("Menu 06 cotejado. Arranque fisico pendiente.")
+        print("Menu 06 cotejado. Este comando solo verifica archivos.")
         return
     folder = Path(tempfile.mkdtemp(prefix="menu06-",dir=ROOT/"build/host"))
     print(folder,flush=True)
