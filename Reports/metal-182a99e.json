@@ -1,0 +1,90 @@
+{
+  "state": "metal",
+  "profile": "ryzen_revoke",
+  "commit": "182a99e46d2a11f0186c27cca56570d887742d59",
+  "scope": "Un arranque Ryzen 5 5600X. Retirada de una ventana ECAM de supervisor en doce hilos. Sin servicio activo ni prueba de drenaje.",
+  "photo": "metal-182a99e.png",
+  "photo_sha256": "7948d6c5065c4c2c9c66594c90306c344749a25dbcb4f7f40e45a8ae128123a5",
+  "files_checked_after_boot": {
+    "EFI/BMO-TEST/pause.elf": "d9468d4160a9f850a05ae16655a55d3265141becbf7818e53791b344636bb6c1",
+    "EFI/BMO-TEST/reposo.elf": "b80f40c35b93a3e1b40eb966c01fa67fc8c6ed6fd33a53b89bc3000e9918356a",
+    "EFI/BMO-X2/BOOTX64.EFI": "fd626947031dda41f0c2f972c17d0efa8d703a4ca8098dbf10b9af55da564c68",
+    "EFI/BMO-X2/retire06.elf": "d02cb28c2aa23c146571c80363a119b8a6da30edd4fcb6fd9ec5b3cd2d875b90",
+    "EFI/BMO-X2/branch07.elf": "c5b02ee7668f57fe5f17a19759b5861cbd4a736d4837d0a4a44af0235064f390",
+    "EFI/BMO-X2/owner08.elf": "e1ec771ca58297edf686ddc0d3fe8a4e0f0c9347a7a8b3e21557706bfd61078f",
+    "EFI/BMO-X2/revoke09.elf": "6f176628c0fb5cf61f7e8492f3c95f51a0cb704cca5931c0bb3a7a8606f54993",
+    "EFI/BMO-X2/limine.conf": "7b8fbfc8908c80cacd9ab3f287c5e7b7203430fd55d9e15d11809723e91a70db"
+  },
+  "observed": {
+    "stage_leaf": [
+      "00000009",
+      "8000001E"
+    ],
+    "signature_bsp": [
+      "00A20F12",
+      "00000000"
+    ],
+    "edx_ext": [
+      "178BFBFF",
+      "2FD3FBFF"
+    ],
+    "apic": [
+      "FEE00900",
+      "00000000"
+    ],
+    "madt_flags": [
+      "0000015E",
+      "00000001"
+    ],
+    "on_off": [
+      "0000000C",
+      "00000014"
+    ],
+    "mask_io": [
+      "00000FFF",
+      "00000002"
+    ],
+    "max_ecx": [
+      "80000023",
+      "75C237FF"
+    ],
+    "id_core": [
+      "00000000",
+      "00000100"
+    ],
+    "node_smt": [
+      "00000000",
+      "00000002"
+    ],
+    "mp_ready": [
+      "00000FFF",
+      "00000FFF"
+    ],
+    "rounds_ack": [
+      "00000001",
+      "0000000C"
+    ],
+    "done_error": [
+      "00000FFF",
+      "00000000"
+    ],
+    "group_bme": [
+      "0000011B",
+      "00000108"
+    ],
+    "rid_model": [
+      "00002B03",
+      "149C1022"
+    ],
+    "scanned_reason": [
+      "00000101",
+      "00000000"
+    ]
+  },
+  "policy": "USB B DENEGADO / SIN DMA",
+  "final": "FIN / 12 BAJAS ECAM / USB BLOQ",
+  "permissions": [],
+  "isolated": false,
+  "exclusive": false,
+  "frozen": false
+}

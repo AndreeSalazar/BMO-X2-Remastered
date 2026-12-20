@@ -9,7 +9,7 @@ from tools.amd.retirement import trace_users
 from tools.platform.platform_contract import H, PAGE
 
 from tools.amd.parked_bench import topology
-from tools.amd.topology_gate import check_branch, check_owner, check_retirement, identities, read
+from tools.amd.topology_gate import check_branch, check_owner, check_revoke, check_retirement, identities, read
 from tools.input.input_bench import verify_rejection
 
 
@@ -59,6 +59,18 @@ class TopologyTest(unittest.TestCase):
             identities(host,probe,dict(variant,ap_ids=[1]*11))
         with self.assertRaises(ValueError):
             identities(dict(host,madt_order=[0]*12),probe,variant)
+
+    def test_revoke_metal(self):
+        record = read("metal-182a99e")
+        manifest = {"ryzen_revoke":{"sha256":read("ryzen-revoke")["files"]["entry.elf"]}}
+        check_revoke(record,manifest)
+        for field in ("exclusive","isolated","frozen"):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                check_revoke(dict(record,**{field:True}),manifest)
+        for field in ("group_bme","rid_model","rounds_ack","done_error","scanned_reason"):
+            obs = dict(record["observed"],**{field:["00000000","00000000"]})
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                check_revoke(dict(record,observed=obs),manifest)
 
     def test_branch_metal(self):
         record = read("metal-65b8eb4")

@@ -5,6 +5,19 @@ de ser accesible antes del reciclaje. Diagnostico de supervisor, sin
 reciclar ni conceder permisos. Limites RX 4096 y RW 57344. Rechazar
 modelo ajeno, hoja presente, acuse ausente o viejo. USB B sigue denegado.
 
+## Resultado en metal
+
+[Foto](../../Reports/metal-182a99e.png) y [registro](../../Reports/metal-182a99e.json)
+del arranque 182a99e. Los ocho archivos del menu se cotejaron tras el
+arranque. Coinciden las filas de CPU, el grupo 11B y la identidad
+2B03 / 149C1022. Hubo 257 consultas, doce acuses y cero errores.
+La mascara BME 108 marca el puente y xHCI. No indica trafico medido.
+
+Siguiente prueba de 0.2 en el candidato integrado. Exigir el cierre de
+la ventana con los doce hilos y el servicio de entrada activo. Si falta
+un acuse, impedir la reutilizacion. Verificar por separado la entrega
+exclusiva o el aislamiento del grupo completo antes de habilitarlo.
+
 ## Ensayo en el Ryzen 5 5600X
 
 Seleccionar manualmente la opcion 6 del menu BMO. Fotografiar el panel

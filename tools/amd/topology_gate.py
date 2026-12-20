@@ -6,7 +6,7 @@ from pathlib import Path
 
 from tools.amd.amd_bench import host_check, physical
 from tools.amd.parked_bench import machine, parked, topology
-from tools.amd.retire_media import BRANCH_ELF, ELF, OWNER_ELF, expected
+from tools.amd.retire_media import BRANCH_ELF, ELF, OWNER_ELF, REVOKE_ELF, expected
 from tools.amd.group_reservation import decode
 from tools.amd.ryzen_inventory import review
 from tools.core.qmp import registers
@@ -93,6 +93,23 @@ def check_owner(record,manifest):
     return decode([int(x,16) for k in ("group_cmd","irqp_unknown","scanned_reason") for x in obs[k]])
 
 
+def check_revoke(record,manifest):
+    files = expected(True,True,True)
+    require(record["state"]=="metal" and record["profile"]=="ryzen_revoke"
+            and record["commit"]=="182a99e46d2a11f0186c27cca56570d887742d59"
+            and record["photo"]=="metal-182a99e.png"
+            and sha256((ROOT/"Reports"/record["photo"]).read_bytes())==record["photo_sha256"]
+            =="7948d6c5065c4c2c9c66594c90306c344749a25dbcb4f7f40e45a8ae128123a5"
+            and record["files_checked_after_boot"]==files==read("ryzen-revoke-menu")["files"]
+            and files[REVOKE_ELF]==manifest["ryzen_revoke"]["sha256"]==read("ryzen-revoke")["files"]["entry.elf"],
+            "procedencia ECAM 09")
+    require(record["observed"]==dict(read("metal-377bee4")["observed"],group_bme=["0000011B","00000108"],
+            rid_model=["00002B03","149C1022"],scanned_reason=["00000101","00000000"])
+            and record["final"]=="FIN / 12 BAJAS ECAM / USB BLOQ"
+            and record["policy"]=="USB B DENEGADO / SIN DMA" and record["permissions"]==[]
+            and all(record[k] is False for k in ("isolated","exclusive","frozen")),"alcance ECAM 09")
+
+
 def reference(manifest, live):
     host = read("amd-mp")["host"]
     if live:
@@ -112,6 +129,7 @@ def reference(manifest, live):
     seen = metal(manifest)
     check_branch(read("metal-65b8eb4"),manifest,seen)
     check_owner(read("metal-f80698e"),manifest)
+    check_revoke(read("metal-182a99e"),manifest)
     require(branch["members"]==seen["group"]==[branch["port"]]+[0x2b00+fn for fn in GROUPS["usb_b"]]
             and not seen["isolated"] and not seen["permissions"],"grupo B de referencia")
     return dict(madt_order=host["madt_order"], apic_ids=ids, usb_b=seen)
