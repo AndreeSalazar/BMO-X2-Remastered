@@ -11,6 +11,8 @@ An independent x86-64 operating system for the AMD Ryzen 5 5600X.</p>
   <a href="#how-a-keystroke-reaches-an-application">Architecture</a> &middot;
   <a href="#what-the-tests-prove">Evidence</a> &middot;
   <a href="#reproduce-the-results">Build and test</a> &middot;
+  <a href="Sistema/README.md">Sistema</a> &middot;
+  <a href="Actualizaciones/README.md">Actualizaciones</a> &middot;
   <a href="Doc/README.md">Documentation</a> &middot;
   <a href="REFERENCE.es.md">Referencia en castellano</a>
 </p>

@@ -166,7 +166,14 @@ def main():
                 and menu["state"]=="qemu" and menu["physical_boot_verified"] is False
                 and menu["pci_writes_after_entry"]==0 and
                 menu["screen_sha256"]==rows["usb_b"]["screen_sha256"],"menu 14")
-    print("GREEN Q35 14",len(tests),"casos. Sin concesiones. Falta foto fisica.")
+        metal = json.loads((ROOT/"Reports/metal-0e8dd33.json").read_bytes())
+        photo = ROOT/"Reports/metal-0e8dd33.png"
+        require(metal["state"]=="metal" and metal["profile"]=="usb_b" and
+                metal["photo"]==photo.name and sha256(photo.read_bytes())==metal["photo_sha256"]
+                and metal["files_checked_after_boot"]==menu["files"]
+                and metal["panel_hex"]["fase_perfil"]=="09 01","evidencia Ryzen 14")
+        print("Ryzen 14. Huellas de foto y menu cotejadas. USB B bloqueado.")
+    print("GREEN Q35 14",len(tests),"casos. Sin concesiones.")
 
 
 if __name__=="__main__":

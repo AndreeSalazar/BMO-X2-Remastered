@@ -3,8 +3,13 @@
 Seleccionar manualmente la opcion 8 de BMO-X2_R y fotografiar el panel
 completo, incluso si se detiene antes de fase 09. El menu mantiene las
 siete entradas anteriores y espera una eleccion. No se necesita cambiar
-la BIOS. El resultado fisico queda pendiente hasta cotejar la foto y
-las huellas del medio tras el arranque.
+la BIOS. Se cotejaron la [foto del Ryzen](../../Reports/metal-0e8dd33.png)
+y las [huellas del medio](../../Reports/metal-0e8dd33.json) tras un arranque.
+Fase 09, perfil 01. El hardware anuncia ocho segmentos, con uno seleccionado.
+EN y BASES en cero indican que la traduccion estaba deshabilitada y
+no se observaron bases activas. CHK 11B confirma ambos recorridos.
+BME 108 y ACS 11B impiden dar por aislada la rama. BMO concedio cero
+permisos DMA. Esto no demuestra que todo el hardware estuviera inactivo.
 
 ## Alcance
 

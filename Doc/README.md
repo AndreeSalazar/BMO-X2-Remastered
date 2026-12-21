@@ -4,6 +4,9 @@
 
 ## Por donde empezar
 
+- [Sistema](../Sistema/README.md) para abrir el escritorio o DOOM en QEMU.
+- [Actualizaciones](../Actualizaciones/README.md) para consultar la ultima prueba fisica y los requisitos pendientes.
+
 [Plan de maduracion, limpieza y versiones con SUPER GRAFO](Arquitectura/MADURACION.md)
 
 1. Revisar la [evidencia del Ryzen](Metal/SONDA-RUST.md). La foto
