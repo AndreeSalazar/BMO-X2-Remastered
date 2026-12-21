@@ -33,7 +33,10 @@
 
 section .domain progbits alloc write align=4096
 devices:
-%ifdef INPUT_BRIDGE
+%ifdef INPUT_PROBE13
+ryzen_dte:
+    %assign device_slots 4608
+%elifdef INPUT_BRIDGE
     %assign device_slots 512
 %else
     %assign device_slots 128

@@ -2,8 +2,10 @@
 bits 64
 default rel
 %define INPUT_PAIR 1
-; Unicamente el perfil de puente Q35 tiene cuatro paginas de DTE.
-%ifdef INPUT_BRIDGE
+; La 13 reserva 36 paginas. Q35 directo solo publica la primera.
+%ifdef INPUT_PROBE13
+    %define DTE_EXTRA 35
+%elifdef INPUT_BRIDGE
     %define DTE_EXTRA 3
 %else
     %define DTE_EXTRA 0

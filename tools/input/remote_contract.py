@@ -3,6 +3,8 @@ from tools.platform.platform_contract import require
 
 
 def check(l,sequence):
+    if "ryzen_dte" in l:
+        check_reserve(l,sequence)
     root,ready,done = (l["remote_"+name] for name in ("root","ready","done"))
     require(root==l["resume_end"] and root%8==0 and ready==root+8 and done==root+12
             and done+4==l["state_end"],"estado MP")
@@ -42,3 +44,24 @@ def check(l,sequence):
     sequence("remote_close.wait",["pause","cmp dword ptr [rdi], 0xfff",("je","remote_close.seal"),
         ("loop","remote_close.wait"),("jmp","domain_stop")],"remote_close.seal")
     sequence("remote_close.seal",["or byte ptr [rdi + 1], 0x10",("jmp","ledger_close")],"critical_end")
+
+
+def check_reserve(l,sequence):
+    # El tamano en los bits bajos de la base publicada debe seguir en cero.
+    # No exponer el resto de la reserva al IOMMU ni al lector.
+    sequence("domain_launch",[
+        ("cmp","byte ptr {}, 3",l["spin_probe"]),("jne","prepare_client"),
+        ("cmp","qword ptr {}, 0x10003",l["domain_handle"]),("jne","domain_stop"),
+        ("cmp","qword ptr {}, 0",0xc018),("jne","domain_stop"),
+        "lea rax, [r14 + 0x10000]",("mov","qword ptr {}, rax",0xc000),
+        ("cmp","qword ptr {}, rax",0xc000),("jne","domain_stop")])
+    pt = l["client_pt"]
+    sequence("map_reader",[
+        ("lea","rdi, {}",pt+24),"xor eax, eax","mov ecx, 6",bytes.fromhex("f348ab"),
+        "mov rax, cr3","lea rdx, [rax + 0x31005]",("mov","qword ptr {}, rdx",pt),
+        "add rdx, 0x1002","bts rdx, 0x3f",("mov","qword ptr {}, rdx",pt+16),"mov cr3, rax"])
+    sequence("domain_ready",[
+        ("mov","qword ptr {}, 0",pt),"lea rax, [r14 + 0xc005]",("mov","qword ptr {}, rax",pt+24),
+        "lea rax, [r14 + 0xe005]",("mov","qword ptr {}, rax",pt+32),"add rax, 0x27002",
+        ("cmp","byte ptr {}, 1",l["generation"]),("je","domain_ready.first"),
+        "add rax, 0x3000"],"domain_ready.first")

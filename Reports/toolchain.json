@@ -76,6 +76,7 @@
     "typing_bench": "tools.input.typing_bench",
     "usb11": "tools.input.usb11",
     "usb12": "tools.input.usb12",
+    "usb13": "tools.input.usb13",
     "metal_bench": "tools.metal.metal_bench",
     "metal_host": "tools.metal.metal_host",
     "metal_status": "tools.metal.metal_status",
@@ -871,6 +872,9 @@
     "tools.input.test_usb12": [
       "tools.input.usb12"
     ],
+    "tools.input.test_usb13": [
+      "tools.input.usb13"
+    ],
     "tools.input.text_fonts": [
       "tools.platform.platform_contract"
     ],
@@ -911,6 +915,12 @@
       "tools.platform.dte_plan",
       "tools.platform.platform_contract"
     ],
+    "tools.input.usb13": [
+      "tools.amd.ryzen_inventory",
+      "tools.input.usb12",
+      "tools.platform.dte_plan",
+      "tools.platform.platform_contract"
+    ],
     "tools.input.usb_bench": [
       "tools.core.domain_contract",
       "tools.core.qmp",
@@ -947,6 +957,7 @@
       "tools.amd.topology_gate",
       "tools.input.usb11",
       "tools.input.usb12",
+      "tools.input.usb13",
       "tools.platform.platform_contract"
     ],
     "tools.metal.quarantine_bench": [
@@ -1678,8 +1689,10 @@
     "tools.amd.frame_bands_smp",
     "tools.doom.doom_ac97_stress",
     "tools.input.test_usb12",
-    "tools.metal.metal_status",
-    "tools.doom.doom_ac97_stress_test"
+    "tools.input.usb13",
+    "tools.doom.doom_ac97_stress_test",
+    "tools.input.test_usb13",
+    "tools.metal.metal_status"
   ],
   "profiles": {
     "platform": {
@@ -1793,6 +1806,48 @@
       "elf_sha256": "b4d463963ce69b05d8a793e50899e391394812749d9ce29968d30a213ae3d9f4",
       "reports": [
         "Reports/usb12.json"
+      ]
+    },
+    "usb13": {
+      "sources": [
+        "kernel/boot/limine.conf",
+        "kernel/cpu/amd/ryzen_5_5600x/topology/parked.inc",
+        "kernel/cpu/early_tables.inc",
+        "kernel/entry/limine.inc",
+        "kernel/entry/q35.inc",
+        "kernel/entry/requests.inc",
+        "kernel/input/acpi.inc",
+        "kernel/input/boot.asm",
+        "kernel/input/boot.ld",
+        "kernel/input/clock.inc",
+        "kernel/input/gate.inc",
+        "kernel/input/irq.inc",
+        "kernel/input/lifetime.inc",
+        "kernel/input/pci.inc",
+        "kernel/input/queue.inc",
+        "kernel/input/rebuild.inc",
+        "kernel/input/remote.inc",
+        "kernel/input/reset.inc",
+        "kernel/input/schedule.inc",
+        "kernel/input/state.inc",
+        "kernel/input/transfer.inc",
+        "kernel/memory/boot_stack.inc",
+        "kernel/memory/domain.inc",
+        "kernel/memory/paging_root.inc",
+        "kernel/time/device_irq.inc",
+        "ring3/drivers/contract.rs",
+        "ring3/drivers/usb-hid-boot/src/lib.rs",
+        "ring3/drivers/xhci/rings.rs",
+        "ring3/drivers/xhci/service.rs",
+        "ring3/input/call.rs",
+        "ring3/input/client.ld",
+        "ring3/input/driver.rs",
+        "ring3/input/reader.rs"
+      ],
+      "sites": "kernel/input/usb13-sites.json",
+      "elf_sha256": "7d1afc108829059ea36a0bfae2c7ab31980a44b0c8289a29ac7ffdae792c3d49",
+      "reports": [
+        "Reports/usb13.json"
       ]
     },
     "input_pair": {
@@ -2891,6 +2946,10 @@
     ],
     [
       "usb12",
+      "--review"
+    ],
+    [
+      "usb13",
       "--review"
     ],
     [

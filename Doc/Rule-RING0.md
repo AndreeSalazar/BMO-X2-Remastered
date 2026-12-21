@@ -627,6 +627,7 @@ Capstone por si solos no prueban esos invariantes.
 | Datos solo en ryzen_rust (04) y ryzen_recovery (05) en QEMU y Ryzen de referencia | 94,208 B |
 | Datos solo en input_bridge Q35 y variantes unified y parked con un puerto, incluidas cuatro paginas DTE | 69,632 B |
 | Datos solo en usb_b para preparar DTE privadas sin publicarlas | 180,224 B |
+| Datos solo en usb13 Q35 con reserva DTE para el Ryzen 5 5600X cotejado | 200,704 B |
 | Referencia historica ryzen_probe, sin autorizacion para nuevos perfiles | 151,552 B |
 | Modulo normal | 2,048 B |
 | Entrada | 512 B |
@@ -637,6 +638,11 @@ de 1000 lineas se aplica por defecto a cada fuente, incluidas herramientas.
 Solo se admite una excepcion por ruta exacta con justificacion y evidencia.
 No existe un segundo limite de lineas para esa excepcion. Siguen vigentes
 todos los limites binarios, permisos y controles de recursos.
+En [usb13](Metal/SONDA-13.md) el crecimiento autorizado se limita a 35
+paginas de DTE sobre usb12. Exigir 14 RID de las dos ramas cotejadas,
+ocho segmentos modelados y 36 paginas en total para la tabla. Solo la
+primera pagina se publica en Q35. La segmentacion fisica sigue pendiente.
+La excepcion no autoriza otro modelo ni otra imagen.
 La reserva ordinaria incluye los 12 KiB bajo autoridad de AMD-Vi en Q35.
 La excepcion autorizada para input_bridge suma 12 KiB exclusivamente
 para cubrir los RID hasta 511. En esa imagen la cola sigue en 15, las

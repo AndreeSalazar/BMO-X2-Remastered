@@ -93,6 +93,12 @@ def main():
     require(probe["physical"]==physical(manifest) and probe["metal"] is False and
             probe["image_sha256"]==manifest["usb12"]["image_sha256"],"perfil 12")
     print("12 solo Q35. Once AP y BSP en la primera retirada. Sin entrega fisica.")
+    from tools.input.usb13 import reservation
+    reserve = read("usb13")
+    require(reserve["reservation"]==reservation(manifest) and reserve["metal"] is False and
+            reserve["permissions_metal"]==[] and reserve["profile"]=="usb13" and
+            reserve["image_sha256"]==manifest["usb13"]["image_sha256"],"perfil 13")
+    print("13 solo Q35. 196 KiB de datos, 144 KiB para DTE. Segmentacion fisica sin validar.")
     if not local["remote_ack_verified"]:
         print("Falta acuse remoto con el driver en el candidato fisico.")
     if not usb["isolated"]:
@@ -102,7 +108,7 @@ def main():
     # No hay verificador de instalacion para una sonda integrada 0.2.
     # Ni un JSON editado ni el exito en QEMU pueden autorizar escritura.
     print("ROJO 0.2. Falta verificar el candidato con control del grupo USB B.")
-    print("Conservar la EFI actual. No instalar unified, parked ni quarantine.")
+    print("Conservar la EFI actual. No instalar usb13, unified, parked ni quarantine.")
     raise SystemExit(2)
 
 

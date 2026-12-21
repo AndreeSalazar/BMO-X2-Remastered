@@ -49,7 +49,9 @@ def resume_map(role,blob,end):
 def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False, live=False, apps=False,
              apps_recovery=False, apps_doom_preview=False, live_surface=False, apps_surface_ipc=False,
              apps_surface_rows=False, live_doom_input=False, live_text=False, live_cabina=False, cabina_theme="neon", cabina_hardware=False, cabina_tabs=False,
-             cabina_audio=None, cabina_delegate=None, text_atlas=None, night=False, graphite_atlas=None, desktop_session=None, session_cursor=None, probe11=False, probe12=False):
+             cabina_audio=None, cabina_delegate=None, text_atlas=None, night=False, graphite_atlas=None, desktop_session=None, session_cursor=None, probe11=False, probe12=False, probe13=False):
+    if probe13:
+        probe12 = True
     if probe12:
         probe11 = True
     if probe11:
@@ -156,6 +158,8 @@ def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False
     obj=folder/"kernel.o"
     if probe11:
         limits.extend(("-DINPUT_PARKED=1","-DINPUT_PROBE11=1"))
+    if probe13:
+        limits.append("-DINPUT_PROBE13=1")
     if probe12:
         limits.append("-DINPUT_PROBE12=1")
     if parked:
@@ -204,7 +208,8 @@ def dependencies(folder):
 
 
 def variants(image,labels):
-    extra = 3 if "bridge_selector" in labels else 0
+    bridge = "bridge_selector" in labels
+    extra = 35 if "ryzen_dte" in labels else 3 if bridge else 0
     unified = "service_gate" in labels
     def patch(pos,before,after):
         require(len(before)==len(after) and image[pos:pos+len(before)]==before,"mutacion inesperada")
@@ -256,8 +261,8 @@ def variants(image,labels):
     # Controles de corrupcion locales, nunca escrituras sobre el firmware.
     inventory=image[aux("find_usb"):aux("check_ivrs")]
     # En puente alterar solo la cota superior del rango esperado.
-    rid=bytes.fromhex("0300010004ff0100" if extra else "0fb6c74189c4")
-    if extra:
+    rid=bytes.fromhex("0300010004ff0100" if bridge else "0fb6c74189c4")
+    if bridge:
         inventory=image[aux("find_usb"):aux("check_windows")]
     require(inventory.count(rid)==1,"origen del RID")
     rsdp=PAGE+labels["rsdp_response"]-24
@@ -331,7 +336,7 @@ def variants(image,labels):
         data = crash(ud)
         return data[:pos]+b"\xb8"+struct.pack("<I",value)+data[pos+5:]
     controls = dict(dma_pending=pci_reply(-5,1<<21), lost_cap=pci_reply(-18,0xff))
-    if extra:
+    if bridge:
         # Solo en la sonda, sustituir la lectura de la ventana por una
         # apertura que termina antes del BAR. Mantener las ramas reales.
         read_window = labels["bridge_route"]+4
@@ -356,7 +361,7 @@ def variants(image,labels):
                 no_rsdp=patch(rsdp,b"C",b"B"),
                 bad_sum=patch(aux("table_sum"),bytes.fromhex("31c0"),bytes.fromhex("b001")),
                 bad_span=patch(aux("inventory.scan"),bytes.fromhex("488b03"),bytes.fromhex("31c090")),
-                bad_rid=patch(aux("find_usb")+inventory.index(rid),rid,bytes.fromhex("0300010004fe0100" if extra else "41bc7f000000")),
+                bad_rid=patch(aux("find_usb")+inventory.index(rid),rid,bytes.fromhex("0300010004fe0100" if bridge else "41bc7f000000")),
                 alias_mmio=patch(aux("check_windows.window"),bytes.fromhex("488b04ee"),bytes.fromhex("488b0690")),
                 bad_resume=bytes(bad),preempt=bytes(pressure),lost_slice=bytes(rescue),
                 cancel_equal=patch(PAGE+at,read,boundary),
@@ -507,7 +512,7 @@ def check_inventory_and_cleanup(ops, labels):
              "reset_only.ready")
     sequence("reset_only.ready", [("mov","qword ptr {}, 0x20007",labels["domain_handle"])])
     unified = "service_gate" in labels
-    aux_frame = 29 if unified else 25 if "bridge_selector" in labels else 22
+    aux_frame = 57 if "ryzen_dte" in labels else 29 if unified else 25 if "bridge_selector" in labels else 22
     extent = (aux_frame+1)*PAGE
     if unified:
         from tools.services.unified_contract import check_mapping
@@ -581,7 +586,11 @@ def check_inventory_and_cleanup(ops, labels):
 
 def analyze(image,clients,labels,deps,*,live_text=False):
     bridge = "bridge_selector" in labels
-    extra = 3 if bridge else 0
+    reserve = "ryzen_dte" in labels
+    if reserve:
+        require("remote_start" in labels and not bridge and "service_gate" not in labels and
+                labels["ryzen_dte"]==labels["devices"],"reserva exclusiva 13")
+    extra = 35 if reserve else 3 if bridge else 0
     unified = "service_gate" in labels
     apps = "service_view" in labels
     pool = 19 if apps else 4 if unified else 0
@@ -862,7 +871,7 @@ def analyze(image,clients,labels,deps,*,live_text=False):
         pos=PAGE+a if a<PAGE else (13+extra+pool)*PAGE+a-(22+extra+pool)*PAGE
         modules[name]=dict(source="kernel/"+path,binary="entry.elf",offset=a,bytes=b-a,
                            sha256=sha256(image[pos:pos+b-a]),purpose=purpose,negative=negative,
-                           evidence="Reports/usb12.json" if remote else "Reports/usb11.json" if "find_usb.sibling" in labels else "Reports/parked.json" if parked else "Reports/unified.json" if unified else "Reports/input-bridge.json" if bridge else "Reports/input.json",allowed=sorted({i.mnemonic for i in ops if a<=i.address<b}))
+                           evidence="Reports/usb13.json" if reserve else "Reports/usb12.json" if remote else "Reports/usb11.json" if "find_usb.sibling" in labels else "Reports/parked.json" if parked else "Reports/unified.json" if unified else "Reports/input-bridge.json" if bridge else "Reports/input.json",allowed=sorted({i.mnemonic for i in ops if a<=i.address<b}))
     require(sum(m["bytes"] for m in modules.values())==size+aux,"modulos")
     require(not live_text or (live and not apps),"mapa de texto solo para el escritorio directo")
     if live:
@@ -901,4 +910,4 @@ def analyze(image,clients,labels,deps,*,live_text=False):
     data=(listing+"\n").encode("ascii")
     return dict(image_sha256=sha256(image),bytes=size+aux,critical_bytes=size,data_bytes=(14+extra)*PAGE,
                 clients={n:dict(bytes=len(x),sha256=sha256(x)) for n,x in clients.items()},
-                modules=modules,sites="kernel/input/usb12-sites.json" if remote else "kernel/input/usb11-sites.json" if "find_usb.sibling" in labels else "kernel/apps/sites.json" if apps else "kernel/live/sites.json" if live else "kernel/cpu/amd/ryzen_5_5600x/contracts/parked-sites.json" if parked else "kernel/unified/sites.json" if unified else "kernel/input/bridge-sites.json" if bridge else "kernel/input/sites.json",sites_sha256=sha256(data)),data
+                modules=modules,sites="kernel/input/usb13-sites.json" if reserve else "kernel/input/usb12-sites.json" if remote else "kernel/input/usb11-sites.json" if "find_usb.sibling" in labels else "kernel/apps/sites.json" if apps else "kernel/live/sites.json" if live else "kernel/cpu/amd/ryzen_5_5600x/contracts/parked-sites.json" if parked else "kernel/unified/sites.json" if unified else "kernel/input/bridge-sites.json" if bridge else "kernel/input/sites.json",sites_sha256=sha256(data)),data

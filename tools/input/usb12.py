@@ -63,6 +63,8 @@ def sample(m,c,l,name):
         path = c/f"read{off}.bin"
         m.command("pmemsave",val=base+off,size=size,filename=path.name)
         return path.read_bytes()
+    if "ryzen_dte" in l:
+        read(l["devices"],36*PAGE)
     pa,ready,done = struct.unpack("<QII",read(l["remote_root"],16))
     require(pa==root and ready==4095,"raiz publicada")
     if name in CLOSE or name in MISSING:
@@ -70,7 +72,7 @@ def sample(m,c,l,name):
                     f'RIP={H+l["remote_ap.halt"]+1:016x}' in r for r in regs[1:]),"parada AP")
         if name in MISSING:
             require("HLT=1" in regs[0] and done==MISSING[name] and
-                    not any(read(11*PAGE+24,48)+read(17*PAGE,PAGE)),"reciclaje sin acuse")
+                    not any(read(11*PAGE+24,48)+read(l["io_pt"],PAGE)),"reciclaje sin acuse")
         else:
             require(done==8191,"barrera incompleta")
     else:
@@ -143,22 +145,32 @@ def physical(manifest):
                 handoff=exercise_handoff(tuple(group)))
 
 
-def build(folder,manifest):
-    pin = manifest["usb12"]
+def build(folder,manifest,reserve=False):
+    profile = "usb13" if reserve else "usb12"
+    pin = manifest[profile]
     for n in ("first","second"):
         dest = folder/n
         dest.mkdir()
-        image,clients,l = assemble(dest,probe12=True)
+        image,clients,l = assemble(dest,probe12=True,probe13=reserve)
         deps = dependencies(dest)
         contract,listing = analyze(image,clients,l,deps)
-        require(contract==pin and listing==(ROOT/pin["sites"]).read_bytes(),"contrato 12")
+        require(contract==pin and listing==(ROOT/pin["sites"]).read_bytes(),"contrato "+profile)
     require(pin["clients"]==manifest["input_pair"]["clients"] and pin["bytes"]<=8192 and
-            pin["critical_bytes"]<=4096 and pin["data_bytes"]==57344,"cuota o clientes")
+            pin["critical_bytes"]<=4096 and pin["data_bytes"]==(200704 if reserve else 57344),"cuota o clientes")
     tests = variants(image,l)
     require(all(m["negative"] in tests for m in pin["modules"].values()),"negativos")
     changes = [l[k]+PAGE+int(k in ("remote_start","remote_close","remote_ap.flush","remote_start.next")) for k in ("remote_start","remote_start.next","remote_start.wait",
         "remote_ap","remote_ap.flush","remote_ap.ack","remote_close","remote_close.wait",
         "remote_close.seal","remote_done","channel_close","mp_response")]
+    if reserve:
+        # Longitud de carga, inicio y fin de cada uno de los ocho segmentos.
+        changes += [64+3*56+32,64+3*56+40,PAGE+l["domain_launch"]+43,
+                    PAGE+l["map_reader"]+23,PAGE+l["domain_ready"]+41]
+        for page in (0,7,30,31,32,33,34,35,36):
+            if page:
+                changes.append((7+page)*PAGE-1)
+            if page<36:
+                changes.append((7+page)*PAGE)
     for pos in changes:
         bad = bytearray(image)
         bad[pos] ^= 1
@@ -168,8 +180,8 @@ def build(folder,manifest):
             continue
         raise ValueError("mutacion aceptada "+str(pos))
     files = {"limine.conf":deps["kernel/boot/limine.conf"],"EFI/BOOT/BOOTX64.EFI":manifest["bootloader"]["efi_sha256"]}
-    return dict(profile="usb12",state="qemu",metal=False,frozen=False,permissions_metal=[],
-                physical=physical(manifest),clients=pin["clients"],image_sha256=sha256(image),
+    return dict(profile=profile,state="qemu",metal=False,frozen=False,permissions_metal=[],
+                physical=lab.physical_limits(manifest) if reserve else physical(manifest),clients=pin["clients"],image_sha256=sha256(image),
                 code_bytes=pin["bytes"],critical_bytes=pin["critical_bytes"],data_bytes=pin["data_bytes"],
                 mutations=len(changes),files=files,first_close=list(CLOSE),cases={}),l,tests
 
@@ -205,7 +217,7 @@ def audit(case,name,blob,l,row,files):
         sample_row = json.loads((case/"sample.json").read_bytes())
         require(sample_row=={k:row[k] for k in ("debug","ready","done","shared_root")} and
                 (case/f"read{11*PAGE+24}.bin").read_bytes()==bytes(48)
-                and (case/f"read{17*PAGE}.bin").read_bytes()==bytes(PAGE),"hojas tras perdida")
+                and (case/f"read{l['io_pt']}.bin").read_bytes()==bytes(PAGE),"hojas tras perdida")
     root,ready,done = struct.unpack("<QII",(case/f'read{l["remote_root"]}.bin').read_bytes())
     require(root and not root%PAGE and (ready,done)==(row["ready"],row["done"]),"mascaras")
     if name in MISSING:
@@ -215,31 +227,35 @@ def audit(case,name,blob,l,row,files):
         verify_order(trace,"reader_dma",dict(completion=completion,invalidations=1))
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def run_probe(profile,report_file,description,prepare,check_case):
+    parser = argparse.ArgumentParser(description=description)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--review",action="store_true")
     mode.add_argument("--record",action="store_true")
     parser.add_argument("--review-run",type=Path)
     args = parser.parse_args()
     require(not (args.review and args.review_run),"modos")
-    folder = Path(tempfile.mkdtemp(prefix="usb12-",dir=ROOT/"build/host"))
+    folder = Path(tempfile.mkdtemp(prefix=profile+"-",dir=ROOT/"build/host"))
     print(folder,flush=True)
-    report,l,tests = build(folder,json.loads((ROOT/"kernel/manifest.json").read_bytes()))
+    report,l,tests = prepare(folder,json.loads((ROOT/"kernel/manifest.json").read_bytes()))
     original = json.loads((ROOT/"Reports/input.json").read_bytes())["cases"]
     for name,blob in tests.items():
         row = expected(name,blob,original)
         if not args.review:
             if not args.review_run:
                 execute(folder,name,blob,l)
-            audit((args.review_run or folder)/name,name,blob,l,row,report["files"])
+            check_case((args.review_run or folder)/name,name,blob,l,row,report["files"])
         report["cases"][name] = row
     if args.review:
-        require(json.loads(REPORT.read_bytes())==report,"informe 12")
+        require(json.loads(report_file.read_bytes())==report,"informe "+profile)
     else:
-        target = REPORT if args.record else folder/"report.json"
+        target = report_file if args.record else folder/"report.json"
         target.write_text(json.dumps(report,indent=2)+"\n","ascii",newline="\n")
-    print("USB 12 Q35",len(tests),"casos.",len(CLOSE),"barreras. ROJO METAL. No instalar.")
+    print(profile,"Q35",len(tests),"casos.",len(CLOSE),"barreras. ROJO METAL. No instalar.")
+
+
+def main():
+    run_probe("usb12",REPORT,__doc__,build,audit)
 
 
 if __name__=="__main__":

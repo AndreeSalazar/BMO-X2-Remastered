@@ -17,8 +17,10 @@
   revocables. El ABI carece de root, permiso global y bypass por identidad.
 - Presupuesto: codigo <= 8192 bytes y datos <= 57344 bytes. Un modulo <= 2048
   bytes salvo la entrada, <= 512. Crecer exige decision del propietario y medida.
-  Unica excepcion de datos autorizada para input_bridge en Q35, 69632 bytes
-  por las tres paginas DTE adicionales. input_pair conserva 57344 bytes.
+  input_bridge en Q35 admite 69632 bytes por las tres paginas DTE adicionales.
+  Solo usb13 admite 200704 bytes de datos por las 35 paginas DTE adicionales
+  del inventario Ryzen 5 5600X. Ver Doc/Metal/SONDA-13.md. La excepcion no
+  habilita DMA fisico. input_pair, usb11 y usb12 conservan 57344 bytes.
 - NASM 3.02 ensambla. Python y Capstone verifican el binario. El verificador no
   confia en la fuente: lee los bytes y rechaza instrucciones fuera del contrato.
 - Cada modulo declara fuente, binario, hash, bytes, instrucciones permitidas,

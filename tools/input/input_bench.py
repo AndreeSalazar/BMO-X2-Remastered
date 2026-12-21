@@ -173,7 +173,7 @@ def observe(m,case,proc,name,labels):
         require(debug()==REJECT[name] and "HLT=1" in regs(),f"{name}: rechazo inesperado {debug()}")
         return dict(debug=debug(),authorized=False,**rejected_pci(m,name))
     base=int(re.search(r"CR3=([0-9a-fA-F]+)",regs())[1],16)-5*PAGE
-    extra=3 if "bridge_selector" in labels else 0
+    extra=35 if "ryzen_dte" in labels else 3 if "bridge_selector" in labels else 0
     require(0<base<=0xfffe9000-(extra+4*int("service_gate" in labels))*PAGE and not base%PAGE,"CR3 invalido")
 
     def page(n):
@@ -207,7 +207,7 @@ def observe(m,case,proc,name,labels):
         wait(lambda: debug().endswith("Z"),"parada antes de publicar USB")
     hardware=inventory(m,case,field,page,retired or name=="no_receipt")
 
-    require(("group" in hardware)==bool(extra),"perfil de aislamiento")
+    require(("group" in hardware)==("bridge_selector" in labels),"perfil de aislamiento")
 
     def stopped(frames):
         tail, marker = BLOCKED[name]

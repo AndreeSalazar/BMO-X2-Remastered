@@ -116,7 +116,11 @@ idt:
 %assign n 0
 %macro gate 2
 %if n == 39 || (n >= 41 && n <= 43) || n == 47 || n == 48 || n == 49 || n == 63
-%ifdef INPUT_APPS
+%ifdef INPUT_PROBE13
+    dw %1-aux_begin+(AUX_FRAME-48)*PAGE,8
+    db %2,0x8e
+    dw 0x8003
+%elifdef INPUT_APPS
     dw %1-aux_begin+(AUX_FRAME-32)*PAGE,8
     db %2,0x8e
     dw 0x8002

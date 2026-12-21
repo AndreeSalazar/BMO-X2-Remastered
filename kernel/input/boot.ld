@@ -57,7 +57,7 @@ SECTIONS {
     .commands ALIGN(4096) : { *(.commands) } :domain
     .domain ALIGN(4096) : { *(.domain) } :domain
     .reader ALIGN(4096) : { *(.reader) } :reader
-    ASSERT(. == _start + 22 * 4096 || . == _start + 25 * 4096 || . == _start + 29 * 4096 || . == _start + 41 * 4096, "reserva")
+    ASSERT(. == _start + 22 * 4096 || . == _start + 25 * 4096 || . == _start + 29 * 4096 || . == _start + 41 * 4096 || . == _start + 57 * 4096, "reserva")
     .aux ALIGN(4096) : SUBALIGN(1) { *(.aux) } :aux
     ASSERT(SIZEOF(.aux) <= 4096, "auxiliar")
     /DISCARD/ : { *(.comment) *(.note*) }
