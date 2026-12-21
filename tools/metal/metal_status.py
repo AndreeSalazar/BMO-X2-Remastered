@@ -88,8 +88,13 @@ def main():
     require(read("usb11")["physical"]==limits,"perfil USB 11 desactualizado")
     print("11 solo Q35. RID",hex(limits["rid"]),"fuera de",limits["covered_rids"],"entradas.",
           "Modelo minimo del grupo",min(limits["group_dte_bytes"].values())//1024,"KiB. No instalar.")
+    from tools.input.usb12 import physical
+    probe = read("usb12")
+    require(probe["physical"]==physical(manifest) and probe["metal"] is False and
+            probe["image_sha256"]==manifest["usb12"]["image_sha256"],"perfil 12")
+    print("12 solo Q35. Once AP y BSP en la primera retirada. Sin entrega fisica.")
     if not local["remote_ack_verified"]:
-        print("Falta acuse remoto en el candidato con servicio USB activo.")
+        print("Falta acuse remoto con el driver en el candidato fisico.")
     if not usb["isolated"]:
         print("Falta demostrar aislamiento o concesion exclusiva del grupo.")
     for name in data["blockers"]:

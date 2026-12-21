@@ -109,6 +109,9 @@ retire_driver:
     jmp domain_fault
 
 channel_close:
+%ifdef INPUT_PROBE12
+    jmp remote_close
+%endif
     hot_base
 %ifdef INPUT_UNIFIED
     ; Solo despues del retiro de DMA. No borrar la cuarentena.

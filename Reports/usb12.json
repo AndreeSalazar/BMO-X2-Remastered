@@ -1,0 +1,678 @@
+{
+  "profile": "usb12",
+  "state": "qemu",
+  "metal": false,
+  "frozen": false,
+  "permissions_metal": [],
+  "physical": {
+    "rid": 11011,
+    "covered_rids": 128,
+    "group": [
+      65,
+      11008,
+      11009,
+      11011,
+      11012
+    ],
+    "bme": "00000108",
+    "group_dte_bytes": {
+      "1": 356352,
+      "2": 360448,
+      "4": 368640,
+      "8": 122880
+    },
+    "host_model_bytes": 147456,
+    "exclusive": false,
+    "installable": false,
+    "hypothetical": {
+      "1": {
+        "bus": 1,
+        "dte_bytes": 12288,
+        "total_bytes": 65536
+      },
+      "2": {
+        "bus": 128,
+        "dte_bytes": 8192,
+        "total_bytes": 61440
+      },
+      "4": {
+        "bus": 64,
+        "dte_bytes": 16384,
+        "total_bytes": 69632
+      },
+      "8": {
+        "bus": 32,
+        "dte_bytes": 32768,
+        "total_bytes": 86016
+      }
+    },
+    "other_bytes": 53248,
+    "segment_support_verified": false,
+    "handoff": {
+      "scope": "host",
+      "members": [
+        65,
+        11008,
+        11009,
+        11011,
+        11012
+      ],
+      "member_rejections": 55,
+      "incomplete_masks": 4095,
+      "service_rejections": 8,
+      "permissions": [],
+      "exclusive_metal": false
+    }
+  },
+  "clients": {
+    "driver": {
+      "bytes": 6440,
+      "sha256": "f340bbab4e36f3262b203d630391a78f8d52c0b6b1a163e4297dbbed0ff49305"
+    },
+    "reader": {
+      "bytes": 1032,
+      "sha256": "845181085709ab0c65185d26b3da2eee101ed85136cf61195f4002cf7ef0ace6"
+    }
+  },
+  "image_sha256": "b4d463963ce69b05d8a793e50899e391394812749d9ce29968d30a213ae3d9f4",
+  "code_bytes": 8171,
+  "critical_bytes": 4094,
+  "data_bytes": 57344,
+  "mutations": 12,
+  "files": {
+    "limine.conf": "5b905e12c9b8c90fbde8983648552d2d8fa03ff0bd38aa8805c47c7403357c28",
+    "EFI/BOOT/BOOTX64.EFI": "fd626947031dda41f0c2f972c17d0efa8d703a4ca8098dbf10b9af55da564c68"
+  },
+  "first_close": [
+    "restart",
+    "reader_dma",
+    "driver_spin",
+    "reader_mmio",
+    "reader_kernel",
+    "reader_spin",
+    "stale_dma",
+    "no_receipt",
+    "stale_reopen",
+    "stale_final",
+    "reader_twice",
+    "dma_pending",
+    "combined",
+    "changed_model",
+    "busy",
+    "new_sibling"
+  ],
+  "cases": {
+    "restart": {
+      "image_sha256": "9d2e2fc907946b24886b97604122ca254ce30c7fec3ef94d491e2e2f38b00f99",
+      "command": [
+        1026,
+        6,
+        1024,
+        1026,
+        6
+      ],
+      "debug": "KQR",
+      "reader_words": 13,
+      "reader_digest": "a2c7f73d11b2b3b451df43ab2c1d81db8896ee8c85f92c67ab6d29f27b7f4412",
+      "seed": null,
+      "received": 11,
+      "invalidations": 2,
+      "cancelled": 1,
+      "rejected_dma": [],
+      "controller_recoveries": 0,
+      "receipt": [
+        96,
+        0
+      ],
+      "ready": 4095,
+      "done": 8191,
+      "shared_root": true
+    },
+    "reader_dma": {
+      "image_sha256": "e8d422fed507b5bd5f141a54faa113437d1d4135df82706c412aa325a8aaf77d",
+      "command": [
+        1026,
+        6,
+        1024
+      ],
+      "debug": "KPZ",
+      "invalidations": 1,
+      "handles": 0,
+      "user_leaves": 0,
+      "dma_leaves": 0,
+      "rejected_dma": [],
+      "receipt": [
+        64,
+        0
+      ],
+      "ready": 4095,
+      "done": 8191,
+      "shared_root": true
+    },
+    "driver_spin": {
+      "image_sha256": "75443fa9a0ab1d88c0881ca840e2d223c90ff288d0e3950a8079775b45760db3",
+      "command": [
+        1026,
+        6,
+        1024,
+        1026,
+        1024
+      ],
+      "debug": "KFQZ",
+      "invalidations": 1,
+      "handles": 0,
+      "user_leaves": 0,
+      "dma_leaves": 0,
+      "rejected_dma": [],
+      "receipt": [
+        64,
+        0
+      ],
+      "ready": 4095,
+      "done": 8191,
+      "shared_root": true
+    },
+    "reader_mmio": {
+      "image_sha256": "0cd624bc551817a76a6f8051e7c079187b1488eaec757b72b66eee5bc4aaa4ce",
+      "command": [
+        1026,
+        6,
+        1024
+      ],
+      "debug": "KPZ",
+      "invalidations": 1,
+      "handles": 0,
+      "user_leaves": 0,
+      "dma_leaves": 0,
+      "rejected_dma": [],
+      "receipt": [
+        64,
+        0
+      ],
+      "ready": 4095,
+      "done": 8191,
+      "shared_root": true
+    },
+    "reader_kernel": {
+      "image_sha256": "fe0f7cb95f9dd1d3ac14ec44e6927b5b6903f16060e6248d0765949af0e75098",
+      "command": [
+        1026,
+        6,
+        1024
+      ],
+      "debug": "KPZ",
+      "invalidations": 1,
+      "handles": 0,
+      "user_leaves": 0,
+      "dma_leaves": 0,
+      "rejected_dma": [],
+      "receipt": [
+        64,
+        0
+      ],
+      "ready": 4095,
+      "done": 8191,
+      "shared_root": true
+    },
+    "reader_spin": {
+      "image_sha256": "00c29fd2e2e795967c28021cbb5c7bd361ab4ad69678db845f4953bdca56be3d",
+      "command": [
+        1026,
+        6,
+        1024
+      ],
+      "debug": "KZ",
+      "invalidations": 1,
+      "handles": 0,
+      "user_leaves": 0,
+      "dma_leaves": 0,
+      "rejected_dma": [],
+      "receipt": [
+        64,
+        0
+      ],
+      "ready": 4095,
+      "done": 8191,
+      "shared_root": true
+    },
+    "stale_dma": {
+      "image_sha256": "4953d09f28f1c76b342655040f4a7c9dfc964895938967c0549392515d5fe318",
+      "command": [
+        1026,
+        6,
+        1024,
+        1024
+      ],
+      "debug": "KFDZ",
+      "invalidations": 1,
+      "handles": 0,
+      "user_leaves": 0,
+      "dma_leaves": 0,
+      "rejected_dma": [],
+      "receipt": [
+        32,
+        64
+      ],
+      "ready": 4095,
+      "done": 8191,
+      "shared_root": true
+    },
+    "no_receipt": {
+      "image_sha256": "58ca1f5ac53b9c64afdf6a2feba243f7771b8ac38fcf59f0aaced8f1d226666b",
+      "command": [
+        1026,
+        1024
+      ],
+      "debug": "KDZ",
+      "invalidations": 0,
+      "handles": 0,
+      "user_leaves": 0,
+      "dma_leaves": 0,
+      "rejected_dma": [],
+      "receipt": [
+        0,
+        32
+      ],
+      "ready": 4095,
+      "done": 8191,
+      "shared_root": true
+    },
+    "stale_reopen": {
+      "image_sha256": "7aed704ab8e46f1859e86d7083551f3569b6ce7b3bacf9561aebb1014d0f30dd",
+      "command": [
+        1026,
+        6,
+        1024,
+        1026,
+        1024
+      ],
+      "debug": "KFQDZ",
+      "invalidations": 2,
+      "handles": 0,
+      "user_leaves": 0,
+      "dma_leaves": 0,
+      "rejected_dma": [],
+      "receipt": [
+        64,
+        96
+      ],
+      "ready": 4095,
+      "done": 8191,
+      "shared_root": true
+    },
+    "stale_final": {
+      "image_sha256": "2dc603d2cb4870a8ec4f73e386dc0c054bda796365619509949793d2fa04e321",
+      "command": [
+        1026,
+        6,
+        1024,
+        1026,
+        6,
+        1024,
+        1024
+      ],
+      "debug": "KFQRFDZ",
+      "invalidations": 3,
+      "handles": 0,
+      "user_leaves": 0,
+      "dma_leaves": 0,
+      "rejected_dma": [],
+      "receipt": [
+        96,
+        128
+      ],
+      "ready": 4095,
+      "done": 8191,
+      "shared_root": true
+    },
+    "reader_twice": {
+      "image_sha256": "4e53a373a91ec8528a52f26124f4e665787a37c86856db2257329fcf7384f49f",
+      "command": [
+        1026,
+        6,
+        1024,
+        1026,
+        6,
+        1024
+      ],
+      "debug": "KLQRZ",
+      "reader_words": 6,
+      "invalidations": 3,
+      "handles": 0,
+      "user_leaves": 0,
+      "dma_leaves": 0,
+      "rejected_dma": [],
+      "receipt": [
+        128,
+        0
+      ],
+      "ready": 4095,
+      "done": 8191,
+      "shared_root": true
+    },
+    "dma_pending": {
+      "image_sha256": "f99ff9b615f809426ee0fba91a611fbc14b279d0553076cd5db673bdae6834fd",
+      "command": [
+        1026,
+        6,
+        1024,
+        1024
+      ],
+      "debug": "KFTZ",
+      "reader_words": 8,
+      "invalidations": 1,
+      "handles": 0,
+      "user_leaves": 0,
+      "dma_leaves": 0,
+      "cancelled": 1,
+      "rejected_dma": [],
+      "receipt": [
+        64,
+        0
+      ],
+      "ready": 4095,
+      "done": 8191,
+      "shared_root": true
+    },
+    "combined": {
+      "image_sha256": "1f0486ae3152a9cf5861c620312ebd6dfa51b99e146cbfd887bd7317cbc604c7",
+      "command": [
+        1026,
+        6,
+        1024,
+        1026,
+        6
+      ],
+      "debug": "KQR",
+      "reader_words": 15,
+      "reader_digest": "28d447dbc3242e9055d335bb18f27cf575a700c4e0571cdb42afc91458f39478",
+      "seed": null,
+      "received": 13,
+      "invalidations": 2,
+      "cancelled": 1,
+      "rejected_dma": [
+        "0x2080",
+        "0x2084",
+        "0x2088",
+        "0x208c",
+        "0x2080",
+        "0x2084",
+        "0x2088",
+        "0x208c"
+      ],
+      "controller_recoveries": 1,
+      "receipt": [
+        96,
+        0
+      ],
+      "ready": 4095,
+      "done": 8191,
+      "shared_root": true
+    },
+    "changed_model": {
+      "image_sha256": "58723ac3c727469746bf730104dc41b79be5ff8f797ec0140ddc309b01642c43",
+      "command": [
+        1026,
+        6,
+        1024,
+        1024
+      ],
+      "debug": "KFTZ",
+      "reader_words": 8,
+      "invalidations": 1,
+      "handles": 0,
+      "user_leaves": 0,
+      "dma_leaves": 0,
+      "cancelled": 1,
+      "rejected_dma": [],
+      "receipt": [
+        64,
+        0
+      ],
+      "ready": 4095,
+      "done": 8191,
+      "shared_root": true
+    },
+    "busy": {
+      "image_sha256": "5a80e96436d5d153cd3861a9ebd86543921f4ea0e9341e31808a92d971029baa",
+      "command": [
+        1026,
+        6,
+        1024,
+        1024
+      ],
+      "debug": "KFTZ",
+      "reader_words": 8,
+      "invalidations": 1,
+      "handles": 0,
+      "user_leaves": 0,
+      "dma_leaves": 0,
+      "cancelled": 1,
+      "rejected_dma": [],
+      "receipt": [
+        64,
+        0
+      ],
+      "ready": 4095,
+      "done": 8191,
+      "shared_root": true
+    },
+    "new_sibling": {
+      "image_sha256": "6549b2e7b25a8cf2ef8e2bfbffdfd82f42d3a59ae7f7be472c09c4730bb087fa",
+      "command": [
+        1026,
+        6,
+        1024,
+        1024
+      ],
+      "debug": "KFTZ",
+      "reader_words": 8,
+      "invalidations": 1,
+      "handles": 0,
+      "user_leaves": 0,
+      "dma_leaves": 0,
+      "cancelled": 1,
+      "rejected_dma": [],
+      "receipt": [
+        64,
+        0
+      ],
+      "ready": 4095,
+      "done": 8191,
+      "shared_root": true
+    },
+    "usb_b": {
+      "image_sha256": "b4d463963ce69b05d8a793e50899e391394812749d9ce29968d30a213ae3d9f4",
+      "command": [],
+      "debug": "KP!",
+      "authorized": false,
+      "functions": [
+        0,
+        1,
+        3,
+        4
+      ]
+    },
+    "usb_b_missing": {
+      "image_sha256": "b4d463963ce69b05d8a793e50899e391394812749d9ce29968d30a213ae3d9f4",
+      "command": [],
+      "debug": "KP!",
+      "authorized": false,
+      "functions": [
+        0,
+        1,
+        3
+      ]
+    },
+    "usb_b_extra": {
+      "image_sha256": "b4d463963ce69b05d8a793e50899e391394812749d9ce29968d30a213ae3d9f4",
+      "command": [],
+      "debug": "KP!",
+      "authorized": false,
+      "functions": [
+        0,
+        1,
+        3,
+        4,
+        5
+      ]
+    },
+    "sibling7": {
+      "image_sha256": "b4d463963ce69b05d8a793e50899e391394812749d9ce29968d30a213ae3d9f4",
+      "command": [],
+      "debug": "KP!",
+      "authorized": false,
+      "functions": [
+        0,
+        7
+      ]
+    },
+    "sibling1": {
+      "image_sha256": "b4d463963ce69b05d8a793e50899e391394812749d9ce29968d30a213ae3d9f4",
+      "command": [],
+      "debug": "KP!",
+      "authorized": false,
+      "functions": [
+        0,
+        1
+      ]
+    },
+    "multifunction": {
+      "image_sha256": "b4d463963ce69b05d8a793e50899e391394812749d9ce29968d30a213ae3d9f4",
+      "command": [],
+      "debug": "KP!",
+      "authorized": false,
+      "functions": [
+        0
+      ]
+    },
+    "bare": {
+      "image_sha256": "b4d463963ce69b05d8a793e50899e391394812749d9ce29968d30a213ae3d9f4",
+      "command": [],
+      "debug": "KP!",
+      "authorized": false
+    },
+    "short": {
+      "image_sha256": "b4d463963ce69b05d8a793e50899e391394812749d9ce29968d30a213ae3d9f4",
+      "command": [],
+      "debug": "KA!",
+      "authorized": false
+    },
+    "no_syscall": {
+      "image_sha256": "b4d463963ce69b05d8a793e50899e391394812749d9ce29968d30a213ae3d9f4",
+      "command": [],
+      "debug": "K!",
+      "authorized": false
+    },
+    "bad_rid": {
+      "image_sha256": "db8357c5c99df45ecf41904efebd351cc388cddef5f11abac1087bdc93c86a26",
+      "command": [],
+      "debug": "KI!",
+      "invalidations": 0,
+      "rejected_dma": [],
+      "authorized": false
+    },
+    "alias_mmio": {
+      "image_sha256": "e1f2028db4c0941161185e5d294946664212ecdda32f0341908b46a45c95239c",
+      "command": [],
+      "debug": "KW!",
+      "invalidations": 0,
+      "rejected_dma": [],
+      "authorized": false
+    },
+    "silent": {
+      "image_sha256": "f9a330686443aaa193314dda9be8f133c9c968966d9aac9e35585efccfc1632d",
+      "command": [
+        1026,
+        6
+      ],
+      "debug": "K",
+      "reader_words": 8,
+      "reader_digest": "ac542aa0ef8222ce6acb6b64963dc454cf6d6f699bfa226cd852845907df07a2",
+      "seed": null,
+      "received": 8,
+      "invalidations": 0,
+      "cancelled": 0,
+      "rejected_dma": [],
+      "controller_recoveries": 0,
+      "receipt": [
+        32,
+        0
+      ],
+      "ready": 4095,
+      "done": 0,
+      "shared_root": true
+    },
+    "quota": {
+      "image_sha256": "3820990df29ff8c3ea777bbce3d5cbfaaf62567b02fbaffb377c402e378108a2",
+      "command": [
+        1026,
+        6
+      ],
+      "debug": "K",
+      "reader_words": 69,
+      "reader_digest": "68f7ad8b1a73d0e4287b79a99976746207342fdd3a357e5b46bb90617d292e3c",
+      "seed": null,
+      "received": 69,
+      "invalidations": 0,
+      "cancelled": 0,
+      "rejected_dma": [],
+      "controller_recoveries": 0,
+      "receipt": [
+        32,
+        0
+      ],
+      "ready": 4095,
+      "done": 0,
+      "shared_root": true
+    },
+    "no_msi": {
+      "image_sha256": "b4d463963ce69b05d8a793e50899e391394812749d9ce29968d30a213ae3d9f4",
+      "command": [
+        1026
+      ],
+      "debug": "KC!",
+      "invalidations": 0,
+      "rejected_dma": [],
+      "ready": 4095,
+      "done": 0,
+      "shared_root": true
+    },
+    "lost_ack": {
+      "debug": "KP!",
+      "image_sha256": "92edcf537221ad081eb4ab7dce04d4ffae9fe3f6745fd2c0dab398669ba700d0",
+      "command": [
+        1026,
+        6,
+        1024
+      ],
+      "ready": 4095,
+      "done": 1,
+      "shared_root": true
+    },
+    "lost_one": {
+      "debug": "KP!",
+      "image_sha256": "64833b88ee3ac21148ffa96b1a46579e86bd7ec04ec27489d91ada3f8e35fe99",
+      "command": [
+        1026,
+        6,
+        1024
+      ],
+      "ready": 4095,
+      "done": 2047,
+      "shared_root": true
+    },
+    "stale_ack": {
+      "debug": "KP!",
+      "image_sha256": "19bace089f8c4cf57e8fc526b022ef3b37064ef8ee37fafd75beec99c63e50a0",
+      "command": [
+        1026,
+        6,
+        1024
+      ],
+      "ready": 4095,
+      "done": 2,
+      "shared_root": true
+    }
+  }
+}

@@ -52,7 +52,11 @@ default rel
         mov rax, %1
     %endmacro
 %endif
-%ifdef INPUT_DESK
+%ifdef INPUT_PROBE12
+    %define INPUT_UNIFIED 1
+    %include "entry/q35.inc"
+    %undef INPUT_UNIFIED
+%elifdef INPUT_DESK
     %ifdef INPUT_BRIDGE
         %error "Escritorio exclusivo de Q35 directo"
     %endif
@@ -79,6 +83,9 @@ default rel
 %endif
 %ifdef INPUT_DESK
     %include "live/video.inc"
+%endif
+%ifdef INPUT_PROBE12
+%include "input/remote.inc"
 %endif
 critical_end:
 section .aux progbits alloc exec nowrite align=16

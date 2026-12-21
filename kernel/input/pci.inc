@@ -381,5 +381,9 @@ check_windows:
 %elifdef INPUT_APPS
     jmp video_map
 %else
+%ifdef INPUT_PROBE12
+    jmp remote_start
+%else
     jmp publish_domain
+%endif
 %endif

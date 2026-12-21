@@ -49,7 +49,9 @@ def resume_map(role,blob,end):
 def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False, live=False, apps=False,
              apps_recovery=False, apps_doom_preview=False, live_surface=False, apps_surface_ipc=False,
              apps_surface_rows=False, live_doom_input=False, live_text=False, live_cabina=False, cabina_theme="neon", cabina_hardware=False, cabina_tabs=False,
-             cabina_audio=None, cabina_delegate=None, text_atlas=None, night=False, graphite_atlas=None, desktop_session=None, session_cursor=None, probe11=False):
+             cabina_audio=None, cabina_delegate=None, text_atlas=None, night=False, graphite_atlas=None, desktop_session=None, session_cursor=None, probe11=False, probe12=False):
+    if probe12:
+        probe11 = True
     if probe11:
         require(not any((bridge,unified,parked,apps,live,workspaces)),"11 solo Q35 directo")
     require(cabina_tabs or (cabina_audio is None and cabina_delegate is None),
@@ -154,6 +156,8 @@ def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False
     obj=folder/"kernel.o"
     if probe11:
         limits.extend(("-DINPUT_PARKED=1","-DINPUT_PROBE11=1"))
+    if probe12:
+        limits.append("-DINPUT_PROBE12=1")
     if parked:
         require(unified,'se requiere unified')
         limits.append('-DINPUT_PARKED=1')
@@ -558,10 +562,13 @@ def check_inventory_and_cleanup(ops, labels):
     require(len(masks) == 1 and all(op.mnemonic not in ("std", "popfq") for op in ops),
             "direccion de borrado")
     sequence(masks[0], ["mov ecx, 0xc0000084", "mov eax, 0x44700", "xor edx, edx", "wrmsr"])
+    if "remote_start" in labels:
+        from tools.input.remote_contract import check
+        check(labels,sequence)
     sequence("domain_fault.retired", [("mov", "qword ptr {}, 0", labels["domain_handle"]),
         "mov rax, cr3", "mov cr3, rax", ("jmp", "channel_close")])
     if not unified:
-        sequence("channel_close", [("jmp", "ledger_close")])
+        sequence("channel_close", [("jmp", "remote_close" if "remote_start" in labels else "ledger_close")])
     require([labels[k] for k in ("tx", "rx", "cancel_grant", "mail", "sent")] ==
             [labels["tx"] + i*8 for i in range(5)], "orden del canal")
     for start, target, count in ((labels["clear_channel"], labels["tx"], 4),
@@ -612,7 +619,14 @@ def analyze(image,clients,labels,deps,*,live_text=False):
         require(struct.unpack_from("<II6Q",image,64+56*i)==
                 (1,flags,off*PAGE,H+va*PAGE,H+va*PAGE,n,m,PAGE),"segmento incorrecto")
     require(struct.unpack_from("<Q",image,2*PAGE+48)[0]==4,"Limine v4")
-    if "inventory.parked" in labels:
+    remote = "remote_start" in labels
+    if remote:
+        requests = image[2*PAGE:2*PAGE+320]
+        require(labels["mp_response"]==PAGE+288 and
+                struct.unpack_from("<9Q",requests,248)==(0xc7b1dd30df4c8b88,0x0a82e883a194f07b,
+                0x95a67b819a1b857e,0xa0b61b723b6a73e0,0,0,0,0xadc0e0531bb10d03,0x9572709f31764c62)
+                and struct.unpack_from("<QQ",requests,72)==(0x71ba76863cc55f63,0xb2644a48c516a487),"MP 12")
+    elif "inventory.parked" in labels:
         requests = image[2*PAGE:2*PAGE+312]
         require(requests.count(struct.pack("<QQ",0xc7b1dd30df4c8b88,0x0a82e883a194f07b))==5
                 and struct.unpack_from("<QQ",requests,296)==(0xadc0e0531bb10d03,0x9572709f31764c62)
@@ -623,7 +637,7 @@ def analyze(image,clients,labels,deps,*,live_text=False):
         ("direct_response",0x48dcf1cb8ad2b852,0x63984e959a98244b),
         ("memory_response",0x67cf3d9d378a806f,0xe304acdfc50c3c62),
         ("rsdp_response",0xc5e77b6b397e7b43,0x27637845accdcf3c))):
-        require(labels[name]==PAGE+192+48*n and
+        require(labels[name]==PAGE+(144 if remote else 192)+48*n and
                 struct.unpack_from("<6Q",image,PAGE+labels[name]-40)==
                 (0xc7b1dd30df4c8b88,0x0a82e883a194f07b,a,b,0,0),"peticion de inventario")
     require(labels["commands"]==15*PAGE and labels["devices"]==16*PAGE and
@@ -643,7 +657,7 @@ def analyze(image,clients,labels,deps,*,live_text=False):
     require(struct.unpack_from("<Q",image,tss+4)[0]==H+4*PAGE-1536 and
             struct.unpack_from("<3Q",image,tss+36)==(H+6*PAGE,H+8*PAGE,H+4*PAGE-1024)
             and struct.unpack_from("<H",image,tss+102)[0]==104,"RSP0/IST")
-    require(labels["state_end"]==labels["resume_end"]+(8 if bridge else 0)
+    require(labels["state_end"]==labels["resume_end"]+(16 if remote else 8 if bridge else 0)
             and not any(image[PAGE+labels["resume_end"]:PAGE+labels["state_end"]]),"estado inicial del puerto")
     maps = [("driver","resume_end")] if apps else [("driver","reader_limit"),("reader","resume_end")]
     for role,next_label in maps:
@@ -689,7 +703,7 @@ def analyze(image,clients,labels,deps,*,live_text=False):
             dest=op.operands[0]
             require(dest.type==cs.CS_OP_IMM and dest.imm in starts,"salto no permitido")
             edges.append(f"{op.address}>{dest.imm}")
-        if mn in ("push","call","rep movsq","rep stosq","rep stosd","fxsave64") or any(
+        if mn in ("push","call","rep movsq","rep stosq","rep stosd","fxsave64","lock cmpxchg") or any(
                 a.type==cs.CS_OP_MEM and a.access & cs.CS_AC_WRITE for a in op.operands):
             writes.append(site)
         if mn in ("retfq","cpuid","lgdt","lidt","ltr","in","out","wrmsr","rdmsr","fxsave64","fxrstor64",
@@ -833,6 +847,12 @@ def analyze(image,clients,labels,deps,*,live_text=False):
             "reset_only":("Revalidar funcion y Command antes de ofrecer reset","changed_model"),
             "inventory":("Exigir MADT de doce hilos con BSP unico ejecutor","short"),
         }.get(key,(purpose,negative))) for key,src,purpose,negative in definitions]
+    if remote:
+        definitions = [(k,p,"Validar doce CPU en MADT" if k=="inventory" else purpose,
+                        "restart" if negative=="persistent" else negative)
+                       for k,p,purpose,negative in definitions]
+        definitions.insert(next(i for i,d in enumerate(definitions) if d[0]=="clock_open"),
+                           ("remote_start","input/remote.inc","Retirar seis hojas antes de reciclar","lost_ack"))
     modules={}
     limits=[labels[n] for n,*_ in definitions]+[labels["aux_end"]]
     for (name,path,purpose,negative),a,b in zip(definitions,limits,limits[1:]):
@@ -842,7 +862,7 @@ def analyze(image,clients,labels,deps,*,live_text=False):
         pos=PAGE+a if a<PAGE else (13+extra+pool)*PAGE+a-(22+extra+pool)*PAGE
         modules[name]=dict(source="kernel/"+path,binary="entry.elf",offset=a,bytes=b-a,
                            sha256=sha256(image[pos:pos+b-a]),purpose=purpose,negative=negative,
-                           evidence="Reports/usb11.json" if "find_usb.sibling" in labels else "Reports/parked.json" if parked else "Reports/unified.json" if unified else "Reports/input-bridge.json" if bridge else "Reports/input.json",allowed=sorted({i.mnemonic for i in ops if a<=i.address<b}))
+                           evidence="Reports/usb12.json" if remote else "Reports/usb11.json" if "find_usb.sibling" in labels else "Reports/parked.json" if parked else "Reports/unified.json" if unified else "Reports/input-bridge.json" if bridge else "Reports/input.json",allowed=sorted({i.mnemonic for i in ops if a<=i.address<b}))
     require(sum(m["bytes"] for m in modules.values())==size+aux,"modulos")
     require(not live_text or (live and not apps),"mapa de texto solo para el escritorio directo")
     if live:
@@ -881,4 +901,4 @@ def analyze(image,clients,labels,deps,*,live_text=False):
     data=(listing+"\n").encode("ascii")
     return dict(image_sha256=sha256(image),bytes=size+aux,critical_bytes=size,data_bytes=(14+extra)*PAGE,
                 clients={n:dict(bytes=len(x),sha256=sha256(x)) for n,x in clients.items()},
-                modules=modules,sites="kernel/input/usb11-sites.json" if "find_usb.sibling" in labels else "kernel/apps/sites.json" if apps else "kernel/live/sites.json" if live else "kernel/cpu/amd/ryzen_5_5600x/contracts/parked-sites.json" if parked else "kernel/unified/sites.json" if unified else "kernel/input/bridge-sites.json" if bridge else "kernel/input/sites.json",sites_sha256=sha256(data)),data
+                modules=modules,sites="kernel/input/usb12-sites.json" if remote else "kernel/input/usb11-sites.json" if "find_usb.sibling" in labels else "kernel/apps/sites.json" if apps else "kernel/live/sites.json" if live else "kernel/cpu/amd/ryzen_5_5600x/contracts/parked-sites.json" if parked else "kernel/unified/sites.json" if unified else "kernel/input/bridge-sites.json" if bridge else "kernel/input/sites.json",sites_sha256=sha256(data)),data

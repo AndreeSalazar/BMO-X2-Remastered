@@ -75,6 +75,7 @@
     "text_live": "tools.input.text_live",
     "typing_bench": "tools.input.typing_bench",
     "usb11": "tools.input.usb11",
+    "usb12": "tools.input.usb12",
     "metal_bench": "tools.metal.metal_bench",
     "metal_host": "tools.metal.metal_host",
     "metal_status": "tools.metal.metal_status",
@@ -845,6 +846,7 @@
       "tools.desktop.window_style",
       "tools.doom.native_c",
       "tools.input.bridge_contract",
+      "tools.input.remote_contract",
       "tools.platform.platform_contract",
       "tools.services.unified_contract"
     ],
@@ -860,8 +862,14 @@
       "tools.input.input_dma",
       "tools.input.input_inventory"
     ],
+    "tools.input.remote_contract": [
+      "tools.platform.platform_contract"
+    ],
     "tools.input.test_usb11": [
       "tools.input.usb11"
+    ],
+    "tools.input.test_usb12": [
+      "tools.input.usb12"
     ],
     "tools.input.text_fonts": [
       "tools.platform.platform_contract"
@@ -889,6 +897,17 @@
       "tools.input.input_bench",
       "tools.input.input_contract",
       "tools.metal.usb_b_controls",
+      "tools.platform.dte_plan",
+      "tools.platform.platform_contract"
+    ],
+    "tools.input.usb12": [
+      "tools.amd.group_reservation",
+      "tools.amd.parked_bench",
+      "tools.core.qmp",
+      "tools.input.input_bench",
+      "tools.input.input_contract",
+      "tools.input.input_dma",
+      "tools.input.usb11",
       "tools.platform.dte_plan",
       "tools.platform.platform_contract"
     ],
@@ -927,6 +946,7 @@
       "tools.amd.retire_media",
       "tools.amd.topology_gate",
       "tools.input.usb11",
+      "tools.input.usb12",
       "tools.platform.platform_contract"
     ],
     "tools.metal.quarantine_bench": [
@@ -1539,6 +1559,7 @@
     "tools.input.bridge_contract",
     "tools.input.input_dma",
     "tools.input.input_inventory",
+    "tools.input.remote_contract",
     "tools.input.text_fonts",
     "tools.metal.metal_cases",
     "tools.metal.metal_contract",
@@ -1652,10 +1673,12 @@
     "tools.doom.doom_usb_live",
     "tools.amd.retire_menu",
     "tools.input.test_usb11",
-    "tools.metal.metal_status",
+    "tools.input.usb12",
     "tools.amd.test_topology_gate",
     "tools.amd.frame_bands_smp",
     "tools.doom.doom_ac97_stress",
+    "tools.input.test_usb12",
+    "tools.metal.metal_status",
     "tools.doom.doom_ac97_stress_test"
   ],
   "profiles": {
@@ -1728,6 +1751,48 @@
       "elf_sha256": "de62d7b4a0015c8c2642c731dab17fdd31cae358aecc39ba8bc3bdd2b702d31a",
       "reports": [
         "Reports/usb11.json"
+      ]
+    },
+    "usb12": {
+      "sources": [
+        "kernel/boot/limine.conf",
+        "kernel/cpu/amd/ryzen_5_5600x/topology/parked.inc",
+        "kernel/cpu/early_tables.inc",
+        "kernel/entry/limine.inc",
+        "kernel/entry/q35.inc",
+        "kernel/entry/requests.inc",
+        "kernel/input/acpi.inc",
+        "kernel/input/boot.asm",
+        "kernel/input/boot.ld",
+        "kernel/input/clock.inc",
+        "kernel/input/gate.inc",
+        "kernel/input/irq.inc",
+        "kernel/input/lifetime.inc",
+        "kernel/input/pci.inc",
+        "kernel/input/queue.inc",
+        "kernel/input/rebuild.inc",
+        "kernel/input/remote.inc",
+        "kernel/input/reset.inc",
+        "kernel/input/schedule.inc",
+        "kernel/input/state.inc",
+        "kernel/input/transfer.inc",
+        "kernel/memory/boot_stack.inc",
+        "kernel/memory/domain.inc",
+        "kernel/memory/paging_root.inc",
+        "kernel/time/device_irq.inc",
+        "ring3/drivers/contract.rs",
+        "ring3/drivers/usb-hid-boot/src/lib.rs",
+        "ring3/drivers/xhci/rings.rs",
+        "ring3/drivers/xhci/service.rs",
+        "ring3/input/call.rs",
+        "ring3/input/client.ld",
+        "ring3/input/driver.rs",
+        "ring3/input/reader.rs"
+      ],
+      "sites": "kernel/input/usb12-sites.json",
+      "elf_sha256": "b4d463963ce69b05d8a793e50899e391394812749d9ce29968d30a213ae3d9f4",
+      "reports": [
+        "Reports/usb12.json"
       ]
     },
     "input_pair": {
@@ -2822,6 +2887,10 @@
     ],
     [
       "usb11",
+      "--review"
+    ],
+    [
+      "usb12",
       "--review"
     ],
     [

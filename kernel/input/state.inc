@@ -171,6 +171,11 @@ resume_end:
 bridge_selector: dd 0
 bridge_window: dd 0
 %endif
+%ifdef INPUT_PROBE12
+remote_root: dq 0
+remote_ready: dd 0
+remote_done: dd 0
+%endif
 state_end:
 global idt
 section .payload progbits alloc noexec align=4096

@@ -61,8 +61,10 @@ concurrentes con el cierre, sin entregar el controlador al driver.
 El [arranque en metal](../../Reports/metal-839d0ab.json) confirma las
 dos tareas y doce bajas sin error. BME 108 sigue presente. La
 [sonda 11](../Metal/SONDA-11.md) prueba driver y lector reales en Q35
-directo con el BSP. Rechaza la rama compartida. Faltan acuses remotos
-con el driver y control fisico del grupo. En unified
+directo con el BSP. Rechaza la rama compartida. La [sonda 12](../Metal/SONDA-12.md)
+comprueba en Q35 la primera retirada con el driver y once AP. Faltan
+tablas dentro de cuota para el RID real, entrega exclusiva y acuses
+en la misma imagen fisica. En unified
 quedan 28 bytes de codigo y 6 del subconjunto critico ya incluido. El
 presupuesto de datos Q35 con puente esta agotado. No trasladar esa
 excepcion a otro perfil ni sumar coberturas.

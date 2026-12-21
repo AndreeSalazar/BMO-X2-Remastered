@@ -9,7 +9,11 @@ base_revision:
     dq %2, %3, 0
 %1: dq 0
 %endmacro
+%ifndef INPUT_PROBE12
 request framebuffer_response, 0x9d5827dcd881dd75, 0xa3148604f6fab11b
+%else
+%define CPU_AP 1
+%endif
 request executable_address_response, 0x71ba76863cc55f63, 0xb2644a48c516a487
 request direct_response, 0x48dcf1cb8ad2b852, 0x63984e959a98244b
 request memory_response, 0x67cf3d9d378a806f, 0xe304acdfc50c3c62

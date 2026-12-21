@@ -1,0 +1,44 @@
+"""Contrato enlazado de la barrera unica de USB 12."""
+from tools.platform.platform_contract import require
+
+
+def check(l,sequence):
+    root,ready,done = (l["remote_"+name] for name in ("root","ready","done"))
+    require(root==l["resume_end"] and root%8==0 and ready==root+8 and done==root+12
+            and done+4==l["state_end"],"estado MP")
+    bad = "remote_start.bad"
+    halt = "remote_ap.halt"
+    sequence("remote_start",[
+        ("mov","rsi, qword ptr {}",l["mp_response"]),"test rsi, rsi",("je",bad),
+        "cmp qword ptr [rsi + 8], 0",("jne",bad),"cmp qword ptr [rsi + 0x10], 0xc",("jne",bad),
+        "mov rsi, qword ptr [rsi + 0x18]","test rsi, rsi",("je",bad),
+        ("mov","qword ptr {}, r13",root),"mov ecx, 0xc","xor edx, edx",
+        ("lea","r8, {}",l["remote_ap"])],"remote_start.next")
+    sequence("remote_start.next",[
+        "mov rdi, qword ptr [rsi + rcx*8 - 8]","test rdi, rdi",("je",bad),
+        "mov eax, dword ptr [rdi + 4]","cmp eax, 0xc",("jae",bad),"bts edx, eax",("jb",bad),
+        "test eax, eax",("je","remote_start.skip"),"xor eax, eax",
+        "lock cmpxchg qword ptr [rdi + 0x10], r8",("jne",bad)],"remote_start.skip")
+    sequence("remote_start.skip",[("loop","remote_start.next"),("lock or","byte ptr {}, 1",ready),
+             "mov ecx, 0x1000000"],"remote_start.wait")
+    sequence("remote_start.wait",["pause",("cmp","dword ptr {}, 0xfff",ready),
+             ("je","publish_domain"),("loop","remote_start.wait")],bad)
+    sequence(bad,[("jmp","domain_stop")],"remote_ap")
+    sequence("remote_ap",["cli","cld","mov eax, 1","cpuid","shr ebx, 0x18",("je",halt),
+        "cmp ebx, 0xc",("jae",halt),"cmp ebx, dword ptr [rdi + 4]",("jne",halt),
+        "mov rax, cr0","test eax, 0x10000",("je",halt),"mov rax, cr4","test eax, 0x21080",("jne",halt),
+        ("mov","rax, qword ptr {}",root),"mov cr3, rax",("lock bts","dword ptr {}, ebx",ready),
+        ("jb",halt),"mov ecx, 0x40000000"],"remote_ap.wait")
+    sequence("remote_ap.wait",["test cl, cl",("jne","remote_ap.poll"),"pause"],"remote_ap.poll")
+    sequence("remote_ap.poll",[("test","byte ptr {}, 1",done),
+        ("jne","remote_ap.flush"),("loop","remote_ap.wait")],halt)
+    sequence(halt,["hlt",("jmp",halt)],"remote_ap.flush")
+    sequence("remote_ap.flush",[("lea","rdi, {}",l["client_pt"]+24),"xor eax, eax","mov ecx, 6",
+        "repe scasq rax, qword ptr [rdi]",("jne",halt),"mov rax, cr3","mov cr3, rax"],"remote_ap.ack")
+    sequence("remote_ap.ack",[("lock bts","dword ptr {}, ebx",done),("jmp",halt)],"remote_close")
+    sequence("remote_close",[("lea","rdi, {}",done),"cmp dword ptr [rdi], 0x1fff",
+        ("je","ledger_close"),"xor eax, eax","push 1","pop rdx","lock cmpxchg dword ptr [rdi], edx",
+        ("jne","domain_stop"),"mov ecx, 0x1000000"],"remote_close.wait")
+    sequence("remote_close.wait",["pause","cmp dword ptr [rdi], 0xfff",("je","remote_close.seal"),
+        ("loop","remote_close.wait"),("jmp","domain_stop")],"remote_close.seal")
+    sequence("remote_close.seal",["or byte ptr [rdi + 1], 0x10",("jmp","ledger_close")],"critical_end")

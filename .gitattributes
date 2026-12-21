@@ -53,3 +53,5 @@ kernel/usb_b/active.inc text eol=lf
 kernel/usb_b/active.ld text eol=lf
 kernel/usb_b/active-sites.json text eol=lf
 kernel/input/usb11-sites.json text eol=lf
+kernel/input/usb12-sites.json text eol=lf
+kernel/input/remote.inc text eol=lf
