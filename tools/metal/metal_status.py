@@ -72,11 +72,13 @@ def main():
                 ==manifest[profile]["image_sha256"],"perfiles de prueba distintos")
         print(profile,"CPU ejecutoras registradas",proof["executors"],"en reposo",len(proof["parked"]))
     usb = gate["reference"]["usb_b"]
-    from tools.amd.topology_gate import check_branch, check_owner, check_revoke, read
+    from tools.amd.topology_gate import check_active, check_branch, check_owner, check_revoke, read
     check_branch(read("metal-65b8eb4"),manifest,usb)
     print("Metal 07. Doce acuses, USB B denegado, BME heredado en",usb["inherited"])
     check_revoke(read("metal-182a99e"),manifest)
+    check_active(read("metal-839d0ab"),manifest)
     print("Metal 09. Doce bajas ECAM de supervisor en 2B:00.3. BME 108. Sin servicio activo.")
+    print("Metal 10. Dos tareas CPL3 de diagnostico y doce bajas ECAM. BME 108. Sin driver USB.")
     flags = check_owner(read("metal-f80698e"),manifest)
     print("Metal 08. Mascaras hex", {k:f"{v:03X}" for k,v in flags.items()})
     print("Sin pendientes observados. Drenaje y control exclusivo pendientes.")

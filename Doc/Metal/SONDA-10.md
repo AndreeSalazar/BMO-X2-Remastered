@@ -7,6 +7,19 @@ de retirar, junto a los doce acuses. Sin derechos, reset, DMA ni reciclaje.
 Limites de 4096 B criticos, 8192 B de codigo y 57344 B de datos.
 Rechazar contexto falso, hoja presente, tarea ausente o acuse viejo.
 
+## Resultado en metal
+
+[Foto](../../Reports/metal-839d0ab.png) y [registro](../../Reports/metal-839d0ab.json)
+del arranque 839d0ab. Los nueve archivos del menu coinciden tras el
+arranque. CPL3 6/6, doce bajas, cero errores y grupo 11B con BME 108.
+El puente y xHCI conservaban el permiso de iniciar transferencias.
+El panel no demuestra actividad DMA ni una entrega exclusiva.
+
+Para 0.2 probar en el candidato integrado la retirada con el servicio
+de entrada real y los doce hilos. Empezar en Q35 y exigir rechazo
+sin reutilizacion si falta un acuse. Mantener cerrada la ruta fisica
+hasta demostrar aislamiento o entrega exclusiva de los cinco miembros.
+
 ## Arranque manual
 
 En el menu BMO seleccionar la opcion 7, USB B 10, servicios CPL3.

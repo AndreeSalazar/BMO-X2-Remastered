@@ -9,7 +9,7 @@ from tools.amd.retirement import trace_users
 from tools.platform.platform_contract import H, PAGE
 
 from tools.amd.parked_bench import topology
-from tools.amd.topology_gate import check_branch, check_owner, check_revoke, check_retirement, identities, read
+from tools.amd.topology_gate import check_active, check_branch, check_owner, check_revoke, check_retirement, identities, read
 from tools.input.input_bench import verify_rejection
 
 
@@ -75,6 +75,21 @@ class TopologyTest(unittest.TestCase):
         self.assertIsNone(handoff(gate,boot,rows,6,6,4095))
         self.assertTrue(gate.retire(token))
         self.assertIsNone(handoff(gate,boot,rows,6,6,4095))
+
+    def test_active_metal(self):
+        record = read("metal-839d0ab")
+        manifest = {"ryzen_active":{"sha256":read("ryzen-active")["files"]["entry.elf"]}}
+        check_active(record,manifest)
+        for field in ("exclusive","isolated","usb_driver_active","frozen"):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                check_active(dict(record,**{field:True}),manifest)
+        for field in ("cpl3_enter_return","done_error","group_bme","rid_model"):
+            for i in (0,1):
+                pair = record["observed"][field].copy()
+                pair[i] = "00000001"
+                obs = dict(record["observed"],**{field:pair})
+                with self.subTest(field=field,index=i), self.assertRaises(ValueError):
+                    check_active(dict(record,observed=obs),manifest)
 
     def test_revoke_metal(self):
         record = read("metal-182a99e")

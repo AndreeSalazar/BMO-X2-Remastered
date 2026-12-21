@@ -58,7 +58,8 @@ ventana ECAM de 2B:00.3. BME 108 persiste en la muestra. Falta repetir
 la retirada con el servicio activo y control del grupo. La
 [sonda 10](../Metal/SONDA-10.md) ensaya dos tareas CPL3 de diagnostico
 concurrentes con el cierre, sin entregar el controlador al driver.
-Falta su foto en metal. En unified
+El [arranque en metal](../../Reports/metal-839d0ab.json) confirma las
+dos tareas y doce bajas sin error. BME 108 sigue presente. En unified
 quedan 28 bytes de codigo y 6 del subconjunto critico ya incluido. El
 presupuesto de datos Q35 con puente esta agotado. No trasladar esa
 excepcion a otro perfil ni sumar coberturas.

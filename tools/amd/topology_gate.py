@@ -6,7 +6,7 @@ from pathlib import Path
 
 from tools.amd.amd_bench import host_check, physical
 from tools.amd.parked_bench import machine, parked, topology
-from tools.amd.retire_media import BRANCH_ELF, ELF, OWNER_ELF, REVOKE_ELF, expected
+from tools.amd.retire_media import BRANCH_ELF, ELF, OWNER_ELF, REVOKE_ELF, ACTIVE_ELF, expected
 from tools.amd.group_reservation import decode
 from tools.amd.ryzen_inventory import review
 from tools.core.qmp import registers
@@ -110,6 +110,26 @@ def check_revoke(record,manifest):
             and all(record[k] is False for k in ("isolated","exclusive","frozen")),"alcance ECAM 09")
 
 
+def check_active(record,manifest):
+    files = expected(True,True,True,True)
+    require(record["state"]=="metal" and record["profile"]=="ryzen_active"
+            and record["commit"]=="839d0ab81f76ebb9db228cad3b05960b94ae3e80"
+            and record["photo"]=="metal-839d0ab.png"
+            and sha256((ROOT/"Reports"/record["photo"]).read_bytes())==record["photo_sha256"]
+            =="64e0034ebd5283e5f948a9272e31307b564f383e0487bc0341a66297817afb37"
+            and record["files_checked_after_boot"]==files==read("ryzen-active-menu")["files"]
+            and files[ACTIVE_ELF]==manifest["ryzen_active"]["sha256"]==read("ryzen-active")["files"]["entry.elf"],
+            "procedencia CPL3 10")
+    # La fila ID CORE de la 09 se reutiliza para las dos mascaras de la 10.
+    panel = dict(read("metal-182a99e")["observed"])
+    del panel["id_core"]
+    panel["cpl3_enter_return"] = ["00000006","00000006"]
+    require(record["observed"]==panel and record["final"]=="FIN / 2 CPL3 / 12 BAJAS / BLOQ"
+            and record["policy"]=="USB B DENEGADO / SIN DMA" and record["permissions"]==[]
+            and all(record[k] is False for k in ("isolated","exclusive","usb_driver_active","frozen")),
+            "alcance CPL3 10")
+
+
 def reference(manifest, live):
     host = read("amd-mp")["host"]
     if live:
@@ -130,6 +150,7 @@ def reference(manifest, live):
     check_branch(read("metal-65b8eb4"),manifest,seen)
     check_owner(read("metal-f80698e"),manifest)
     check_revoke(read("metal-182a99e"),manifest)
+    check_active(read("metal-839d0ab"),manifest)
     require(branch["members"]==seen["group"]==[branch["port"]]+[0x2b00+fn for fn in GROUPS["usb_b"]]
             and not seen["isolated"] and not seen["permissions"],"grupo B de referencia")
     return dict(madt_order=host["madt_order"], apic_ids=ids, usb_b=seen)
