@@ -19,7 +19,7 @@
     "kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.ld": "2289c676b69332f4a427d50f2ab2d7ed31e2774fe570f7cfc5428915372526fb",
     "kernel/entry/limine.inc": "f051bf2adbf2e6c56f63de48bd13cd4326b60ce21b88d691f7e1372ebe8eff3b",
     "kernel/metal/display.inc": "94747566842eb2629e4c14e4e23176d19a7fac300980d385286fb9b00cf27e8d",
-    "kernel/metal/font.inc": "7af43162732e2cd0af6230d2649ac7e50be60c5715319bfd6465cf31b61fae12",
+    "kernel/metal/font.inc": "83814bd3d05637ba913153c2efb21f94f6c9fe0b736ce791c8f6e14e4bd6cb8b",
     "kernel/cpu/amd/ryzen_5_5600x/diagnostics/timing_wait.inc": "632d12656e7035e1eb3dd4083ed878fae4bfbf6e80c8547fa5a52823e7a3023a"
   },
   "package": {

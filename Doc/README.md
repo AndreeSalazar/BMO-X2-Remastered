@@ -56,6 +56,7 @@ primer BMO-X2 son antecedentes externos al proyecto.
 - [SONDA 11 y driver USB en Q35](Metal/SONDA-11.md)
 - [SONDA 12 y acuses remotos en Q35](Metal/SONDA-12.md)
 - [SONDA 13 y cuota de memoria del Ryzen](Metal/SONDA-13.md)
+- [SONDA 14 y lectura de segmentos AMD-Vi](Metal/SONDA-14.md)
 - [SONDA 07 y grupo USB B](Metal/SONDA-07.md)
 - [SONDA 06 y retirada por CPU](Metal/SONDA-06.md)
 - [SONDA 05 y lectura del panel](Metal/SONDA-05.md)

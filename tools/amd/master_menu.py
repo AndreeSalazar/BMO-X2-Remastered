@@ -52,7 +52,7 @@ def capture_menu(m,case):
 
 
 def select(m,case,mode):
-    steps={"spin":0,"rest":1,"retire":2,"branch":3,"owner":4,"revoke":5,"active":6}[mode]
+    steps={"spin":0,"rest":1,"retire":2,"branch":3,"owner":4,"revoke":5,"active":6,"segment":7}[mode]
     until=time.monotonic()+20
     digest=None
     while time.monotonic()<until:

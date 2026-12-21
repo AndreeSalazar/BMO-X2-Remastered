@@ -64,7 +64,9 @@ dos tareas y doce bajas sin error. BME 108 sigue presente. La
 directo con el BSP. Rechaza la rama compartida. La [sonda 12](../Metal/SONDA-12.md)
 comprueba en Q35 la primera retirada con el driver y once AP. La
 [sonda 13](../Metal/SONDA-13.md) reserva las 36 paginas para las dos
-ramas del Ryzen dentro de su propia cuota. Faltan comprobar segmentacion
+ramas del Ryzen dentro de su propia cuota. La [sonda 14](../Metal/SONDA-14.md)
+mide soporte, configuracion y estabilidad del grupo sin programar la
+unidad. Falta verificar en placa la traduccion con segmentacion
 real, entrega exclusiva y acuses en la misma imagen fisica. En unified
 quedan 28 bytes de codigo y 6 del subconjunto critico ya incluido. El
 presupuesto de datos Q35 con puente esta agotado. No trasladar esa

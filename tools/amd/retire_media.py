@@ -55,7 +55,18 @@ ACTIVE_OPTION = b"""
 """
 
 
-def expected(branch=False,owner=False,revoke=False,active=False):
+SEGMENT_ELF = BASE+"segment14.elf"
+SEGMENT_PIN = "141e7f17dfc26277a24043b5ae1007cd0ced4a938ac5941c6d402475a922d85c"
+SEGMENT_OPTION = b"""
+/8 - SONDA 14 - AMD-Vi y USB B - solo lectura
+    protocol: limine
+    path: boot():/EFI/BMO-X2/segment14.elf
+    resolution: 800x600x32
+"""
+
+
+def expected(branch=False,owner=False,revoke=False,active=False,segment=False):
+    require(not segment or active,"menu 14 requiere 10")
     require(not active or revoke,"menu 10 requiere 09")
     require(not revoke or owner,"menu 09 requiere 08")
     require(not owner or branch,"menu 08 requiere 07")
@@ -72,21 +83,23 @@ def expected(branch=False,owner=False,revoke=False,active=False):
         data[REVOKE_ELF] = REVOKE_PIN
     if active:
         data[ACTIVE_ELF] = ACTIVE_PIN
+    if segment:
+        data[SEGMENT_ELF] = SEGMENT_PIN
     data[CONF] = sha256(MENU_CONFIG.read_bytes()+OPTION+(BRANCH_OPTION if branch else b"")
                         +(OWNER_OPTION if owner else b"")+(REVOKE_OPTION if revoke else b"")
-                        +(ACTIVE_OPTION if active else b""))
+                        +(ACTIVE_OPTION if active else b"")+(SEGMENT_OPTION if segment else b""))
     return data
 
 
-def check_package(content,branch=False,owner=False,revoke=False,active=False):
-    require({k:sha256(v) for k,v in content.items()}==expected(branch,owner,revoke,active),"archivos de menu")
+def check_package(content,branch=False,owner=False,revoke=False,active=False,segment=False):
+    require({k:sha256(v) for k,v in content.items()}==expected(branch,owner,revoke,active,segment),"archivos de menu")
 
 
-def check_media(root,branch=False,owner=False,revoke=False,active=False):
+def check_media(root,branch=False,owner=False,revoke=False,active=False,segment=False):
     root = root.resolve(strict=True)
     for path in (*SHADOW_CONFIGS,"limine.conf"):
         require(not (root/path).exists(),"otra configuracion "+path)
-    for path,wanted in expected(branch,owner,revoke,active).items():
+    for path,wanted in expected(branch,owner,revoke,active,segment).items():
         p = root/path
         require(p.resolve().is_relative_to(root) and p.is_file() and sha256(p.read_bytes())==wanted,
                 "archivo distinto "+path)

@@ -98,5 +98,9 @@ prepare_b:
     loop .target
     mov [table_pages], ebp
     mov dword [denied_count], 36*PAGE/32
+%ifdef SEGMENT14
+    %include "usb_b/segment14.inc"
+%else
     mov byte [stage], 9
     jmp leave_map
+%endif

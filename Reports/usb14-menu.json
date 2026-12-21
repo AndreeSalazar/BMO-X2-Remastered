@@ -1,0 +1,33 @@
+{
+  "state": "qemu",
+  "physical_boot_verified": false,
+  "files": {
+    "EFI/BMO-TEST/pause.elf": "d9468d4160a9f850a05ae16655a55d3265141becbf7818e53791b344636bb6c1",
+    "EFI/BMO-TEST/reposo.elf": "b80f40c35b93a3e1b40eb966c01fa67fc8c6ed6fd33a53b89bc3000e9918356a",
+    "EFI/BMO-X2/BOOTX64.EFI": "fd626947031dda41f0c2f972c17d0efa8d703a4ca8098dbf10b9af55da564c68",
+    "EFI/BMO-X2/retire06.elf": "d02cb28c2aa23c146571c80363a119b8a6da30edd4fcb6fd9ec5b3cd2d875b90",
+    "EFI/BMO-X2/branch07.elf": "c5b02ee7668f57fe5f17a19759b5861cbd4a736d4837d0a4a44af0235064f390",
+    "EFI/BMO-X2/owner08.elf": "e1ec771ca58297edf686ddc0d3fe8a4e0f0c9347a7a8b3e21557706bfd61078f",
+    "EFI/BMO-X2/revoke09.elf": "6f176628c0fb5cf61f7e8492f3c95f51a0cb704cca5931c0bb3a7a8606f54993",
+    "EFI/BMO-X2/active10.elf": "70dc9db9cdf3fc49c462a589548080f2ce4edfada79221b49ad4326b26178d7c",
+    "EFI/BMO-X2/segment14.elf": "141e7f17dfc26277a24043b5ae1007cd0ced4a938ac5941c6d402475a922d85c",
+    "EFI/BMO-X2/limine.conf": "c551b00ea246964716306081b316162fde9c665dcdde10b16a7930fb7aa534e0"
+  },
+  "menu": {
+    "default_sha256": "ae366cf6d46a54ab4663b009abd91b0f6429cc59f5066796d23fb3803502fac9",
+    "selected_sha256": "9980be7619bcc4279124ffaa0c3c96dad3e9652d10045664eb918154a4b424dc",
+    "waited_without_keys_ms": 3200,
+    "keys": [
+      "down",
+      "down",
+      "down",
+      "down",
+      "down",
+      "down",
+      "down",
+      "ret"
+    ]
+  },
+  "screen_sha256": "ffabfe6896fd4f09e79f8b13e7bb4ee425743e0bf5c1c827ec3f861b1e3f5ba5",
+  "pci_writes_after_entry": 0
+}

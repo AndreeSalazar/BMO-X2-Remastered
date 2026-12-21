@@ -81,6 +81,8 @@
     "metal_host": "tools.metal.metal_host",
     "metal_status": "tools.metal.metal_status",
     "quarantine_bench": "tools.metal.quarantine_bench",
+    "segment_menu": "tools.metal.segment_menu",
+    "usb14": "tools.metal.usb14",
     "usb_b_bench": "tools.metal.usb_b_bench",
     "cabina_hw": "tools.platform.cabina_hw",
     "inspect_acpi": "tools.platform.inspect_acpi",
@@ -969,6 +971,25 @@
       "tools.metal.usb_b_controls",
       "tools.platform.platform_contract"
     ],
+    "tools.metal.segment_menu": [
+      "tools.amd.master_menu",
+      "tools.amd.retire_media",
+      "tools.input.input_bench",
+      "tools.input.input_inventory",
+      "tools.metal.usb14",
+      "tools.platform.platform_contract"
+    ],
+    "tools.metal.test_usb14": [
+      "tools.amd.retire_media",
+      "tools.metal.usb14"
+    ],
+    "tools.metal.usb14": [
+      "tools.amd.retire_media",
+      "tools.input.input_bench",
+      "tools.metal.metal_contract",
+      "tools.metal.usb_b_bench",
+      "tools.platform.platform_contract"
+    ],
     "tools.metal.usb_b_bench": [
       "tools.core.resources",
       "tools.input.input_bench",
@@ -1660,6 +1681,7 @@
     "tools.desktop.surface_frame",
     "tools.amd.retire_bench",
     "tools.amd.group_reservation",
+    "tools.metal.usb14",
     "tools.amd.master_menu",
     "tools.amd.recovery_checks",
     "tools.desktop.surface_bench",
@@ -1669,7 +1691,9 @@
     "tools.doom.doom_usb_input",
     "tools.amd.branch_bench",
     "tools.amd.topology_gate",
+    "tools.metal.test_usb14",
     "tools.amd.test_master_compare",
+    "tools.metal.segment_menu",
     "tools.amd.rust_probe",
     "tools.amd.test_recovery_retirement",
     "tools.amd.audio_pair_device",
@@ -2068,6 +2092,33 @@
       "elf_sha256": "cd2b93a4520521549c4796b221e7338c3d419bb5ecba99823171a3a641e1661e",
       "reports": [
         "Reports/usb-b.json"
+      ]
+    },
+    "usb14": {
+      "sources": [
+        "kernel/boot/limine.conf",
+        "kernel/entry/limine.inc",
+        "kernel/entry/requests.inc",
+        "kernel/metal/acpi.inc",
+        "kernel/metal/boot.asm",
+        "kernel/metal/branch.inc",
+        "kernel/metal/devices.inc",
+        "kernel/metal/display.inc",
+        "kernel/metal/font.inc",
+        "kernel/metal/irq.inc",
+        "kernel/metal/paging.inc",
+        "kernel/metal/profiles.inc",
+        "kernel/metal/prt.inc",
+        "kernel/usb_b/boot.ld",
+        "kernel/usb_b/members.inc",
+        "kernel/usb_b/prepare.inc",
+        "kernel/usb_b/segment14.inc",
+        "kernel/usb_b/state.inc"
+      ],
+      "sites": "kernel/usb_b/segment14-sites.json",
+      "elf_sha256": "141e7f17dfc26277a24043b5ae1007cd0ced4a938ac5941c6d402475a922d85c",
+      "reports": [
+        "Reports/usb14.json"
       ]
     },
     "quarantine": {
@@ -2950,6 +3001,10 @@
     ],
     [
       "usb13",
+      "--review"
+    ],
+    [
+      "usb14",
       "--review"
     ],
     [

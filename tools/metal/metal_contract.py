@@ -43,11 +43,14 @@ AP_CONFIG = "kernel/boot/ryzen_ap.conf"
 IPI_CONFIG = "kernel/boot/ryzen_ipi.conf"
 
 
-def assemble(folder, usb_b=False, fence=False, survey=False, ap=False, ipi=False, retire=False, branch=False, owner=False, revoke=False, active=False):
+def assemble(folder, usb_b=False, fence=False, survey=False, ap=False, ipi=False, retire=False, branch=False, owner=False, revoke=False, active=False, segment=False):
     folder.mkdir(parents=True)
     obj = folder/"kernel.o"
     ld = "kernel/usb_b/boot.ld" if usb_b else LD
     options = ["-DUSB_B=1"] if usb_b else []
+    if segment:
+        require(usb_b and not any((fence,survey,ap,ipi,retire,branch,owner,revoke,active)),"perfil 14")
+        options.append("-DSEGMENT14=1")
     if revoke:
         require(branch and not owner,"09 requiere solo el grupo B")
         options.append("-DCPU_REVOKE=1")
@@ -89,6 +92,8 @@ def assemble(folder, usb_b=False, fence=False, survey=False, ap=False, ipi=False
                                 "kernel/metal/display.inc","kernel/metal/font.inc"]
     if usb_b:
         expected.extend(B_FILES)
+        if segment:
+            expected.append("kernel/usb_b/segment14.inc")
     if ap:
         expected.insert(-2,SURVEY+"diagnostics/master_ap.inc")
     if ipi:
@@ -192,6 +197,10 @@ def analyze(image, labels, hashes, usb_b=False, fence=False):
     if fence:
         site_file = "kernel/quarantine/sites.json"
         report = "Reports/quarantine.json"
+    if "segment14" in labels:
+        require(usb_b and not fence,"perfil 14")
+        site_file = "kernel/usb_b/segment14-sites.json"
+        report = "Reports/usb14.json"
     rx = image[PAGE:PAGE+size]
     cpu = cs.Cs(cs.CS_ARCH_X86,cs.CS_MODE_64)
     cpu.detail = True
@@ -211,6 +220,20 @@ def analyze(image, labels, hashes, usb_b=False, fence=False):
                    "rep_movsb repe_cmpsb ret rol shl shr stosd stosq sub test xor").split())
     if usb_b:
         allowed.update(("adc","rep stosq"))
+    if "segment14" in labels:
+        targets = {labels[k]+delta for k in ("io_version","limits") for delta in (0,4)}
+        targets.update((labels["stage"],labels["routes"]+8,labels["routes"]+12))
+        for op in ops:
+            if op.address<labels["segment14"]:
+                continue
+            if op.mnemonic=="call":
+                require(op.operands[0].imm==labels["map_read"],"solo ventana RO")
+            require(op.mnemonic in ("mov","lea","call","cmp","jne","je","ja","jae","jb","jmp",
+                                    "and","shl","shr","bts","xor","inc","test","add"),"instruccion 14")
+            for arg in op.operands:
+                if arg.type==cs.CS_OP_MEM and arg.access&cs.CS_AC_WRITE:
+                    require(arg.mem.base==cs.x86.X86_REG_RIP and op.address+op.size+op.disp in targets,
+                            "escritura fuera del panel 14")
     for i in ops:
         mn = i.mnemonic
         site = f"{i.address} {mn} {i.op_str}".strip()
@@ -267,6 +290,8 @@ def analyze(image, labels, hashes, usb_b=False, fence=False):
     regions = [(m,a,b,"metal",rx[a:b]) for m,a,b in zip(MODULES,bounds,bounds[1:])]
     if usb_b:
         parts = F_MODULES if fence else B_MODULES
+        if "segment14" in labels:
+            parts = parts+[("segment14","segment14.inc","Comprobar segmentos y permisos estables","usb_b_command")]
         boundaries = [labels[m[0]] for m in parts]+[labels["aux_end"]]
         for m,a,b in zip(parts,boundaries,boundaries[1:]):
             folder = "quarantine" if fence and m!=B_MODULES[0] else "usb_b"

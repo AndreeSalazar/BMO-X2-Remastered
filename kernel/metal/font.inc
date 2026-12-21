@@ -4,14 +4,22 @@ panel:
 %ifdef FENCE
     db ' Q35 / GRUPO SIN ENTREGA        '
 %elifdef USB_B
+%ifdef SEGMENT14
+    db ' SONDA 14 / AMD-VI / USB B      '
+%else
     db ' USB B  /  SONDA SIN DMA        '
+%endif
 %else
     db ' DIAGNOSTICO  /  HEX            '
 %endif
     db ' FASE PERFIL -------- --------  '
     db ' EFR LO HI   -------- --------  '
     db ' CTRL LO HI  -------- --------  '
+%ifdef SEGMENT14
+    db ' SEG MAX CFG -------- --------  '
+%else
     db ' IOAPIC MAX  -------- --------  '
+%endif
     db ' A N ACS DEF -------- --------  '
     db ' A RID IRQ   -------- --------  '
     db ' B N ACS DEF -------- --------  '
@@ -19,10 +27,18 @@ panel:
     db ' BUS A B     -------- --------  '
     db ' ACS A B     -------- --------  '
     db ' BME A B     -------- --------  '
+%ifdef SEGMENT14
+    db ' EN BASES    -------- --------  '
+%else
     db ' PUENTES A B -------- --------  '
+%endif
     db ' MSI A B     -------- --------  '
     db ' RTE A LO HI -------- --------  '
+%ifdef SEGMENT14
+    db ' CHK DEC     -------- --------  '
+%else
     db ' RTE B LO HI -------- --------  '
+%endif
 %ifdef USB_B
     db ' B BME ACS   -------- --------  '
     db ' B PEND N/D  -------- --------  '
@@ -94,5 +110,9 @@ glyphs:
     times 5 db 0x40
 %ifndef CPU_SURVEY
 complete: db ' FIN / INVENTARIO COMPLETO      '
+%ifdef SEGMENT14
+shared: db ' FIN / USB B BLOQ / SIN DMA     '
+%else
 shared: db ' FIN / RAMA COMPARTIDA          '
+%endif
 %endif
