@@ -185,6 +185,7 @@ def main():
     run("branch_bench", "--owner", "--review")
     run("branch_bench", "--revoke", "--review")
     run("active_bench", "--review")
+    run("usb11", "--review")
     run("rust_probe", "--review")
     run("resident_bench", "--review")
     run("tile_bench", "--review")

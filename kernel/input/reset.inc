@@ -1,5 +1,5 @@
 ; BSP IF=DF=0. R13=PML4, R14=base fisica. Conserva ambos y RSP.
-; RAX, RDI, RDX y flags volatiles. CALL usa 8 B. Solo texto, pila y BAR[0].
+; RAX, RDI, RDX y flags volatiles. En 11 tambien RCX. CALL usa 8 B. Solo texto, pila y BAR[0].
 ; La pila del lector conserva WAIT. No hay hoja de DMA ni bus master.
 reset_only:
     cmp qword [_start+14*PAGE+8], 0
@@ -9,6 +9,33 @@ reset_only:
     ; Q35 sin MSI ni MSI-X. Exigir PCIe en la primera capacidad.
 .cap:
     mov edi, [pci_device]
+%ifdef INPUT_PROBE11
+    ; Volver a leer identidad, Command y cabecera antes del reset acotado.
+.recheck:
+    mov eax, edi
+    call pci_read
+    cmp eax, 0x000d1b36
+    jne .blocked
+    lea eax, [rdi+4]
+    call pci_read
+    cmp ax, 0x400
+    jne .blocked
+    lea eax, [rdi+12]
+    call pci_read
+    test eax, 0xff0000
+    jnz .blocked
+    mov ecx, edi
+.sibling:
+    add ecx, 256
+    mov eax, ecx
+    call pci_read
+    cmp eax, -1
+    jne .blocked
+    mov eax, ecx
+    and ah, 7
+    cmp ah, 7
+    jne .sibling
+%endif
     lea eax, [rdi+0x34]
     call pci_read
     cmp al, 0xa0

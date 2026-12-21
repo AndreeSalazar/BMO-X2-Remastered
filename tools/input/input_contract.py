@@ -49,7 +49,9 @@ def resume_map(role,blob,end):
 def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False, live=False, apps=False,
              apps_recovery=False, apps_doom_preview=False, live_surface=False, apps_surface_ipc=False,
              apps_surface_rows=False, live_doom_input=False, live_text=False, live_cabina=False, cabina_theme="neon", cabina_hardware=False, cabina_tabs=False,
-             cabina_audio=None, cabina_delegate=None, text_atlas=None, night=False, graphite_atlas=None, desktop_session=None, session_cursor=None):
+             cabina_audio=None, cabina_delegate=None, text_atlas=None, night=False, graphite_atlas=None, desktop_session=None, session_cursor=None, probe11=False):
+    if probe11:
+        require(not any((bridge,unified,parked,apps,live,workspaces)),"11 solo Q35 directo")
     require(cabina_tabs or (cabina_audio is None and cabina_delegate is None),
             "recibo importado requiere pestanas de Cabina")
     require(cabina_audio is None or cabina_delegate is None,"un solo recibo por panel")
@@ -150,6 +152,8 @@ def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False
         limits.append(f"-D{role.upper()}_BYTES={end}")
         (folder/(role+".bits")).write_bytes(resume_map(role,clients[role],end))
     obj=folder/"kernel.o"
+    if probe11:
+        limits.extend(("-DINPUT_PARKED=1","-DINPUT_PROBE11=1"))
     if parked:
         require(unified,'se requiere unified')
         limits.append('-DINPUT_PARKED=1')
@@ -186,7 +190,8 @@ def dependencies(folder):
     require(names[-len(order):]==[(folder/n).as_posix() for n in order], "incbin externo")
     files = set(names[:-len(order)]) | {"kernel/input/boot.ld","ring3/input/client.ld"}
     if "kernel/cpu/amd/ryzen_5_5600x/topology/parked.inc" in files:
-        files.add("kernel/boot/ryzen_5_5600x.conf")
+        files.add("kernel/boot/ryzen_5_5600x.conf" if "kernel/input/bridge.inc" in files
+                  else "kernel/boot/limine.conf")
     for role in ("driver","reader"):
         line = (folder/(role+".d")).read_text().splitlines()[0].rsplit(": ",1)[1]
         files.update((ROOT/path).resolve().relative_to(ROOT).as_posix() for path in line.split())
@@ -479,7 +484,17 @@ def check_inventory_and_cleanup(ops, labels):
     reject = ("jne", "reset_only.blocked")
     sequence("reset_only", [("cmp","qword ptr {}, 0",14*PAGE+8), ("jne","domain_stop"),
         ("mov","byte ptr {}, 3",labels["closed"])], "reset_only.cap")
-    sequence("reset_only.cap", [("mov","edi, dword ptr {}",labels["pci_device"]),
+    def siblings(base,key,fail):
+        return [f"mov ecx, {base}","add ecx, 0x100","mov eax, ecx",read,"cmp eax, -1",fail,
+                "mov eax, ecx","and ah, 7","cmp ah, 7",("jne",key+".sibling")]
+    recheck = []
+    if "find_usb.sibling" in labels:
+        require(parked and "bridge_selector" not in labels,"perfil 11")
+        recheck = ["mov eax, edi",read,"cmp eax, 0xd1b36",reject,
+                   "lea eax, [rdi + 4]",read,"cmp ax, 0x400",reject,
+                   "lea eax, [rdi + 0xc]",read,"test eax, 0xff0000",reject]
+        recheck += siblings("edi","reset_only",reject)
+    sequence("reset_only.cap", [("mov","edi, dword ptr {}",labels["pci_device"]),*recheck,
         "lea eax, [rdi + 0x34]", read, "cmp al, 0xa0", reject,
         "mov eax, edi", "mov al, 0xa0", read, "cmp al, 0x10", reject,
         "mov eax, edi", "mov al, 0xa8", read], "reset_only.pending")
@@ -501,7 +516,9 @@ def check_inventory_and_cleanup(ops, labels):
             ("mov", "qword ptr {}, rax", labels["paging_pt"]+8*aux_frame),
             ("cmp", "qword ptr {}, 0x10003", labels["domain_handle"]),
             ("jne", "domain_stop"), ("jmp", "inventory")])
-    sequence("find_usb", ["mov ebx, 0x80000000"], "find_usb.scan")
+    virtual = (["mov eax, 1","cpuid","bt ecx, 0x1f",("jae","find_usb.bad"),
+                "shr ebx, 0x18",fail] if recheck else [])
+    sequence("find_usb", [*virtual,"mov ebx, 0x80000000"], "find_usb.scan")
     if "bridge_selector" in labels:
         from tools.input.bridge_contract import check_bridge
         check_bridge(ops, labels, sequence)
@@ -515,8 +532,12 @@ def check_inventory_and_cleanup(ops, labels):
         sequence("find_usb.next", ["add ebx, 0x100", "cmp ebx, 0x80010000", ("jb", "find_usb.scan"),
             ("mov", "ebx, dword ptr {}", usb), "test ebx, ebx", ("jne", "find_usb.route")], "find_usb.bad")
         sequence("find_usb.bad", ["mov al, 0x50", "out 0xe9, al", ("jmp", "domain_stop")], "find_usb.xhci")
+        slot_check = []
+        if recheck:
+            slot_check = ["test bh, 7",fail,*siblings("ebx","find_usb",fail),
+                          "lea eax, [rbx + 0xc]",read,"test eax, 0xff0000",fail]
         sequence("find_usb.xhci", ["cmp edi, 0xd1b36", fail, ("cmp", "dword ptr {}, 0", usb), fail,
-            "cmp ebx, 0x80008000", ("jae", "find_usb.bad"), ("mov", "dword ptr {}, ebx", usb),
+            "cmp ebx, 0x80008000", ("jae", "find_usb.bad"), *slot_check, ("mov", "dword ptr {}, ebx", usb),
             ("jmp", "find_usb.next")], "find_usb.reject")
     sequence("find_usb.reject", [("jmp", "find_usb.bad")])
     sequence("check_ivrs.reject", [("jmp", "check_ivrs.bad")])
@@ -806,6 +827,12 @@ def analyze(image,clients,labels,deps,*,live_text=False):
         off=(13+extra+pool)*PAGE+addr-(22+extra+pool)*PAGE
         require(image[off-2:off+1]==b"\xfb\xf4\xfa","reposo fuera del contrato")
     parked="inventory.parked" in labels
+    if "find_usb.sibling" in labels:
+        definitions = [(key,src,*{
+            "find_usb":("Exigir Q35 virtual y una funcion sin hermanos","sibling7"),
+            "reset_only":("Revalidar funcion y Command antes de ofrecer reset","changed_model"),
+            "inventory":("Exigir MADT de doce hilos con BSP unico ejecutor","short"),
+        }.get(key,(purpose,negative))) for key,src,purpose,negative in definitions]
     modules={}
     limits=[labels[n] for n,*_ in definitions]+[labels["aux_end"]]
     for (name,path,purpose,negative),a,b in zip(definitions,limits,limits[1:]):
@@ -815,7 +842,7 @@ def analyze(image,clients,labels,deps,*,live_text=False):
         pos=PAGE+a if a<PAGE else (13+extra+pool)*PAGE+a-(22+extra+pool)*PAGE
         modules[name]=dict(source="kernel/"+path,binary="entry.elf",offset=a,bytes=b-a,
                            sha256=sha256(image[pos:pos+b-a]),purpose=purpose,negative=negative,
-                           evidence="Reports/parked.json" if parked else "Reports/unified.json" if unified else "Reports/input-bridge.json" if bridge else "Reports/input.json",allowed=sorted({i.mnemonic for i in ops if a<=i.address<b}))
+                           evidence="Reports/usb11.json" if "find_usb.sibling" in labels else "Reports/parked.json" if parked else "Reports/unified.json" if unified else "Reports/input-bridge.json" if bridge else "Reports/input.json",allowed=sorted({i.mnemonic for i in ops if a<=i.address<b}))
     require(sum(m["bytes"] for m in modules.values())==size+aux,"modulos")
     require(not live_text or (live and not apps),"mapa de texto solo para el escritorio directo")
     if live:
@@ -854,4 +881,4 @@ def analyze(image,clients,labels,deps,*,live_text=False):
     data=(listing+"\n").encode("ascii")
     return dict(image_sha256=sha256(image),bytes=size+aux,critical_bytes=size,data_bytes=(14+extra)*PAGE,
                 clients={n:dict(bytes=len(x),sha256=sha256(x)) for n,x in clients.items()},
-                modules=modules,sites="kernel/apps/sites.json" if apps else "kernel/live/sites.json" if live else "kernel/cpu/amd/ryzen_5_5600x/contracts/parked-sites.json" if parked else "kernel/unified/sites.json" if unified else "kernel/input/bridge-sites.json" if bridge else "kernel/input/sites.json",sites_sha256=sha256(data)),data
+                modules=modules,sites="kernel/input/usb11-sites.json" if "find_usb.sibling" in labels else "kernel/apps/sites.json" if apps else "kernel/live/sites.json" if live else "kernel/cpu/amd/ryzen_5_5600x/contracts/parked-sites.json" if parked else "kernel/unified/sites.json" if unified else "kernel/input/bridge-sites.json" if bridge else "kernel/input/sites.json",sites_sha256=sha256(data)),data

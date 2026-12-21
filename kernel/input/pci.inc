@@ -5,6 +5,15 @@
 %include "input/bridge.inc"
 %else
 find_usb:
+%ifdef INPUT_PROBE11
+    ; Solo laboratorio virtual. Exigir BSP APIC 0 antes del primer CF8.
+    mov eax, 1
+    cpuid
+    bt ecx, 31
+    jnc .bad
+    shr ebx, 24
+    jnz .bad
+%endif
     mov ebx, 0x80000000
 .scan:
     mov eax, ebx
@@ -43,6 +52,26 @@ find_usb:
     ; Una pagina de DTE solo alcanza a 128 funciones.
     cmp ebx, 0x80008000
     jae .bad
+%ifdef INPUT_PROBE11
+    ; Solo funcion cero. Consultar tambien los siete selectores restantes.
+    test bh, 7
+    jnz .bad
+    mov ecx, ebx
+.sibling:
+    add ecx, 256
+    mov eax, ecx
+    call pci_read
+    cmp eax, -1
+    jne .bad
+    mov eax, ecx
+    and ah, 7
+    cmp ah, 7
+    jne .sibling
+    lea eax, [rbx+12]
+    call pci_read
+    test eax, 0xff0000
+    jnz .bad
+%endif
     mov [pci_device], ebx
     jmp .next
 %endif

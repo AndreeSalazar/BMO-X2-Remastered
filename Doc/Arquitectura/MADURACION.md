@@ -59,7 +59,10 @@ la retirada con el servicio activo y control del grupo. La
 [sonda 10](../Metal/SONDA-10.md) ensaya dos tareas CPL3 de diagnostico
 concurrentes con el cierre, sin entregar el controlador al driver.
 El [arranque en metal](../../Reports/metal-839d0ab.json) confirma las
-dos tareas y doce bajas sin error. BME 108 sigue presente. En unified
+dos tareas y doce bajas sin error. BME 108 sigue presente. La
+[sonda 11](../Metal/SONDA-11.md) prueba driver y lector reales en Q35
+directo con el BSP. Rechaza la rama compartida. Faltan acuses remotos
+con el driver y control fisico del grupo. En unified
 quedan 28 bytes de codigo y 6 del subconjunto critico ya incluido. El
 presupuesto de datos Q35 con puente esta agotado. No trasladar esa
 excepcion a otro perfil ni sumar coberturas.

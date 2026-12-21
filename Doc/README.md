@@ -53,6 +53,7 @@ primer BMO-X2 son antecedentes externos al proyecto.
 - [SONDA 08 y permisos heredados](Metal/SONDA-08.md)
 - [SONDA 09 y retirada ECAM](Metal/SONDA-09.md)
 - [SONDA 10 y servicios en CPL3](Metal/SONDA-10.md)
+- [SONDA 11 y driver USB en Q35](Metal/SONDA-11.md)
 - [SONDA 07 y grupo USB B](Metal/SONDA-07.md)
 - [SONDA 06 y retirada por CPU](Metal/SONDA-06.md)
 - [SONDA 05 y lectura del panel](Metal/SONDA-05.md)

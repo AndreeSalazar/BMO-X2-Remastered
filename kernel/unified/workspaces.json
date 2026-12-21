@@ -11,7 +11,7 @@
     "check_ivrs": "d87035b8f405d0d7df9481da331b630bec8cf384db843f1ece53e2614e9e81cf",
     "bridge_route": "798d6f68315f90bc4baa3de76dbd90456dfeeb0220bcf5187ce0afb6a1e2ad51"
   },
-  "sites_sha256": "1597ba2b4854f1382eaa40cd8996fa607648d83766babfe73562e5bb187e9e60",
+  "sites_sha256": "f093db06cb88a4df33561a42aea33656a72579a958ec4452fe554084fffe9f67",
   "dependencies": {
     "kernel/cpu/early_tables.inc": "96a9db7b7c1dbf9323cbc5b0ce2eaf0f35d09f94d2570ba17c418c8b50ef4a39",
     "kernel/entry/limine.inc": "f051bf2adbf2e6c56f63de48bd13cd4326b60ce21b88d691f7e1372ebe8eff3b",
@@ -25,10 +25,10 @@
     "kernel/input/gate.inc": "40525dbb2da48a3f26f614d0d5eeeb551979a9ecf1229b9e99579f9c691785e6",
     "kernel/input/irq.inc": "2a92ba9021e030be2ace17625632413068bf66e6fb6ecb00a932a6f2c5aa4402",
     "kernel/input/lifetime.inc": "a3dfce7369e0d2d27a062f7d1cacabd0ac9abf1a395066098934fb981f3e0cf6",
-    "kernel/input/pci.inc": "3b34d05be81a4b7764c90d7b3867f83ee585f268e17fe34ecb340f7cb4125580",
+    "kernel/input/pci.inc": "af25341566a3c2659e1317f7fdde5aefce1ea48106c79f6beda3694a3eaa8cd4",
     "kernel/input/queue.inc": "cc7e498e6112b0ecff486706275f298acf9e729e1b73f1136c9a40f2e011ff5a",
     "kernel/input/rebuild.inc": "537a77355046525077297e6afadaf51dbf9b07a17d6bc60060d966c958cc5ab7",
-    "kernel/input/reset.inc": "3ec87056516a23c220c1bbab34fd1fe5216264025eb36bbc726998a30e176342",
+    "kernel/input/reset.inc": "f4f47472f00beac1de68087fd02801ada16f11f6a3e7b459653be7a2130f65ec",
     "kernel/input/route.inc": "76f0e25b6cd91c6b63b55a4e9892eac2fa051fa8b7f9afeb121000a6597a0626",
     "kernel/input/schedule.inc": "0933b3afc7554dd29dbd5dcae5363211aba3fcc756d5d70492884592566d2da4",
     "kernel/input/state.inc": "a32ab454dd4306d8e66b128cb29eef8245dc42c1f2d553dd659569e4e03317b1",

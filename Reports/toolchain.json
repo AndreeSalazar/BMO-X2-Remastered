@@ -74,6 +74,7 @@
     "input_review": "tools.input.input_review",
     "text_live": "tools.input.text_live",
     "typing_bench": "tools.input.typing_bench",
+    "usb11": "tools.input.usb11",
     "metal_bench": "tools.metal.metal_bench",
     "metal_host": "tools.metal.metal_host",
     "metal_status": "tools.metal.metal_status",
@@ -859,6 +860,9 @@
       "tools.input.input_dma",
       "tools.input.input_inventory"
     ],
+    "tools.input.test_usb11": [
+      "tools.input.usb11"
+    ],
     "tools.input.text_fonts": [
       "tools.platform.platform_contract"
     ],
@@ -874,6 +878,18 @@
     "tools.input.typing_bench": [
       "tools.input.input_bench",
       "tools.input.input_contract",
+      "tools.platform.platform_contract"
+    ],
+    "tools.input.usb11": [
+      "tools.amd.parked_bench",
+      "tools.amd.retirement",
+      "tools.amd.ryzen_inventory",
+      "tools.amd.topology_gate",
+      "tools.core.qmp",
+      "tools.input.input_bench",
+      "tools.input.input_contract",
+      "tools.metal.usb_b_controls",
+      "tools.platform.dte_plan",
       "tools.platform.platform_contract"
     ],
     "tools.input.usb_bench": [
@@ -910,6 +926,7 @@
       "tools.amd.master_compare",
       "tools.amd.retire_media",
       "tools.amd.topology_gate",
+      "tools.input.usb11",
       "tools.platform.platform_contract"
     ],
     "tools.metal.quarantine_bench": [
@@ -1628,12 +1645,14 @@
     "tools.amd.test_audio_pair_stream",
     "tools.doom.doom_usb_observe",
     "tools.amd.active_bench",
-    "tools.metal.metal_status",
+    "tools.input.usb11",
     "tools.amd.flush_audit",
     "tools.amd.audio_pair",
     "tools.desktop.cabina_bench",
     "tools.doom.doom_usb_live",
     "tools.amd.retire_menu",
+    "tools.input.test_usb11",
+    "tools.metal.metal_status",
     "tools.amd.test_topology_gate",
     "tools.amd.frame_bands_smp",
     "tools.doom.doom_ac97_stress",
@@ -1667,6 +1686,48 @@
       "elf_sha256": "9a052fc43ef132b99ef0e4006a9ce0d2d88f8ef697ea68e14511f6a99d52deb0",
       "reports": [
         "Reports/platform.json"
+      ]
+    },
+    "usb11": {
+      "sources": [
+        "kernel/boot/limine.conf",
+        "kernel/cpu/amd/ryzen_5_5600x/topology/parked.inc",
+        "kernel/cpu/early_tables.inc",
+        "kernel/entry/limine.inc",
+        "kernel/entry/marker.inc",
+        "kernel/entry/q35.inc",
+        "kernel/entry/requests.inc",
+        "kernel/input/acpi.inc",
+        "kernel/input/boot.asm",
+        "kernel/input/boot.ld",
+        "kernel/input/clock.inc",
+        "kernel/input/gate.inc",
+        "kernel/input/irq.inc",
+        "kernel/input/lifetime.inc",
+        "kernel/input/pci.inc",
+        "kernel/input/queue.inc",
+        "kernel/input/rebuild.inc",
+        "kernel/input/reset.inc",
+        "kernel/input/schedule.inc",
+        "kernel/input/state.inc",
+        "kernel/input/transfer.inc",
+        "kernel/memory/boot_stack.inc",
+        "kernel/memory/domain.inc",
+        "kernel/memory/paging_root.inc",
+        "kernel/time/device_irq.inc",
+        "ring3/drivers/contract.rs",
+        "ring3/drivers/usb-hid-boot/src/lib.rs",
+        "ring3/drivers/xhci/rings.rs",
+        "ring3/drivers/xhci/service.rs",
+        "ring3/input/call.rs",
+        "ring3/input/client.ld",
+        "ring3/input/driver.rs",
+        "ring3/input/reader.rs"
+      ],
+      "sites": "kernel/input/usb11-sites.json",
+      "elf_sha256": "de62d7b4a0015c8c2642c731dab17fdd31cae358aecc39ba8bc3bdd2b702d31a",
+      "reports": [
+        "Reports/usb11.json"
       ]
     },
     "input_pair": {
@@ -2757,6 +2818,10 @@
     ],
     [
       "active_bench",
+      "--review"
+    ],
+    [
+      "usb11",
       "--review"
     ],
     [

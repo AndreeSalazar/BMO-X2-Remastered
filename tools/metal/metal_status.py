@@ -83,6 +83,11 @@ def main():
     print("Metal 08. Mascaras hex", {k:f"{v:03X}" for k,v in flags.items()})
     print("Sin pendientes observados. Drenaje y control exclusivo pendientes.")
     print("USB B, miembros sin ACS verificado",usb["acs_incomplete"])
+    from tools.input.usb11 import physical_limits
+    limits = physical_limits(manifest)
+    require(read("usb11")["physical"]==limits,"perfil USB 11 desactualizado")
+    print("11 solo Q35. RID",hex(limits["rid"]),"fuera de",limits["covered_rids"],"entradas.",
+          "Modelo minimo del grupo",min(limits["group_dte_bytes"].values())//1024,"KiB. No instalar.")
     if not local["remote_ack_verified"]:
         print("Falta acuse remoto en el candidato con servicio USB activo.")
     if not usb["isolated"]:
