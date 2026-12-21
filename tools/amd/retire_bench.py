@@ -62,10 +62,11 @@ def capture(m,c,p,image,l,status,*,branch=False):
             if status=="F":
                 return row
             base = m.memory(m.memory(H+l["executable_address_response"])+8)
-            require(base%PAGE==0 and 0x100000<=base<=128*1024*1024-13*PAGE,"base")
-            m.command("pmemsave",val=base,size=13*PAGE,filename="ram.bin")
+            length = (15 if "monitor" in l else 13)*PAGE
+            require(base%PAGE==0 and 0x100000<=base<=128*1024*1024-length,"base")
+            m.command("pmemsave",val=base,size=length,filename="ram.bin")
             mem = (c/"ram.bin").read_bytes()
-            require(len(mem)==13*PAGE and mem[:l["code_end"]]==image[PAGE:PAGE+l["code_end"]],"RAM")
+            require(len(mem)==length and mem[:l["code_end"]]==image[PAGE:PAGE+l["code_end"]],"RAM")
             row["values"] = list(struct.unpack_from("<32I" if branch else "<26I",mem,l["results"]))
             for ext in ("ppm","png"):
                 m.command("screendump",filename="screen."+ext,format=ext)
@@ -101,18 +102,25 @@ def run_cases(folder,head,l,cases):
 
 
 def audit_ram(mem,l,trace):
-    require(len(mem)==13*PAGE,"tamano del volcado")
+    active = "monitor" in l
+    length = (15 if active else 13)*PAGE
+    require(len(mem)==length,"tamano del volcado")
     base = struct.unpack_from("<Q",mem,l["root_pa"])[0]-9*PAGE
-    require(base%PAGE==0 and 0x100000<=base<=128*1024*1024-13*PAGE,"base en RAM")
+    require(base%PAGE==0 and 0x100000<=base<=128*1024*1024-length,"base en RAM")
     expect = [0]*2048
     for pos,n in ((511,10),(1022,11),(1024,12)):
-        expect[pos] = base+n*PAGE+3
+        expect[pos] = base+n*PAGE+(7 if active else 3)
     expect[1536] = base+1
     for n in (*range(1,8),12):
         expect[1536+n] = (base+n*PAGE+3)|(1<<63)
+    if active:
+        expect[1536+14] = base+14*PAGE+5
+        expect[1536+15] = (base+8*PAGE+7)|(1<<63)
+        expect[1536+16] = (base+8*PAGE+3)|(1<<63)
     actual = struct.unpack_from("<2048Q",mem,l["root"])
     require(all((a&~0x60 if b else a)==b for a,b in zip(actual,expect)),"mapa final")
-    require(mem[8*PAGE:9*PAGE]==struct.pack("<I",0x600d)+bytes(PAGE-4),"pagina reutilizada")
+    box = struct.pack("<3I",0x1011b,0xd1b36,1) if active else struct.pack("<I",0x600d)
+    require(mem[8*PAGE:9*PAGE]==box.ljust(PAGE,bytes(1)),"pagina reutilizada")
     # TCG anuncia el bloque antes de decidir si puede entrar. Descontar
     # solo un intento cancelado seguido del mismo bloque en la misma CPU.
     trace = re.sub(r"^(Trace \d+: ([0-9a-f]+) \[[0-9a-f]+/([0-9a-f]+)/[^\n]+)\n"
@@ -121,6 +129,15 @@ def audit_ram(mem,l,trace):
     require("Stopped execution" not in trace,"traza ambigua")
     events = re.findall(r"^Trace (\d+): [0-9a-f]+ \[[0-9a-f]+/([0-9a-f]+)/",trace,re.M)
     reload_pc = H+l["open_local.reload"]
+    if active:
+        seq = [(int(cpu),int(pc,16)-H) for cpu,pc in events]
+        points = [l[k] for k in ("monitor","open_local.remove","monitor.report","task_return","open_local.reload")]
+        require(len(seq)==31 and seq.count((0,points[1]))==1,"traza de retirada activa")
+        for ap in (1,2):
+            path = [(ap,points[0]),(0,points[1])]+[(ap,pc) for pc in points[2:]]
+            require(all(seq.count(e)==1 for e in path) and
+                    [e for e in seq if e in path]==path,"actividad CPL3 "+str(ap))
+        events = [(cpu,pc) for cpu,pc in events if int(pc,16) in (reload_pc,reload_pc+6)]
     require(len(events)==24,"bloques de recarga")
     for i in range(12):
         require([int(pc,16) for cpu,pc in events if int(cpu)==i]==[reload_pc,reload_pc+6],
@@ -129,13 +146,24 @@ def audit_ram(mem,l,trace):
         require(struct.unpack_from("<4I",mem,slot)==(2,1,i,0),"acuse "+str(i))
         require(struct.unpack_from("<3Q",mem,slot+32)==(0,0x00af9b000000ffff,0x00cf93000000ffff)
                 and mem[slot+61]==0x8b,"GDT/TSS")
-        for offset,delta in ((74,32),(84,448),(100,2048),(132,1152),(140,1344),(148,1536),(156,1728)):
+        tables = ((210,32),(220,448)) if active else ((74,32),(84,448))
+        if active:
+            require(struct.unpack_from("<2Q",mem,slot+72)==(0x00affb000000ffff,0x00cff3000000ffff)
+                    and struct.unpack_from("<H",mem,slot+208)==(55,),"segmentos de usuario")
+            if i in (1,2):
+                rip,cs,flags,rsp,ss = struct.unpack_from("<5Q",mem,slot+1728-40)
+                require((rip,cs,rsp,ss)==(H+l["monitor.stop"],43,H+16*PAGE,51)
+                        and not flags&0x3700,"marco de servicio")
+        for offset,delta in (*tables,(100,2048),(132,1152),(140,1344),(148,1536),(156,1728)):
             require(struct.unpack_from("<Q",mem,slot+offset)[0]==H+slot+delta,"pila o tabla privada")
         for vector in range(32):
             target = l["confirm_fault" if vector==14 else "fault"]
             ist = {2:3,8:2}.get(vector,1)
+            access = 0x8e
+            if active and vector==31:
+                target,ist,access = l["task_return"],4,0xee
             start = slot+448+16*vector
-            require(mem[start:start+16]==struct.pack("<HHBBHII",target,8,ist,0x8e,0x8000,
+            require(mem[start:start+16]==struct.pack("<HHBBHII",target,8,ist,access,0x8000,
                                                      0xffffffff,0),"puerta "+str(vector))
         error,rip,cs,flags,rsp,ss = struct.unpack_from("<6Q",mem,slot+1152-48)
         require((error,rip,cs,rsp,ss)==(0,H+l["open_local.read"],8,H+slot+2048,16)

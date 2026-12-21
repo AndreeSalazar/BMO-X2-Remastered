@@ -55,7 +55,10 @@ reserva solo vive en el anfitrion. Mantener el grupo sin DMA ni reset hasta demo
 aislamiento o una concesion exclusiva. La [sonda 09](../Metal/SONDA-09.md)
 confirmo en [metal](../../Reports/metal-182a99e.json) doce bajas de la
 ventana ECAM de 2B:00.3. BME 108 persiste en la muestra. Falta repetir
-la retirada con el servicio activo y control del grupo. En unified
+la retirada con el servicio activo y control del grupo. La
+[sonda 10](../Metal/SONDA-10.md) ensaya dos tareas CPL3 de diagnostico
+concurrentes con el cierre, sin entregar el controlador al driver.
+Falta su foto en metal. En unified
 quedan 28 bytes de codigo y 6 del subconjunto critico ya incluido. El
 presupuesto de datos Q35 con puente esta agotado. No trasladar esa
 excepcion a otro perfil ni sumar coberturas.

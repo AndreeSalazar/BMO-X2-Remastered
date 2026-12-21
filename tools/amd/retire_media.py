@@ -1,6 +1,8 @@
 """Rutas y huellas para el ensayo manual 06. Solo lectura."""
 import json
 
+from tools.amd.active_contract import PIN as ACTIVE_PIN
+
 from tools.amd.master_compare import LOADER, MENU_CONFIG, SHADOW_CONFIGS, menu_reference, references
 from tools.amd.retire_contract import PIN, BRANCH_PIN, OWNER_PIN, REVOKE_PIN
 from tools.platform.platform_contract import ROOT, require, sha256
@@ -44,7 +46,17 @@ REVOKE_OPTION = b"""
 """
 
 
-def expected(branch=False,owner=False,revoke=False):
+ACTIVE_ELF = BASE+"active10.elf"
+ACTIVE_OPTION = b"""
+/7 - USB B 10 - servicios CPL3
+    protocol: limine
+    path: boot():/EFI/BMO-X2/active10.elf
+    resolution: 800x600x32
+"""
+
+
+def expected(branch=False,owner=False,revoke=False,active=False):
+    require(not active or revoke,"menu 10 requiere 09")
     require(not revoke or owner,"menu 09 requiere 08")
     require(not owner or branch,"menu 08 requiere 07")
     data = menu_reference(references())
@@ -58,20 +70,23 @@ def expected(branch=False,owner=False,revoke=False):
         data[OWNER_ELF] = OWNER_PIN
     if revoke:
         data[REVOKE_ELF] = REVOKE_PIN
+    if active:
+        data[ACTIVE_ELF] = ACTIVE_PIN
     data[CONF] = sha256(MENU_CONFIG.read_bytes()+OPTION+(BRANCH_OPTION if branch else b"")
-                        +(OWNER_OPTION if owner else b"")+(REVOKE_OPTION if revoke else b""))
+                        +(OWNER_OPTION if owner else b"")+(REVOKE_OPTION if revoke else b"")
+                        +(ACTIVE_OPTION if active else b""))
     return data
 
 
-def check_package(content,branch=False,owner=False,revoke=False):
-    require({k:sha256(v) for k,v in content.items()}==expected(branch,owner,revoke),"archivos de menu")
+def check_package(content,branch=False,owner=False,revoke=False,active=False):
+    require({k:sha256(v) for k,v in content.items()}==expected(branch,owner,revoke,active),"archivos de menu")
 
 
-def check_media(root,branch=False,owner=False,revoke=False):
+def check_media(root,branch=False,owner=False,revoke=False,active=False):
     root = root.resolve(strict=True)
     for path in (*SHADOW_CONFIGS,"limine.conf"):
         require(not (root/path).exists(),"otra configuracion "+path)
-    for path,wanted in expected(branch,owner,revoke).items():
+    for path,wanted in expected(branch,owner,revoke,active).items():
         p = root/path
         require(p.resolve().is_relative_to(root) and p.is_file() and sha256(p.read_bytes())==wanted,
                 "archivo distinto "+path)

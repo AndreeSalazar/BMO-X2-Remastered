@@ -1,4 +1,4 @@
-; BSP, sin CPL3. DF=IF=0 en todo el perfil. Solo diagnostico sin concesiones.
+; BSP, sin CPL3 salvo CPU_ACTIVE. DF=IF=0 en todo el perfil. Solo diagnostico sin concesiones.
 bits 64
 default rel
 %define PAGE 4096
@@ -79,7 +79,11 @@ halt:
     hlt
     jmp .idle
 
+%ifdef CPU_ACTIVE
+section .aux progbits alloc exec nowrite align=1
+%endif
 %include "metal/acpi.inc"
+section .text
 %ifdef CPU_SURVEY
 %include "cpu/amd/ryzen_5_5600x/diagnostics/survey.inc"
 %else

@@ -16,7 +16,11 @@
 %endif
 %ifdef CPU_RETIRE
     %define ROOT_PAGE 9
+%ifdef CPU_ACTIVE
+    %define END_PAGE 15
+%else
     %define END_PAGE 13
+%endif
 %else
     %define ROOT_PAGE 13
     %define END_PAGE 17
@@ -67,7 +71,11 @@ prepare_map:
 .map:
     lea rax, [rbx+ROOT_PAGE*PAGE]
     mov [root_pa], rax
+%ifdef CPU_ACTIVE
+    add rax, PAGE+7
+%else
     add rax, PAGE+3
+%endif
     mov [root+511*8], rax
     add rax, PAGE
     mov [pdpt+510*8], rax
@@ -87,7 +95,20 @@ prepare_map:
     loop .page
     add rax, 4*PAGE
     mov [pt+12*8], rax
+%ifdef CPU_ACTIVE
+    ; Dos vistas NX del buzon fisico 8. Solo la de usuario lleva U/S.
+    sub rax, 4*PAGE
+    mov [pt+16*8], rax
+    add rax, 4
+    mov [pt+15*8], rax
+    lea rax, [rbx+14*PAGE+5]
+    mov [pt+14*8], rax
+    mov qword [pt+8*8], 0
+    xor eax, eax
+    mov [entered], rax
+%else
     mov dword [loan], 0x600d
+%endif
 %else
     lea rsi, [pt+32*8]
     mov ecx, THREADS

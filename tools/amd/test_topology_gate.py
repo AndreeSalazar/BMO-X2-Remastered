@@ -60,6 +60,22 @@ class TopologyTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             identities(dict(host,madt_order=[0]*12),probe,variant)
 
+    def test_active_group(self):
+        from tools.amd.group_reservation import Release, handoff
+        members = (65,11008,11009,11011,11012)
+        gate = Reservation(members)
+        boot = object()
+        rows = tuple(Release(m,1,boot,0x400,True,True,True) for m in members)
+        invalid = Release(11011,1,boot,0x404,True,True,True)
+        for batch in (rows[:4],rows[::-1],rows[:3]+(invalid,rows[4]),rows+(invalid,)):
+            self.assertIsNone(handoff(gate,boot,iter(batch),6,6,4095))
+        self.assertIsNone(handoff(gate,object(),rows,6,6,4095))
+        token = handoff(gate,boot,rows,6,6,4095)
+        self.assertIsNotNone(token)
+        self.assertIsNone(handoff(gate,boot,rows,6,6,4095))
+        self.assertTrue(gate.retire(token))
+        self.assertIsNone(handoff(gate,boot,rows,6,6,4095))
+
     def test_revoke_metal(self):
         record = read("metal-182a99e")
         manifest = {"ryzen_revoke":{"sha256":read("ryzen-revoke")["files"]["entry.elf"]}}

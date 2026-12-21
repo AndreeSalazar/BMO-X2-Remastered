@@ -78,8 +78,11 @@ def config(args,key,bridge,l):
         else:
             devices += ["-device","pci-testdev,bus=port1,addr=01.0,id=late"]
     start = H+l["open_local.reload"]
+    extra = ""
+    if "monitor" in l:
+        extra = "".join(f",{H+l[key]:#x}+1" for key in ("monitor","monitor.report","task_return","open_local.remove"))
     return cpu+devices+["-trace","enable=pci_cfg_write","-d","exec,nochain",
-                        "-dfilter",f"{H:#x}+1,{start:#x}+0x19"]
+                        "-dfilter",f"{H:#x}+1,{start:#x}+0x19{extra}"]
 
 
 def run_cases(folder,l,cases,owner=False,revoke=False):
@@ -90,7 +93,7 @@ def run_cases(folder,l,cases,owner=False,revoke=False):
             if name!="late":
                 row["functions"] = group(m)
             return row
-        row = boot(case,blob,sample,local=True,survey="revoke" if revoke else "owner" if owner else "branch",
+        row = boot(case,blob,sample,local=True,survey="active" if "monitor" in l else "revoke" if revoke else "owner" if owner else "branch",
                    configure_machine=lambda a,k,b:config(a,k,b,l))
         (case/"sample.json").write_text(json.dumps(row),"ascii")
         print(name,status,row.get("values",[])[20:],flush=True)
@@ -137,13 +140,17 @@ def board_contract(image,l):
         0,models[11011],models[11012],models[65]),"modelos del Ryzen")
 
 
-def check_menu(rows,owner=False,revoke=False):
-    key = "revoke" if revoke else "owner" if owner else "branch"
-    elf = REVOKE_ELF if revoke else OWNER_ELF if owner else BRANCH_ELF
+def check_menu(rows,owner=False,revoke=False,active=False):
+    from tools.amd.retire_media import ACTIVE_ELF
+    revoke = revoke or active
+    key = "active" if active else "revoke" if revoke else "owner" if owner else "branch"
+    elf = ACTIVE_ELF if active else REVOKE_ELF if revoke else OWNER_ELF if owner else BRANCH_ELF
     modes = ["spin","rest","retire","branch"]+(["owner","revoke"] if revoke else ["owner"] if owner else [])
+    if active:
+        modes.append("active")
     menu = json.loads((ROOT/f"Reports/ryzen-{key}-menu.json").read_bytes())
     require(menu["state"]=="qemu" and not menu["physical_boot_verified"]
-            and menu["files"]==expected(True,owner or revoke,revoke) and menu["files"][elf]==rows["board"]["sha256"]
+            and menu["files"]==expected(True,owner or revoke,revoke,active) and menu["files"][elf]==rows["board"]["sha256"]
             and menu["files"][elf]!=rows["normal"]["sha256"],"medio o variante de laboratorio")
     choices = menu["variants"]
     require(set(choices)==set(modes) and

@@ -187,8 +187,16 @@ topology:
 %ifdef CPU_BRANCH
 %include "usb_b/observe.inc"
 %endif
-%include "metal/display.inc"
+%ifdef CPU_ACTIVE
 code_end:
+section .aux
+%endif
+%include "metal/display.inc"
+%ifdef CPU_ACTIVE
+aux_end:
+%else
+code_end:
+%endif
 
 section .data align=8
 fb: dq 0
@@ -211,7 +219,13 @@ mask: dd 0
 io_count: dd 0
 max_leaf: dd 0
 amd_flags: dd 0
+%ifdef CPU_ACTIVE
+entered:
+%endif
 topo_id: dd 0
+%ifdef CPU_ACTIVE
+returned:
+%endif
 topo_core: dd 0
 topo_node: dd 0
 smt: dd 0
@@ -267,7 +281,9 @@ models: dd 0x14851022,0x14861022,0,0x149c1022,0x14871022,0x14841022
 panel:
     db ' BMO-X2_R / RYZEN 5 5600X       '
 %ifdef CPU_BRANCH
-%ifdef CPU_REVOKE
+%ifdef CPU_ACTIVE
+    db ' SONDA 10 / CPL3 / ECAM         '
+%elifdef CPU_REVOKE
     db ' SONDA 09 / ECAM / HEX          '
 %elifdef CPU_OWNER
     db ' SONDA 08 / USB B / HEX         '
@@ -291,7 +307,11 @@ panel:
     db ' ON OFF      -------- --------  '
     db ' MASK IO     -------- --------  '
     db ' MAX ECX     -------- --------  '
+%ifdef CPU_ACTIVE
+    db ' CPL3 EN FIN -------- --------  '
+%else
     db ' ID CORE     -------- --------  '
+%endif
     db ' NODE SMT    -------- --------  '
 %ifdef CPU_RETIRE
     db ' MP LISTOS   -------- --------  '
@@ -330,7 +350,9 @@ panel:
 %endif
     db ' PARADA / REVISAR FASE          '
 %include "metal/font.inc"
-%ifdef CPU_REVOKE
+%ifdef CPU_ACTIVE
+complete: db ' FIN / 2 CPL3 / 12 BAJAS / BLOQ '
+%elifdef CPU_REVOKE
 complete: db ' FIN / 12 BAJAS ECAM / USB BLOQ '
 %elifdef CPU_BRANCH
 complete: db ' FIN / 12 BAJAS / USB B BLOQ    '

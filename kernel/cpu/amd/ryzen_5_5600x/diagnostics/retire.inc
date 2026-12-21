@@ -26,10 +26,21 @@ open_local:
     jc fault
     mov ecx, POLLS
     test r8d, r8d
+%ifdef CPU_ACTIVE
+    jz .collect
+    cmp r8d, 2
+    jbe task_start
+    jmp .wait
+%else
     jnz .wait
+%endif
 .collect:
     cmp dword [ready], 0xfff
+%ifdef CPU_ACTIVE
+    je task_check
+%else
     je .remove
+%endif
     pause
     loop .collect
     jmp timeout
@@ -38,6 +49,9 @@ open_local:
     xor eax, eax
     xchg [pt+8*8], rax
     mov dword [rounds], 1
+%ifdef CPU_ACTIVE
+    mov dword [abs H+16*PAGE+8], 1
+%endif
 .wait:
     cmp dword [rounds], 1
     je .reload
@@ -99,6 +113,10 @@ confirm_fault:
     inc edi
     cmp edi, THREADS
     jne .next
+%ifdef CPU_ACTIVE
+    cmp dword [returned], 6
+    jne fault
+%endif
     mov byte [failure], 0
 %ifdef CPU_REVOKE
     mov byte [stage], 9
@@ -134,3 +152,6 @@ close_map:
 terminal:
     hlt
     jmp terminal
+%ifdef CPU_ACTIVE
+%include "usb_b/active.inc"
+%endif

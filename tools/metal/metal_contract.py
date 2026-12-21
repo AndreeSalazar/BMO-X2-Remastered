@@ -43,7 +43,7 @@ AP_CONFIG = "kernel/boot/ryzen_ap.conf"
 IPI_CONFIG = "kernel/boot/ryzen_ipi.conf"
 
 
-def assemble(folder, usb_b=False, fence=False, survey=False, ap=False, ipi=False, retire=False, branch=False, owner=False, revoke=False):
+def assemble(folder, usb_b=False, fence=False, survey=False, ap=False, ipi=False, retire=False, branch=False, owner=False, revoke=False, active=False):
     folder.mkdir(parents=True)
     obj = folder/"kernel.o"
     ld = "kernel/usb_b/boot.ld" if usb_b else LD
@@ -70,6 +70,10 @@ def assemble(folder, usb_b=False, fence=False, survey=False, ap=False, ipi=False
         require(not usb_b and not fence,"sonda de CPU sin PCI")
         ld = SURVEY+"diagnostics/survey.ld"
         options.append("-DCPU_SURVEY=1")
+    if active:
+        require(revoke,"10 requiere ECAM")
+        options.append("-DCPU_ACTIVE=1")
+        ld = "kernel/usb_b/active.ld"
     if fence:
         require(usb_b,"se requiere el inventario de cinco miembros")
         ld = "kernel/quarantine/boot.ld"
@@ -95,10 +99,14 @@ def assemble(folder, usb_b=False, fence=False, survey=False, ap=False, ipi=False
         expected[-1:] = ["kernel/quarantine/"+m[1] for m in F_MODULES[1:]]
     if branch:
         expected.insert(-2,"kernel/usb_b/observe.inc")
+    if active:
+        expected.insert(-3,"kernel/usb_b/active.inc")
     require(deps==expected,"dependencias NASM")
     config = "kernel/boot/ryzen_retire.conf" if retire else IPI_CONFIG if ipi else AP_CONFIG if ap else SURVEY_CONFIG if survey else CONFIG
     if branch:
         config = "kernel/boot/ryzen_revoke.conf" if revoke else "kernel/boot/ryzen_owner.conf" if owner else "kernel/boot/ryzen_branch.conf"
+    if active:
+        config = "kernel/boot/ryzen_active.conf"
     hashes = {f:sha256((ROOT/f).read_bytes()) for f in deps+[ld,config]}
     args = [LLVM/"ld.lld.exe","-T",ld,"-z","max-page-size=4096","--build-id=none",obj]
     run(*args,"-o",folder/"symbols.elf")

@@ -1,7 +1,12 @@
 ; R8D ID, R9 puesto, R10 xAPIC, R11 tope de pila. IF=0 en la transicion.
 %define GDT 32
+%ifdef CPU_ACTIVE
+%define GDTR 208
+%define IDTR 218
+%else
 %define GDTR 72
 %define IDTR 82
+%endif
 %define TSS 96
 %define IDT 448
 %ifdef CPU_RETIRE
@@ -57,7 +62,15 @@ install:
     add rax, IRQ-NMI
     mov [rdi+60], rax
     lea rdi, [r9+GDT]
+%ifdef CPU_ACTIVE
+    mov rax, 0x00affb000000ffff
+    mov [r9+GDT+40], rax
+    mov rax, 0x00cff3000000ffff
+    mov [r9+GDT+48], rax
+    mov word [r9+GDTR], 55
+%else
     mov word [r9+GDTR], 39
+%endif
     mov [r9+GDTR+2], rdi
     lea rdi, [r9+IDT]
 %ifdef CPU_RETIRE
@@ -85,6 +98,11 @@ install:
     mov byte [r9+IDT+8*16+4], 2
     mov byte [r9+IDT+2*16+4], 3
 %ifdef CPU_RETIRE
+%ifdef CPU_ACTIVE
+    lea rax, [task_return]
+    mov [r9+IDT+31*16], ax
+    mov word [r9+IDT+31*16+4], 0xee04
+%endif
     lea rax, [confirm_fault]
     mov [r9+IDT+14*16], ax
 %else

@@ -48,3 +48,7 @@ kernel/usb_b/observe-sites.json text eol=lf
 kernel/cpu/amd/ryzen_5_5600x/contracts/retire-sites.json text eol=lf
 kernel/boot/ryzen_revoke.conf text eol=lf
 kernel/usb_b/revoke-sites.json text eol=lf
+kernel/boot/ryzen_active.conf text eol=lf
+kernel/usb_b/active.inc text eol=lf
+kernel/usb_b/active.ld text eol=lf
+kernel/usb_b/active-sites.json text eol=lf

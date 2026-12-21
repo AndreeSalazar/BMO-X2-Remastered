@@ -98,3 +98,56 @@ def review_group(folder,rows):
     # demostrar ausencia de pendientes en las funciones sin PCIe.
     return dict(scope="host",permissions=[],exclusive_metal=False,observed_q35=flags,
                 closed_q35=list(members),model=exercise(members))
+
+
+@dataclass(frozen=True)
+class Release:
+    # Prueba sintetica de cierre de un miembro. Ningun panel la produce.
+    rid: int
+    epoch: int
+    session: object
+    command: int
+    irq_quiet: bool
+    drained: bool
+    unowned: bool
+
+
+def handoff(gate,session,rows,entered,returned,retired):
+    """Modelo host. Las dos tareas y las doce bajas solo son requisitos previos."""
+    rows = tuple(rows)
+    if (session is None or len(rows)!=5 or any(type(r) is not Release for r in rows)
+            or any(type(v) is not int for v in (entered,returned,retired))
+            or (entered,returned,retired)!=(6,6,0xfff)
+            or tuple(r.rid for r in rows)!=gate.members):
+        return None
+    for r in rows:
+        if (type(r.rid) is not int or type(r.epoch) is not int or
+                r.session is not session or r.epoch!=gate.epoch or type(r.command) is not int
+                or not 0<=r.command<=0xffff or r.command&0x407!=0x400
+                or r.irq_quiet is not True or r.drained is not True or r.unowned is not True):
+            return None
+    return gate.reserve(gate.members,Receipt(gate.epoch,gate.members,gate.members,0,0))
+
+
+def exercise_handoff(members):
+    from dataclasses import replace
+    gate = Reservation(members)
+    session = object()
+    clean = tuple(Release(rid,1,session,0x400,True,True,True) for rid in members)
+    def take(rows,entered=6,returned=6,retired=0xfff):
+        return handoff(gate,session,rows,entered,returned,retired)
+    changes = [dict(command=c) for c in (0,0x401,0x402,0x404,0xffff)]
+    changes += [dict(irq_quiet=False),dict(drained=None),dict(unowned=False),
+                dict(session=object()),dict(epoch=2),dict(rid=-1)]
+    for i,row in enumerate(clean):
+        for change in changes:
+            require(take(clean[:i]+(replace(row,**change),)+clean[i+1:]) is None,"cierre parcial")
+    for mask in range(4095):
+        require(take(clean,retired=mask) is None,"faltan bajas")
+    for mask in (0,2,4,7):
+        require(take(clean,entered=mask) is None and take(clean,returned=mask) is None,"servicio")
+    token = take(clean)
+    require(token is not None and take(clean) is None and gate.retire(token)
+            and take(clean) is None,"colision o repeticion")
+    return dict(scope="host",members=list(members),member_rejections=len(changes)*5,
+                incomplete_masks=4095,service_rejections=8,permissions=[],exclusive_metal=False)
