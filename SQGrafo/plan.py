@@ -60,11 +60,16 @@ def audit(root):
 
 
 if __name__=="__main__":
+    if __package__:
+        from .budget import show
+    else:
+        from budget import show
     state = current()
     print("Ring 0",state["version"],state["state"],"Objetivo",state["target"])
     print("Siguiente corte con trabajo pendiente",state["next"] or "revisar cierre")
     for version,keys in state["pending"].items():
         print(version,", ".join(keys) or "sin bloqueos registrados")
+    show()
     errors,count = audit(ROOT)
     print("Enlaces locales rotos",len(errors),"Referencias fuera del arbol",count)
     if errors:

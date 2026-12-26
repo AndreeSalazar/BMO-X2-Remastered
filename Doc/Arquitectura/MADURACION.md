@@ -25,6 +25,10 @@ instalacion de la 0.2. Confirmar la unidad antes de usar esa opcion.
 
 ## Versiones de Ring 0
 
+Antes de ampliar la 0.2, revisar el [presupuesto por perfil](PRESUPUESTO-02.md).
+El plan muestra el espacio libre de cada carga RX. Comparar los bytes
+utiles y las paginas reservadas antes de decidir una excepcion.
+
 | Corte | Evidencia requerida | Que impide avanzar |
 |---|---|---|
 | 0.1 | Reproducir unified, sus dos capturas y los 73 casos | ELF o contrato distinto |

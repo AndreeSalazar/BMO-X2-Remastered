@@ -20,6 +20,7 @@ if __package__ in (None, ""):
 from tools.core import authority
 from tools.core import fault_contract as faults
 from tools.core import domain_contract as dma
+from tools.core import core_lock
 from tools.core.resources import source_lines
 from tools.core.verify_elf import EARLY_CPU_FIELDS, PAGE_SIZE, elf_payload, sha256
 from capstone import (
@@ -217,6 +218,10 @@ def validate_manifest(manifest):
                 errors.append(f"caso negativo invalido: {module_id}")
         if not kernel_source(module.get("source"), ".asm"):
             errors.append(f"fuente invalida: {module_id}")
+    try:
+        core_lock.check_manifest(manifest)
+    except ValueError as error:
+        errors.append(str(error))
     return errors, modules
 
 
@@ -451,6 +456,8 @@ def verify_module(module, run_dir):
     if module["profile"] == "elf64":
         image = data
         try:
+            if module["id"] == "entry":
+                core_lock.check_image("entry", image)
             data, layout = elf_payload(image, module)
         except ValueError as error:
             return [str(error)], None

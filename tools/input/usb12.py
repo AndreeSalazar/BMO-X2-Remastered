@@ -80,7 +80,7 @@ def sample(m,c,l,name):
     return dict(ready=ready,done=done,shared_root=True)
 
 
-def execute(folder,name,blob,l):
+def execute(folder,name,blob,l,*,after_stop=None):
     if name in lab.DENY:
         lab.execute(folder,name,blob,l)
         return
@@ -100,6 +100,8 @@ def execute(folder,name,blob,l):
             row = inspect(m,c,p,action,l)
         if name not in EARLY:
             row.update(sample(m,c,l,name))
+            if after_stop is not None:
+                after_stop(m,c)
         return row
     case = folder/name
     row = boot(case,blob,capture,configure_machine=config)

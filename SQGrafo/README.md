@@ -30,11 +30,18 @@ URL, anclas y referencias fuera del repositorio. Un enlace roto local
 produce un codigo de salida distinto de cero. Cada sincronizacion guarda
 el plan del cierre registrado en estado.json. No promueve versiones.
 
+El comando tambien muestra los margenes critico y auxiliar de unified,
+parked, usb12 y usb13. [El control de coste](budget.py) cruza los informes
+Q35 con el manifiesto, las cuotas y los intervalos de los modulos.
+Una discrepancia detiene el plan. Para reconstruir los ELF y revisar una
+posible ampliacion, seguir el [presupuesto de la 0.2](../Doc/Arquitectura/PRESUPUESTO-02.md).
+
 [Decisiones y criterios de maduracion](../Doc/Arquitectura/MADURACION.md)
 
 ## Verificacion
 
 - `python -B -m unittest discover -s SQGrafo` prueba el guardado en un directorio temporal.
+- `python -B -m SQGrafo.check_link` prueba el ultimo byte permitido y el primero rechazado en cada carga RX de usb13.
 - `python -B -m tools closure --self-test` revisa alcance y negativos de inventario.
 - `python -B -m tools closure` reconstruye el candidato y compara la evidencia.
 - `python -B -m tools apps_bench --primary` prueba el escritorio Q35.

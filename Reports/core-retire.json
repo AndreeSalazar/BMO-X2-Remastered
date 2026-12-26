@@ -1,0 +1,572 @@
+{
+  "profile": "usb13",
+  "state": "qemu",
+  "metal": false,
+  "frozen": false,
+  "qemu": "QEMU emulator version 11.1.0 (v11.1.0-12130-ge470268ff4)",
+  "image_sha256": "7d1afc108829059ea36a0bfae2c7ab31980a44b0c8289a29ac7ffdae792c3d49",
+  "reader": {
+    "bytes": 1032,
+    "sha256": "845181085709ab0c65185d26b3da2eee101ed85136cf61195f4002cf7ef0ace6"
+  },
+  "run": {
+    "before": {
+      "ids": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "control": [
+        {
+          "CR0": 2147549201,
+          "CR3": 96047104,
+          "CR4": 1568,
+          "EFER": 3329
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 96047104,
+          "CR4": 32,
+          "EFER": 3328
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 96047104,
+          "CR4": 32,
+          "EFER": 3328
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 96047104,
+          "CR4": 32,
+          "EFER": 3328
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 96047104,
+          "CR4": 32,
+          "EFER": 3328
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 96047104,
+          "CR4": 32,
+          "EFER": 3328
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 96047104,
+          "CR4": 32,
+          "EFER": 3328
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 96047104,
+          "CR4": 32,
+          "EFER": 3328
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 96047104,
+          "CR4": 32,
+          "EFER": 3328
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 96047104,
+          "CR4": 32,
+          "EFER": 3328
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 96047104,
+          "CR4": 32,
+          "EFER": 3328
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 96047104,
+          "CR4": 32,
+          "EFER": 3328
+        }
+      ],
+      "tables": {
+        "5": {
+          "0": "0x5b9d027",
+          "511": "0x5b9a023"
+        },
+        "6": {
+          "510": "0x5b9b023"
+        },
+        "7": {
+          "0": "0x5b9c023"
+        },
+        "8": {
+          "0": "0x5b94021",
+          "1": "0x8000000005b95063",
+          "3": "0x8000000005b97063",
+          "5": "0x8000000005b96003",
+          "7": "0x8000000005b98003",
+          "11": "0x8000000005b9f063",
+          "12": "0x80000000fed8007b",
+          "13": "0x80000000fed8207b",
+          "14": "0x8000000005bc8003",
+          "15": "0x80000000fee0007b",
+          "16": "0x80000000fed0007b",
+          "57": "0x5bcd021"
+        },
+        "9": {
+          "0": "0x5b9e027"
+        },
+        "10": {
+          "2": "0x5b9f027"
+        },
+        "11": {
+          "2": "0x8000000005ba1067",
+          "3": "0x5ba0025",
+          "4": "0x5ba2025",
+          "5": "0x8000000005bc9067",
+          "6": "0x800000c00000007f",
+          "7": "0x800000c00000107f",
+          "8": "0x800000c00000207f"
+        },
+        "52": {
+          "1": "0x6000000005bc9001"
+        }
+      },
+      "dte_pages": 36,
+      "dte_sha256": "0da9f793fad7cf53f6469531b7da3254fff779d67e8b4ea876daf6a5425d187c",
+      "critical": "c44f9de6bafe6036952b7694c5e3faca2453ae1663bc7e318ac9b6c99fc7e206",
+      "auxiliary": "f1c2a867c2077069f394730412281ed19c4a089fe2f1567451e8e10ddf550728",
+      "reader_sha256": "845181085709ab0c65185d26b3da2eee101ed85136cf61195f4002cf7ef0ace6",
+      "root": 96047104,
+      "ready": 4095,
+      "done": 0,
+      "generation": 1,
+      "closed": 0,
+      "grants": {
+        "domain_handle": 65539,
+        "tx": 65540,
+        "rx": 65541,
+        "cancel_grant": 65542,
+        "mail": 0
+      },
+      "receipt": 32,
+      "journal": [
+        0,
+        18446744073709551615,
+        65539
+      ],
+      "device_status": 144,
+      "debug": "K"
+    },
+    "after": {
+      "ids": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "control": [
+        {
+          "CR0": 2147549201,
+          "CR3": 96047104,
+          "CR4": 1568,
+          "EFER": 3329
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 96047104,
+          "CR4": 32,
+          "EFER": 3328
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 96047104,
+          "CR4": 32,
+          "EFER": 3328
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 96047104,
+          "CR4": 32,
+          "EFER": 3328
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 96047104,
+          "CR4": 32,
+          "EFER": 3328
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 96047104,
+          "CR4": 32,
+          "EFER": 3328
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 96047104,
+          "CR4": 32,
+          "EFER": 3328
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 96047104,
+          "CR4": 32,
+          "EFER": 3328
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 96047104,
+          "CR4": 32,
+          "EFER": 3328
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 96047104,
+          "CR4": 32,
+          "EFER": 3328
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 96047104,
+          "CR4": 32,
+          "EFER": 3328
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 96047104,
+          "CR4": 32,
+          "EFER": 3328
+        }
+      ],
+      "tables": {
+        "5": {
+          "0": "0x5b9d027",
+          "511": "0x5b9a023"
+        },
+        "6": {
+          "510": "0x5b9b023"
+        },
+        "7": {
+          "0": "0x5b9c023"
+        },
+        "8": {
+          "0": "0x5b94021",
+          "1": "0x8000000005b95063",
+          "3": "0x8000000005b97063",
+          "5": "0x8000000005b96003",
+          "7": "0x8000000005b98003",
+          "11": "0x8000000005b9f063",
+          "12": "0x80000000fed8007b",
+          "13": "0x80000000fed8207b",
+          "14": "0x8000000005bc8063",
+          "15": "0x80000000fee0007b",
+          "16": "0x80000000fed0007b",
+          "57": "0x5bcd021"
+        },
+        "9": {
+          "0": "0x5b9e027"
+        },
+        "10": {
+          "2": "0x5b9f027"
+        },
+        "11": {},
+        "52": {}
+      },
+      "dte_pages": 36,
+      "dte_sha256": "0da9f793fad7cf53f6469531b7da3254fff779d67e8b4ea876daf6a5425d187c",
+      "critical": "c44f9de6bafe6036952b7694c5e3faca2453ae1663bc7e318ac9b6c99fc7e206",
+      "auxiliary": "f1c2a867c2077069f394730412281ed19c4a089fe2f1567451e8e10ddf550728",
+      "reader_sha256": "845181085709ab0c65185d26b3da2eee101ed85136cf61195f4002cf7ef0ace6",
+      "root": 96047104,
+      "ready": 4095,
+      "done": 8191,
+      "generation": 2,
+      "closed": 2,
+      "grants": {
+        "domain_handle": 0,
+        "tx": 0,
+        "rx": 0,
+        "cancel_grant": 0,
+        "mail": 0
+      },
+      "receipt": 128,
+      "journal": [
+        0,
+        18446744073709551615,
+        65539,
+        0,
+        18446744073709551615,
+        131075
+      ],
+      "device_status": 3758096438,
+      "debug": "KQRZ"
+    },
+    "files": {
+      "entry.elf": "7d1afc108829059ea36a0bfae2c7ab31980a44b0c8289a29ac7ffdae792c3d49",
+      "limine.conf": "5b905e12c9b8c90fbde8983648552d2d8fa03ff0bd38aa8805c47c7403357c28",
+      "EFI/BOOT/BOOTX64.EFI": "fd626947031dda41f0c2f972c17d0efa8d703a4ca8098dbf10b9af55da564c68"
+    },
+    "events": [
+      [
+        "start",
+        0
+      ],
+      [
+        "pci",
+        1026
+      ],
+      [
+        "remote_ap",
+        8
+      ],
+      [
+        "remote_ap",
+        11
+      ],
+      [
+        "remote_ap",
+        4
+      ],
+      [
+        "remote_ap",
+        5
+      ],
+      [
+        "remote_ap",
+        10
+      ],
+      [
+        "remote_ap",
+        1
+      ],
+      [
+        "remote_ap",
+        7
+      ],
+      [
+        "remote_ap",
+        9
+      ],
+      [
+        "remote_ap",
+        3
+      ],
+      [
+        "remote_ap",
+        6
+      ],
+      [
+        "remote_ap",
+        2
+      ],
+      [
+        "receipt",
+        32
+      ],
+      [
+        "pci",
+        6
+      ],
+      [
+        "retire_driver",
+        0
+      ],
+      [
+        "pci",
+        1024
+      ],
+      [
+        "receipt",
+        64
+      ],
+      [
+        "channel_close",
+        0
+      ],
+      [
+        "remote_ap.flush",
+        2
+      ],
+      [
+        "remote_ap.flush",
+        1
+      ],
+      [
+        "remote_ap.flush",
+        4
+      ],
+      [
+        "remote_ap.flush",
+        5
+      ],
+      [
+        "remote_ap.flush",
+        11
+      ],
+      [
+        "remote_ap.flush",
+        9
+      ],
+      [
+        "remote_ap.flush",
+        7
+      ],
+      [
+        "remote_ap.ack",
+        4
+      ],
+      [
+        "remote_ap.ack",
+        5
+      ],
+      [
+        "remote_ap.flush",
+        3
+      ],
+      [
+        "remote_ap.ack",
+        1
+      ],
+      [
+        "remote_ap.ack",
+        9
+      ],
+      [
+        "remote_ap.ack",
+        2
+      ],
+      [
+        "remote_ap.flush",
+        10
+      ],
+      [
+        "remote_ap.flush",
+        6
+      ],
+      [
+        "remote_ap.ack",
+        3
+      ],
+      [
+        "remote_ap.ack",
+        10
+      ],
+      [
+        "remote_ap.ack",
+        6
+      ],
+      [
+        "remote_ap.flush",
+        8
+      ],
+      [
+        "remote_ap.ack",
+        7
+      ],
+      [
+        "remote_ap.ack",
+        8
+      ],
+      [
+        "remote_ap.ack",
+        11
+      ],
+      [
+        "remote_close.seal",
+        0
+      ],
+      [
+        "pci",
+        1026
+      ],
+      [
+        "receipt",
+        96
+      ],
+      [
+        "dma_reopen",
+        0
+      ],
+      [
+        "pci",
+        6
+      ],
+      [
+        "retire_driver",
+        0
+      ],
+      [
+        "pci",
+        1024
+      ],
+      [
+        "receipt",
+        128
+      ],
+      [
+        "channel_close",
+        0
+      ],
+      [
+        "terminal",
+        0
+      ],
+      [
+        "terminal_reload",
+        0
+      ]
+    ],
+    "dma": {
+      "hardware": {
+        "bdf": "00:05.0"
+      },
+      "completion": {
+        "address": "0x5b951f8",
+        "observed": 128,
+        "stopped_at": 0
+      },
+      "frames": [
+        96243712,
+        96256000
+      ],
+      "invalidations": 3,
+      "rejected_dma": []
+    }
+  },
+  "rejected": [
+    "other_image",
+    "reader_changed",
+    "early_ack",
+    "missing_ack",
+    "stale_grant",
+    "user_alias",
+    "dma_alias",
+    "stale_receipt",
+    "duplicate_cpu",
+    "changed_code",
+    "no_wp",
+    "early_seal",
+    "early_reopen",
+    "truncated_elf"
+  ]
+}

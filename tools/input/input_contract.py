@@ -5,6 +5,7 @@ import struct
 from pathlib import Path
 
 import capstone as cs
+from tools.core import core_lock
 from tools.platform.platform_contract import ROOT, run, LLVM, H, PAGE, sha256, require
 
 MODULES = [
@@ -186,7 +187,18 @@ def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False
         worker, = [row.split() for row in (folder/"reader.map").read_text().splitlines()
                    if row.endswith(" app_worker")]
         labels["app_worker"] = int(worker[0],16)-0x400000
-    return (folder/"entry.elf").read_bytes(),clients,labels
+    image = (folder/"entry.elf").read_bytes()
+    # Seleccion por el perfil solicitado al ensamblar, no por etiquetas NASM.
+    # Escritorios y aplicaciones tienen otros clientes y contratos propios.
+    if not (live or apps or workspaces):
+        if probe11:
+            profile = "usb13" if probe13 else "usb12" if probe12 else "usb11"
+        elif unified:
+            profile = "parked" if parked else "unified"
+        else:
+            profile = "input_bridge" if bridge else "input_pair"
+        core_lock.check_image(profile, image)
+    return image,clients,labels
 
 
 def dependencies(folder):

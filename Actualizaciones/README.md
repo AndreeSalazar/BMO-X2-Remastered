@@ -2,6 +2,19 @@
 
 [Volver a Sistema](../Sistema/README.md) | [Criterios de cierre](../Doc/Arquitectura/CIERRE-V1.md)
 
+## Proteccion del CORE en HOST y QEMU
+
+El [candado de compilacion](../Doc/Arquitectura/CORE.md) protege ocho
+imagenes base. El [banco de usb13](../Reports/core-guard.json) cotejo
+cinco arranques en Q35 y 31 controles negativos en HOST. Las dos cargas
+de codigo conservaron sus bytes y permisos en las dos muestras. Siguen
+pendientes el aislamiento de USB B y la integracion fisica.
+
+El [ensayo con el lector original](../Reports/core-retire.json) obtuvo
+doce acuses de retirada, una reapertura y una baja final local en un
+solo arranque Q35. El lector y el CORE conservaron sus huellas. Ver
+[el recorrido y sus limites](../Doc/Arquitectura/CORE.md).
+
 ## Recibido en METAL
 
 - [SONDA 09](../Doc/Metal/SONDA-09.md). Retirada del acceso de CPU a ECAM en los 12 hilos.
@@ -12,6 +25,10 @@
   USB B permanece bloqueado. No se concedio DMA.
 
 ## Pendiente para 0.2
+
+Empezar por [medir el coste de la integracion](../Doc/Arquitectura/PRESUPUESTO-02.md)
+en laboratorio. Mantener las cuotas actuales hasta justificar y aprobar
+una diferencia concreta por perfil.
 
 1. Reunir los 12 hilos en la misma imagen, distinguir ejecutores y reposo,
    rechazar identidades repetidas y verificar la retirada por CPU. Las

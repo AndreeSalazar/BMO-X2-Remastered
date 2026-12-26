@@ -180,6 +180,9 @@ EXTERNAL = {
     "tools.platform.inspect_acpi":["tools/platform/madt_host.rs","ring3/probes/madt.rs"],
     "tools.platform.pci_review":["tools/platform/usb_topology.ps1"],
     "tools.verify":["kernel/manifest.json","tools/line_exceptions.json"],
+    "tools.core.core_guard":["kernel/manifest.json","Reports/input.json","Reports/usb13.json",
+                             "Reports/core-guard.json"],
+    "tools.core.core_retire":["kernel/manifest.json","Reports/core-retire.json"],
     "tools.checkpoint":["tools/boot/wake.py","ring3/Cargo.toml","ring3/Cargo.lock",
                         "ring3/drivers/usb-hid-boot/Cargo.toml"],
 }

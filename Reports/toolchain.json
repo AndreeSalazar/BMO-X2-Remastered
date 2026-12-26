@@ -34,6 +34,8 @@
     "wake": "tools.boot.wake",
     "checkpoint": "tools.checkpoint",
     "closure": "tools.closure",
+    "core_guard": "tools.core.core_guard",
+    "core_retire": "tools.core.core_retire",
     "test_fault_contract": "tools.core.test_fault_contract",
     "dependencies": "tools.dependencies",
     "apps_bench": "tools.desktop.apps_bench",
@@ -489,6 +491,28 @@
       "tools.services.unified_bench"
     ],
     "tools.core.authority": [],
+    "tools.core.core_guard": [
+      "tools.amd.parked_bench",
+      "tools.core.core_lock",
+      "tools.core.qmp",
+      "tools.input.input_bench",
+      "tools.input.usb12",
+      "tools.input.usb13",
+      "tools.platform.platform_contract"
+    ],
+    "tools.core.core_lock": [],
+    "tools.core.core_retire": [
+      "tools.amd.parked_bench",
+      "tools.amd.retirement",
+      "tools.core.core_guard",
+      "tools.core.core_lock",
+      "tools.core.qmp",
+      "tools.input.input_bench",
+      "tools.input.input_dma",
+      "tools.input.usb11",
+      "tools.input.usb13",
+      "tools.platform.platform_contract"
+    ],
     "tools.core.domain_contract": [],
     "tools.core.fault_contract": [],
     "tools.core.qmp": [],
@@ -844,6 +868,7 @@
       "tools.input.usb_bench"
     ],
     "tools.input.input_contract": [
+      "tools.core.core_lock",
       "tools.desktop.apps_contract",
       "tools.desktop.live_contract",
       "tools.desktop.window_style",
@@ -1071,6 +1096,7 @@
     ],
     "tools.verify": [
       "tools.core.authority",
+      "tools.core.core_lock",
       "tools.core.domain_contract",
       "tools.core.fault_contract",
       "tools.core.resources",
@@ -1536,6 +1562,16 @@
       "kernel/manifest.json",
       "tools/line_exceptions.json"
     ],
+    "tools.core.core_guard": [
+      "kernel/manifest.json",
+      "Reports/input.json",
+      "Reports/usb13.json",
+      "Reports/core-guard.json"
+    ],
+    "tools.core.core_retire": [
+      "kernel/manifest.json",
+      "Reports/core-retire.json"
+    ],
     "tools.checkpoint": [
       "tools/boot/wake.py",
       "ring3/Cargo.toml",
@@ -1552,6 +1588,7 @@
     "tools.core.authority",
     "tools.core.domain_contract",
     "tools.core.fault_contract",
+    "tools.core.core_lock",
     "tools.platform.pci_review",
     "tools.boot.check_boot",
     "tools.input.usb_session",
@@ -1715,8 +1752,10 @@
     "tools.input.test_usb12",
     "tools.input.usb13",
     "tools.doom.doom_ac97_stress_test",
+    "tools.core.core_guard",
     "tools.input.test_usb13",
-    "tools.metal.metal_status"
+    "tools.metal.metal_status",
+    "tools.core.core_retire"
   ],
   "profiles": {
     "platform": {
@@ -3001,6 +3040,14 @@
     ],
     [
       "usb13",
+      "--review"
+    ],
+    [
+      "core_guard",
+      "--review"
+    ],
+    [
+      "core_retire",
       "--review"
     ],
     [

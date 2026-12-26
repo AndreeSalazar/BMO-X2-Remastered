@@ -188,6 +188,8 @@ def main():
     run("usb11", "--review")
     run("usb12", "--review")
     run("usb13", "--review")
+    run("core_guard", "--review")
+    run("core_retire", "--review")
     run("usb14", "--review")
     run("rust_probe", "--review")
     run("resident_bench", "--review")
