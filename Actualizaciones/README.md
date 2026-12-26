@@ -2,6 +2,13 @@
 
 [Volver a Sistema](../Sistema/README.md) | [Criterios de cierre](../Doc/Arquitectura/CIERRE-V1.md)
 
+## Avance #004 de BMO-X2_R
+
+En la 0.2.2 se rechazan [25 fallos de identidad y acuse](../Reports/cpu02.json)
+en QEMU. El [cotejo de las doce CPU](../Reports/phase02.json) distingue la
+posicion MADT de la identidad APIC. Se conservan los bloqueos de placa.
+SUPER GRAFO sigue por separado [los grupos de la 0.2 y la 0.3](../SQGrafo/README.md).
+
 ## Avances #002 y #003 de BMO-X2_R
 
 El [registro por etapas](../Doc/Arquitectura/AVANCES.md) parte de #001
