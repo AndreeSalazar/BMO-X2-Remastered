@@ -4,11 +4,11 @@ import json
 from copy import deepcopy
 
 from tools.amd.amd_bench import host_check, physical
-from tools.amd.ryzen_inventory import review as inventory
+from tools.amd.ryzen_inventory import capture, review as inventory
 from tools.closure import check_host, read
 from tools.core import core_lock
-from tools.input import usb15, usb16
-from tools.platform.platform_contract import ROOT, require, sha256
+from tools.input import route02, usb15, usb16
+from tools.platform.platform_contract import ROOT, require, run, sha256
 
 REPORT = ROOT/"Reports/phase02.json"
 
@@ -82,18 +82,44 @@ def evidence(manifest,active,segment,lab,branch,host,reference):
                 host_route_candidates=branch["apic_candidates"],confirmed_intx=branch["intx_gsi"])
 
 
-def assess(live=False):
+def route_evidence(report,lab):
+    require(report["state"]=="qemu" and report["target"]=="0.2" and report["profile"]=="usb16"
+            and report["files"]==lab["files"] and report["permissions_metal"]==[]
+            and report["confirmed_intx_metal"] is None and report["exclusive"] is False
+            and set(report["cases"])==set(route02.KEYS),"alcance de ruta")
+    for key,result in report["cases"].items():
+        for stage in ("before","after"):
+            sample = result[stage]
+            route02.verify_route(sample,key,stage=="after")
+            require(route02.ownership(sample)==report["branch"],"condiciones de la rama")
+        after = result["after"]
+        usb16.verify_order(result["events"],key)
+        require(after["debug"]==usb16.marker(key) and after["done"]==8191 and after["receipt"]==64
+                and after["grants"]==lab["cases"]["retire"]["after"]["grants"]
+                and not any(after["grants"].values()),"retirada de ruta")
+    normal = report["cases"]["retire"]["before"]["route"]
+    return dict(state="qemu",elf=report["files"]["entry.elf"],direct_line=normal["line"],
+                branch_line=normal["devices"][4][5],denied=report["branch"],
+                permissions_metal=[],confirmed_intx_metal=None)
+
+
+def assess(live=False,live_host=False):
     manifest = json.loads((ROOT/"kernel/manifest.json").read_bytes())
     core_lock.check_manifest(manifest)
     check_host(read("acpi-host"),read("pci-host"))
-    branch = inventory()["branches"][1]
+    board = inventory()
+    branch = board["branches"][1]
     active,segment,lab = (read(k) for k in ("metal-839d0ab","metal-0e8dd33","usb16"))
     host = read("amd-mp")["host"]
-    if live:
+    if live or live_host:
         require(physical()==host,"Cambio de MADT o CPUID en el anfitrion")
+    if live_host:
+        rows = json.loads(run("pwsh.exe","-NoProfile","-NonInteractive","-File","tools/amd/ryzen_topology.ps1"))
+        require(capture(rows)==board,"Cambio de inventario PCI, tablas ACPI o rutas de HOST")
     reference = read("topology-gate")["reference"]
     inputs = [active,segment,lab,branch,host,reference]
     sources = evidence(manifest,*inputs)
+    sources["route_lab"] = route_evidence(read("route02"),lab)
     closure = read("closure")
     gates = ["madt_single_bsp","pci_group"]
     require(closure["version"]=="0.1" and closure["profile"]=="unified" and
@@ -137,8 +163,9 @@ def main():
     parser.add_argument("--record",action="store_true")
     parser.add_argument("--require-metal",action="store_true")
     parser.add_argument("--live-cpu",action="store_true",help="Cotejar MADT y CPUID actuales en HOST")
+    parser.add_argument("--live-host",action="store_true",help="Cotejar tambien PCI y ACPI de HOST")
     args = parser.parse_args()
-    report = assess(args.live_cpu)
+    report = assess(args.live_cpu,args.live_host)
     if args.record:
         REPORT.write_text(json.dumps(report,indent=2)+"\n","ascii",newline="\n")
     require(report==read("phase02"),"cambio en la evidencia de 0.2")

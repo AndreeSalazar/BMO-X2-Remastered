@@ -66,6 +66,43 @@ Se rechazan 16 alteraciones. El cotejo en vivo solo lee MADT y CPUID.
 Las condiciones PCI provienen de capturas anteriores. Sigue faltando
 un solo arranque del candidato en placa que acredite ambas condiciones.
 
+## 0.2.3. Ruta INTx antes y despues de la retirada
+
+El [banco de rutas](../../tools/input/route02.py) conserva el ELF usb16.
+En cada arranque captura MADT, el mapa de interrupciones del kernel, la
+topologia QMP, la cabecera PCI del controlador directo y el inventario
+ECAM de los cinco miembros de B antes y despues de la retirada. Coteja
+el BSP y los once AP con la traza y el estado de las tablas. Se exige
+el mismo lector y el mismo recibo 64. Coste adicional en Ring 0 de 0 B.
+
+| Q35 | Controlador directo | Puerto B | xHCI de B | Final |
+|---|---:|---:|---:|---|
+| Sin cambio | 10 | 11 | 11 | KZ, dos inventarios |
+| Cambio de linea del puerto | 10 | 11 a 10 | 11 | KB!, segundo recorrido interrumpido |
+| Cambio de linea del xHCI | 10 | 11 | 11 a 10 | KB!, segundo recorrido interrumpido |
+
+Son los campos Interrupt Line en decimal. Los tres dispositivos declaran
+INTA. Una escritura del banco en la VM detenida cambia solo ese byte
+en cada caso negativo. No se fuerza una interrupcion. El cotejo de la
+configuracion no demuestra entrega efectiva. El driver usa 00:05.0.
+USB B permanece denegado incluso cuando las dos lecturas coinciden.
+
+En los [tres casos](../../Reports/route02.json), la rama virtual conserva
+BME en los cinco miembros y ACS sin acreditar. Las funciones 0, 1 y 4
+carecen de estado de pendientes conocido. Los doce acuses preceden al
+segundo recorrido. No quedan permisos al final. Se rechazan 16 controles
+de HOST, incluidas tres alteraciones de MADT con suma valida.
+
+El cotejo en vivo del Ryzen vuelve a leer CPUID, MADT, inventario PCI
+y tablas ACPI, incluida la DSDT. GP13 mantiene cuatro GSI candidatos
+37, 38, 39 y 36. Sigue sin confirmarse el pin fisico. La posicion de la
+funcion, la linea de Q35 y el numero de interrupciones que asigna Windows
+no seleccionan un GSI. Los datos de BME fisico son de sondas previas.
+
+La FAT32 BMO-X2 conserva el menu de la sonda 14. La retirada con el
+driver activo y la propiedad del grupo siguen sin demostrarse en un
+unico candidato fisico. Mantener el bloqueo de instalacion y DMA.
+
 ## 0.3.1. Cobertura de RID y baja del dominio
 
 El [auditor de HOST](../../tools/phase03.py) contrasta las huellas IVRS y
@@ -105,6 +142,11 @@ vacios y la programacion de AMD-Vi fisico sigue bloqueada.
 
 ## Reproduccion
 
+- `python -B -m tools route02` arranca las tres VM. Con `--review`
+  reconstruye y verifica contra las capturas sin iniciar las VM.
+- `python -B -m tools metal_status --live-host --media A:/` coteja el
+  inventario actual y lee la EFI de BMO-X2 sin escribir. El codigo 2
+  mantiene el bloqueo de la 0.2. Confirmar antes la letra del volumen.
 - `python -B -m tools cpu02` ejecuta las 25 VM. Con `--review` reconstruye
   el ELF y comprueba las muestras guardadas. Para contrastar otra vez
   MADT y CPUID en el Ryzen usar `python -B -m tools phase02 --live-cpu`.

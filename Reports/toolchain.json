@@ -76,6 +76,7 @@
     "group02": "tools.input.group02",
     "input_bench": "tools.input.input_bench",
     "input_review": "tools.input.input_review",
+    "route02": "tools.input.route02",
     "text_live": "tools.input.text_live",
     "typing_bench": "tools.input.typing_bench",
     "usb11": "tools.input.usb11",
@@ -913,6 +914,11 @@
     "tools.input.remote_contract": [
       "tools.platform.platform_contract"
     ],
+    "tools.input.route02": [
+      "tools.input.usb15",
+      "tools.input.usb16",
+      "tools.platform.platform_contract"
+    ],
     "tools.input.test_usb11": [
       "tools.input.usb11"
     ],
@@ -1027,6 +1033,7 @@
       "tools.input.usb11",
       "tools.input.usb12",
       "tools.input.usb13",
+      "tools.phase02",
       "tools.platform.platform_contract"
     ],
     "tools.metal.quarantine_bench": [
@@ -1078,6 +1085,7 @@
       "tools.amd.ryzen_inventory",
       "tools.closure",
       "tools.core.core_lock",
+      "tools.input.route02",
       "tools.input.usb15",
       "tools.input.usb16",
       "tools.platform.platform_contract"
@@ -1654,6 +1662,17 @@
       "kernel/manifest.json",
       "Reports/cpu02.json"
     ],
+    "tools.input.route02": [
+      "kernel/manifest.json",
+      "Reports/route02.json"
+    ],
+    "tools.metal.metal_status": [
+      "kernel/manifest.json",
+      "Reports/phase02.json",
+      "Reports/closure.json",
+      "Reports/topology-gate.json",
+      "Reports/retirement.json"
+    ],
     "tools.phase03": [
       "kernel/manifest.json",
       "kernel/input/usb13-sites.json",
@@ -1669,6 +1688,9 @@
       "kernel/manifest.json",
       "Reports/closure.json",
       "Reports/phase02.json",
+      "tools/amd/ryzen_topology.ps1",
+      "Reports/route02.json",
+      "Reports/ryzen-host.json",
       "Reports/amd-mp.json",
       "Reports/topology-gate.json",
       "Reports/acpi-host.json",
@@ -1862,14 +1884,15 @@
     "tools.doom.doom_ac97_stress_test",
     "tools.core.core_guard",
     "tools.input.test_usb13",
-    "tools.metal.metal_status",
     "tools.core.core_retire",
     "tools.input.usb15",
     "tools.input.usb16",
     "tools.input.cpu02",
     "tools.input.group02",
+    "tools.input.route02",
+    "tools.phase03",
     "tools.phase02",
-    "tools.phase03"
+    "tools.metal.metal_status"
   ],
   "profiles": {
     "platform": {
@@ -3264,6 +3287,10 @@
     ],
     [
       "cpu02",
+      "--review"
+    ],
+    [
+      "route02",
       "--review"
     ],
     [

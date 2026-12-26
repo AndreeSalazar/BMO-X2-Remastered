@@ -21,6 +21,9 @@ CHANGES = {"command":(0x103,4,3),"intx":(0x104,60,254)}
 # El banco de 0.2 usa el mismo ELF y cambia un unico Command por VM.
 GROUP = {f"bme_{rid:04x}":(rid,4,3) for rid in usb15.MEMBERS}
 CHANGES.update(GROUP)
+# El banco de ruta cambia solo Interrupt Line de un miembro de B en Q35.
+ROUTES = {"port_line":(0x30,60,10),"xhci_line":(0x103,60,10)}
+CHANGES.update(ROUTES)
 # Fallos en la pagina privada del invitado detenido. No activar el bit
 # cero de remote_done desde el banco, pues ordenaria la baja a los AP.
 READY_FAULTS = {f"lost_{i:02d}":0xfff ^ (1<<i) for i in range(12)}
@@ -32,7 +35,7 @@ PRIOR_FAULTS.update(stale_ack=2,prior_seal=0x1000)
 def marker(key):
     if key in READY_FAULTS or key in PRIOR_FAULTS:
         return "K!"
-    return "KB!" if key in GROUP else CASES[key]
+    return "KB!" if key in GROUP or key in ROUTES else CASES[key]
 
 
 def bdf(rid):
@@ -45,7 +48,7 @@ def inject(stream,key,base,labels):
         rid,off,value = CHANGES[key]
         address = 0xe0000000+rid*PAGE+off
         width = "b"
-        old = 7 if off==4 else 255
+        old = 7 if off==4 else 11 if key in ROUTES else 255
     else:
         if key in READY_FAULTS:
             field,old,value = "remote_ready",0xfff,READY_FAULTS[key]
@@ -69,7 +72,7 @@ def inject(stream,key,base,labels):
     require(int(request(read)[0],16)==value,"fallo no reproducido")
 
 
-def trial(folder,image,labels,files,key):
+def trial(folder,image,labels,files,key,observer=None):
     points = {labels[n]:n for n in ("branch15","remote_ap","remote_ap.flush","remote_ap.ack",
               "remote_close","remote_close.seal","remote_close.abort","retire_driver","channel_close",
               "dma_reopen","reset_only","terminal","finish16","scan15.bad")}
@@ -96,6 +99,8 @@ def trial(folder,image,labels,files,key):
             name = phase+"/saved.bin"
             m.command("pmemsave",val=base+l["saved_pt"],size=48,filename=name)
             sample["saved_clear"] = (case/name).read_bytes()==bytes(48)
+            if observer is not None:
+                sample["route"] = observer(m,case,phase,l)
             if phase=="before" and key!="retire":
                 conn,_ = server.accept()
                 conn.settimeout(5)
@@ -204,7 +209,10 @@ def verify(result,image,reader,key):
     if key in CHANGES:
         rid,off,value = CHANGES[key]
         row = original[hex(rid)]
-        row["command" if off==4 else "intx"] = value
+        if off==4:
+            row["command"] = value
+        else:
+            row["intx"] = (row["intx"] & 0xff00) | value
         changed = after["branch"][hex(rid)]["sha256"]
         require(row["sha256"]!=changed and re.fullmatch("[0-9a-f]{64}",changed),"cambio ausente")
         row["sha256"] = changed

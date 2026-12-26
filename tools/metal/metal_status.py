@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from tools.amd.master_compare import LOADER, menu_reference, references
+from tools.phase02 import assess
 from tools.platform.platform_contract import ROOT, require, sha256
 
 
@@ -64,6 +65,7 @@ def media(root):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--media",type=Path,help="Raiz de volumen, solo lectura")
+    parser.add_argument("--live-host",action="store_true",help="Comparar CPU, ACPI y PCI actuales sin instalar")
     args = parser.parse_args()
     if args.media:
         print("EFI/BMO-X2",media(args.media))
@@ -73,6 +75,15 @@ def main():
     local = json.loads((ROOT/"Reports/retirement.json").read_bytes())
     gate = json.loads((ROOT/"Reports/topology-gate.json").read_bytes())
     require(data["image_sha256"]==manifest["unified"]["image_sha256"],"cierre desactualizado")
+    phase = assess(live_host=args.live_host)
+    require(phase==json.loads((ROOT/"Reports/phase02.json").read_bytes()),"revisar el diagnostico de la 0.2")
+    if args.live_host:
+        print("HOST MADT, CPUID, PCI y rutas ACPI coinciden con el inventario.")
+    sources = phase["sources"]
+    print("Ryzen GP13, candidatos INTx",sources["host_route_candidates"]["pin_abcd"],
+          "confirmado",sources["confirmed_intx"])
+    print("Q35 usb16, linea directa",sources["route_lab"]["direct_line"],
+          "linea de B",sources["route_lab"]["branch_line"],"sin autoridad en placa.")
     for profile,proof in local["profiles"].items():
         require(proof["base_sha256"]==gate["profiles"][profile]["image_sha256"]
                 ==manifest[profile]["image_sha256"],"perfiles de prueba distintos")
@@ -114,7 +125,7 @@ def main():
     # No hay verificador de instalacion para una sonda integrada 0.2.
     # Ni un JSON editado ni el exito en QEMU pueden autorizar escritura.
     print("ROJO 0.2. Falta verificar el candidato con control del grupo USB B.")
-    print("Conservar la EFI actual. No instalar usb13, unified, parked ni quarantine.")
+    print("Conservar la EFI actual. No instalar usb11, usb12, usb13, usb15, usb16, unified, parked ni quarantine.")
     raise SystemExit(2)
 
 

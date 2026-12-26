@@ -30,6 +30,7 @@ clave ya tiene otros origenes, se detiene sin sustituirlos. La sincronizacion
 normal consulta y conserva los grupos en `plan.impact` de estado.json.
 
 - `bmo-02-cpu` sigue remote.inc y los bancos cpu02 y group02.
+- `bmo-02-route` sigue branch15.inc, el banco de rutas y metal_status.
 - `bmo-03-dte` sigue el analisis de tablas en HOST.
 
 Cada mapa usa profundidad dos. Una marca desactualizada o sin huella

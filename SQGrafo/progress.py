@@ -48,6 +48,8 @@ def snapshot(lane,read,archived_version=None):
     # Solo en la consulta historica de ese corte puede faltar el informe.
     if lane=="0.2" and archived_version!="0.2.1":
         names += ("cpu02",)
+    if lane=="0.2" and archived_version not in ("0.2.1","0.2.2"):
+        names += ("route02",)
     manifest = json.loads(read("kernel/manifest.json"))
     release = json.loads(read("Reports/closure.json"))
     driver = json.loads(read(CONTRACTS[2]))
@@ -81,11 +83,14 @@ def snapshot(lane,read,archived_version=None):
                     "Informe de otra etapa "+name)
         if name=="phase03":
             require(row["programmed"] is False and row["drain_verified"] is False,"Cambio de alcance fisico")
-        if name in ("usb16","group02","cpu02"):
+        if name in ("usb16","group02","cpu02","route02"):
             require(row["files"]["entry.elf"]==images["usb16"]["elf"] and row["profile"]=="usb16"
                     and row["state"]=="qemu" and row["permissions_metal"]==[],"Otro ELF en "+name)
             if name!="usb16":
                 require(row["target"]==lane,"Etapa distinta en "+name)
+            if name=="route02":
+                require(row["exclusive"] is False and row["confirmed_intx_metal"] is None,
+                        "La ruta Q35 no acredita propiedad ni entrega en placa")
         if name=="usb13":
             require(row["image_sha256"]==images[name]["elf"] and row["state"]=="qemu"
                     and row["permissions_metal"]==[],"Otra reserva")

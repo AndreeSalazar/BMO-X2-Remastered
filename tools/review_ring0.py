@@ -196,6 +196,7 @@ def main():
     run("usb16", "--review")
     run("group02", "--review")
     run("cpu02", "--review")
+    run("route02", "--review")
     run("rust_probe", "--review")
     run("resident_bench", "--review")
     run("tile_bench", "--review")

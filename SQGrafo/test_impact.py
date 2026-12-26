@@ -14,13 +14,13 @@ def response(key):
 
 class Impact(TestCase):
     def test_create_only_absent(self):
-        first,second = impact.PLANS
+        first,*others = impact.PLANS
         catalog = dict(planes=[dict(clave=first)],total=1,siguiente=None)
-        query = Mock(side_effect=[catalog,response(first),response(second)])
-        self.assertEqual(list(impact.collect(query,True)),[first,second])
+        query = Mock(side_effect=[catalog,response(first),*map(response,others)])
+        self.assertEqual(list(impact.collect(query,True)),list(impact.PLANS))
         self.assertEqual([c.args[0] for c in query.call_args_list],
-                         ["grupos_listar","grupos_estado","grupos_crear"])
-        self.assertEqual(query.call_args.kwargs["clave"],second)
+                         ["grupos_listar","grupos_estado"]+["grupos_crear"]*len(others))
+        self.assertEqual(query.call_args.kwargs["clave"],others[-1])
 
     def test_no_automatic_marks(self):
         query = Mock(return_value=dict(planes=[],total=0,siguiente=None))

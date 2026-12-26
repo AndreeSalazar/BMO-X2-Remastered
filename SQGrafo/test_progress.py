@@ -62,6 +62,17 @@ class Progress(unittest.TestCase):
                 with self.subTest(lane=lane), self.assertRaisesRegex(ValueError,"Fuente modificada"):
                     progress.check(lane=lane)
 
+    def test_virtual_route_has_no_metal_authority(self):
+        path = "Reports/route02.json"
+        report = json.loads(progress.read_file(progress.ROOT,path))
+        for change in (dict(exclusive=True),dict(confirmed_intx_metal=11)):
+            with self.override(path,json.dumps(dict(report,**change)).encode()):
+                with self.assertRaisesRegex(ValueError,"ruta Q35"):
+                    progress.check(lane="0.2")
+        prior = progress.snapshot("0.2",lambda p:progress.read_file(progress.ROOT,p),"0.2.2")
+        self.assertIn("cpu02",prior["reports"])
+        self.assertNotIn("route02",prior["reports"])
+
     def test_no_duplicate(self):
         with patch.object(progress,"git",return_value=b"a"*40), self.assertRaisesRegex(ValueError,"No hay evidencia"):
             progress.draft("0.2")

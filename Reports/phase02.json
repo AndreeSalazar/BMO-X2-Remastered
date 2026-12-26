@@ -115,7 +115,21 @@
         12
       ]
     },
-    "confirmed_intx": null
+    "confirmed_intx": null,
+    "route_lab": {
+      "state": "qemu",
+      "elf": "62484e0536a3c5eecccae67d4e472187d36678640adf9460cf802f54f38ee696",
+      "direct_line": 10,
+      "branch_line": 11,
+      "denied": {
+        "master": 283,
+        "acs_unproven": 283,
+        "pending_unknown": 19,
+        "pending": 0
+      },
+      "permissions_metal": [],
+      "confirmed_intx_metal": null
+    }
   },
   "permissions": [],
   "rejected": [
