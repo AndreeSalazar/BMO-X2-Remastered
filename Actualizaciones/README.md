@@ -2,6 +2,14 @@
 
 [Volver a Sistema](../Sistema/README.md) | [Criterios de cierre](../Doc/Arquitectura/CIERRE-V1.md)
 
+## Avance #005 de BMO-X2_R
+
+La 0.2.3 contrasta en el mismo arranque Q35 los doce acuses, la tabla
+MADT, las lineas INTx y las condiciones de los cinco miembros de USB B.
+El [banco de rutas](../Reports/route02.json) conserva el ELF usb16.
+El cotejo del Ryzen y la EFI es de solo lectura. Se conserva la sonda 14.
+[Limites y reproduccion](../Doc/Arquitectura/AISLAMIENTO-02-03.md).
+
 ## Avance #004 de BMO-X2_R
 
 En la 0.2.2 se rechazan [25 fallos de identidad y acuse](../Reports/cpu02.json)

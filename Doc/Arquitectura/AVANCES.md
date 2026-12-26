@@ -13,10 +13,12 @@ Estos numeros identifican resultados de trabajo y no conceden permisos.
 | #002 | 0.2.1 | QEMU | 17ff062e10 | Retirada con doce hilos y cinco cambios individuales de USB B en usb16 |
 | #003 | 0.3.1 | HOST | 17ff062e10 | Coste de tablas de denegacion y revision del drenaje en laboratorio |
 | #004 | 0.2.2 | QEMU | 8d561d79f4 | 25 fallos de identidad o acuse en usb16 y cotejo de las doce CPU en HOST |
+| #005 | 0.2.3 | QEMU | f8f6884f4e | MADT, INTx y denegacion de USB B con doce acuses por arranque |
 
-La base y usb16 tienen ELF distintos. Las cinco pruebas de #002 y los
-25 arranques de #004 usan un mismo ELF de usb16. Para cerrar la 0.2 faltan las identidades de
-las doce CPU en el candidato y la propiedad del grupo PCI en la placa.
+La base y usb16 tienen ELF distintos. Las cinco pruebas de #002, los
+25 arranques de #004 y las tres capturas de #005 usan el mismo ELF de
+usb16. Para cerrar la 0.2 faltan la retirada con las doce CPU y el
+driver activo en el candidato fisico y la propiedad del grupo PCI.
 Para la 0.3 quedan la cobertura de RID y DTE y el drenaje fisico.
 Estudiar tablas en HOST no autoriza a activar DMA en el Ryzen.
 

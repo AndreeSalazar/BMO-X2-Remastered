@@ -6,7 +6,7 @@ El [informe de cierre](../../Reports/closure.json) identifica el ELF y sus
 bloqueos. Una etiqueta Git, un arranque de un juego y la foto de otra
 sonda no cambian el estado del candidato.
 
-Los [avances numerados](AVANCES.md) separan la 0.2.2 de QEMU y el
+Los [avances numerados](AVANCES.md) separan la 0.2.3 de QEMU y el
 estudio 0.3.1 de HOST. El [banco de aislamiento](AISLAMIENTO-02-03.md)
 documenta el coste y los controles negativos de cada uno.
 
@@ -18,13 +18,14 @@ Desde la raiz de BMO-X2_R:
 python -B SQGrafo/sync.py
 python -B SQGrafo/plan.py
 python -B -m tools closure
-python -B -m tools metal_status --media A:/
+python -B -m tools metal_status --live-host --media A:/
 ```
 
 La sincronizacion actualiza la [memoria local](../../SQGrafo/README.md).
 El plan agrupa los bloqueos del informe y comprueba los enlaces Markdown
 relativos en linea. No ejecuta QEMU. El cierre reconstruye el candidato.
-El ultimo comando solo lee el medio. El codigo 2 mantiene bloqueada la
+El ultimo comando coteja CPU, PCI y ACPI de HOST y solo lee el medio.
+El codigo 2 mantiene bloqueada la
 instalacion de la 0.2. Confirmar la unidad antes de usar esa opcion.
 
 ## Versiones de Ring 0
