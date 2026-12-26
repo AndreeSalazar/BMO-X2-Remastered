@@ -2,7 +2,7 @@
 
 [Plan de maduracion](MADURACION.md) | [Criterios de cierre](CIERRE-V1.md)
 
-Los dos avances mantienen el candidato unified en 0.1 QEMU. El coste
+Los avances mantienen el candidato unified en 0.1 QEMU. El coste
 adicional en el kernel es 0 B. Los ELF de laboratorio, el ABI y las
 cuotas de Ring 0 conservan su identidad. Se mantienen los dos bloqueos
 de cada corte. No se escribe en la placa ni se modifica EFI.
@@ -34,6 +34,37 @@ Cinco intercambios de capturas entre miembros se rechazan en HOST.
 Verde Q35 para la deteccion. Rojo para conceder B al driver en el Ryzen.
 Faltan la prueba integrada de doce CPU y la propiedad o aislamiento de
 la rama. Ver el [alcance de las fotos](../../Reports/phase02.json).
+
+## 0.2.2. Identidad por procesador y acuses previos
+
+El [banco por CPU](../../tools/input/cpu02.py) usa el mismo ELF usb16
+y el mismo lector del banco de grupo. Cada fallo se introduce una sola
+vez en una palabra de estado, con la VM detenida durante la espera del
+lector. Los procesadores y los cinco miembros de la rama siguen presentes.
+El fallo simula una mascara incoherente, sin desconectar una CPU real.
+
+| Cambio en la VM | Arranques | Resultado en la traza |
+|---|---:|---|
+| Falta la identidad del BSP | 1 | Los once AP acusan. La comprobacion final impide sellar |
+| Falta la identidad de un AP | 11 | Solo los otros diez AP acusan. Expira la espera |
+| Aparece una identidad adicional | 1 | Los once AP acusan. La mascara final impide sellar |
+| Acuse previo de un AP | 11 | Se deniega antes de iniciar otra ronda |
+| Sello previo sin orden de baja | 1 | Se deniega antes de iniciar otra ronda |
+
+Las [25 capturas](../../Reports/cpu02.json) terminan en K! con el recibo
+64, el bit de aborto, un unico inventario y cero permisos. El verificador
+exige las identidades de cada acuse, el cierre del canal, las hojas vacias
+y el lector intacto. En HOST se rechazan 25 intercambios de casos. El
+bit cero de remote_done inicia la ronda y nunca se inyecta como acuse.
+QEMU advierte una limitacion SMT del modelo AMD virtual.
+
+En el Ryzen, el [cotejo de HOST](../../Reports/phase02.json) conserva
+por separado el orden MADT (pares y despues impares) y el orden CPUID
+del proceso (0 a 11). Se cotejan las mascaras, el BSP y el BME de la
+sonda 10 con las referencias de topologia y el inventario del grupo.
+Se rechazan 16 alteraciones. El cotejo en vivo solo lee MADT y CPUID.
+Las condiciones PCI provienen de capturas anteriores. Sigue faltando
+un solo arranque del candidato en placa que acredite ambas condiciones.
 
 ## 0.3.1. Cobertura de RID y baja del dominio
 
@@ -74,6 +105,9 @@ vacios y la programacion de AMD-Vi fisico sigue bloqueada.
 
 ## Reproduccion
 
+- `python -B -m tools cpu02` ejecuta las 25 VM. Con `--review` reconstruye
+  el ELF y comprueba las muestras guardadas. Para contrastar otra vez
+  MADT y CPUID en el Ryzen usar `python -B -m tools phase02 --live-cpu`.
 - `python -B -m tools group02` ejecuta las cinco VM. Con `--review`
   reconstruye el ELF y coteja las muestras guardadas sin arrancar.
 - `python -B -m tools phase02` y `python -B -m tools phase03` revisan

@@ -26,6 +26,51 @@
       "acks": 12,
       "driver_active": false
     },
+    "host_cpu": {
+      "madt_order": [
+        0,
+        2,
+        4,
+        6,
+        8,
+        10,
+        1,
+        3,
+        5,
+        7,
+        9,
+        11
+      ],
+      "cpuid_order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "madt_slot_by_apic": [
+        0,
+        6,
+        1,
+        7,
+        2,
+        8,
+        3,
+        9,
+        4,
+        10,
+        5,
+        11
+      ],
+      "mask": 4095
+    },
     "pci_diagnostic": {
       "elf": "141e7f17dfc26277a24043b5ae1007cd0ced4a938ac5941c6d402475a922d85c",
       "photo": "metal-0e8dd33.png",
@@ -78,6 +123,15 @@
     "other_elf",
     "other_photo",
     "stale_ack",
+    "wrong_bsp",
+    "wrong_mask",
+    "wrong_bme",
+    "duplicate_madt",
+    "duplicate_cpuid",
+    "wrong_extended",
+    "slot_as_id",
+    "old_group",
+    "virtual_id",
     "ownership_by_label",
     "missing_member",
     "candidate_as_route"

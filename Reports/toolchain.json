@@ -72,6 +72,7 @@
     "mangohud_check": "tools.doom.mangohud_check",
     "test_audio_route": "tools.doom.test_audio_route",
     "test_doom_audio_recovery": "tools.doom.test_doom_audio_recovery",
+    "cpu02": "tools.input.cpu02",
     "group02": "tools.input.group02",
     "input_bench": "tools.input.input_bench",
     "input_review": "tools.input.input_review",
@@ -866,6 +867,11 @@
     "tools.input.bridge_contract": [
       "tools.platform.platform_contract"
     ],
+    "tools.input.cpu02": [
+      "tools.input.usb15",
+      "tools.input.usb16",
+      "tools.platform.platform_contract"
+    ],
     "tools.input.group02": [
       "tools.input.usb15",
       "tools.input.usb16",
@@ -1068,6 +1074,7 @@
       "tools.services.unified_bench"
     ],
     "tools.phase02": [
+      "tools.amd.amd_bench",
       "tools.amd.ryzen_inventory",
       "tools.closure",
       "tools.core.core_lock",
@@ -1643,6 +1650,10 @@
       "kernel/manifest.json",
       "Reports/group02.json"
     ],
+    "tools.input.cpu02": [
+      "kernel/manifest.json",
+      "Reports/cpu02.json"
+    ],
     "tools.phase03": [
       "kernel/manifest.json",
       "kernel/input/usb13-sites.json",
@@ -1658,6 +1669,8 @@
       "kernel/manifest.json",
       "Reports/closure.json",
       "Reports/phase02.json",
+      "Reports/amd-mp.json",
+      "Reports/topology-gate.json",
       "Reports/acpi-host.json",
       "Reports/pci-host.json",
       "Reports/usb16.json",
@@ -1853,6 +1866,7 @@
     "tools.core.core_retire",
     "tools.input.usb15",
     "tools.input.usb16",
+    "tools.input.cpu02",
     "tools.input.group02",
     "tools.phase02",
     "tools.phase03"
@@ -3246,6 +3260,10 @@
     ],
     [
       "group02",
+      "--review"
+    ],
+    [
+      "cpu02",
       "--review"
     ],
     [

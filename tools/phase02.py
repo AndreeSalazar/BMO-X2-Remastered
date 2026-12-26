@@ -3,6 +3,7 @@ import argparse
 import json
 from copy import deepcopy
 
+from tools.amd.amd_bench import host_check, physical
 from tools.amd.ryzen_inventory import review as inventory
 from tools.closure import check_host, read
 from tools.core import core_lock
@@ -12,7 +13,7 @@ from tools.platform.platform_contract import ROOT, require, sha256
 REPORT = ROOT/"Reports/phase02.json"
 
 
-def evidence(manifest,active,segment,lab,branch):
+def evidence(manifest,active,segment,lab,branch,host,reference):
     # Comprobar la identidad del ELF que se arranco. Hay varios ELF en cada medio.
     def pin(record,profile,commit,name,contract):
         photo = "metal-"+commit+".png"
@@ -24,16 +25,28 @@ def evidence(manifest,active,segment,lab,branch):
         return digest
 
     cpu = pin(active,"ryzen_active","839d0ab","active10","ryzen_active")
-    group = pin(segment,"usb_b","0e8dd33","segment14","usb14")
+    segment_image = pin(segment,"usb_b","0e8dd33","segment14","usb14")
     image = lab["files"]["entry.elf"]
     require(lab["state"]=="qemu" and lab["profile"]=="usb16" and lab["metal"] is False
             and lab["frozen"] is False and lab["permissions_metal"]==[]
-            and image==manifest["usb16"]["image_sha256"] and len({cpu,group,image})==3,
+            and image==manifest["usb16"]["image_sha256"] and len({cpu,segment_image,image})==3,
             "mezcla de perfiles")
     require(set(lab["cases"])==set(usb16.CASES) and set(lab["denied"])==set(usb15.DENY)
             and all(row["after"]["debug"]==usb16.CASES[k] for k,row in lab["cases"].items()),
             "faltan casos del laboratorio")
     obs = active["observed"]
+    host_check(host)
+    order = host["madt_order"]
+    ids = sorted(row["apic"] for row in host["rows"])
+    mask = sum(1<<i for i in ids)
+    require(reference["madt_order"]==order and reference["apic_ids"]==ids
+            and obs["signature_bsp"]==[f'{host["rows"][0]["signature"]:08X}',"00000000"]
+            and obs["mask_io"]==[f"{mask:08X}","00000002"]
+            and obs["on_off"]==["0000000C","00000014"],"identidades de active10")
+    normal = lab["cases"]["retire"]
+    require(normal["before"]["ids"]==normal["after"]["ids"]==ids
+            and normal["before"]["ready"]==normal["after"]["ready"]==mask
+            and normal["after"]["done"]==(mask|0x1000),"mascara de laboratorio")
     require(obs["mp_ready"]==["00000FFF"]*2 and obs["rounds_ack"]==["00000001","0000000C"]
             and obs["done_error"]==["00000FFF","00000000"] and obs["rid_model"]==["00002B03","149C1022"]
             and active["usb_driver_active"] is False and active["permissions"]==[]
@@ -46,25 +59,41 @@ def evidence(manifest,active,segment,lab,branch):
             branch["intx_gsi"] is None and branch["private"] is False and
             branch["acs_verified"] is False,"inventario fisico distinto")
     bme, gaps = [int(s,16) for s in panel["b_bme_acs"].split()]
+    group = reference["usb_b"]
+    bits = (8,0,1,3,4)
+    require(group["group"]==branch["members"] and group["isolated"] is False
+            and group["reset_allowed"] is False and group["permissions"]==[]
+            and obs["group_bme"]==["0000011B",f"{bme:08X}"]
+            and obs["scanned_reason"]==["00000101","00000000"],"grupo de active10")
+    for field,value in (("inherited",bme),("acs_incomplete",gaps)):
+        require(group[field]==[rid for rid,bit in zip(branch["members"],bits,strict=True) if value>>bit&1],
+                "grupo de referencia "+field)
     members = {}
-    for rid,bit in zip(branch["members"],(8,0,1,3,4),strict=True):
+    for rid,bit in zip(branch["members"],bits,strict=True):
         name = f"{rid>>8:02x}:{(rid>>3)&31:02x}.{rid&7}"
         members[name] = dict(bus_master=bool(bme>>bit&1),acs_incomplete=bool(gaps>>bit&1))
     return dict(lab=dict(profile="usb16",elf=image,state="qemu",
                          cases={k:v["after"]["debug"] for k,v in lab["cases"].items()}),
                 cpu_diagnostic=dict(elf=cpu,photo=active["photo"],acks=int(obs["rounds_ack"][1],16),
                                     driver_active=active["usb_driver_active"]),
-                pci_diagnostic=dict(elf=group,photo=segment["photo"],members=members),
+                host_cpu=dict(madt_order=order,cpuid_order=[r["apic"] for r in host["rows"]],
+                              madt_slot_by_apic=[order.index(i) for i in ids],mask=mask),
+                pci_diagnostic=dict(elf=segment_image,photo=segment["photo"],members=members),
                 host_route_candidates=branch["apic_candidates"],confirmed_intx=branch["intx_gsi"])
 
 
-def assess():
+def assess(live=False):
     manifest = json.loads((ROOT/"kernel/manifest.json").read_bytes())
     core_lock.check_manifest(manifest)
     check_host(read("acpi-host"),read("pci-host"))
     branch = inventory()["branches"][1]
     active,segment,lab = (read(k) for k in ("metal-839d0ab","metal-0e8dd33","usb16"))
-    sources = evidence(manifest,active,segment,lab,branch)
+    host = read("amd-mp")["host"]
+    if live:
+        require(physical()==host,"Cambio de MADT o CPUID en el anfitrion")
+    reference = read("topology-gate")["reference"]
+    inputs = [active,segment,lab,branch,host,reference]
+    sources = evidence(manifest,*inputs)
     closure = read("closure")
     gates = ["madt_single_bsp","pci_group"]
     require(closure["version"]=="0.1" and closure["profile"]=="unified" and
@@ -76,10 +105,19 @@ def assess():
             ("other_elf",2,("files","entry.elf"),sources["cpu_diagnostic"]["elf"]),
             ("other_photo",1,("photo",),active["photo"]),
             ("stale_ack",0,("observed","done_error",0),"000007FF"),
+            ("wrong_bsp",0,("observed","signature_bsp",1),"00000001"),
+            ("wrong_mask",0,("observed","mask_io",0),"000017FF"),
+            ("wrong_bme",0,("observed","group_bme",1),"00000008"),
+            ("duplicate_madt",4,("madt_order",1),0),
+            ("duplicate_cpuid",4,("rows",1,"apic"),0),
+            ("wrong_extended",4,("rows",1,"extended"),2),
+            ("slot_as_id",5,("madt_order",),list(range(12))),
+            ("old_group",5,("usb_b","inherited"),[65]),
+            ("virtual_id",2,("cases","retire","after","ids",11),10),
             ("ownership_by_label",0,("exclusive",),True),
             ("missing_member",3,("members",),branch["members"][:-1]),
             ("candidate_as_route",3,("intx_gsi",),37)):
-        args = deepcopy([active,segment,lab,branch])
+        args = deepcopy(inputs)
         target = args[index]
         for part in path[:-1]:
             target = target[part]
@@ -98,8 +136,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--record",action="store_true")
     parser.add_argument("--require-metal",action="store_true")
+    parser.add_argument("--live-cpu",action="store_true",help="Cotejar MADT y CPUID actuales en HOST")
     args = parser.parse_args()
-    report = assess()
+    report = assess(args.live_cpu)
     if args.record:
         REPORT.write_text(json.dumps(report,indent=2)+"\n","ascii",newline="\n")
     require(report==read("phase02"),"cambio en la evidencia de 0.2")

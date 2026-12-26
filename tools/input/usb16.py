@@ -21,9 +21,17 @@ CHANGES = {"command":(0x103,4,3),"intx":(0x104,60,254)}
 # El banco de 0.2 usa el mismo ELF y cambia un unico Command por VM.
 GROUP = {f"bme_{rid:04x}":(rid,4,3) for rid in usb15.MEMBERS}
 CHANGES.update(GROUP)
+# Fallos en la pagina privada del invitado detenido. No activar el bit
+# cero de remote_done desde el banco, pues ordenaria la baja a los AP.
+READY_FAULTS = {f"lost_{i:02d}":0xfff ^ (1<<i) for i in range(12)}
+READY_FAULTS.update(lost_ready=0x7ff,extra_id=0x1fff)
+PRIOR_FAULTS = {f"prior_{i:02d}":1<<i for i in range(1,12)}
+PRIOR_FAULTS.update(stale_ack=2,prior_seal=0x1000)
 
 
 def marker(key):
+    if key in READY_FAULTS or key in PRIOR_FAULTS:
+        return "K!"
     return "KB!" if key in GROUP else CASES[key]
 
 
@@ -39,8 +47,11 @@ def inject(stream,key,base,labels):
         width = "b"
         old = 7 if off==4 else 255
     else:
-        field,old,value = {"lost_ready":("remote_ready",4095,2047),
-                           "stale_ack":("remote_done",0,2)}[key]
+        if key in READY_FAULTS:
+            field,old,value = "remote_ready",0xfff,READY_FAULTS[key]
+        else:
+            field,old,value = "remote_done",0,PRIOR_FAULTS[key]
+            require(value & 1==0,"orden de baja desde el banco")
         require(PAGE<=labels[field]<=2*PAGE-4,"fuera de la pagina de estado")
         address = base+labels[field]
         width = "l"
@@ -144,17 +155,19 @@ def verify_order(events,key):
               ["receipt",64],["channel_close",0],["terminal",0],["terminal_reload",0],["remote_close",0]]
     require(events[14:14+len(middle)]==middle,"orden de baja")
     rest = events[14+len(middle):]
-    if key=="stale_ack":
+    if key in PRIOR_FAULTS:
         require(rest==[["remote_close.abort",0]],"acuse previo aceptado")
         return
     need = {i:["remote_ap.flush","remote_ap.ack"] for i in range(1,12)}
-    if key=="lost_ready":
-        need[11] = ["remote_ap.flush"]
+    if key in READY_FAULTS:
+        for cpu in need:
+            if not READY_FAULTS[key] & (1<<cpu):
+                need[cpu] = ["remote_ap.flush"]
     count = sum(map(len,need.values()))
     for step,cpu in rest[:count]:
         require(cpu in need and need[cpu] and need[cpu].pop(0)==step,"orden de acuse")
     require(not any(need.values()),"acuse ausente")
-    end = [["remote_close.abort",0]] if key=="lost_ready" else [
+    end = [["remote_close.abort",0]] if key in READY_FAULTS else [
         ["remote_close.seal",0],["reset_only",0],["scan15.bad" if key in CHANGES else "finish16",0]]
     require(rest[count:]==end,"sello, segundo inventario o parada")
 
@@ -174,10 +187,17 @@ def verify(result,image,reader,key):
             and after["grants"]==dict.fromkeys(core_retire.HANDLES,0),"concesion residual")
     require((before["debug"],before["ready"],before["done"],before["receipt"],before["closed"],
              before["device_status"],before["passes"])==("K",4095,0,32,0,0x90,1),"estado inicial")
-    done = {"lost_ready":0x800007ff,"stale_ack":0x80000002}.get(key,0x1fff)
+    ready = READY_FAULTS.get(key,0xfff)
+    done = 0x1fff
+    if key in PRIOR_FAULTS:
+        done = 0x80000000 | PRIOR_FAULTS[key]
+    elif key in READY_FAULTS:
+        # El BSP inicia la ronda incluso si falta su bit de identidad.
+        # Solo se sella tras cotejar otra vez la mascara completa.
+        done = 0x80000001 | (ready & 0xffe)
     require((after["debug"],after["ready"],after["done"],after["receipt"],after["closed"],
              after["device_status"],after["passes"])==
-            (marker(key),2047 if key=="lost_ready" else 4095,done,64,1,0xe0000036,2 if key=="retire" else 1),
+            (marker(key),ready,done,64,1,0xe0000036,2 if key=="retire" else 1),
             "barrera o estado final")
     original = deepcopy(before["branch"])
     writes = [f"pci_cfg_write qemu-xhci 00:05.0 @0x4 <- {hex(x)}" for x in (0x402,6,0x400)]

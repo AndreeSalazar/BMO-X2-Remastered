@@ -8,9 +8,10 @@ import tempfile
 from datetime import datetime, timezone
 
 if __package__:
-    from . import progress
+    from . import impact, progress
     from .plan import roadmap
 else:
+    import impact
     import progress
     from plan import roadmap
 
@@ -55,6 +56,7 @@ def main():
     parser.add_argument("--next", metavar="PASO")
     parser.add_argument("--path", help="Ruta relativa del paso")
     parser.add_argument("--quiet", action="store_true")
+    parser.add_argument("--init-groups",action="store_true",help="Crear solo los planes de impacto ausentes")
     args = parser.parse_args()
     if args.path and not args.next:
         parser.error("--path requiere --next")
@@ -74,6 +76,13 @@ def main():
         plan["advances"] = progress.check()
     except (OSError,ValueError,KeyError,TypeError) as exc:
         plan["advances_error"] = str(exc)
+    try:
+        plan["impact"] = impact.collect(query,args.init_groups)
+    except (OSError,ValueError,KeyError,TypeError,subprocess.SubprocessError) as exc:
+        # La edicion portable anterior no ofrece grupos. Mantener el cierre.
+        if args.init_groups:
+            raise
+        plan["impact_error"] = str(exc)
     save(dict(plan=plan,utc=datetime.now(timezone.utc).isoformat(),
               commit=git("rev-parse","HEAD").decode("ascii"),
               cambios_locales=bool(git("status","--porcelain")),
@@ -87,6 +96,10 @@ def main():
             print("Revisar avances",plan["advances_error"])
         else:
             progress.show(plan["advances"])
+        if "impact_error" in plan:
+            print("Grupos sin cotejar",plan["impact_error"])
+        else:
+            impact.show(plan["impact"])
         print(STORE/"estado.json")
 
 

@@ -45,6 +45,15 @@ class Progress(unittest.TestCase):
         with self.override(path,json.dumps(report).encode()), self.assertRaisesRegex(ValueError,"Otro ELF"):
             progress.check(lane="0.2")
 
+    def test_cpu_report_is_required_only_for_current_02(self):
+        path = "Reports/cpu02.json"
+        with self.override(path,b"{}"):
+            with self.assertRaises(KeyError):
+                progress.check(lane="0.2")
+            self.assertIn("0.3",progress.check(lane="0.3"))
+            prior = progress.snapshot("0.2",lambda p:progress.read_file(progress.ROOT,p),"0.2.1")
+            self.assertNotIn("cpu02",prior["reports"])
+
     def test_shared_source(self):
         profile = json.loads(progress.read_file(progress.ROOT,"kernel/manifest.json"))["unified"]
         path = next(iter(json.loads(progress.read_file(progress.ROOT,profile["sites"]))["dependencies"]))

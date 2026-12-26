@@ -42,8 +42,12 @@ def read_file(root,path):
     return target.read_bytes()
 
 
-def snapshot(lane,read):
+def snapshot(lane,read,archived_version=None):
     state,profiles,names = LANES[lane]
+    # El primer corte se registro antes de existir el banco por CPU.
+    # Solo en la consulta historica de ese corte puede faltar el informe.
+    if lane=="0.2" and archived_version!="0.2.1":
+        names += ("cpu02",)
     manifest = json.loads(read("kernel/manifest.json"))
     release = json.loads(read("Reports/closure.json"))
     driver = json.loads(read(CONTRACTS[2]))
@@ -77,9 +81,11 @@ def snapshot(lane,read):
                     "Informe de otra etapa "+name)
         if name=="phase03":
             require(row["programmed"] is False and row["drain_verified"] is False,"Cambio de alcance fisico")
-        if name in ("usb16","group02"):
+        if name in ("usb16","group02","cpu02"):
             require(row["files"]["entry.elf"]==images["usb16"]["elf"] and row["profile"]=="usb16"
                     and row["state"]=="qemu" and row["permissions_metal"]==[],"Otro ELF en "+name)
+            if name!="usb16":
+                require(row["target"]==lane,"Etapa distinta en "+name)
         if name=="usb13":
             require(row["image_sha256"]==images[name]["elf"] and row["state"]=="qemu"
                     and row["permissions_metal"]==[],"Otra reserva")
@@ -115,7 +121,8 @@ def check(root=ROOT,lane=None,history=False):
             return git(root,"show",commit+":"+path)
         for entry in index["history"]:
             if entry["lane"] in selected:
-                require(snapshot(entry["lane"],lambda path:archived(entry["commit"],path))==entry["data"],
+                data = snapshot(entry["lane"],lambda path:archived(entry["commit"],path),entry["version"])
+                require(data==entry["data"],
                         "Revision historica distinta "+entry["version"])
     result = {}
     cache = {}

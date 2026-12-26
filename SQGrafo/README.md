@@ -22,6 +22,22 @@ Si falta el programa o el indice esta incompleto, se conserva el ultimo
 estado.json. Comprobar la fecha y el commit antes de usarlo. El historial
 lo mantiene SUPER GRAFO. Una marca pendiente no acredita una prueba.
 
+## Grupos de impacto
+
+En una memoria nueva, ejecutar una vez `python -B SQGrafo/sync.py --init-groups`.
+El [lector de planes](impact.py) crea solo los planes ausentes. Si una
+clave ya tiene otros origenes, se detiene sin sustituirlos. La sincronizacion
+normal consulta y conserva los grupos en `plan.impact` de estado.json.
+
+- `bmo-02-cpu` sigue remote.inc y los bancos cpu02 y group02.
+- `bmo-03-dte` sigue el analisis de tablas en HOST.
+
+Cada mapa usa profundidad dos. Una marca desactualizada o sin huella
+exige revisar el grupo y sus pruebas. Un mapa parcial, una marca sin
+evidencia o una version antigua sin grupos dejan constancia del error en
+`plan.impact_error`. Los informes y la verificacion del ELF siguen
+siendo la referencia. El gancho no marca grupos como verificados.
+
 ## Plan de versiones
 
 `python -B SQGrafo/plan.py` muestra los bloqueos por corte y comprueba
@@ -49,6 +65,7 @@ posible ampliacion, seguir el [presupuesto de la 0.2](../Doc/Arquitectura/PRESUP
 - `python -B -m tools closure` reconstruye el candidato y compara la evidencia.
 - `python -B -m tools apps_bench --primary` prueba el escritorio Q35.
 
-El coste de la sincronizacion es de tres consultas locales mas una si se
-actualiza la marca. No cambia bytes de Ring 0, permisos ni estados de metal.
+La sincronizacion hace tres consultas de continuidad, una al catalogo y
+una por plan existente. Actualizar el paso usa otra consulta. No cambia
+bytes de Ring 0, permisos ni estados de metal.
 La ruta de cierre se mantiene en [CIERRE-V1](../Doc/Arquitectura/CIERRE-V1.md).
