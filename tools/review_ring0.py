@@ -191,6 +191,7 @@ def main():
     run("core_guard", "--review")
     run("core_retire", "--review")
     run("usb14", "--review")
+    run("usb15", "--review")
     run("rust_probe", "--review")
     run("resident_bench", "--review")
     run("tile_bench", "--review")

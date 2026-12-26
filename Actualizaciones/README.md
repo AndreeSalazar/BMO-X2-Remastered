@@ -2,6 +2,13 @@
 
 [Volver a Sistema](../Sistema/README.md) | [Criterios de cierre](../Doc/Arquitectura/CIERRE-V1.md)
 
+## Retirada e inventario de USB B
+
+La [sonda 15](../Doc/Metal/SONDA-15.md) reunio los doce acuses y dos
+barridos del grupo de cinco miembros en un arranque Q35. Solo el xHCI
+directo recibio DMA virtual. B sigue bloqueada. El lector conserva sus
+bytes y la imagen cabe en las cuotas base. Ver el [informe](../Reports/usb15.json).
+
 ## Proteccion del CORE en HOST y QEMU
 
 El [candado de compilacion](../Doc/Arquitectura/CORE.md) protege ocho
@@ -26,14 +33,12 @@ solo arranque Q35. El lector y el CORE conservaron sus huellas. Ver
 
 ## Pendiente para 0.2
 
-Empezar por [medir el coste de la integracion](../Doc/Arquitectura/PRESUPUESTO-02.md)
-en laboratorio. Mantener las cuotas actuales hasta justificar y aprobar
-una diferencia concreta por perfil.
+El [coste de la integracion](../Doc/Arquitectura/PRESUPUESTO-02.md)
+se midio en laboratorio con una sola retirada. Mantener las cuotas actuales.
 
-1. Reunir los 12 hilos en la misma imagen, distinguir ejecutores y reposo,
-   rechazar identidades repetidas y verificar la retirada por CPU. Las
-   pruebas de las sondas 09 y 10 sirven de referencia para este paso.
-2. Inventariar funciones, puentes, alias y rutas de la [rama B](../Doc/Metal/USB-B.md).
+1. Probar en Q35 cambios en el grupo durante la retirada y ausencia de
+   acuses con el inventario presente. Exigir cierre sin nueva concesion.
+2. Contrastar alias y rutas de la [rama B](../Doc/Metal/USB-B.md) del Ryzen.
    Resolver el bus maestro heredado y acreditar aislamiento o control
    exclusivo del grupo completo. Mientras falte evidencia, mantener el bloqueo.
 

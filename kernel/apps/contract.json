@@ -664,5 +664,5 @@
     }
   },
   "sites": "kernel/apps/sites.json",
-  "sites_sha256": "db0cd55e853caf399650a4c0c0f64e6e9dc2d5ad60bcb2695d6a932eb6974e95"
+  "sites_sha256": "d16a1fc49150e185c4417dc465daa259b10fb9eca875605810f244b30728332a"
 }

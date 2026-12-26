@@ -1,7 +1,8 @@
 # Guardianes de Ring 0
 
-El [candado del CORE](Arquitectura/CORE.md) fija ocho imagenes de referencia
-y comprueba en Q35 los permisos de usb13 durante WAIT y tras la retirada.
+El [candado del CORE](Arquitectura/CORE.md) fija ocho imagenes de partida
+y la [sonda 15](Metal/SONDA-15.md). Los bancos de usb13 y usb15 comprueban
+en Q35 los permisos durante WAIT y tras la retirada.
 
 Aplicar [Rule-RING0](Rule-RING0.md) a toda imagen. Los controles nuevos de
 escritura cubren los tramos enumerados de amd_resident y ryzen_recovery. El resto conserva

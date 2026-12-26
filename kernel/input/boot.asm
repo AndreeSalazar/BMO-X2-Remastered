@@ -96,7 +96,11 @@ aux_begin:
 %include "input/irq.inc"
 %include "input/acpi.inc"
 %include "input/pci.inc"
+%ifdef INPUT_PROBE15
+%include "input/branch15.inc"
+%else
 %include "input/reset.inc"
+%endif
 %include "input/queue.inc"
 %ifdef INPUT_APPS
     %include "live/video.inc"
@@ -105,7 +109,17 @@ aux_begin:
 %ifdef INPUT_DESK
     %include "live/scanline.inc"
 %endif
+%ifdef INPUT_PROBE15
+; Una sola baja, sin reconstruir el lector ni reabrir el dominio.
+reader_loss:
+    cmp byte [owner], 2
+    jne domain_stop
+    jmp domain_fault
+rebuild_reader:
+    jmp terminal
+%else
 %include "input/rebuild.inc"
+%endif
 %ifdef INPUT_UNIFIED
 %ifndef INPUT_APPS
 %include "input/route.inc"
@@ -115,3 +129,9 @@ aux_end:
 %include "entry/requests.inc"
 %include "memory/boot_stack.inc"
 %include "input/state.inc"
+%ifdef INPUT_PROBE15
+section .pair
+branch_records: times 5 dd 0
+branch_pass: dd 0
+branch_end:
+%endif

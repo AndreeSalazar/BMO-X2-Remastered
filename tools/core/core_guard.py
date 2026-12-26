@@ -5,6 +5,7 @@ import re
 import struct
 import tempfile
 import time
+from typing import NamedTuple
 from copy import deepcopy
 from pathlib import Path
 
@@ -20,56 +21,75 @@ CASES = ("usb_b", "reader_dma", "lost_one", "stale_ack")
 NX = 1 << 63
 
 
-def expected_tables(base, retired):
-    # Modelo de usb13 independiente de las direcciones resueltas por NASM.
+# Modelos independientes de las direcciones resueltas por NASM.
+class Layout(NamedTuple):
+    pages: int
+    aux_bytes: int
+    bar: int
+
+    @property
+    def io(self):
+        return 16+self.pages
+
+    @property
+    def aux(self):
+        return 21+self.pages
+
+
+USB13 = Layout(36,4077,0xc000000000)
+USB15 = Layout(1,4032,0xc020000000)
+
+
+def expected_tables(base, retired, layout=USB13):
     def frame(n, flags):
         return (base+n*PAGE) | flags
 
-    high = {0:frame(0,1), 57:frame(57,1)}
-    for slot, n in ((1,1), (3,3), (5,2), (7,4), (11,11), (14,52)):
+    high = {0:frame(0,1), layout.aux:frame(layout.aux,1)}
+    for slot, n in ((1,1), (3,3), (5,2), (7,4), (11,11), (14,layout.io)):
         high[slot] = frame(n, NX|3)
     for slot, addr in ((12,0xfed80000), (13,0xfed82000), (15,0xfee00000), (16,0xfed00000)):
         high[slot] = NX | addr | 0x1b
     user, io = {}, {}
     if not retired:
-        user = {2:frame(13,NX|7), 3:frame(12,5), 4:frame(14,5), 5:frame(53,NX|7)}
+        user = {2:frame(13,NX|7), 3:frame(12,5), 4:frame(14,5), 5:frame(layout.io+1,NX|7)}
         for i in range(3):
-            user[6+i] = NX | (0xc000000000+i*PAGE) | 0x1f
-        io[1] = frame(53,0x6000000000000001)
+            user[6+i] = NX | (layout.bar+i*PAGE) | 0x1f
+        io[1] = frame(layout.io+1,0x6000000000000001)
     return {5:{0:frame(9,7), 511:frame(6,3)}, 6:{510:frame(7,3)}, 7:{0:frame(8,3)},
-            8:high, 9:{0:frame(10,7)}, 10:{2:frame(11,7)}, 11:user, 52:io}
+            8:high, 9:{0:frame(10,7)}, 10:{2:frame(11,7)}, 11:user, layout.io:io}
 
 
-def verify_sample(sample, image, retired):
+def verify_sample(sample, image, retired, layout=USB13):
     cpus = sample["control"]
     require(sample["ids"] == list(range(12)) and len(cpus) == 12, "identidades APIC")
     base = cpus[0]["CR3"] - 5*PAGE
-    require(0 < base <= 2**32-58*PAGE and base % PAGE == 0, "base de usb13")
+    require(0 < base <= 2**32-(layout.aux+1)*PAGE and base % PAGE == 0, "base de la imagen")
     for cpu in cpus:
         require(cpu["CR0"] & 0x80010001 == 0x80010001, "CR0 PG/WP/PE")
         require(cpu["CR3"] == base+5*PAGE and cpu["CR4"] & 0x210a0 == 0x20, "raiz o CR4")
         require(cpu["EFER"] & 0xd00 == 0xd00, "EFER sin NXE o modo largo")
+    pos = (layout.aux-9)*PAGE
     require(sample["critical"] == sha256(image[PAGE:PAGE+4094])
-            and sample["auxiliary"] == sha256(image[48*PAGE:48*PAGE+4077]), "RX en RAM")
-    model = expected_tables(base, retired)
+            and sample["auxiliary"] == sha256(image[pos:pos+layout.aux_bytes]), "RX en RAM")
+    model = expected_tables(base, retired, layout)
     require(set(sample["tables"]) == set(map(str,model)), "tablas incompletas")
     for index, entries in model.items():
         actual = sample["tables"][str(index)]
         require(set(actual) == set(map(str,entries)), f"alias o ausencia en tabla {index}")
         for slot, value in entries.items():
             # Ignorar solo Accessed en niveles altos y A/D de las hojas CPU.
-            mask = 0 if index == 52 else 0x60 if index in (8,11) else 0x20
+            mask = 0 if index == layout.io else 0x60 if index in (8,11) else 0x20
             require(int(actual[str(slot)],16) & ~mask == value, f"tabla {index} entrada {slot}")
-    require(sample["dte_pages"] == 36 and sample["dte_sha256"] == sha256(pool(base)), "reserva DTE")
+    require(sample["dte_pages"] == layout.pages and sample["dte_sha256"] == sha256(pool(base, layout)), "reserva DTE")
 
 
-def pool(base):
-    data = bytearray(struct.pack("<4Q",1,0,0,0)*4608)
-    struct.pack_into("<QQ",data,40*32,0x6000000000000203+base+52*PAGE,1)
+def pool(base, layout=USB13):
+    data = bytearray(struct.pack("<4Q",1,0,0,0)*(128*layout.pages))
+    struct.pack_into("<QQ",data,40*32,0x6000000000000203+base+layout.io*PAGE,1)
     return data
 
 
-def snapshot(m, case, prefix=""):
+def snapshot(m, case, prefix="", layout=USB13):
     # Con todas las CPU paradas, conservar solo registros de control y
     # entradas no nulas. Los marcos se leen por direccion fisica con QMP.
     ids = topology(m)
@@ -79,7 +99,7 @@ def snapshot(m, case, prefix=""):
         control.append({k: int(re.search(r"\b"+k+r"=([0-9a-fA-F]+)", regs)[1], 16)
                         for k in ("CR0", "CR3", "CR4", "EFER")})
     base = control[0]["CR3"] - 5*PAGE
-    require(0 < base <= 2**32-58*PAGE and base % PAGE == 0, "base de usb13")
+    require(0 < base <= 2**32-(layout.aux+1)*PAGE and base % PAGE == 0, "base de la imagen")
 
     def read(index, size=PAGE):
         name = prefix+f"core-{index}.bin"
@@ -90,13 +110,14 @@ def snapshot(m, case, prefix=""):
         return data
 
     tables = {}
-    for index in (*range(5, 12), 52):
+    for index in (*range(5, 12), layout.io):
         words = struct.unpack("<512Q", read(index))
         tables[str(index)] = {str(i): hex(v) for i,v in enumerate(words) if v}
-    dte = read(16, 36*PAGE)
-    usb13.check_pool(dte, base)
-    return dict(ids=ids, control=control, tables=tables, dte_pages=36, dte_sha256=sha256(dte),
-                critical=sha256(read(0, 4094)), auxiliary=sha256(read(57, 4077)))
+    dte = read(16, layout.pages*PAGE)
+    if layout == USB13:
+        usb13.check_pool(dte, base)
+    return dict(ids=ids, control=control, tables=tables, dte_pages=layout.pages, dte_sha256=sha256(dte),
+                critical=sha256(read(0, 4094)), auxiliary=sha256(read(layout.aux, layout.aux_bytes)))
 
 
 def active(folder, image, labels):

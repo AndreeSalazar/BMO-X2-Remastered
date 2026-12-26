@@ -58,3 +58,4 @@ kernel/input/usb13-sites.json text eol=lf
 kernel/usb_b/segment14.inc text eol=lf
 kernel/usb_b/segment14-sites.json text eol=lf
 kernel/input/remote.inc text eol=lf
+kernel/input/usb15-sites.json text eol=lf

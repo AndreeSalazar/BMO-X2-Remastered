@@ -183,6 +183,7 @@ EXTERNAL = {
     "tools.core.core_guard":["kernel/manifest.json","Reports/input.json","Reports/usb13.json",
                              "Reports/core-guard.json"],
     "tools.core.core_retire":["kernel/manifest.json","Reports/core-retire.json"],
+    "tools.input.usb15":["kernel/manifest.json","Reports/usb15.json"],
     "tools.checkpoint":["tools/boot/wake.py","ring3/Cargo.toml","ring3/Cargo.lock",
                         "ring3/drivers/usb-hid-boot/Cargo.toml"],
 }

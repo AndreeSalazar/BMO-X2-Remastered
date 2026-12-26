@@ -21,9 +21,9 @@ REPORT = ROOT/"Reports/core-retire.json"
 HANDLES = ("domain_handle","tx","rx","cancel_grant","mail")
 
 
-def snapshot(m,case,phase,labels):
+def snapshot(m,case,phase,labels,layout=core_guard.USB13):
     (case/phase).mkdir()
-    sample = core_guard.snapshot(m,case,phase+"/")
+    sample = core_guard.snapshot(m,case,phase+"/",layout)
     base = sample["control"][0]["CR3"]-5*PAGE
     def read(n):
         name = f"{phase}/page-{n}.bin"
@@ -35,10 +35,10 @@ def snapshot(m,case,phase,labels):
     state = read(1)
     def field(key,kind="Q"):
         return struct.unpack_from("<"+kind,state,labels[key]-PAGE)[0]
-    driver, reader = read(13), read(55)
+    driver, reader = read(13), read(layout.io+3)
     count, = struct.unpack_from("<Q",reader)
     require(count <= 128,"diario desbordado")
-    sample.update(reader_sha256=sha256(read(54)[:1032]), root=field("remote_root"),
+    sample.update(reader_sha256=sha256(read(layout.io+2)[:1032]), root=field("remote_root"),
                   ready=field("remote_ready","I"), done=field("remote_done","I"),
                   generation=field("generation","B"), closed=field("closed","B"),
                   grants={k:field(k) for k in HANDLES}, receipt=field("dma_receipt"),
@@ -68,8 +68,8 @@ def trace_events(trace, points):
     return events
 
 
-def verify_order(events):
-    require(len(events)==52,"cantidad de eventos")
+def verify_barrier(events):
+    require(len(events)==42 and events[-1]==["remote_close.seal",0],"sello de retirada")
     require(events[:2]==[["start",0],["pci",0x402]],"entrada PCI")
     require(sorted(events[2:13])==[["remote_ap",i] for i in range(1,12)],"entrada AP")
     require(events[13:18]==[["receipt",32],["pci",6],["retire_driver",0],["pci",0x400],
@@ -79,10 +79,53 @@ def verify_order(events):
     for label,cpu in events[19:41]:
         require(cpu in pending and pending[cpu] and pending[cpu].pop(0)==label,"orden de acuse AP")
     require(not any(pending.values()),"falta un acuse")
+
+
+def verify_order(events):
+    verify_barrier(events[:42])
     require(events[41:]==[["remote_close.seal",0],["pci",0x402],["receipt",96],["dma_reopen",0],
                           ["pci",6],["retire_driver",0],["pci",0x400],["receipt",128],
                           ["channel_close",0],["terminal",0],["terminal_reload",0]],
             "reapertura o cierre final fuera de orden")
+
+
+def capture_retirement(m, case, labels, inspect, marker):
+    def debug():
+        return (case/"debug.log").read_text("ascii")
+
+    def wait_for(mask):
+        end = time.monotonic()+20
+        while time.monotonic() < end:
+            m.command("stop")
+            regs = registers(m,0)
+            if "HLT=1" in regs and f'RIP={H+labels["device_resume"]:016x}' in regs:
+                if m.memory(0x402028,"w") == mask:
+                    return
+            m.command("cont")
+            time.sleep(.03)
+        raise ValueError(f"espera de puertos {mask}: "+debug())
+
+    wait_for(3)
+    before = inspect(m,case,"before",labels)
+    print("activo",debug(),flush=True)
+    m.command("device_del",id="kbd")
+    m.command("cont")
+    wait_for(2)
+    print("sin teclado",debug(),flush=True)
+    m.command("device_add",driver="usb-kbd",id="slow",bus="input_xhci.0",port="1",usb_version=1)
+    m.command("cont")
+    end = time.monotonic()+20
+    while time.monotonic() < end and not debug().endswith(("Z","!")):
+        time.sleep(.05)
+    require(debug()==marker,"sin cierre terminal "+debug())
+    m.command("stop")
+    for i in range(12):
+        regs = registers(m,i)
+        halt = labels["remote_ap.halt" if i else "domain_stop.halt"]
+        require("HLT=1" in regs and "CPL=0" in regs and f"RIP={H+halt+1:016x}" in regs,
+                "CPU fuera de su parada "+str(i))
+    after = inspect(m,case,"after",labels)
+    return dict(before=before,after=after)
 
 
 def trial(folder, image, labels):
@@ -96,44 +139,12 @@ def trial(folder, image, labels):
             "-dfilter",",".join(f"{H+x:#x}+1" for x in points)]
 
     def capture(m, case, proc):
-        def debug():
-            return (case/"debug.log").read_text("ascii")
+        def inspect(m,case,phase,l):
+            sample = snapshot(m,case,phase,l)
+            core_guard.verify_sample(sample,image,phase=="after")
+            return sample
+        return capture_retirement(m,case,labels,inspect,"KQRZ")
 
-        def wait_for(mask):
-            end = time.monotonic()+20
-            while time.monotonic() < end:
-                m.command("stop")
-                regs = registers(m,0)
-                if "HLT=1" in regs and f'RIP={H+labels["device_resume"]:016x}' in regs:
-                    if m.memory(0x402028,"w") == mask:
-                        return
-                m.command("cont")
-                time.sleep(.03)
-            raise ValueError(f"espera de puertos {mask}: "+debug())
-
-        wait_for(3)
-        before = snapshot(m,case,"before",labels)
-        core_guard.verify_sample(before,image,False)
-        print("activo",debug(),flush=True)
-        m.command("device_del",id="kbd")
-        m.command("cont")
-        wait_for(2)
-        print("sin teclado",debug(),flush=True)
-        m.command("device_add",driver="usb-kbd",id="slow",bus="input_xhci.0",port="1",usb_version=1)
-        m.command("cont")
-        end = time.monotonic()+20
-        while time.monotonic() < end and not debug().endswith(("Z","!")):
-            time.sleep(.05)
-        require(debug()=="KQRZ","sin cierre terminal "+debug())
-        m.command("stop")
-        for i in range(12):
-            regs = registers(m,i)
-            halt = labels["remote_ap.halt" if i else "domain_stop.halt"]
-            require("HLT=1" in regs and "CPL=0" in regs and f"RIP={H+halt+1:016x}" in regs,
-                    "CPU fuera de su parada "+str(i))
-        after = snapshot(m,case,"after",labels)
-        core_guard.verify_sample(after,image,True)
-        return dict(before=before,after=after)
     case = folder/"retire"
     result = boot(case,image,capture,configure_machine=config)
     esp = case/"esp"

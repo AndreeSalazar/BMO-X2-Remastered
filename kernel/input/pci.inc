@@ -16,6 +16,11 @@ find_usb:
 %endif
     mov ebx, 0x80000000
 .scan:
+%ifdef INPUT_PROBE15
+    ; Puerto exclusivo del banco. Solo lectura, incluso tras la retirada.
+    cmp ebx, 0x80003000
+    je branch15
+%endif
     mov eax, ebx
     call pci_read
     cmp ax, 0xffff
@@ -78,6 +83,12 @@ find_usb:
 .reject:
     jmp .bad
 .route:
+%ifdef INPUT_PROBE15
+    cmp bh, 0x28
+    jne .reject
+    cmp dword [branch_pass], 1
+    jne .reject
+%endif
     lea eax, [rbx+0x3c]
     call pci_read
     cmp ah, 1
@@ -183,6 +194,23 @@ check_ivrs:
     jb .bad
     cmp byte [rsi], 2
     je .select
+%ifdef INPUT_PROBE15
+    cmp ecx, 8
+    jb .bad
+    mov rax, 0x0001ff0400010003
+    cmp [rsi], rax
+    jne .special
+    bts ebx, 1
+    jc .bad
+    jmp .wide
+.special:
+    mov rax, 0x0100a00000000048
+    cmp [rsi], rax
+    jne .bad
+    bts ebx, 3
+    jc .bad
+    jmp .wide
+%else
 %ifdef INPUT_BRIDGE
     cmp byte [rsi], 3
     jne .special
@@ -207,6 +235,7 @@ check_ivrs:
     cmp [rsi], rax
     jne .bad
 %endif
+%endif
 .wide:
     sub ecx, 4
     add rsi, 4
@@ -216,6 +245,18 @@ check_ivrs:
     out 0xe9, al
     jmp domain_stop
 .select:
+%ifdef INPUT_PROBE15
+    cmp byte [rsi+2], 0
+    jne .bad
+    cmp byte [rsi+1], 0x30
+    jne .direct
+    cmp byte [rsi+3], 0
+    jne .bad
+    bts ebx, 2
+    jc .bad
+    jmp .skip
+.direct:
+%endif
 %ifdef INPUT_BRIDGE
     ; Solo selectores del bus raiz. El puerto debe figurar una vez.
     cmp byte [rsi+2], 0
@@ -232,14 +273,21 @@ check_ivrs:
     bts ebx, 0
     jc .bad
 %else
+%ifdef INPUT_PROBE15
+    bts ebx, 0
+    jc .bad
+%else
     inc ebx
+%endif
 %endif
 .skip:
     add rsi, 4
     sub ecx, 4
     jc .bad
     jnz .record
-%ifdef INPUT_BRIDGE
+%ifdef INPUT_PROBE15
+    cmp ebx, 15
+%elifdef INPUT_BRIDGE
     cmp ebx, 3
 %else
     cmp ebx, 1

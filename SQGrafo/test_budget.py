@@ -14,7 +14,9 @@ class BudgetTest(unittest.TestCase):
     def test_current_margins(self):
         rows = budgets()
         self.assertEqual({k: (r["critical_free"], r["aux_free"]) for k, r in rows.items()},
-                         {"unified": (6, 22), "parked": (0, 3), "usb12": (2, 19), "usb13": (2, 19)})
+                         {"unified": (6, 22), "parked": (0, 3), "usb12": (2, 19), "usb13": (2, 19),
+                          "usb15": (2, 64)})
+        self.assertEqual(rows["usb15"]["data"], rows["usb12"]["data"])
         self.assertEqual(rows["usb13"]["data"] - rows["usb12"]["data"], 35 * PAGE)
 
     def test_dte_exception_is_local(self):

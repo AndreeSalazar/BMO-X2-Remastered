@@ -50,8 +50,9 @@ def resume_map(role,blob,end):
 def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False, live=False, apps=False,
              apps_recovery=False, apps_doom_preview=False, live_surface=False, apps_surface_ipc=False,
              apps_surface_rows=False, live_doom_input=False, live_text=False, live_cabina=False, cabina_theme="neon", cabina_hardware=False, cabina_tabs=False,
-             cabina_audio=None, cabina_delegate=None, text_atlas=None, night=False, graphite_atlas=None, desktop_session=None, session_cursor=None, probe11=False, probe12=False, probe13=False):
-    if probe13:
+             cabina_audio=None, cabina_delegate=None, text_atlas=None, night=False, graphite_atlas=None, desktop_session=None, session_cursor=None, probe11=False, probe12=False, probe13=False, probe15=False):
+    require(not (probe13 and probe15),"perfiles de laboratorio incompatibles")
+    if probe13 or probe15:
         probe12 = True
     if probe12:
         probe11 = True
@@ -163,6 +164,8 @@ def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False
         limits.append("-DINPUT_PROBE13=1")
     if probe12:
         limits.append("-DINPUT_PROBE12=1")
+    if probe15:
+        limits.append("-DINPUT_PROBE15=1")
     if parked:
         require(unified,'se requiere unified')
         limits.append('-DINPUT_PARKED=1')
@@ -192,7 +195,7 @@ def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False
     # Escritorios y aplicaciones tienen otros clientes y contratos propios.
     if not (live or apps or workspaces):
         if probe11:
-            profile = "usb13" if probe13 else "usb12" if probe12 else "usb11"
+            profile = "usb15" if probe15 else "usb13" if probe13 else "usb12" if probe12 else "usb11"
         elif unified:
             profile = "parked" if parked else "unified"
         else:
@@ -503,8 +506,10 @@ def check_inventory_and_cleanup(ops, labels):
     require(not any(i.mnemonic in ("rdmsr","wrmsr") and i.address<labels["install_paging_root"]
                     for i in ops), "MSR antes de CPUID")
     reject = ("jne", "reset_only.blocked")
-    sequence("reset_only", [("cmp","qword ptr {}, 0",14*PAGE+8), ("jne","domain_stop"),
-        ("mov","byte ptr {}, 3",labels["closed"])], "reset_only.cap")
+    lab = "branch15" in labels
+    if not lab:
+        sequence("reset_only", [("cmp","qword ptr {}, 0",14*PAGE+8), ("jne","domain_stop"),
+            ("mov","byte ptr {}, 3",labels["closed"])], "reset_only.cap")
     def siblings(base,key,fail):
         return [f"mov ecx, {base}","add ecx, 0x100","mov eax, ecx",read,"cmp eax, -1",fail,
                 "mov eax, ecx","and ah, 7","cmp ah, 7",("jne",key+".sibling")]
@@ -515,14 +520,18 @@ def check_inventory_and_cleanup(ops, labels):
                    "lea eax, [rdi + 4]",read,"cmp ax, 0x400",reject,
                    "lea eax, [rdi + 0xc]",read,"test eax, 0xff0000",reject]
         recheck += siblings("edi","reset_only",reject)
-    sequence("reset_only.cap", [("mov","edi, dword ptr {}",labels["pci_device"]),*recheck,
-        "lea eax, [rdi + 0x34]", read, "cmp al, 0xa0", reject,
-        "mov eax, edi", "mov al, 0xa0", read, "cmp al, 0x10", reject,
-        "mov eax, edi", "mov al, 0xa8", read], "reset_only.pending")
-    sequence("reset_only.pending", ["bt eax, 0x15", ("jae", "reset_only.ready")], "reset_only.blocked")
-    sequence("reset_only.blocked", ["mov al, 0x54", "out 0xe9, al", ("jmp","domain_fault")],
-             "reset_only.ready")
-    sequence("reset_only.ready", [("mov","qword ptr {}, 0x20007",labels["domain_handle"])])
+    if lab:
+        from tools.input.branch15_contract import check_branch
+        check_branch(labels, sequence)
+    else:
+        sequence("reset_only.cap", [("mov","edi, dword ptr {}",labels["pci_device"]),*recheck,
+            "lea eax, [rdi + 0x34]", read, "cmp al, 0xa0", reject,
+            "mov eax, edi", "mov al, 0xa0", read, "cmp al, 0x10", reject,
+            "mov eax, edi", "mov al, 0xa8", read], "reset_only.pending")
+        sequence("reset_only.pending", ["bt eax, 0x15", ("jae", "reset_only.ready")], "reset_only.blocked")
+        sequence("reset_only.blocked", ["mov al, 0x54", "out 0xe9, al", ("jmp","domain_fault")],
+                 "reset_only.ready")
+        sequence("reset_only.ready", [("mov","qword ptr {}, 0x20007",labels["domain_handle"])])
     unified = "service_gate" in labels
     aux_frame = 57 if "ryzen_dte" in labels else 29 if unified else 25 if "bridge_selector" in labels else 22
     extent = (aux_frame+1)*PAGE
@@ -545,6 +554,7 @@ def check_inventory_and_cleanup(ops, labels):
         check_bridge(ops, labels, sequence)
     else:
         sequence("find_usb.scan", [
+            *(["cmp ebx, 0x80003000",("je","branch15")] if lab else []),
             "mov eax, ebx", read, "cmp ax, -1", ("je", "find_usb.next"), "mov edi, eax",
             "lea eax, [rbx + 0xc]", read, "test eax, 0x7f0000", fail,
             "lea eax, [rbx + 8]", read, "shr eax, 8", "cmp eax, 0xc0330", ("je", "find_usb.xhci"),
@@ -606,6 +616,14 @@ def analyze(image,clients,labels,deps,*,live_text=False):
     unified = "service_gate" in labels
     apps = "service_view" in labels
     pool = 19 if apps else 4 if unified else 0
+    lab = "branch15" in labels
+    state_end = labels["state_end"]
+    if lab:
+        core_lock.check_image("usb15",image)
+        require("remote_start" in labels and not (reserve or bridge or unified)
+                and labels["branch_records"]==state_end and labels["branch_pass"]==state_end+20
+                and labels["branch_end"]==state_end+24,"estado de USB B")
+        state_end = labels["branch_end"]
     definitions = MODULES.copy()
     live = "video_map" in labels
     if apps:
@@ -633,8 +651,8 @@ def analyze(image,clients,labels,deps,*,live_text=False):
             and struct.unpack_from("<HHH",image,52)==(64,56,6),"cabecera ELF")
     size=struct.unpack_from("<Q",image,96)[0]
     aux=labels["aux_end"]-(22+extra+pool)*PAGE
-    require(0<aux<=PAGE and labels["clock_open"]==(22+extra+pool)*PAGE and labels["critical_end"]==size and 0<size<=PAGE and labels["_start"]==0 and labels["state_end"]<=2*PAGE,"presupuesto")
-    layout=[(5,1,0,size,size),(6,2,1,labels["state_end"]-PAGE,11*PAGE),(4,3,12,3*PAGE,3*PAGE),
+    require(0<aux<=PAGE and labels["clock_open"]==(22+extra+pool)*PAGE and labels["critical_end"]==size and 0<size<=PAGE and labels["_start"]==0 and state_end<=2*PAGE,"presupuesto")
+    layout=[(5,1,0,size,size),(6,2,1,state_end-PAGE,11*PAGE),(4,3,12,3*PAGE,3*PAGE),
             (6,6,15,(4+extra)*PAGE,(4+extra)*PAGE),(4,10+extra,19+extra,(3+pool)*PAGE,(3+pool)*PAGE),(5,13+extra+pool,22+extra+pool,aux,aux)]
     for i,(flags,off,va,n,m) in enumerate(layout):
         require(struct.unpack_from("<II6Q",image,64+56*i)==
@@ -679,7 +697,7 @@ def analyze(image,clients,labels,deps,*,live_text=False):
             struct.unpack_from("<3Q",image,tss+36)==(H+6*PAGE,H+8*PAGE,H+4*PAGE-1024)
             and struct.unpack_from("<H",image,tss+102)[0]==104,"RSP0/IST")
     require(labels["state_end"]==labels["resume_end"]+(16 if remote else 8 if bridge else 0)
-            and not any(image[PAGE+labels["resume_end"]:PAGE+labels["state_end"]]),"estado inicial del puerto")
+            and not any(image[PAGE+labels["resume_end"]:PAGE+state_end]),"estado inicial del puerto")
     maps = [("driver","resume_end")] if apps else [("driver","reader_limit"),("reader","resume_end")]
     for role,next_label in maps:
         pos=PAGE+labels[role+"_limit"]
@@ -766,7 +784,9 @@ def analyze(image,clients,labels,deps,*,live_text=False):
             all(labels["inventory"]<=i.address<labels["acpi_span"] or
                 labels["find_usb"]<=i.address<labels["pci_read"] or
                 labels["check_ivrs"]<=i.address<labels["check_windows"] or
-                (labels["reset_only.cap"]<=i.address<labels["reset_only.pending"]
+                (lab and labels["branch15"]<=i.address<labels["enqueue"]
+                 and i.operands[0].imm==labels["pci_read"]) or
+                (not lab and labels["reset_only.cap"]<=i.address<labels["reset_only.pending"]
                  and i.operands[0].imm==labels["pci_read"]) or
                 (bridge and labels["bridge_route"]<=i.address<(labels["aux_end"] if unified else size) and i.operands[0].imm==labels["pci_read"])
                 for i in calls),
@@ -788,16 +808,17 @@ def analyze(image,clients,labels,deps,*,live_text=False):
     require(len(msi)==1,"prefijo MSI")
     # La fase sin DMA no expone IOVA, runtime ni doorbells. Comprobar
     # destinos sobre RIP enlazado y el valor escrito en PCI Command.
-    setup=[i for i in ops if labels["reset_only"]<=i.address<labels["reset_gate"]]
-    stores=[i for i in setup if i.mnemonic=="mov" and i.operands[0].type==cs.CS_OP_MEM]
-    require([i.address+i.size+i.disp if i.operands[0].mem.base==cs.x86.X86_REG_RIP
-             else i.disp for i in stores]==[labels["closed"],labels["domain_handle"],0x40200c,
-                *[labels["client_pt"]+8*n for n in (3,4,6)]],"permiso de reset")
-    require([i.operands[1].imm for i in stores[:3]]==[3,0x20007,0x20007],"token de reset")
-    outputs=[j for j,i in enumerate(setup) if i.mnemonic=="out" and i.op_str=="dx, ax"]
-    require(len(outputs)==1 and setup[outputs[0]-1].bytes==bytes.fromhex("66b80204")
-            and setup[outputs[0]+1].op_str=="ax, dx" and setup[outputs[0]+2].op_str=="ax, 0x402",
-            "bus master durante reset")
+    if not lab:
+        setup=[i for i in ops if labels["reset_only"]<=i.address<labels["reset_gate"]]
+        stores=[i for i in setup if i.mnemonic=="mov" and i.operands[0].type==cs.CS_OP_MEM]
+        require([i.address+i.size+i.disp if i.operands[0].mem.base==cs.x86.X86_REG_RIP
+                 else i.disp for i in stores]==[labels["closed"],labels["domain_handle"],0x40200c,
+                    *[labels["client_pt"]+8*n for n in (3,4,6)]],"permiso de reset")
+        require([i.operands[1].imm for i in stores[:3]]==[3,0x20007,0x20007],"token de reset")
+        outputs=[j for j,i in enumerate(setup) if i.mnemonic=="out" and i.op_str=="dx, ax"]
+        require(len(outputs)==1 and setup[outputs[0]-1].bytes==bytes.fromhex("66b80204")
+                and setup[outputs[0]+1].op_str=="ax, dx" and setup[outputs[0]+2].op_str=="ax, 0x402",
+                "bus master durante reset")
     # El contrato de los dos plazos se verifica sobre el ELF, no el listado.
     def touches(op, field):
         return any(a.type==cs.CS_OP_MEM and a.mem.base==cs.x86.X86_REG_RIP and
@@ -826,33 +847,34 @@ def analyze(image,clients,labels,deps,*,live_text=False):
     require(len(restore)==5 and all(touches(op,key) and op.operands[1].imm==value
             for op,(key,value) in zip(restore,(("paused",2),("paused",0),("waiting",1),
                                                ("ticket",0),("waiting",0)))),"origen del lector")
-    # Solo se reconstruye el lector desde el cierre de la primera sesion.
-    loss=[i for i in ops if labels["reader_loss"]<=i.address<labels["rebuild_reader"]]
-    checks=(("owner",2),("generation",1),("closed",0),("waiting",0),("ticket",0))
-    require(len(loss)==12 and all(op.mnemonic=="cmp" and touches(op,key)
-            and op.operands[1].imm==value for op,(key,value) in zip(loss[::2],checks))
-            and [i.mnemonic for i in loss[1::2]]==["jne"]*4+["je","jmp"]
-            and [i.operands[0].imm for i in loss[1::2]]==[labels["domain_stop"]]+[labels["domain_fault"]]*5
-            and loss[-2].mnemonic=="mov" and touches(loss[-2],"closed")
-            and loss[-2].operands[1].imm==4,"baja del lector")
-    fresh=[i for i in ops if labels["rebuild_reader"]<=i.address<
-           (labels["bridge_route"] if unified and not apps else labels["aux_end"])]
-    if unified:
-        from tools.services.unified_contract import check_tasks
-        check_tasks(image, labels, ops, fresh, touches)
-    else:
-        require(len(fresh)==18 and fresh[0].mnemonic=="xor" and fresh[0].op_str=="eax, eax"
-            and touches(fresh[1],"paused") and touches(fresh[2],"reader_budget")
-            and fresh[3].op_str=="edi, 0x402000" and fresh[4].op_str=="ecx, 0x200"
-            and fresh[6].mnemonic=="lea" and fresh[6].operands[0].reg==cs.x86.X86_REG_RDI
-            and touches(fresh[6],"reader_fx") and fresh[7].op_str=="ecx, 0x40"
-            and fresh[5].mnemonic==fresh[8].mnemonic=="rep stosq","limpieza del lector")
-    start=10 if unified else 11
-    require(all(op.mnemonic=="mov" and touches(op,key) and op.operands[1].imm==value
-                for op,(key,value) in zip(fresh[start:start+3],(("closed",1),("generation",2),("rx",0x20005))))
-            and fresh[start+3].mnemonic=="mov" and fresh[start+3].op_str=="dword ptr [0x402008], 0x20005"
-            and fresh[-1].mnemonic=="jmp" and fresh[-1].operands[0].imm==labels["reader_entry"],
-            "nuevo permiso RX")
+    if not lab:
+        # Solo se reconstruye el lector desde el cierre de la primera sesion.
+        loss=[i for i in ops if labels["reader_loss"]<=i.address<labels["rebuild_reader"]]
+        checks=(("owner",2),("generation",1),("closed",0),("waiting",0),("ticket",0))
+        require(len(loss)==12 and all(op.mnemonic=="cmp" and touches(op,key)
+                and op.operands[1].imm==value for op,(key,value) in zip(loss[::2],checks))
+                and [i.mnemonic for i in loss[1::2]]==["jne"]*4+["je","jmp"]
+                and [i.operands[0].imm for i in loss[1::2]]==[labels["domain_stop"]]+[labels["domain_fault"]]*5
+                and loss[-2].mnemonic=="mov" and touches(loss[-2],"closed")
+                and loss[-2].operands[1].imm==4,"baja del lector")
+        fresh=[i for i in ops if labels["rebuild_reader"]<=i.address<
+               (labels["bridge_route"] if unified and not apps else labels["aux_end"])]
+        if unified:
+            from tools.services.unified_contract import check_tasks
+            check_tasks(image, labels, ops, fresh, touches)
+        else:
+            require(len(fresh)==18 and fresh[0].mnemonic=="xor" and fresh[0].op_str=="eax, eax"
+                and touches(fresh[1],"paused") and touches(fresh[2],"reader_budget")
+                and fresh[3].op_str=="edi, 0x402000" and fresh[4].op_str=="ecx, 0x200"
+                and fresh[6].mnemonic=="lea" and fresh[6].operands[0].reg==cs.x86.X86_REG_RDI
+                and touches(fresh[6],"reader_fx") and fresh[7].op_str=="ecx, 0x40"
+                and fresh[5].mnemonic==fresh[8].mnemonic=="rep stosq","limpieza del lector")
+        start=10 if unified else 11
+        require(all(op.mnemonic=="mov" and touches(op,key) and op.operands[1].imm==value
+                    for op,(key,value) in zip(fresh[start:start+3],(("closed",1),("generation",2),("rx",0x20005))))
+                and fresh[start+3].mnemonic=="mov" and fresh[start+3].op_str=="dword ptr [0x402008], 0x20005"
+                and fresh[-1].mnemonic=="jmp" and fresh[-1].operands[0].imm==labels["reader_entry"],
+                "nuevo permiso RX")
     entry=next(i for i in ops if i.address==labels["reader_entry"])
     require(entry.mnemonic=="fxrstor64" and touches(entry,"reader_fx")
             and entry.address+entry.size==labels["first_reader"],"FX del lector")
@@ -874,6 +896,12 @@ def analyze(image,clients,labels,deps,*,live_text=False):
                        for k,p,purpose,negative in definitions]
         definitions.insert(next(i for i,d in enumerate(definitions) if d[0]=="clock_open"),
                            ("remote_start","input/remote.inc","Retirar seis hojas antes de reciclar","lost_ack"))
+    if lab:
+        definitions = [dict(
+            reset_only=("branch15","input/branch15.inc","Cotejar los cinco miembros antes y tras el sello",""),
+            reader_loss=("reader_loss","input/boot.asm","Cerrar ante fallo del lector",""),
+            clear_client=("clear_client","input/lifetime.inc","Retirar sin nueva concesion DMA","")
+        ).get(d[0],d) for d in definitions]
     modules={}
     limits=[labels[n] for n,*_ in definitions]+[labels["aux_end"]]
     for (name,path,purpose,negative),a,b in zip(definitions,limits,limits[1:]):
@@ -894,6 +922,11 @@ def analyze(image,clients,labels,deps,*,live_text=False):
         for name,module in modules.items():
             module["evidence"] = "Reports/apps.json" if apps else "Reports/live.json"
             module["negative"] = {"video_map":"bad_pitch"}.get(name,"mutation_"+name)
+    elif lab:
+        from tools.input.branch15_contract import mutations
+        controls = mutations(image,modules)
+        for name,module in modules.items():
+            module.update(evidence="Reports/usb15.json",negative="mutation_"+name)
     else:
         controls = variants(image,labels)
     sites=dict(writes=writes,special=special,edges=edges,dependencies=deps,
@@ -922,4 +955,4 @@ def analyze(image,clients,labels,deps,*,live_text=False):
     data=(listing+"\n").encode("ascii")
     return dict(image_sha256=sha256(image),bytes=size+aux,critical_bytes=size,data_bytes=(14+extra)*PAGE,
                 clients={n:dict(bytes=len(x),sha256=sha256(x)) for n,x in clients.items()},
-                modules=modules,sites="kernel/input/usb13-sites.json" if reserve else "kernel/input/usb12-sites.json" if remote else "kernel/input/usb11-sites.json" if "find_usb.sibling" in labels else "kernel/apps/sites.json" if apps else "kernel/live/sites.json" if live else "kernel/cpu/amd/ryzen_5_5600x/contracts/parked-sites.json" if parked else "kernel/unified/sites.json" if unified else "kernel/input/bridge-sites.json" if bridge else "kernel/input/sites.json",sites_sha256=sha256(data)),data
+                modules=modules,sites="kernel/input/usb15-sites.json" if lab else "kernel/input/usb13-sites.json" if reserve else "kernel/input/usb12-sites.json" if remote else "kernel/input/usb11-sites.json" if "find_usb.sibling" in labels else "kernel/apps/sites.json" if apps else "kernel/live/sites.json" if live else "kernel/cpu/amd/ryzen_5_5600x/contracts/parked-sites.json" if parked else "kernel/unified/sites.json" if unified else "kernel/input/bridge-sites.json" if bridge else "kernel/input/sites.json",sites_sha256=sha256(data)),data

@@ -79,6 +79,7 @@
     "usb11": "tools.input.usb11",
     "usb12": "tools.input.usb12",
     "usb13": "tools.input.usb13",
+    "usb15": "tools.input.usb15",
     "metal_bench": "tools.metal.metal_bench",
     "metal_host": "tools.metal.metal_host",
     "metal_status": "tools.metal.metal_status",
@@ -855,6 +856,9 @@
     "tools.doom.test_doom_audio_recovery": [
       "tools.doom.doom_audio_recovery"
     ],
+    "tools.input.branch15_contract": [
+      "tools.platform.platform_contract"
+    ],
     "tools.input.bridge_contract": [
       "tools.platform.platform_contract"
     ],
@@ -873,6 +877,7 @@
       "tools.desktop.live_contract",
       "tools.desktop.window_style",
       "tools.doom.native_c",
+      "tools.input.branch15_contract",
       "tools.input.bridge_contract",
       "tools.input.remote_contract",
       "tools.platform.platform_contract",
@@ -946,6 +951,19 @@
       "tools.amd.ryzen_inventory",
       "tools.input.usb12",
       "tools.platform.dte_plan",
+      "tools.platform.platform_contract"
+    ],
+    "tools.input.usb15": [
+      "tools.amd.parked_bench",
+      "tools.amd.retirement",
+      "tools.core.core_guard",
+      "tools.core.core_lock",
+      "tools.core.core_retire",
+      "tools.core.qmp",
+      "tools.input.branch15_contract",
+      "tools.input.input_bench",
+      "tools.input.input_contract",
+      "tools.input.usb11",
       "tools.platform.platform_contract"
     ],
     "tools.input.usb_bench": [
@@ -1572,6 +1590,10 @@
       "kernel/manifest.json",
       "Reports/core-retire.json"
     ],
+    "tools.input.usb15": [
+      "kernel/manifest.json",
+      "Reports/usb15.json"
+    ],
     "tools.checkpoint": [
       "tools/boot/wake.py",
       "ring3/Cargo.toml",
@@ -1625,6 +1647,7 @@
     "tools.doom.doom_host",
     "tools.doom.doom_waveout",
     "tools.doom.native_c",
+    "tools.input.branch15_contract",
     "tools.input.bridge_contract",
     "tools.input.input_dma",
     "tools.input.input_inventory",
@@ -1755,7 +1778,8 @@
     "tools.core.core_guard",
     "tools.input.test_usb13",
     "tools.metal.metal_status",
-    "tools.core.core_retire"
+    "tools.core.core_retire",
+    "tools.input.usb15"
   ],
   "profiles": {
     "platform": {
@@ -1869,6 +1893,47 @@
       "elf_sha256": "b4d463963ce69b05d8a793e50899e391394812749d9ce29968d30a213ae3d9f4",
       "reports": [
         "Reports/usb12.json"
+      ]
+    },
+    "usb15": {
+      "sources": [
+        "kernel/boot/limine.conf",
+        "kernel/cpu/amd/ryzen_5_5600x/topology/parked.inc",
+        "kernel/cpu/early_tables.inc",
+        "kernel/entry/limine.inc",
+        "kernel/entry/q35.inc",
+        "kernel/entry/requests.inc",
+        "kernel/input/acpi.inc",
+        "kernel/input/boot.asm",
+        "kernel/input/boot.ld",
+        "kernel/input/branch15.inc",
+        "kernel/input/clock.inc",
+        "kernel/input/gate.inc",
+        "kernel/input/irq.inc",
+        "kernel/input/lifetime.inc",
+        "kernel/input/pci.inc",
+        "kernel/input/queue.inc",
+        "kernel/input/remote.inc",
+        "kernel/input/schedule.inc",
+        "kernel/input/state.inc",
+        "kernel/input/transfer.inc",
+        "kernel/memory/boot_stack.inc",
+        "kernel/memory/domain.inc",
+        "kernel/memory/paging_root.inc",
+        "kernel/time/device_irq.inc",
+        "ring3/drivers/contract.rs",
+        "ring3/drivers/usb-hid-boot/src/lib.rs",
+        "ring3/drivers/xhci/rings.rs",
+        "ring3/drivers/xhci/service.rs",
+        "ring3/input/call.rs",
+        "ring3/input/client.ld",
+        "ring3/input/driver.rs",
+        "ring3/input/reader.rs"
+      ],
+      "sites": "kernel/input/usb15-sites.json",
+      "elf_sha256": "5f001fbbbc2b286d55f171b7b0aa9b5f30c3cee47b9ef05cd5fa3f2ee38e4737",
+      "reports": [
+        "Reports/usb15.json"
       ]
     },
     "usb13": {
@@ -3052,6 +3117,10 @@
     ],
     [
       "usb14",
+      "--review"
+    ],
+    [
+      "usb15",
       "--review"
     ],
     [

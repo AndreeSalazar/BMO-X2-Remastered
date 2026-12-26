@@ -1,0 +1,728 @@
+{
+  "profile": "usb15",
+  "state": "qemu",
+  "metal": false,
+  "frozen": false,
+  "permissions_metal": [],
+  "qemu": "QEMU emulator version 11.1.0 (v11.1.0-12130-ge470268ff4)",
+  "files": {
+    "limine.conf": "5b905e12c9b8c90fbde8983648552d2d8fa03ff0bd38aa8805c47c7403357c28",
+    "entry.elf": "5f001fbbbc2b286d55f171b7b0aa9b5f30c3cee47b9ef05cd5fa3f2ee38e4737",
+    "EFI/BOOT/BOOTX64.EFI": "fd626947031dda41f0c2f972c17d0efa8d703a4ca8098dbf10b9af55da564c68"
+  },
+  "clients": {
+    "driver": {
+      "bytes": 6440,
+      "sha256": "f340bbab4e36f3262b203d630391a78f8d52c0b6b1a163e4297dbbed0ff49305"
+    },
+    "reader": {
+      "bytes": 1032,
+      "sha256": "845181085709ab0c65185d26b3da2eee101ed85136cf61195f4002cf7ef0ace6"
+    }
+  },
+  "code_bytes": 8126,
+  "critical_bytes": 4094,
+  "data_bytes": 57344,
+  "run": {
+    "before": {
+      "ids": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "control": [
+        {
+          "CR0": 2147549201,
+          "CR3": 130207744,
+          "CR4": 1568,
+          "EFER": 3329
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 130207744,
+          "CR4": 32,
+          "EFER": 3328
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 130207744,
+          "CR4": 32,
+          "EFER": 3328
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 130207744,
+          "CR4": 32,
+          "EFER": 3328
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 130207744,
+          "CR4": 32,
+          "EFER": 3328
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 130207744,
+          "CR4": 32,
+          "EFER": 3328
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 130207744,
+          "CR4": 32,
+          "EFER": 3328
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 130207744,
+          "CR4": 32,
+          "EFER": 3328
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 130207744,
+          "CR4": 32,
+          "EFER": 3328
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 130207744,
+          "CR4": 32,
+          "EFER": 3328
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 130207744,
+          "CR4": 32,
+          "EFER": 3328
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 130207744,
+          "CR4": 32,
+          "EFER": 3328
+        }
+      ],
+      "tables": {
+        "5": {
+          "0": "0x7c31027",
+          "511": "0x7c2e023"
+        },
+        "6": {
+          "510": "0x7c2f023"
+        },
+        "7": {
+          "0": "0x7c30023"
+        },
+        "8": {
+          "0": "0x7c28021",
+          "1": "0x8000000007c29063",
+          "3": "0x8000000007c2b063",
+          "5": "0x8000000007c2a003",
+          "7": "0x8000000007c2c003",
+          "11": "0x8000000007c33063",
+          "12": "0x80000000fed8007b",
+          "13": "0x80000000fed8207b",
+          "14": "0x8000000007c39003",
+          "15": "0x80000000fee0007b",
+          "16": "0x80000000fed0007b",
+          "22": "0x7c3e021"
+        },
+        "9": {
+          "0": "0x7c32027"
+        },
+        "10": {
+          "2": "0x7c33027"
+        },
+        "11": {
+          "2": "0x8000000007c35067",
+          "3": "0x7c34025",
+          "4": "0x7c36025",
+          "5": "0x8000000007c3a067",
+          "6": "0x800000c02000007f",
+          "7": "0x800000c02000107f",
+          "8": "0x800000c02000207f"
+        },
+        "17": {
+          "1": "0x6000000007c3a001"
+        }
+      },
+      "dte_pages": 1,
+      "dte_sha256": "540eaf3618a1778aa7d351fcb6e807ea1f0af0c5dc0b7768f646ba71b2cb8243",
+      "critical": "99dcf023004e06648033aa28fc5e5a79f971fe045ff338b0f1b422ba93705a9e",
+      "auxiliary": "d33f03a11941c31dad3303bc737c7a6a935ebbe91d034a13a1be71e82084a248",
+      "reader_sha256": "845181085709ab0c65185d26b3da2eee101ed85136cf61195f4002cf7ef0ace6",
+      "root": 130207744,
+      "ready": 4095,
+      "done": 0,
+      "generation": 1,
+      "closed": 0,
+      "grants": {
+        "domain_handle": 65539,
+        "tx": 65540,
+        "rx": 65541,
+        "cancel_grant": 65542,
+        "mail": 0
+      },
+      "receipt": 32,
+      "journal": [
+        0,
+        18446744073709551615,
+        65539
+      ],
+      "device_status": 144,
+      "debug": "K",
+      "records": [
+        17498119,
+        16711687,
+        16711687,
+        17498119,
+        16711687
+      ],
+      "passes": 1,
+      "branch": {
+        "0x30": {
+          "model": "0xc1b36",
+          "class_code": "0x60400",
+          "command": 7,
+          "intx": 267,
+          "pending": false,
+          "flr": false,
+          "acs": [
+            95,
+            0
+          ],
+          "sha256": "f2e5ae4892f5a9bbd39f8f485c9db8cc668f365dc55d389ca7838e3379e2d85f"
+        },
+        "0x100": {
+          "model": "0x51b36",
+          "class_code": "0xff00",
+          "command": 7,
+          "intx": 255,
+          "pending": null,
+          "flr": null,
+          "acs": null,
+          "sha256": "f5e3a3cbfef63f8ce2e0d47673f45dfc814a4f92f5ca8f0663fe2da1aeb03d50"
+        },
+        "0x101": {
+          "model": "0x51b36",
+          "class_code": "0xff00",
+          "command": 7,
+          "intx": 255,
+          "pending": null,
+          "flr": null,
+          "acs": null,
+          "sha256": "27d298c330aeeb5f1b4eadc5edd0adcf19b45213a8f09512f726428ad25cbfb3"
+        },
+        "0x103": {
+          "model": "0xd1b36",
+          "class_code": "0xc0330",
+          "command": 7,
+          "intx": 267,
+          "pending": false,
+          "flr": false,
+          "acs": null,
+          "sha256": "90356c7e884a4332ddf52bbaf4c0fd41c1c350abd5fc861b8233075afbfee871"
+        },
+        "0x104": {
+          "model": "0x51b36",
+          "class_code": "0xff00",
+          "command": 7,
+          "intx": 255,
+          "pending": null,
+          "flr": null,
+          "acs": null,
+          "sha256": "60d35603a2e29d424f55725e07a77c577d6fdfbf8f4c42aa22ea244c0e70e6e1"
+        }
+      }
+    },
+    "after": {
+      "ids": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "control": [
+        {
+          "CR0": 2147549201,
+          "CR3": 130207744,
+          "CR4": 1568,
+          "EFER": 3329
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 130207744,
+          "CR4": 32,
+          "EFER": 3328
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 130207744,
+          "CR4": 32,
+          "EFER": 3328
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 130207744,
+          "CR4": 32,
+          "EFER": 3328
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 130207744,
+          "CR4": 32,
+          "EFER": 3328
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 130207744,
+          "CR4": 32,
+          "EFER": 3328
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 130207744,
+          "CR4": 32,
+          "EFER": 3328
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 130207744,
+          "CR4": 32,
+          "EFER": 3328
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 130207744,
+          "CR4": 32,
+          "EFER": 3328
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 130207744,
+          "CR4": 32,
+          "EFER": 3328
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 130207744,
+          "CR4": 32,
+          "EFER": 3328
+        },
+        {
+          "CR0": 2147549201,
+          "CR3": 130207744,
+          "CR4": 32,
+          "EFER": 3328
+        }
+      ],
+      "tables": {
+        "5": {
+          "0": "0x7c31027",
+          "511": "0x7c2e023"
+        },
+        "6": {
+          "510": "0x7c2f023"
+        },
+        "7": {
+          "0": "0x7c30023"
+        },
+        "8": {
+          "0": "0x7c28021",
+          "1": "0x8000000007c29063",
+          "3": "0x8000000007c2b063",
+          "5": "0x8000000007c2a003",
+          "7": "0x8000000007c2c003",
+          "11": "0x8000000007c33063",
+          "12": "0x80000000fed8007b",
+          "13": "0x80000000fed8207b",
+          "14": "0x8000000007c39063",
+          "15": "0x80000000fee0007b",
+          "16": "0x80000000fed0007b",
+          "22": "0x7c3e021"
+        },
+        "9": {
+          "0": "0x7c32027"
+        },
+        "10": {
+          "2": "0x7c33027"
+        },
+        "11": {},
+        "17": {}
+      },
+      "dte_pages": 1,
+      "dte_sha256": "540eaf3618a1778aa7d351fcb6e807ea1f0af0c5dc0b7768f646ba71b2cb8243",
+      "critical": "99dcf023004e06648033aa28fc5e5a79f971fe045ff338b0f1b422ba93705a9e",
+      "auxiliary": "d33f03a11941c31dad3303bc737c7a6a935ebbe91d034a13a1be71e82084a248",
+      "reader_sha256": "845181085709ab0c65185d26b3da2eee101ed85136cf61195f4002cf7ef0ace6",
+      "root": 130207744,
+      "ready": 4095,
+      "done": 8191,
+      "generation": 2,
+      "closed": 1,
+      "grants": {
+        "domain_handle": 0,
+        "tx": 0,
+        "rx": 0,
+        "cancel_grant": 0,
+        "mail": 0
+      },
+      "receipt": 64,
+      "journal": [
+        0,
+        18446744073709551615,
+        65539
+      ],
+      "device_status": 0,
+      "debug": "KZ",
+      "records": [
+        17498119,
+        16711687,
+        16711687,
+        17498119,
+        16711687
+      ],
+      "passes": 2,
+      "branch": {
+        "0x30": {
+          "model": "0xc1b36",
+          "class_code": "0x60400",
+          "command": 7,
+          "intx": 267,
+          "pending": false,
+          "flr": false,
+          "acs": [
+            95,
+            0
+          ],
+          "sha256": "f2e5ae4892f5a9bbd39f8f485c9db8cc668f365dc55d389ca7838e3379e2d85f"
+        },
+        "0x100": {
+          "model": "0x51b36",
+          "class_code": "0xff00",
+          "command": 7,
+          "intx": 255,
+          "pending": null,
+          "flr": null,
+          "acs": null,
+          "sha256": "f5e3a3cbfef63f8ce2e0d47673f45dfc814a4f92f5ca8f0663fe2da1aeb03d50"
+        },
+        "0x101": {
+          "model": "0x51b36",
+          "class_code": "0xff00",
+          "command": 7,
+          "intx": 255,
+          "pending": null,
+          "flr": null,
+          "acs": null,
+          "sha256": "27d298c330aeeb5f1b4eadc5edd0adcf19b45213a8f09512f726428ad25cbfb3"
+        },
+        "0x103": {
+          "model": "0xd1b36",
+          "class_code": "0xc0330",
+          "command": 7,
+          "intx": 267,
+          "pending": false,
+          "flr": false,
+          "acs": null,
+          "sha256": "90356c7e884a4332ddf52bbaf4c0fd41c1c350abd5fc861b8233075afbfee871"
+        },
+        "0x104": {
+          "model": "0x51b36",
+          "class_code": "0xff00",
+          "command": 7,
+          "intx": 255,
+          "pending": null,
+          "flr": null,
+          "acs": null,
+          "sha256": "60d35603a2e29d424f55725e07a77c577d6fdfbf8f4c42aa22ea244c0e70e6e1"
+        }
+      }
+    },
+    "events": [
+      [
+        "start",
+        0
+      ],
+      [
+        "branch15",
+        0
+      ],
+      [
+        "pci",
+        1026
+      ],
+      [
+        "remote_ap",
+        6
+      ],
+      [
+        "remote_ap",
+        8
+      ],
+      [
+        "remote_ap",
+        7
+      ],
+      [
+        "remote_ap",
+        9
+      ],
+      [
+        "remote_ap",
+        4
+      ],
+      [
+        "remote_ap",
+        2
+      ],
+      [
+        "remote_ap",
+        10
+      ],
+      [
+        "remote_ap",
+        3
+      ],
+      [
+        "remote_ap",
+        5
+      ],
+      [
+        "remote_ap",
+        11
+      ],
+      [
+        "remote_ap",
+        1
+      ],
+      [
+        "receipt",
+        32
+      ],
+      [
+        "pci",
+        6
+      ],
+      [
+        "retire_driver",
+        0
+      ],
+      [
+        "pci",
+        1024
+      ],
+      [
+        "receipt",
+        64
+      ],
+      [
+        "channel_close",
+        0
+      ],
+      [
+        "remote_ap.flush",
+        7
+      ],
+      [
+        "remote_ap.flush",
+        11
+      ],
+      [
+        "remote_ap.flush",
+        8
+      ],
+      [
+        "remote_ap.flush",
+        10
+      ],
+      [
+        "remote_ap.flush",
+        5
+      ],
+      [
+        "remote_ap.flush",
+        9
+      ],
+      [
+        "remote_ap.flush",
+        1
+      ],
+      [
+        "remote_ap.flush",
+        6
+      ],
+      [
+        "remote_ap.ack",
+        1
+      ],
+      [
+        "remote_ap.ack",
+        5
+      ],
+      [
+        "remote_ap.flush",
+        4
+      ],
+      [
+        "remote_ap.ack",
+        6
+      ],
+      [
+        "remote_ap.ack",
+        4
+      ],
+      [
+        "remote_ap.flush",
+        2
+      ],
+      [
+        "remote_ap.ack",
+        2
+      ],
+      [
+        "remote_ap.ack",
+        10
+      ],
+      [
+        "remote_ap.ack",
+        8
+      ],
+      [
+        "remote_ap.flush",
+        3
+      ],
+      [
+        "remote_ap.ack",
+        9
+      ],
+      [
+        "remote_ap.ack",
+        3
+      ],
+      [
+        "remote_ap.ack",
+        11
+      ],
+      [
+        "remote_ap.ack",
+        7
+      ],
+      [
+        "remote_close.seal",
+        0
+      ],
+      [
+        "reset_only",
+        0
+      ],
+      [
+        "terminal",
+        0
+      ],
+      [
+        "terminal_reload",
+        0
+      ]
+    ],
+    "scans": [
+      257,
+      257
+    ],
+    "dma": {
+      "hardware": {
+        "bdf": "00:05.0"
+      },
+      "completion": {
+        "address": "0x7c291f8",
+        "observed": 64,
+        "stopped_at": 0
+      },
+      "frames": [
+        130260992
+      ],
+      "invalidations": 1,
+      "rejected_dma": []
+    }
+  },
+  "denied": {
+    "missing": {
+      "debug": "KB!",
+      "pci_writes": [],
+      "amdvi_writes": 0
+    },
+    "unexpected": {
+      "debug": "KB!",
+      "pci_writes": [],
+      "amdvi_writes": 0
+    },
+    "other_model": {
+      "debug": "KB!",
+      "pci_writes": [],
+      "amdvi_writes": 0
+    },
+    "no_port": {
+      "debug": "KB!",
+      "pci_writes": [],
+      "amdvi_writes": 0
+    },
+    "short": {
+      "debug": "KA!",
+      "pci_writes": [],
+      "amdvi_writes": 0
+    }
+  },
+  "controls": [
+    "mutation__start",
+    "mutation_branch15",
+    "mutation_check_ivrs",
+    "mutation_check_windows",
+    "mutation_clear_client",
+    "mutation_clock_open",
+    "mutation_device_setup",
+    "mutation_domain_map",
+    "mutation_enqueue",
+    "mutation_find_usb",
+    "mutation_install_early_tables",
+    "mutation_install_paging_root",
+    "mutation_inventory",
+    "mutation_pair_gate",
+    "mutation_reader_loss",
+    "mutation_remote_start",
+    "mutation_schedule",
+    "mutation_sleep_input",
+    "mutation_to_reader",
+    "mutation_wake_fault"
+  ],
+  "rejected": [
+    "lost_ack",
+    "early_seal",
+    "changed_command",
+    "missing_scan",
+    "early_scan",
+    "changed_reader",
+    "alias",
+    "dma",
+    "no_wp",
+    "grant"
+  ]
+}

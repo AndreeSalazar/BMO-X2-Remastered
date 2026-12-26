@@ -12,7 +12,7 @@ desaparecer antes de reutilizar la memoria.
 
 El servicio de entrada consume las dos cargas RX ya existentes. El control
 nuevo se ejecuta en el anfitrion. El coste adicional en Ring 0 es 0 B de
-codigo y 0 B de datos. Los cuatro perfiles del [plan](PRESUPUESTO-02.md)
+codigo y 0 B de datos. Los perfiles del [plan](PRESUPUESTO-02.md)
 conservan sus limites. No se habilita DMA fisico.
 
 ## Candado de compilacion
@@ -30,6 +30,9 @@ informes. Las referencias corresponden a las imagenes base de 0d50a59.
 El candado cubre cabeceras, cargas, tablas iniciales y clientes incluidos
 en cada ELF base. Se conservan Capstone, las restricciones de escritura,
 los controles de destino y el [contrato ABI de unified](../../tools/services/abi_lock.py).
+La [sonda 15](../Metal/SONDA-15.md) agrega una novena referencia separada
+para el inventario y la retirada en un arranque Q35. Se cotejan el ELF y
+el manifiesto. Se prueban veinte cambios de modulo en HOST.
 Los escritorios, otras sondas y los ELF alterados por los bancos tienen
 contratos separados. Las variantes negativas se crean despues de comprobar
 la imagen base y se identifican por su propia huella.
@@ -118,11 +121,14 @@ python -B -m tools core_guard --review
 python -B -m tools core_guard
 python -B -m tools core_retire --review
 python -B -m tools core_retire
+python -B -m tools usb15 --review
+python -B -m tools usb15
 python -B -m tools review_ring0
 ```
 
-La revision general comprueba los dos informes guardados. Sin opciones
+La revision general comprueba los tres informes guardados. Sin opciones
 core_guard ejecuta cinco arranques y core_retire uno con el ELF original.
+usb15 ejecuta seis con la nueva imagen de laboratorio.
 Los volcados quedan en build/host. Solo --record sustituye el informe
 correspondiente tras cotejar los resultados.
 

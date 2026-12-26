@@ -5,19 +5,20 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PAGE = 4096
 # Paginas DTE y pagina virtual de inicio de .aux en cada imagen.
-LAYOUT = {"unified": (4, 29), "parked": (4, 29), "usb12": (1, 22), "usb13": (36, 57)}
+LAYOUT = {"unified": (4, 29), "parked": (4, 29), "usb12": (1, 22), "usb13": (36, 57), "usb15": (1, 22)}
 
 
 def check_profile(name, pin, report):
     dte, start = LAYOUT[name]
-    usb = name in ("usb12", "usb13")
+    usb = name in ("usb12", "usb13", "usb15")
     case = "usb_b" if usb else "persistent"
     image = pin["image_sha256"]
+    observed = report["files"]["entry.elf"] if name=="usb15" else report["cases"][case]["image_sha256"]
     if (report["state"] != "qemu" or report.get("profile", None if usb else name) != name
             or report.get("metal", False) is not False or report.get("frozen", False) is not False
             or report.get("image_sha256", image) != image
-            or report["cases"][case]["image_sha256"] != image
-            or (name != "unified" and "image_sha256" not in report)):
+            or observed != image
+            or (name not in ("unified","usb15") and "image_sha256" not in report)):
         raise ValueError(f"{name}: informe de otro perfil o ELF")
 
     # .text y .aux son cargas distintas. Los huecos entre ellas no son RX.

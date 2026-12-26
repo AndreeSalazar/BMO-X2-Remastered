@@ -70,7 +70,10 @@ comprueba en Q35 la primera retirada con el driver y once AP. La
 [sonda 13](../Metal/SONDA-13.md) reserva las 36 paginas para las dos
 ramas del Ryzen dentro de su propia cuota. La [sonda 14](../Metal/SONDA-14.md)
 mide soporte, configuracion y estabilidad del grupo sin programar la
-unidad. Falta verificar en placa la traduccion con segmentacion
+unidad. La [sonda 15](../Metal/SONDA-15.md) coteja dos inventarios de
+B y doce acuses en un arranque Q35 con driver y lector originales. El
+driver usa un xHCI virtual separado. B sigue en observacion sin entrega.
+Falta verificar en placa la traduccion con segmentacion
 real, entrega exclusiva y acuses en la misma imagen fisica. En unified
 quedan 28 bytes de codigo y 6 del subconjunto critico ya incluido. El
 presupuesto de datos Q35 con puente esta agotado. No trasladar esa
