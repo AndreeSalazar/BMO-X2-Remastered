@@ -1,0 +1,179 @@
+{
+  "state": "host",
+  "version": "0.1",
+  "target": "0.3",
+  "candidate": "7640d61aed2012014085a03f1e657e649f2167796dbb687150af361962e9221f",
+  "blockers": [
+    "rid_and_dte",
+    "dma_and_drain"
+  ],
+  "permissions": [],
+  "programmed": false,
+  "drain_verified": false,
+  "scope": {
+    "direct": 65527,
+    "alias_sources": 256,
+    "alias_target": 165,
+    "overlapping_sources": 255,
+    "required": 65531,
+    "holes": [
+      3,
+      4,
+      5,
+      6,
+      7
+    ]
+  },
+  "models": [
+    {
+      "segments": 1,
+      "observed_pages": [
+        87
+      ],
+      "observed_bytes": 356352,
+      "outside_observed_tables": 54400,
+      "full_pages": [
+        512
+      ],
+      "full_bytes": 2097152,
+      "denied_entries": 65536,
+      "private_sha256": "b2d14181555218d99b2c89a84c969262c8dae4d89b13ad18fbe7f9f39b9fd558"
+    },
+    {
+      "segments": 2,
+      "observed_pages": [
+        87,
+        1
+      ],
+      "observed_bytes": 360448,
+      "outside_observed_tables": 54272,
+      "full_pages": [
+        256,
+        256
+      ],
+      "full_bytes": 2097152,
+      "denied_entries": 65536,
+      "private_sha256": "b2d14181555218d99b2c89a84c969262c8dae4d89b13ad18fbe7f9f39b9fd558"
+    },
+    {
+      "segments": 4,
+      "observed_pages": [
+        87,
+        1,
+        1,
+        1
+      ],
+      "observed_bytes": 368640,
+      "outside_observed_tables": 54016,
+      "full_pages": [
+        128,
+        128,
+        128,
+        128
+      ],
+      "full_bytes": 2097152,
+      "denied_entries": 65536,
+      "private_sha256": "b2d14181555218d99b2c89a84c969262c8dae4d89b13ad18fbe7f9f39b9fd558"
+    },
+    {
+      "segments": 8,
+      "observed_pages": [
+        7,
+        23,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "observed_bytes": 147456,
+      "outside_observed_tables": 60928,
+      "full_pages": [
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64,
+        64
+      ],
+      "full_bytes": 2097152,
+      "denied_entries": 65536,
+      "private_sha256": "b2d14181555218d99b2c89a84c969262c8dae4d89b13ad18fbe7f9f39b9fd558"
+    }
+  ],
+  "observed_rids": 42,
+  "usb13_reserved_bytes": 147456,
+  "full_extra_bytes": 1949696,
+  "qemu_usb16": {
+    "elf": "62484e0536a3c5eecccae67d4e472187d36678640adf9460cf802f54f38ee696",
+    "case": "retire",
+    "dma": {
+      "hardware": {
+        "bdf": "00:05.0"
+      },
+      "completion": {
+        "address": "0x7c291f8",
+        "observed": 64,
+        "stopped_at": 0
+      },
+      "frames": [
+        130260992
+      ],
+      "invalidations": 1,
+      "rejected_dma": []
+    }
+  },
+  "qemu_usb13_controls": {
+    "no_receipt": {
+      "elf": "6fdc0a37c78ae6276da05158a92c1562692ad26f19c8745722965cefb2466d9e",
+      "receipt": [
+        0,
+        32
+      ],
+      "debug": "KDZ"
+    },
+    "stale_dma": {
+      "elf": "7ecc479a33de58ffa95507acffae86f78f0eba39800f0cabca969cc429628a34",
+      "receipt": [
+        32,
+        64
+      ],
+      "debug": "KFDZ"
+    },
+    "dma_pending": {
+      "elf": "bbdbf5d5b5dab7cc33ba822d911f55d42268a5c4cb761e3942f2869b329d1489",
+      "receipt": [
+        64,
+        0
+      ],
+      "debug": "KFTZ"
+    }
+  },
+  "rejected": [
+    "short_range",
+    "alias_to_b",
+    "alias_from_b",
+    "short_table",
+    "changed_segment_0",
+    "changed_segment_1",
+    "changed_segment_2",
+    "changed_segment_3",
+    "changed_segment_4",
+    "changed_segment_5",
+    "changed_segment_6",
+    "changed_segment_7",
+    "stale",
+    "other_rid",
+    "alias",
+    "other_page",
+    "missing_ack",
+    "stale_handle",
+    "early_receipt",
+    "reopen_no_receipt",
+    "reopen_stale_dma",
+    "reopen_dma_pending"
+  ]
+}

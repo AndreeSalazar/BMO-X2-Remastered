@@ -72,6 +72,7 @@
     "mangohud_check": "tools.doom.mangohud_check",
     "test_audio_route": "tools.doom.test_audio_route",
     "test_doom_audio_recovery": "tools.doom.test_doom_audio_recovery",
+    "group02": "tools.input.group02",
     "input_bench": "tools.input.input_bench",
     "input_review": "tools.input.input_review",
     "text_live": "tools.input.text_live",
@@ -89,6 +90,7 @@
     "usb14": "tools.metal.usb14",
     "usb_b_bench": "tools.metal.usb_b_bench",
     "phase02": "tools.phase02",
+    "phase03": "tools.phase03",
     "cabina_hw": "tools.platform.cabina_hw",
     "inspect_acpi": "tools.platform.inspect_acpi",
     "pci_review": "tools.platform.pci_review",
@@ -864,6 +866,11 @@
     "tools.input.bridge_contract": [
       "tools.platform.platform_contract"
     ],
+    "tools.input.group02": [
+      "tools.input.usb15",
+      "tools.input.usb16",
+      "tools.platform.platform_contract"
+    ],
     "tools.input.input_bench": [
       "tools.amd.retire_media",
       "tools.core.qmp",
@@ -1066,6 +1073,16 @@
       "tools.core.core_lock",
       "tools.input.usb15",
       "tools.input.usb16",
+      "tools.platform.platform_contract"
+    ],
+    "tools.phase03": [
+      "tools.amd.ryzen_inventory",
+      "tools.closure",
+      "tools.core.core_guard",
+      "tools.core.core_lock",
+      "tools.core.core_retire",
+      "tools.input.usb16",
+      "tools.platform.dte_plan",
       "tools.platform.platform_contract"
     ],
     "tools.platform.cabina_hw": [
@@ -1617,6 +1634,21 @@
       "kernel/manifest.json",
       "Reports/usb16.json"
     ],
+    "tools.input.group02": [
+      "kernel/manifest.json",
+      "Reports/group02.json"
+    ],
+    "tools.phase03": [
+      "kernel/manifest.json",
+      "kernel/input/usb13-sites.json",
+      "Reports/phase03.json",
+      "Reports/closure.json",
+      "Reports/acpi-host.json",
+      "Reports/pci-host.json",
+      "Reports/ryzen-host.json",
+      "Reports/usb13.json",
+      "Reports/usb16.json"
+    ],
     "tools.phase02": [
       "kernel/manifest.json",
       "Reports/closure.json",
@@ -1816,7 +1848,9 @@
     "tools.core.core_retire",
     "tools.input.usb15",
     "tools.input.usb16",
-    "tools.phase02"
+    "tools.input.group02",
+    "tools.phase02",
+    "tools.phase03"
   ],
   "profiles": {
     "platform": {
@@ -3206,6 +3240,10 @@
       "--review"
     ],
     [
+      "group02",
+      "--review"
+    ],
+    [
       "rust_probe",
       "--review"
     ],
@@ -3235,6 +3273,9 @@
     ],
     [
       "phase02"
+    ],
+    [
+      "phase03"
     ]
   ]
 }

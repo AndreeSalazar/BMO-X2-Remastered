@@ -18,6 +18,17 @@ LAYOUT = core_guard.Layout(1,4032,0xc020000000,3821)
 CASES = {"retire":"KZ","command":"KB!","intx":"KB!","lost_ready":"K!","stale_ack":"K!"}
 # Dos escrituras PCI alternativas solo desde el banco, con la VM detenida.
 CHANGES = {"command":(0x103,4,3),"intx":(0x104,60,254)}
+# El banco de 0.2 usa el mismo ELF y cambia un unico Command por VM.
+GROUP = {f"bme_{rid:04x}":(rid,4,3) for rid in usb15.MEMBERS}
+CHANGES.update(GROUP)
+
+
+def marker(key):
+    return "KB!" if key in GROUP else CASES[key]
+
+
+def bdf(rid):
+    return f"{rid>>8:02x}:{(rid>>3)&31:02x}.{rid&7}"
 
 
 def inject(stream,key,base,labels):
@@ -82,7 +93,7 @@ def trial(folder,image,labels,files,key):
             return sample
 
         def capture(m,case,proc):
-            return core_retire.capture_retirement(m,case,labels,inspect,CASES[key])
+            return core_retire.capture_retirement(m,case,labels,inspect,marker(key))
 
         result = boot(case,image,capture,configure_machine=config)
 
@@ -115,13 +126,13 @@ def check_trace(result,case,trace,labels,key):
         require(len(start)==2,"segunda lectura")
         tail = start[1].split(f'/{H+labels["scan15.bad"]:x}/')
         require(len(tail)==2,"fallo de inventario")
-        records = re.findall(r"pci_cfg_read \S+ (01:00\.\d) @0x(\w+) -> 0x(\w+)",tail[0])
+        records = re.findall(r"pci_cfg_read \S+ (\S+) @0x(\w+) -> 0x(\w+)",tail[0])
         rid,off,value = CHANGES[key]
         values = [int(n,16) for dev,reg,n in records
-                  if dev==f"01:00.{rid-256}" and int(reg,16)==off]
-        require(values==[0x100003 if key=="command" else 254],"lectura del cambio")
+                  if dev==bdf(rid) and int(reg,16)==off]
         page = bytearray((case/"before"/f"rid-{rid}.bin").read_bytes())
         page[off] = value
+        require(values==[int.from_bytes(page[off:off+4],"little")],"lectura del cambio")
         require(page==(case/"after"/f"rid-{rid}.bin").read_bytes(),"otra diferencia ECAM")
 
 
@@ -166,19 +177,19 @@ def verify(result,image,reader,key):
     done = {"lost_ready":0x800007ff,"stale_ack":0x80000002}.get(key,0x1fff)
     require((after["debug"],after["ready"],after["done"],after["receipt"],after["closed"],
              after["device_status"],after["passes"])==
-            (CASES[key],2047 if key=="lost_ready" else 4095,done,64,1,0xe0000036,2 if key=="retire" else 1),
+            (marker(key),2047 if key=="lost_ready" else 4095,done,64,1,0xe0000036,2 if key=="retire" else 1),
             "barrera o estado final")
     original = deepcopy(before["branch"])
     writes = [f"pci_cfg_write qemu-xhci 00:05.0 @0x4 <- {hex(x)}" for x in (0x402,6,0x400)]
     if key in CHANGES:
         rid,off,value = CHANGES[key]
         row = original[hex(rid)]
-        row[key] = value
+        row["command" if off==4 else "intx"] = value
         changed = after["branch"][hex(rid)]["sha256"]
         require(row["sha256"]!=changed and re.fullmatch("[0-9a-f]{64}",changed),"cambio ausente")
         row["sha256"] = changed
-        model = "qemu-xhci" if key=="command" else "pci-testdev"
-        writes.insert(2,f"pci_cfg_write {model} 01:00.{rid-256} @{off:#x} <- {value:#x}")
+        model = {0x30:"pcie-root-port",0x103:"qemu-xhci"}.get(rid,"pci-testdev")
+        writes.insert(2,f"pci_cfg_write {model} {bdf(rid)} @{off:#x} <- {value:#x}")
     require(result["pci"]==writes and original==after["branch"] and before["records"]==after["records"]
             and result["scans"]==([257,257] if key=="retire" else [257]),"PCI fuera de contrato")
     verify_order(result["events"],key)
