@@ -40,6 +40,9 @@ posible ampliacion, seguir el [presupuesto de la 0.2](../Doc/Arquitectura/PRESUP
 
 ## Verificacion
 
+- `python -B -m SQGrafo.progress --history` coteja los [avances por etapa](../Doc/Arquitectura/AVANCES.md)
+  con las revisiones locales de Git. La sincronizacion solo coteja la copia
+  de trabajo y guarda las referencias vigentes o el error en el plan.
 - `python -B -m unittest discover -s SQGrafo` prueba el guardado en un directorio temporal.
 - `python -B -m SQGrafo.check_link` prueba el ultimo byte permitido y el primero rechazado en cada carga RX de usb13.
 - `python -B -m tools closure --self-test` revisa alcance y negativos de inventario.

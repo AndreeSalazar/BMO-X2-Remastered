@@ -1,0 +1,61 @@
+# Avances numerados de BMO-X2_R
+
+[Maduracion](MADURACION.md) | [Registro](../../Reports/advances.json) | [Pruebas de aislamiento](AISLAMIENTO-02-03.md)
+
+El numero global identifica el orden de registro en el proyecto. La
+tercera cifra cuenta avances dentro de cada etapa. La version de Ring 0
+sigue siendo la del [cierre](../../Reports/closure.json), 0.1 en QEMU.
+Estos numeros identifican resultados de trabajo y no conceden permisos.
+
+| Avance | Referencia | Alcance | Revision de las pruebas | Resultado |
+|---|---|---|---|---|
+| #001 | 0.1.0 | QEMU | 69254eb320 | Base unified y contratos |
+| #002 | 0.2.1 | QEMU | 17ff062e10 | Retirada con doce hilos y cinco cambios individuales de USB B en usb16 |
+| #003 | 0.3.1 | HOST | 17ff062e10 | Coste de tablas de denegacion y revision del drenaje en laboratorio |
+
+La base y usb16 tienen ELF distintos. Las cinco pruebas de #002 usan
+un mismo ELF de usb16. Para cerrar la 0.2 faltan las identidades de
+las doce CPU en el candidato y la propiedad del grupo PCI en la placa.
+Para la 0.3 quedan la cobertura de RID y DTE y el drenaje fisico.
+Estudiar tablas en HOST no autoriza a activar DMA en el Ryzen.
+
+## Consultar sin recompilar
+
+Desde la raiz, con Python y la biblioteca estandar.
+
+- `python -B -m SQGrafo.progress` coteja las ultimas referencias de todas las etapas.
+- `python -B -m SQGrafo.progress --stage 0.2` revisa solo sus dependencias
+  y la estructura del registro. Un cambio de phase03 no invalida la 0.2.
+  Un cambio de la fuente compartida por ambos cortes exige revisar ambos.
+- `python -B -m SQGrafo.progress --history` coteja tambien las fuentes,
+  los contratos y los informes de cada commit con Git. Requiere disponer
+  de esas revisiones. Lee los objetos sin cambiar la copia de trabajo.
+
+Se conservan las huellas del ELF y lector que declara el manifiesto,
+los sitios y sus fuentes, el ABI, INVOKE, el contrato xHCI y los informes
+de cada etapa. Se normaliza CRLF a LF en el texto. El cotejo rapido no
+inspecciona un ELF suelto de build. Para reconstruir y verificar la
+imagen enlazada se usa `python -B -m tools review_ring0`.
+
+## Incorporar otro avance
+
+1. Reproducir el banco afectado y revisar sus controles negativos.
+   Guardar primero en Git las fuentes, el manifiesto y la evidencia.
+2. Ejecutar por ejemplo `python -B -m SQGrafo.progress --draft 0.2`.
+   El borrador en pantalla requiere un cambio real de referencias ya
+   presente en HEAD. Repetir la misma prueba no aumenta el contador.
+3. Revisar y agregar la entrada al final de `history` en el registro.
+   Conservar las anteriores. Generar el siguiente borrador despues de
+   agregar el primero si el mismo commit afecta a dos etapas.
+4. Cotejar con `--history`, ejecutar la revision completa y guardar el
+   indice en otro commit. Un cambio del alcance de laboratorio a metal
+   exige revisar los criterios de cierre y el verificador de esa etapa.
+
+## Limite con el juego
+
+El commit permite recuperar la revision completa del arbol versionado.
+El juego vive en Ring 3 y puede evolucionar por separado mientras respete
+el ABI y los permisos disponibles. Si cambia un componente incrustado
+en una imagen, se reconstruye y verifica esa imagen. Un cambio del ABI
+exige revisar tambien los clientes afectados. El registro no guarda
+la RAM en ejecucion, las partidas ni los archivos fuera de Git.

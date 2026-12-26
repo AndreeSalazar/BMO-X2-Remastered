@@ -2,6 +2,14 @@
 
 [Volver a Sistema](../Sistema/README.md) | [Criterios de cierre](../Doc/Arquitectura/CIERRE-V1.md)
 
+## Avances #002 y #003 de BMO-X2_R
+
+El [registro por etapas](../Doc/Arquitectura/AVANCES.md) parte de #001
+en 0.1 QEMU. La 0.2.1 detecta cambios en los cinco miembros de USB B
+virtual. La 0.3.1 mide en HOST el coste de cubrir los RID. Se conservan
+las cuotas, el lector y el bloqueo de DMA fisico.
+[Pruebas y limites](../Doc/Arquitectura/AISLAMIENTO-02-03.md).
+
 ## Retirada ante fallos de CPU y USB B
 
 La [sonda 16](../Doc/Metal/SONDA-16.md) borra la autoridad del canal

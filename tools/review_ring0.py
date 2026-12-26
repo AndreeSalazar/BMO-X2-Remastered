@@ -7,6 +7,7 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from SQGrafo import progress
 from tools.platform import dte_plan
 from tools.core import fault_contract
 from tools.platform import platform_bench
@@ -203,6 +204,7 @@ def main():
     run("closure")
     run("phase02")
     run("phase03")
+    progress.show(progress.check())
     require(manifest["unified"]["clients"]["driver"] == manifest["input_bridge"]["clients"]["driver"],
             "driver de servicios distinto del autorizado")
     print("Fotos cotejadas en metal. 03 con 88 IPI y 04B con dos parejas y 126 lotes sin DMA.")

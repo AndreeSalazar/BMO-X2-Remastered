@@ -6,6 +6,10 @@ El [informe de cierre](../../Reports/closure.json) identifica el ELF y sus
 bloqueos. Una etiqueta Git, un arranque de un juego y la foto de otra
 sonda no cambian el estado del candidato.
 
+Los [avances numerados](AVANCES.md) separan la 0.2.1 de QEMU y el
+estudio 0.3.1 de HOST. El [banco de aislamiento](AISLAMIENTO-02-03.md)
+documenta el coste y los controles negativos de cada uno.
+
 ## Como retomar el trabajo
 
 Desde la raiz de BMO-X2_R:

@@ -8,8 +8,10 @@ import tempfile
 from datetime import datetime, timezone
 
 if __package__:
+    from . import progress
     from .plan import roadmap
 else:
+    import progress
     from plan import roadmap
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -68,6 +70,10 @@ def main():
     closure = json.loads((ROOT/"Reports/closure.json").read_bytes())
     manifest = json.loads((ROOT/"kernel/manifest.json").read_bytes())
     plan = roadmap(closure,manifest["unified"]["image_sha256"])
+    try:
+        plan["advances"] = progress.check()
+    except (OSError,ValueError,KeyError,TypeError) as exc:
+        plan["advances_error"] = str(exc)
     save(dict(plan=plan,utc=datetime.now(timezone.utc).isoformat(),
               commit=git("rev-parse","HEAD").decode("ascii"),
               cambios_locales=bool(git("status","--porcelain")),
@@ -77,6 +83,10 @@ def main():
     if not args.quiet:
         print(json.dumps(resume, indent=2, ensure_ascii=True))
         print("Ring 0",plan["version"],plan["state"],"Siguiente corte",plan["next"] or "revisar")
+        if "advances_error" in plan:
+            print("Revisar avances",plan["advances_error"])
+        else:
+            progress.show(plan["advances"])
         print(STORE/"estado.json")
 
 

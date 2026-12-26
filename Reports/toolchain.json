@@ -1158,6 +1158,11 @@
     ]
   },
   "external": {
+    "tools.review_ring0": [
+      "SQGrafo/progress.py",
+      "SQGrafo/plan.py",
+      "Reports/advances.json"
+    ],
     "tools.desktop.window_style": [
       "ring3/desktop/style/chrome.rs",
       "ring3/desktop/style/graphite.rs",

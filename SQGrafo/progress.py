@@ -1,0 +1,166 @@
+"""Numeracion de avances de BMO. Solo lectura, sin ensamblar ni promover."""
+import argparse
+import hashlib
+import json
+import re
+import subprocess
+from functools import lru_cache
+from pathlib import Path
+
+if __package__:
+    from .plan import STAGES
+else:
+    from plan import STAGES
+
+ROOT = Path(__file__).resolve().parents[1]
+INDEX = "Reports/advances.json"
+# El corte 0.1.0 es la referencia inicial. Los otros contadores son independientes.
+LANES = {
+    "0.1": ("qemu", ("unified",), ("closure","unified")),
+    "0.2": ("qemu", ("unified","usb16"), ("phase02","group02","usb16")),
+    "0.3": ("host", ("unified","usb16","usb13"), ("phase03","usb16","usb13","pci-host","ryzen-host")),
+}
+CONTRACTS = ("Doc/ABI.md","Doc/INVOKE.md","ring3/drivers/xhci/contract.json")
+
+
+def require(ok,message):
+    if not ok:
+        raise ValueError(message)
+
+
+def digest(data):
+    return hashlib.sha256(data.replace(b"\r\n",b"\n")).hexdigest()
+
+
+def git(root,*args):
+    return subprocess.check_output(["git",*args],cwd=root)
+
+
+def read_file(root,path):
+    target = (root/path).resolve()
+    require(target.is_relative_to(root.resolve()) and target.is_file(),"Ruta no disponible "+path)
+    return target.read_bytes()
+
+
+def snapshot(lane,read):
+    state,profiles,names = LANES[lane]
+    manifest = json.loads(read("kernel/manifest.json"))
+    release = json.loads(read("Reports/closure.json"))
+    driver = json.loads(read(CONTRACTS[2]))
+    candidate = manifest["unified"]["image_sha256"]
+    require(release["profile"]=="unified" and release["version"]=="0.1" and
+            release["state"]=="qemu" and release["frozen"] is False and
+            candidate==release["image_sha256"],"Cambio del candidato de partida")
+    hashes = {path:digest(read(path)) for path in CONTRACTS}
+    require(all(release["contracts"][path[4:]]==hashes[path] for path in CONTRACTS[:2])
+            and driver["version"]==release["driver_contract"]["version"]
+            and driver["driver_sha256"]==release["driver_contract"]["driver_sha256"],
+            "Cambio de ABI o driver")
+    images = {}
+    for name in profiles:
+        pin = manifest[name]
+        sites = read(pin["sites"])
+        require(digest(sites)==pin["sites_sha256"] and
+                pin["clients"]["driver"]["sha256"]==driver["driver_sha256"],"Contrato de "+name)
+        for path,expected in json.loads(sites)["dependencies"].items():
+            require(digest(read(path))==expected,"Fuente modificada en "+name+" "+path)
+        images[name] = dict(elf=pin["image_sha256"],sites=pin["sites_sha256"],
+                            reader=pin["clients"]["reader"]["sha256"])
+    reports = {}
+    for name in names:
+        data = read("Reports/"+name+".json")
+        row = json.loads(data)
+        if name in ("phase02","phase03"):
+            require(row["candidate"]==candidate and row["version"]==release["version"]
+                    and row["target"]==lane and row["state"]=="host" and row["permissions"]==[]
+                    and tuple(row["blockers"])==STAGES[lane] and set(row["blockers"])<=set(release["blockers"]),
+                    "Informe de otra etapa "+name)
+        if name=="phase03":
+            require(row["programmed"] is False and row["drain_verified"] is False,"Cambio de alcance fisico")
+        if name in ("usb16","group02"):
+            require(row["files"]["entry.elf"]==images["usb16"]["elf"] and row["profile"]=="usb16"
+                    and row["state"]=="qemu" and row["permissions_metal"]==[],"Otro ELF en "+name)
+        if name=="usb13":
+            require(row["image_sha256"]==images[name]["elf"] and row["state"]=="qemu"
+                    and row["permissions_metal"]==[],"Otra reserva")
+        reports[name] = digest(data)
+    return dict(state=state,images=images,driver_abi=driver["version"],contracts=hashes,reports=reports)
+
+
+def validate(index):
+    require(type(index["schema"]) is int and index["schema"]==1
+            and index["project"]=="BMO-X2_R","Indice de otro proyecto")
+    latest = {}
+    for number,entry in enumerate(index["history"],1):
+        lane = entry["lane"]
+        require(lane in LANES and type(entry["advance"]) is int and entry["advance"]==number
+                and re.fullmatch("[a-f0-9]{40}",entry["commit"]),"Avance o commit invalido")
+        prior = latest.get(lane)
+        ordinal = int(prior["version"].split(".")[-1])+1 if prior else int(lane!="0.1")
+        require(entry["version"]==f"{lane}.{ordinal}" and entry["data"]["state"]==LANES[lane][0],
+                "Numero o alcance incorrecto "+lane)
+        require(not prior or prior["data"]!=entry["data"],"Avance sin cambio "+lane)
+        latest[lane] = entry
+    require(set(latest)==set(LANES) and index["history"][0]["version"]=="0.1.0","Faltan referencias")
+    return latest
+
+
+def check(root=ROOT,lane=None,history=False):
+    index = json.loads(read_file(root,INDEX))
+    latest = validate(index)
+    selected = [lane] if lane else list(LANES)
+    if history:
+        @lru_cache(maxsize=None)
+        def archived(commit,path):
+            return git(root,"show",commit+":"+path)
+        for entry in index["history"]:
+            if entry["lane"] in selected:
+                require(snapshot(entry["lane"],lambda path:archived(entry["commit"],path))==entry["data"],
+                        "Revision historica distinta "+entry["version"])
+    result = {}
+    cache = {}
+    def read(path):
+        if path not in cache:
+            cache[path] = read_file(root,path)
+        return cache[path]
+    for key in selected:
+        entry = latest[key]
+        require(snapshot(key,read)==entry["data"],"Revisar avance "+entry["version"])
+        result[key] = {k:entry[k] for k in ("advance","version","commit")}
+        result[key]["state"] = entry["data"]["state"]
+    return result
+
+
+def draft(lane,root=ROOT):
+    # El commit ya debe contener las referencias. Nunca escribir el indice aqui.
+    index = json.loads(read_file(root,INDEX))
+    last = validate(index)[lane]
+    commit = git(root,"rev-parse","HEAD").decode("ascii").strip()
+    data = snapshot(lane,lambda path:read_file(root,path))
+    require(data!=last["data"],"No hay evidencia nueva en "+lane)
+    require(data==snapshot(lane,lambda p:git(root,"show",commit+":"+p)),"Evidencia sin commit")
+    ordinal = int(last["version"].split(".")[-1])+1
+    return dict(advance=len(index["history"])+1,lane=lane,version=f"{lane}.{ordinal}",commit=commit,data=data)
+
+
+def show(records):
+    for entry in records.values():
+        print(f'BMO #{entry["advance"]:03d}',entry["version"],entry["state"],entry["commit"][:10])
+
+
+if __name__=="__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--stage",choices=LANES)
+    mode.add_argument("--draft",choices=LANES)
+    parser.add_argument("--history",action="store_true")
+    args = parser.parse_args()
+    try:
+        if args.draft:
+            if args.history:
+                parser.error("--history no se combina con --draft")
+            print(json.dumps(draft(args.draft),indent=2))
+        else:
+            show(check(lane=args.stage,history=args.history))
+    except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError) as exc:
+        parser.exit(1,f"Revisar registro de avances. {exc}\n")
