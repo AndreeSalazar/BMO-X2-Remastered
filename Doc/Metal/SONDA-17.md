@@ -6,6 +6,16 @@ Fotografiar la pantalla completa, incluso si la fase es distinta de 09.
 El panel queda detenido. No requiere cambios de BIOS. La opcion 8 conserva
 la [sonda 14](SONDA-14.md). Esta prueba no instala la version integrada.
 
+## Medio preparado
+
+Se cotejaron las diez huellas del menu 14 antes de la actualizacion del
+volumen BMO-X2. Se agrego `EFI/BMO-X2/route17.elf` y se anadio la opcion
+9 al final de `EFI/BMO-X2/limine.conf`. Las once huellas leidas despues
+coinciden con el [menu verificado](../../Reports/ryzen-route-menu.json).
+Se repitio la seleccion en una copia del medio actualizado bajo Q35.
+Se conserva localmente el respaldo en `build/backups/efi14-86baba7`.
+Falta comprobar el arranque de esta sonda en la placa.
+
 ## Alcance
 
 La sonda de placa conserva la retirada de una pagina privada de CPU de

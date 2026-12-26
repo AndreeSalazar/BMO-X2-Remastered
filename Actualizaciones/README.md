@@ -2,6 +2,13 @@
 
 [Volver a Sistema](../Sistema/README.md) | [Criterios de cierre](../Doc/Arquitectura/CIERRE-V1.md)
 
+## Avance #006 de BMO-X2_R
+
+La [sonda 17](../Doc/Metal/SONDA-17.md) mide el pin y la linea INTx
+del puente y del xHCI, BME, ACS y pendientes tras los doce acuses.
+Los [28 casos](../Reports/ryzen-route.json) y la [opcion manual 9](../Reports/ryzen-route-menu.json)
+se probaron en Q35. Falta la foto de la placa. No hay concesiones DMA.
+
 ## Avance #005 de BMO-X2_R
 
 La 0.2.3 contrasta en el mismo arranque Q35 los doce acuses, la tabla
