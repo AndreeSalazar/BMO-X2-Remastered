@@ -69,6 +69,10 @@ remote_ap:
     jnz .poll
     pause
 .poll:
+%ifdef INPUT_PROBE16
+    test byte [remote_done+3], 0x80
+    jnz .halt
+%endif
     test byte [remote_done], 1
     jnz .flush
     loop .wait
@@ -76,9 +80,18 @@ remote_ap:
     hlt
     jmp .halt
 .flush:
+%ifdef INPUT_PROBE16
+    ; No acusar si desaparecio nuestra identidad o queda una hoja de usuario.
+    bt [remote_ready], ebx
+    jnc .halt
+    lea rdi, [client_pt]
+    xor eax, eax
+    mov ecx, 9
+%else
     lea rdi, [client_pt+24]
     xor eax, eax
     mov ecx, 6
+%endif
     repe scasq
     jne .halt
     mov rax, cr3
@@ -91,6 +104,32 @@ remote_ap:
 ; detenidos para siempre. La segunda generacion solo pertenece al BSP.
 remote_close:
     lea rdi, [remote_done]
+%ifdef INPUT_PROBE16
+    ; Una sola ronda. Incluso un sello anterior bloquea el cierre.
+    xor eax, eax
+    mov edx, 1
+    lock cmpxchg [rdi], edx
+    jne .abort
+    mov ecx, 0x100000
+.wait:
+    pause
+    cmp dword [rdi], 0xfff
+    je .complete
+    loop .wait
+.abort:
+    lock bts dword [rdi], 31
+    jmp domain_stop
+.complete:
+    cmp dword [remote_ready], 0xfff
+    jne .abort
+    cmp qword [dma_receipt], 64
+    jne .abort
+    cmp byte [closed], 1
+    jne .abort
+.seal:
+    or byte [rdi+1], 0x10
+    jmp reset_only
+%else
     cmp dword [rdi], 0x1fff
     je ledger_close
     xor eax, eax
@@ -108,3 +147,4 @@ remote_close:
 .seal:
     or byte [rdi+1], 0x10
     jmp ledger_close
+%endif

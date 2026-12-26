@@ -32,18 +32,48 @@ def check(l,sequence):
         ("mov","rax, qword ptr {}",root),"mov cr3, rax",("lock bts","dword ptr {}, ebx",ready),
         ("jb",halt),"mov ecx, 0x40000000"],"remote_ap.wait")
     sequence("remote_ap.wait",["test cl, cl",("jne","remote_ap.poll"),"pause"],"remote_ap.poll")
-    sequence("remote_ap.poll",[("test","byte ptr {}, 1",done),
+    strict = "finish16" in l
+    abort = [("test","byte ptr {}, 0x80",done+3),("jne",halt)] if strict else []
+    sequence("remote_ap.poll",[*abort,("test","byte ptr {}, 1",done),
         ("jne","remote_ap.flush"),("loop","remote_ap.wait")],halt)
     sequence(halt,["hlt",("jmp",halt)],"remote_ap.flush")
-    sequence("remote_ap.flush",[("lea","rdi, {}",l["client_pt"]+24),"xor eax, eax","mov ecx, 6",
+    identity = [("bt","dword ptr {}, ebx",ready),("jae",halt)] if strict else []
+    sequence("remote_ap.flush",[*identity,("lea","rdi, {}",l["client_pt"]+(0 if strict else 24)),
+        "xor eax, eax","mov ecx, 9" if strict else "mov ecx, 6",
         "repe scasq rax, qword ptr [rdi]",("jne",halt),"mov rax, cr3","mov cr3, rax"],"remote_ap.ack")
     sequence("remote_ap.ack",[("lock bts","dword ptr {}, ebx",done),("jmp",halt)],"remote_close")
+    if strict:
+        check_final(l,sequence,ready,done)
+        return
     sequence("remote_close",[("lea","rdi, {}",done),"cmp dword ptr [rdi], 0x1fff",
         ("je","ledger_close"),"xor eax, eax","push 1","pop rdx","lock cmpxchg dword ptr [rdi], edx",
         ("jne","domain_stop"),"mov ecx, 0x1000000"],"remote_close.wait")
     sequence("remote_close.wait",["pause","cmp dword ptr [rdi], 0xfff",("je","remote_close.seal"),
         ("loop","remote_close.wait"),("jmp","domain_stop")],"remote_close.seal")
     sequence("remote_close.seal",["or byte ptr [rdi + 1], 0x10",("jmp","ledger_close")],"critical_end")
+
+
+def check_final(l,seq,ready,done):
+    abort = ("jne","remote_close.abort")
+    seq("channel_close",[("jmp","ledger_close")],"clear_channel")
+    seq("clear_channel",["xor eax, eax",("lea","rdi, {}",l["tx"]),"mov ecx, 4",
+        bytes.fromhex("f348ab"),("mov","byte ptr {}, al",l["full"]),
+        ("lea","rdi, {}",l["saved_pt"]),"mov ecx, 6",bytes.fromhex("f348ab"),
+        ("jmp","terminal")],"restart")
+    seq("terminal.empty",[("lea","rdi, {}",l["client_pt"]),"xor eax, eax","mov ecx, 9",
+        bytes.fromhex("f348ab"),"mov rax, cr3","mov cr3, rax",("mov","byte ptr {}, 0",l["paused"]),
+        "mov dword ptr [0xffffffff8000f320], 0x10031","mov dword ptr [0xffffffff8000f380], 0",
+        "mov dword ptr [0xffffffff80010140], 0",("jmp","remote_close")],"finish16")
+    seq("finish16",["mov al, 0x5a","out 0xe9, al",("jmp","domain_stop.halt")],"schedule")
+    seq("remote_close",[("lea","rdi, {}",done),"xor eax, eax","mov edx, 1",
+        "lock cmpxchg dword ptr [rdi], edx",abort,"mov ecx, 0x100000"],"remote_close.wait")
+    seq("remote_close.wait",["pause","cmp dword ptr [rdi], 0xfff",("je","remote_close.complete"),
+        ("loop","remote_close.wait")],"remote_close.abort")
+    seq("remote_close.abort",["lock bts dword ptr [rdi], 0x1f",("jmp","domain_stop")],"remote_close.complete")
+    seq("remote_close.complete",[("cmp","dword ptr {}, 0xfff",ready),abort,
+        ("cmp","qword ptr {}, 0x40",l["dma_receipt"]),abort,
+        ("cmp","byte ptr {}, 1",l["closed"]),abort],"remote_close.seal")
+    seq("remote_close.seal",["or byte ptr [rdi + 1], 0x10",("jmp","reset_only")],"critical_end")
 
 
 def check_reserve(l,sequence):

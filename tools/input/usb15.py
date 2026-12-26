@@ -23,24 +23,25 @@ MEMBERS = (0x30,0x100,0x101,0x103,0x104)
 LAYOUT = core_guard.USB15
 
 
-def build(folder, manifest):
+def build(folder, manifest, profile="usb15", layout=LAYOUT):
+    require(profile in ("usb15","usb16"),"perfil de inventario")
     core_lock.check_manifest(manifest)
-    pin = manifest["usb15"]
+    pin = manifest[profile]
     for name in ("first","second"):
         dest = folder/name
         dest.mkdir()
-        image, clients, labels = assemble(dest,probe15=True)
+        image, clients, labels = assemble(dest,probe15=profile=="usb15",probe16=profile=="usb16")
         deps = dependencies(dest)
         contract, listing = analyze(image,clients,labels,deps)
-        require(contract==pin and listing==(ROOT/pin["sites"]).read_bytes(),"contrato usb15")
+        require(contract==pin and listing==(ROOT/pin["sites"]).read_bytes(),"contrato "+profile)
     require(pin["clients"]==manifest["usb13"]["clients"]==manifest["input_pair"]["clients"]
-            and pin["critical_bytes"]==4094 and pin["bytes"]==4094+LAYOUT.aux_bytes<=8192
+            and pin["critical_bytes"]==layout.critical_bytes and pin["bytes"]==layout.critical_bytes+layout.aux_bytes<=8192
             and pin["data_bytes"]==57344,"coste o clientes")
     controls = mutations(image,pin["modules"])
     require(set(controls)=={m["negative"] for m in pin["modules"].values()},"negativos")
     for key, bad in controls.items():
         try:
-            core_lock.check_image("usb15",bad)
+            core_lock.check_image(profile,bad)
         except ValueError:
             continue
         raise ValueError("candado "+key)
@@ -94,8 +95,8 @@ def member(page):
     return info
 
 
-def snapshot(m,case,phase,labels):
-    sample = core_retire.snapshot(m,case,phase,labels,LAYOUT)
+def snapshot(m,case,phase,labels,layout=LAYOUT):
+    sample = core_retire.snapshot(m,case,phase,labels,layout)
     data = (case/phase/"page-1.bin").read_bytes()
     fields = struct.unpack_from("<6I",data,labels["branch_records"]-PAGE)
     sample.update(records=list(fields[:5]),passes=fields[5],branch={})

@@ -26,6 +26,7 @@ class Layout(NamedTuple):
     pages: int
     aux_bytes: int
     bar: int
+    critical_bytes: int = 4094
 
     @property
     def io(self):
@@ -69,7 +70,7 @@ def verify_sample(sample, image, retired, layout=USB13):
         require(cpu["CR3"] == base+5*PAGE and cpu["CR4"] & 0x210a0 == 0x20, "raiz o CR4")
         require(cpu["EFER"] & 0xd00 == 0xd00, "EFER sin NXE o modo largo")
     pos = (layout.aux-9)*PAGE
-    require(sample["critical"] == sha256(image[PAGE:PAGE+4094])
+    require(sample["critical"] == sha256(image[PAGE:PAGE+layout.critical_bytes])
             and sample["auxiliary"] == sha256(image[pos:pos+layout.aux_bytes]), "RX en RAM")
     model = expected_tables(base, retired, layout)
     require(set(sample["tables"]) == set(map(str,model)), "tablas incompletas")
@@ -117,7 +118,7 @@ def snapshot(m, case, prefix="", layout=USB13):
     if layout == USB13:
         usb13.check_pool(dte, base)
     return dict(ids=ids, control=control, tables=tables, dte_pages=layout.pages, dte_sha256=sha256(dte),
-                critical=sha256(read(0, 4094)), auxiliary=sha256(read(layout.aux, layout.aux_bytes)))
+                critical=sha256(read(0, layout.critical_bytes)), auxiliary=sha256(read(layout.aux, layout.aux_bytes)))
 
 
 def active(folder, image, labels):

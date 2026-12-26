@@ -184,6 +184,11 @@ EXTERNAL = {
                              "Reports/core-guard.json"],
     "tools.core.core_retire":["kernel/manifest.json","Reports/core-retire.json"],
     "tools.input.usb15":["kernel/manifest.json","Reports/usb15.json"],
+    "tools.input.usb16":["kernel/manifest.json","Reports/usb16.json"],
+    "tools.phase02":["kernel/manifest.json","Reports/closure.json","Reports/phase02.json",
+                     "Reports/acpi-host.json","Reports/pci-host.json","Reports/usb16.json",
+                     "Reports/metal-839d0ab.json","Reports/metal-839d0ab.png",
+                     "Reports/metal-0e8dd33.json","Reports/metal-0e8dd33.png"],
     "tools.checkpoint":["tools/boot/wake.py","ring3/Cargo.toml","ring3/Cargo.lock",
                         "ring3/drivers/usb-hid-boot/Cargo.toml"],
 }

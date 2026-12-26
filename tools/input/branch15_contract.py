@@ -51,6 +51,6 @@ def check_branch(l, seq):
     seq("scan15.absent", ["cmp eax, -1",bad],"scan15.advance")
     seq("scan15.advance", ["add ebx, 0x100","inc edi","cmp edi, 0x100",("jb","scan15.read"),
         "cmp ebp, 0x11b",bad,("inc","dword ptr {}",l["branch_pass"]),"test r8d, r8d",
-        ("jne","terminal"),"mov ebx, 0x80003000",("jmp","find_usb.next")],"enqueue")
+        ("jne","finish16" if "finish16" in l else "terminal"),"mov ebx, 0x80003000",("jmp","find_usb.next")],"enqueue")
     seq("reader_loss",[("cmp","byte ptr {}, 2",l["owner"]),stop,("jmp","domain_fault")],"rebuild_reader")
     seq("rebuild_reader",[("jmp","terminal")],"aux_end")

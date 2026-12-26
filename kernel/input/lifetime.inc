@@ -109,9 +109,13 @@ retire_driver:
     jmp domain_fault
 
 channel_close:
-%ifdef INPUT_PROBE12
+%ifdef INPUT_PROBE16
+    ; No volver al lector ni al driver. Vaciar canal y PT antes de esperar.
+    jmp ledger_close
+%elifdef INPUT_PROBE12
     jmp remote_close
 %endif
+%ifndef INPUT_PROBE16
     hot_base
 %ifdef INPUT_UNIFIED
     ; Solo despues del retiro de DMA. No borrar la cuarentena.
@@ -135,6 +139,7 @@ channel_close:
     rep stosq
 %endif
     jmp ledger_close
+%endif
 clear_channel:
     xor eax, eax
     ; Cuatro qwords consecutivos. El verificador fija orden y limite.
@@ -145,6 +150,12 @@ clear_channel:
     lea rdi, [saved_pt]
     mov ecx, 6
     rep stosq
+%ifdef INPUT_PROBE16
+    jmp terminal
+restart:
+dma_reopen:
+    jmp domain_stop
+%else
     cmp byte [hot(closed)], 4
     je rebuild_reader
     cmp byte [hot(owner)], 1
@@ -221,6 +232,7 @@ reset_enter:
     push 0x403010
     jmp clear_client
 %endif
+%endif
 terminal:
     mov qword [rx], 0
     cmp byte [waiting], 0
@@ -238,6 +250,10 @@ terminal:
     mov dword [abs APIC+0x320], 0x10031
     mov dword [abs APIC+0x380], 0
     mov dword [abs HPET+0x140], 0
+%ifdef INPUT_PROBE16
+    jmp remote_close
+finish16:
+%endif
     mov al, 'Z'
     out 0xe9, al
     jmp domain_stop.halt

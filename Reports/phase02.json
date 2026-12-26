@@ -1,0 +1,85 @@
+{
+  "state": "host",
+  "version": "0.1",
+  "target": "0.2",
+  "blockers": [
+    "madt_single_bsp",
+    "pci_group"
+  ],
+  "candidate": "7640d61aed2012014085a03f1e657e649f2167796dbb687150af361962e9221f",
+  "sources": {
+    "lab": {
+      "profile": "usb16",
+      "elf": "62484e0536a3c5eecccae67d4e472187d36678640adf9460cf802f54f38ee696",
+      "state": "qemu",
+      "cases": {
+        "retire": "KZ",
+        "command": "KB!",
+        "intx": "KB!",
+        "lost_ready": "K!",
+        "stale_ack": "K!"
+      }
+    },
+    "cpu_diagnostic": {
+      "elf": "70dc9db9cdf3fc49c462a589548080f2ce4edfada79221b49ad4326b26178d7c",
+      "photo": "metal-839d0ab.png",
+      "acks": 12,
+      "driver_active": false
+    },
+    "pci_diagnostic": {
+      "elf": "141e7f17dfc26277a24043b5ae1007cd0ced4a938ac5941c6d402475a922d85c",
+      "photo": "metal-0e8dd33.png",
+      "members": {
+        "00:08.1": {
+          "bus_master": true,
+          "acs_incomplete": true
+        },
+        "2b:00.0": {
+          "bus_master": false,
+          "acs_incomplete": true
+        },
+        "2b:00.1": {
+          "bus_master": false,
+          "acs_incomplete": true
+        },
+        "2b:00.3": {
+          "bus_master": true,
+          "acs_incomplete": true
+        },
+        "2b:00.4": {
+          "bus_master": false,
+          "acs_incomplete": true
+        }
+      }
+    },
+    "host_route_candidates": {
+      "bridge": "GP13",
+      "device": "XHC0",
+      "package": "AR14",
+      "pin_abcd": [
+        37,
+        38,
+        39,
+        36
+      ],
+      "ioapic_candidate": 14,
+      "offsets": [
+        13,
+        14,
+        15,
+        12
+      ]
+    },
+    "confirmed_intx": null
+  },
+  "permissions": [],
+  "rejected": [
+    "qemu_as_metal",
+    "other_elf",
+    "other_photo",
+    "stale_ack",
+    "ownership_by_label",
+    "missing_member",
+    "candidate_as_route"
+  ]
+}

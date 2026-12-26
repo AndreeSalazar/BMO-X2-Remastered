@@ -16,7 +16,8 @@ IMAGES = {
 
 
 # Sonda separada del grupo de referencia de 0d50a59.
-LAB = {"usb15": "5f001fbbbc2b286d55f171b7b0aa9b5f30c3cee47b9ef05cd5fa3f2ee38e4737"}
+LAB = {"usb16": "62484e0536a3c5eecccae67d4e472187d36678640adf9460cf802f54f38ee696",
+       "usb15": "5f001fbbbc2b286d55f171b7b0aa9b5f30c3cee47b9ef05cd5fa3f2ee38e4737"}
 
 
 def check_image(profile, image):

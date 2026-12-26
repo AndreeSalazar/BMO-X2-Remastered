@@ -33,6 +33,9 @@ los controles de destino y el [contrato ABI de unified](../../tools/services/abi
 La [sonda 15](../Metal/SONDA-15.md) agrega una novena referencia separada
 para el inventario y la retirada en un arranque Q35. Se cotejan el ELF y
 el manifiesto. Se prueban veinte cambios de modulo en HOST.
+La [sonda 16](../Metal/SONDA-16.md) tiene la decima referencia. Elimina
+la reapertura y revoca el canal antes de esperar los acuses, incluso
+cuando el segundo inventario falla o queda bloqueado.
 Los escritorios, otras sondas y los ELF alterados por los bancos tienen
 contratos separados. Las variantes negativas se crean despues de comprobar
 la imagen base y se identifican por su propia huella.
@@ -123,12 +126,15 @@ python -B -m tools core_retire --review
 python -B -m tools core_retire
 python -B -m tools usb15 --review
 python -B -m tools usb15
+python -B -m tools usb16 --review
+python -B -m tools usb16
+python -B -m tools phase02
 python -B -m tools review_ring0
 ```
 
-La revision general comprueba los tres informes guardados. Sin opciones
+La revision general comprueba los informes guardados. Sin opciones
 core_guard ejecuta cinco arranques y core_retire uno con el ELF original.
-usb15 ejecuta seis con la nueva imagen de laboratorio.
+usb15 ejecuta seis arranques y usb16 diez con sus propias imagenes.
 Los volcados quedan en build/host. Solo --record sustituye el informe
 correspondiente tras cotejar los resultados.
 

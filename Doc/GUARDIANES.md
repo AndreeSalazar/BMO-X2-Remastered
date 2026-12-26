@@ -1,7 +1,8 @@
 # Guardianes de Ring 0
 
 El [candado del CORE](Arquitectura/CORE.md) fija ocho imagenes de partida
-y la [sonda 15](Metal/SONDA-15.md). Los bancos de usb13 y usb15 comprueban
+y las sondas [15](Metal/SONDA-15.md) y [16](Metal/SONDA-16.md).
+Los bancos de usb13, usb15 y usb16 comprueban
 en Q35 los permisos durante WAIT y tras la retirada.
 
 Aplicar [Rule-RING0](Rule-RING0.md) a toda imagen. Los controles nuevos de

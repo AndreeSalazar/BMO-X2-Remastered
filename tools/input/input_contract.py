@@ -50,7 +50,9 @@ def resume_map(role,blob,end):
 def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False, live=False, apps=False,
              apps_recovery=False, apps_doom_preview=False, live_surface=False, apps_surface_ipc=False,
              apps_surface_rows=False, live_doom_input=False, live_text=False, live_cabina=False, cabina_theme="neon", cabina_hardware=False, cabina_tabs=False,
-             cabina_audio=None, cabina_delegate=None, text_atlas=None, night=False, graphite_atlas=None, desktop_session=None, session_cursor=None, probe11=False, probe12=False, probe13=False, probe15=False):
+             cabina_audio=None, cabina_delegate=None, text_atlas=None, night=False, graphite_atlas=None, desktop_session=None, session_cursor=None, probe11=False, probe12=False, probe13=False, probe15=False, probe16=False):
+    if probe16:
+        probe15 = True
     require(not (probe13 and probe15),"perfiles de laboratorio incompatibles")
     if probe13 or probe15:
         probe12 = True
@@ -164,6 +166,8 @@ def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False
         limits.append("-DINPUT_PROBE13=1")
     if probe12:
         limits.append("-DINPUT_PROBE12=1")
+    if probe16:
+        limits.append("-DINPUT_PROBE16=1")
     if probe15:
         limits.append("-DINPUT_PROBE15=1")
     if parked:
@@ -195,7 +199,7 @@ def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False
     # Escritorios y aplicaciones tienen otros clientes y contratos propios.
     if not (live or apps or workspaces):
         if probe11:
-            profile = "usb15" if probe15 else "usb13" if probe13 else "usb12" if probe12 else "usb11"
+            profile = "usb16" if probe16 else "usb15" if probe15 else "usb13" if probe13 else "usb12" if probe12 else "usb11"
         elif unified:
             profile = "parked" if parked else "unified"
         else:
@@ -420,11 +424,16 @@ def check_completion(ops, labels, touches):
     submit=index("submit_dma")
     flush=index("domain_fault.flush")
     reopen=index("dma_reopen")
+    if "finish16" in labels:
+        closed = (reopen==index("restart") and jumps(ops[reopen],"jmp","domain_stop")
+                  and ops[reopen+1].address==labels["terminal"])
+    else:
+        closed = tail(ops[reopen-2],96) and jumps(ops[reopen-1],"jmp","submit_dma")
     require(min(submit,flush,reopen)>4 and tail(ops[submit-1],32)
             and tail(ops[flush-4],64) and touches(ops[flush-3],"generation")
             and ops[flush-3].mnemonic=="cmp" and ops[flush-3].operands[1].imm==1
             and jumps(ops[flush-2],"je","domain_fault.flush") and tail(ops[flush-1],128)
-            and tail(ops[reopen-2],96) and jumps(ops[reopen-1],"jmp","submit_dma")
+            and closed
             and jumps(ops[flush],"jmp","submit_dma"),"secuencia de lotes AMD-Vi")
     send,bound,poll,ok,pause,again=ops[submit:submit+6]
     require(send.mnemonic=="mov" and relative(send,13*PAGE+8) and send.operands[1].reg==cs.x86.X86_REG_RAX
@@ -595,7 +604,7 @@ def check_inventory_and_cleanup(ops, labels):
     sequence("domain_fault.retired", [("mov", "qword ptr {}, 0", labels["domain_handle"]),
         "mov rax, cr3", "mov cr3, rax", ("jmp", "channel_close")])
     if not unified:
-        sequence("channel_close", [("jmp", "remote_close" if "remote_start" in labels else "ledger_close")])
+        sequence("channel_close", [("jmp", "remote_close" if "remote_start" in labels and "finish16" not in labels else "ledger_close")])
     require([labels[k] for k in ("tx", "rx", "cancel_grant", "mail", "sent")] ==
             [labels["tx"] + i*8 for i in range(5)], "orden del canal")
     for start, target, count in ((labels["clear_channel"], labels["tx"], 4),
@@ -619,7 +628,8 @@ def analyze(image,clients,labels,deps,*,live_text=False):
     lab = "branch15" in labels
     state_end = labels["state_end"]
     if lab:
-        core_lock.check_image("usb15",image)
+        profile = "usb16" if "finish16" in labels else "usb15"
+        core_lock.check_image(profile,image)
         require("remote_start" in labels and not (reserve or bridge or unified)
                 and labels["branch_records"]==state_end and labels["branch_pass"]==state_end+20
                 and labels["branch_end"]==state_end+24,"estado de USB B")
@@ -748,7 +758,7 @@ def analyze(image,clients,labels,deps,*,live_text=False):
         if mn in ("retfq","cpuid","lgdt","lidt","ltr","in","out","wrmsr","rdmsr","fxsave64","fxrstor64",
                   "cli","sti","hlt","iretq","ret") or "cr" in op.op_str:
             special.append(site)
-    checks=[j for j,i in enumerate(ops) if i.mnemonic=="bt" and labels["schedule"]<=i.address<size]
+    checks=[j for j,i in enumerate(ops) if i.mnemonic=="bt" and labels["schedule"]<=i.address<labels.get("remote_start",size)]
     require(len(checks)==2,"cantidad de mapas de retorno")
     for j,role in zip(checks,("driver","reader")):
         check,limit,bt=ops[j-2:j+1]
@@ -902,6 +912,10 @@ def analyze(image,clients,labels,deps,*,live_text=False):
             reader_loss=("reader_loss","input/boot.asm","Cerrar ante fallo del lector",""),
             clear_client=("clear_client","input/lifetime.inc","Retirar sin nueva concesion DMA","")
         ).get(d[0],d) for d in definitions]
+    if "finish16" in labels:
+        definitions = [(k,p,"Vaciar canal y hojas antes de la barrera" if k=="clear_client" else
+                        "Exigir nueve hojas vacias y doce acuses nuevos" if k=="remote_start" else desc,n)
+                       for k,p,desc,n in definitions]
     modules={}
     limits=[labels[n] for n,*_ in definitions]+[labels["aux_end"]]
     for (name,path,purpose,negative),a,b in zip(definitions,limits,limits[1:]):
@@ -926,7 +940,7 @@ def analyze(image,clients,labels,deps,*,live_text=False):
         from tools.input.branch15_contract import mutations
         controls = mutations(image,modules)
         for name,module in modules.items():
-            module.update(evidence="Reports/usb15.json",negative="mutation_"+name)
+            module.update(evidence=f"Reports/{profile}.json",negative="mutation_"+name)
     else:
         controls = variants(image,labels)
     sites=dict(writes=writes,special=special,edges=edges,dependencies=deps,
@@ -955,4 +969,4 @@ def analyze(image,clients,labels,deps,*,live_text=False):
     data=(listing+"\n").encode("ascii")
     return dict(image_sha256=sha256(image),bytes=size+aux,critical_bytes=size,data_bytes=(14+extra)*PAGE,
                 clients={n:dict(bytes=len(x),sha256=sha256(x)) for n,x in clients.items()},
-                modules=modules,sites="kernel/input/usb15-sites.json" if lab else "kernel/input/usb13-sites.json" if reserve else "kernel/input/usb12-sites.json" if remote else "kernel/input/usb11-sites.json" if "find_usb.sibling" in labels else "kernel/apps/sites.json" if apps else "kernel/live/sites.json" if live else "kernel/cpu/amd/ryzen_5_5600x/contracts/parked-sites.json" if parked else "kernel/unified/sites.json" if unified else "kernel/input/bridge-sites.json" if bridge else "kernel/input/sites.json",sites_sha256=sha256(data)),data
+                modules=modules,sites=f"kernel/input/{profile}-sites.json" if lab else "kernel/input/usb13-sites.json" if reserve else "kernel/input/usb12-sites.json" if remote else "kernel/input/usb11-sites.json" if "find_usb.sibling" in labels else "kernel/apps/sites.json" if apps else "kernel/live/sites.json" if live else "kernel/cpu/amd/ryzen_5_5600x/contracts/parked-sites.json" if parked else "kernel/unified/sites.json" if unified else "kernel/input/bridge-sites.json" if bridge else "kernel/input/sites.json",sites_sha256=sha256(data)),data

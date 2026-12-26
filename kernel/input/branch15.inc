@@ -116,6 +116,10 @@ scan15:
     jne .bad
     inc dword [branch_pass]
     test r8d, r8d
+%ifdef INPUT_PROBE16
+    jnz finish16
+%else
     jnz terminal
+%endif
     mov ebx, 0x80003000
     jmp find_usb.next

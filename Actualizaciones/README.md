@@ -2,6 +2,15 @@
 
 [Volver a Sistema](../Sistema/README.md) | [Criterios de cierre](../Doc/Arquitectura/CIERRE-V1.md)
 
+## Retirada ante fallos de CPU y USB B
+
+La [sonda 16](../Doc/Metal/SONDA-16.md) borra la autoridad del canal
+antes de esperar a los once AP. Diez arranques del mismo ELF en Q35
+incluyen una baja normal, perdida de un acuse, acuse previo y dos cambios
+de PCI entre lecturas. [Resultados](../Reports/usb16.json).
+El [informe de la 0.2](../Reports/phase02.json) separa los dos bloqueos
+en placa. La version registrada sigue en 0.1.
+
 ## Retirada e inventario de USB B
 
 La [sonda 15](../Doc/Metal/SONDA-15.md) reunio los doce acuses y dos
@@ -36,8 +45,8 @@ solo arranque Q35. El lector y el CORE conservaron sus huellas. Ver
 El [coste de la integracion](../Doc/Arquitectura/PRESUPUESTO-02.md)
 se midio en laboratorio con una sola retirada. Mantener las cuotas actuales.
 
-1. Probar en Q35 cambios en el grupo durante la retirada y ausencia de
-   acuses con el inventario presente. Exigir cierre sin nueva concesion.
+1. Verificar identidades, ejecutores y retirada de las doce CPU en la
+   misma imagen del Ryzen que justifique el control del grupo.
 2. Contrastar alias y rutas de la [rama B](../Doc/Metal/USB-B.md) del Ryzen.
    Resolver el bus maestro heredado y acreditar aislamiento o control
    exclusivo del grupo completo. Mientras falte evidencia, mantener el bloqueo.

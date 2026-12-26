@@ -571,7 +571,7 @@
     "kernel/input/clock.inc": "dfbb50d3967b13d25e88979135ac20073804660b4e8a98b3cf1e09b3ca64a195",
     "kernel/input/gate.inc": "40525dbb2da48a3f26f614d0d5eeeb551979a9ecf1229b9e99579f9c691785e6",
     "kernel/input/irq.inc": "2a92ba9021e030be2ace17625632413068bf66e6fb6ecb00a932a6f2c5aa4402",
-    "kernel/input/lifetime.inc": "058a51eda5e0ef18e7bbce9bbdfbc80afcc2541f860ea1fa6d451e02581b4c3f",
+    "kernel/input/lifetime.inc": "4d80def26a4ca723cc0cb78030dd2a2d09bc84a86a0b14181f72e5741b7903a6",
     "kernel/input/pci.inc": "3f822271bccd5950de578cd5987f618f7ab888617091adb31287b3da5409d8ff",
     "kernel/input/queue.inc": "cc7e498e6112b0ecff486706275f298acf9e729e1b73f1136c9a40f2e011ff5a",
     "kernel/input/rebuild.inc": "537a77355046525077297e6afadaf51dbf9b07a17d6bc60060d966c958cc5ab7",

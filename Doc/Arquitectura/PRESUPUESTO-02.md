@@ -15,7 +15,7 @@ Los 4096 B criticos estan incluidos. La entrada admite 512 B y los demas
 modulos hasta 2048 B cada uno. La cuota base de datos RW/NX es 57344 B. Las excepciones
 de datos corresponden a la distribucion verificada de cada perfil.
 
-En estos cinco perfiles Q35 el [enlazador](../../kernel/input/boot.ld)
+En estos seis perfiles Q35 el [enlazador](../../kernel/input/boot.ld)
 separa la pagina critica de la auxiliar. El [verificador de entrada](../../tools/input/input_contract.py)
 comprueba ambas cargas, sus destinos y las operaciones privilegiadas.
 
@@ -26,6 +26,10 @@ comprueba ambas cargas, sus destinos y las operaciones privilegiadas.
 | [usb12](../../Reports/usb12.json) | 4094 / 2 | 4077 / 19 | 8171 | 57344 | 1 |
 | [usb13](../../Reports/usb13.json) | 4094 / 2 | 4077 / 19 | 8171 | 200704 | 36 |
 | [usb15](../../Reports/usb15.json) | 4094 / 2 | 4032 / 64 | 8126 | 57344 | 1 |
+| [usb16](../../Reports/usb16.json) | 3821 / 275 | 4032 / 64 | 7853 | 57344 | 1 |
+
+La [sonda 16](../Metal/SONDA-16.md) retira la ruta de segunda generacion,
+adelanta el borrado y comprueba cada bit de presencia al retirar.
 
 La [sonda 15](../Metal/SONDA-15.md) cambia reset y recuperacion por
 inventario antes y despues del cierre. Ahorra 45 B RX frente a usb12.
@@ -107,7 +111,7 @@ ni retira ninguno de los [seis bloqueos](CIERRE-V1.md).
 
 ## Reproduccion
 
-Desde la raiz, el plan coteja registros. Los cinco comandos finales
+Desde la raiz, el plan coteja registros. Los seis comandos finales
 reconstruyen y contrastan las imagenes con los informes guardados.
 
 ```powershell
@@ -119,6 +123,7 @@ python -B -m tools parked_bench --review
 python -B -m tools usb12 --review
 python -B -m tools usb13 --review
 python -B -m tools usb15 --review
+python -B -m tools usb16 --review
 ```
 
 Estos controles cuestan 0 B en Ring 0. Para acreditar ejecuciones nuevas

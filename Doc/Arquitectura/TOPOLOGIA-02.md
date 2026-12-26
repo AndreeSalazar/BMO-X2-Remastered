@@ -150,3 +150,19 @@ de 07. Sustituye la medicion ACS por Command y Device Status. El filtro
 sigue denegando la rama completa. No combinar dos arranques para afirmar
 que se observaron todos los estados a la vez. El cierre activo se ensaya
 solo en el perfil virtual quarantine. La propiedad fisica sigue pendiente.
+
+## Retirada con el servicio de entrada
+
+La [sonda 16](../Metal/SONDA-16.md) borra el canal y las hojas antes de
+pedir los acuses. Detecta en Q35 la perdida del bit de entrada del AP 11,
+un acuse previo y dos cambios en la rama B. El controlador usado por el
+driver esta fuera de la rama observada. El [informe de alcance](../../Reports/phase02.json)
+separa este ensayo de las muestras de placa y de las rutas del anfitrion.
+
+En el Ryzen, el puerto 00:08.1 y el controlador 2B:00.3 conservan BME
+en la muestra 14. Las cuatro rutas INTx de GP13 son candidatas. No
+seleccionar una por el numero de funcion. El proximo candidato de placa
+debe cotejar en un solo arranque las identidades, la ruta, la retirada
+por CPU y las condiciones de propiedad de los cinco miembros. Si ACS
+sigue incompleto y no se acredita exclusividad, denegar la entrega.
+No instalar el ELF Q35 ni habilitar DMA fisico para hacer esta prueba.

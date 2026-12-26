@@ -80,6 +80,7 @@
     "usb12": "tools.input.usb12",
     "usb13": "tools.input.usb13",
     "usb15": "tools.input.usb15",
+    "usb16": "tools.input.usb16",
     "metal_bench": "tools.metal.metal_bench",
     "metal_host": "tools.metal.metal_host",
     "metal_status": "tools.metal.metal_status",
@@ -87,6 +88,7 @@
     "segment_menu": "tools.metal.segment_menu",
     "usb14": "tools.metal.usb14",
     "usb_b_bench": "tools.metal.usb_b_bench",
+    "phase02": "tools.phase02",
     "cabina_hw": "tools.platform.cabina_hw",
     "inspect_acpi": "tools.platform.inspect_acpi",
     "pci_review": "tools.platform.pci_review",
@@ -966,6 +968,15 @@
       "tools.input.usb11",
       "tools.platform.platform_contract"
     ],
+    "tools.input.usb16": [
+      "tools.amd.retirement",
+      "tools.core.core_guard",
+      "tools.core.core_lock",
+      "tools.core.core_retire",
+      "tools.input.input_bench",
+      "tools.input.usb15",
+      "tools.platform.platform_contract"
+    ],
     "tools.input.usb_bench": [
       "tools.core.domain_contract",
       "tools.core.qmp",
@@ -1048,6 +1059,14 @@
       "tools.platform.dte_plan",
       "tools.platform.platform_contract",
       "tools.services.unified_bench"
+    ],
+    "tools.phase02": [
+      "tools.amd.ryzen_inventory",
+      "tools.closure",
+      "tools.core.core_lock",
+      "tools.input.usb15",
+      "tools.input.usb16",
+      "tools.platform.platform_contract"
     ],
     "tools.platform.cabina_hw": [
       "tools.desktop.cabina_ram",
@@ -1594,6 +1613,22 @@
       "kernel/manifest.json",
       "Reports/usb15.json"
     ],
+    "tools.input.usb16": [
+      "kernel/manifest.json",
+      "Reports/usb16.json"
+    ],
+    "tools.phase02": [
+      "kernel/manifest.json",
+      "Reports/closure.json",
+      "Reports/phase02.json",
+      "Reports/acpi-host.json",
+      "Reports/pci-host.json",
+      "Reports/usb16.json",
+      "Reports/metal-839d0ab.json",
+      "Reports/metal-839d0ab.png",
+      "Reports/metal-0e8dd33.json",
+      "Reports/metal-0e8dd33.png"
+    ],
     "tools.checkpoint": [
       "tools/boot/wake.py",
       "ring3/Cargo.toml",
@@ -1779,7 +1814,9 @@
     "tools.input.test_usb13",
     "tools.metal.metal_status",
     "tools.core.core_retire",
-    "tools.input.usb15"
+    "tools.input.usb15",
+    "tools.input.usb16",
+    "tools.phase02"
   ],
   "profiles": {
     "platform": {
@@ -1893,6 +1930,47 @@
       "elf_sha256": "b4d463963ce69b05d8a793e50899e391394812749d9ce29968d30a213ae3d9f4",
       "reports": [
         "Reports/usb12.json"
+      ]
+    },
+    "usb16": {
+      "sources": [
+        "kernel/boot/limine.conf",
+        "kernel/cpu/amd/ryzen_5_5600x/topology/parked.inc",
+        "kernel/cpu/early_tables.inc",
+        "kernel/entry/limine.inc",
+        "kernel/entry/q35.inc",
+        "kernel/entry/requests.inc",
+        "kernel/input/acpi.inc",
+        "kernel/input/boot.asm",
+        "kernel/input/boot.ld",
+        "kernel/input/branch15.inc",
+        "kernel/input/clock.inc",
+        "kernel/input/gate.inc",
+        "kernel/input/irq.inc",
+        "kernel/input/lifetime.inc",
+        "kernel/input/pci.inc",
+        "kernel/input/queue.inc",
+        "kernel/input/remote.inc",
+        "kernel/input/schedule.inc",
+        "kernel/input/state.inc",
+        "kernel/input/transfer.inc",
+        "kernel/memory/boot_stack.inc",
+        "kernel/memory/domain.inc",
+        "kernel/memory/paging_root.inc",
+        "kernel/time/device_irq.inc",
+        "ring3/drivers/contract.rs",
+        "ring3/drivers/usb-hid-boot/src/lib.rs",
+        "ring3/drivers/xhci/rings.rs",
+        "ring3/drivers/xhci/service.rs",
+        "ring3/input/call.rs",
+        "ring3/input/client.ld",
+        "ring3/input/driver.rs",
+        "ring3/input/reader.rs"
+      ],
+      "sites": "kernel/input/usb16-sites.json",
+      "elf_sha256": "62484e0536a3c5eecccae67d4e472187d36678640adf9460cf802f54f38ee696",
+      "reports": [
+        "Reports/usb16.json"
       ]
     },
     "usb15": {
@@ -3124,6 +3202,10 @@
       "--review"
     ],
     [
+      "usb16",
+      "--review"
+    ],
+    [
       "rust_probe",
       "--review"
     ],
@@ -3150,6 +3232,9 @@
     ],
     [
       "closure"
+    ],
+    [
+      "phase02"
     ]
   ]
 }

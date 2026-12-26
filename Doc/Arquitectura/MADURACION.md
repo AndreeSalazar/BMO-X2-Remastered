@@ -73,6 +73,10 @@ mide soporte, configuracion y estabilidad del grupo sin programar la
 unidad. La [sonda 15](../Metal/SONDA-15.md) coteja dos inventarios de
 B y doce acuses en un arranque Q35 con driver y lector originales. El
 driver usa un xHCI virtual separado. B sigue en observacion sin entrega.
+La [sonda 16](../Metal/SONDA-16.md) cubre en Q35 cambios entre inventarios
+y retirada con acuses ausentes o previos. El [informe de la 0.2](../../Reports/phase02.json)
+se comprueba con `python -B -m tools phase02 --require-metal`. El codigo
+2 mantiene la 0.2 pendiente mientras falte evidencia del mismo candidato.
 Falta verificar en placa la traduccion con segmentacion
 real, entrega exclusiva y acuses en la misma imagen fisica. En unified
 quedan 28 bytes de codigo y 6 del subconjunto critico ya incluido. El

@@ -192,6 +192,7 @@ def main():
     run("core_retire", "--review")
     run("usb14", "--review")
     run("usb15", "--review")
+    run("usb16", "--review")
     run("rust_probe", "--review")
     run("resident_bench", "--review")
     run("tile_bench", "--review")
@@ -199,6 +200,7 @@ def main():
     run("display_bench", "--review")
     run("rust_probe", "--recovery", "--review")
     run("closure")
+    run("phase02")
     require(manifest["unified"]["clients"]["driver"] == manifest["input_bridge"]["clients"]["driver"],
             "driver de servicios distinto del autorizado")
     print("Fotos cotejadas en metal. 03 con 88 IPI y 04B con dos parejas y 126 lotes sin DMA.")

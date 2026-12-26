@@ -1,0 +1,279 @@
+"""Retirada de una ronda y fallos entre inventarios. Solo QEMU Q35."""
+import argparse
+import json
+import re
+import socket
+import tempfile
+from copy import deepcopy
+from pathlib import Path
+
+from tools.amd.retirement import sites
+from tools.core import core_guard, core_lock, core_retire
+from tools.input import usb15
+from tools.input.input_bench import boot, verify_trace
+from tools.platform.platform_contract import H, PAGE, ROOT, LLVM, require, run, sha256
+
+REPORT = ROOT/"Reports/usb16.json"
+LAYOUT = core_guard.Layout(1,4032,0xc020000000,3821)
+CASES = {"retire":"KZ","command":"KB!","intx":"KB!","lost_ready":"K!","stale_ack":"K!"}
+# Dos escrituras PCI alternativas solo desde el banco, con la VM detenida.
+CHANGES = {"command":(0x103,4,3),"intx":(0x104,60,254)}
+
+
+def inject(stream,key,base,labels):
+    # qtest local, solo una escritura por arranque sobre datos de la VM.
+    if key in CHANGES:
+        rid,off,value = CHANGES[key]
+        address = 0xe0000000+rid*PAGE+off
+        width = "b"
+        old = 7 if off==4 else 255
+    else:
+        field,old,value = {"lost_ready":("remote_ready",4095,2047),
+                           "stale_ack":("remote_done",0,2)}[key]
+        require(PAGE<=labels[field]<=2*PAGE-4,"fuera de la pagina de estado")
+        address = base+labels[field]
+        width = "l"
+
+    def request(command):
+        stream.write((command+"\n").encode("ascii"))
+        stream.flush()
+        answer = stream.readline().split()
+        require(answer and answer[0]==b"OK","qtest sin confirmacion")
+        return answer[1:]
+
+    read = f"read{width} {address:#x}"
+    require(int(request(read)[0],16)==old,"estado inicial de la inyeccion")
+    request(f"write{width} {address:#x} {value:#x}")
+    require(int(request(read)[0],16)==value,"fallo no reproducido")
+
+
+def trial(folder,image,labels,files,key):
+    points = {labels[n]:n for n in ("branch15","remote_ap","remote_ap.flush","remote_ap.ack",
+              "remote_close","remote_close.seal","remote_close.abort","retire_driver","channel_close",
+              "dma_reopen","reset_only","terminal","finish16","scan15.bad")}
+    points[0] = "start"
+    points[sites(image,labels)[3]] = "terminal_reload"
+    case = folder/key
+    print(key,flush=True)
+    with socket.socket() as server:
+        server.bind(("127.0.0.1",0))
+        server.listen(1)
+        server.settimeout(5)
+
+        def config(args,name,bridge):
+            args = usb15.config(args,name,bridge,points)
+            if key!="retire":
+                args += ["-qtest",f"tcp:127.0.0.1:{server.getsockname()[1]}","-qtest-log","none"]
+            return args
+
+        def inspect(m,case,phase,l):
+            sample = usb15.snapshot(m,case,phase,l,LAYOUT)
+            core_guard.verify_sample(sample,image,phase=="after",LAYOUT)
+            base = sample["root"]-5*PAGE
+            require(base==sample["control"][0]["CR3"]-5*PAGE,"raiz de muestra")
+            name = phase+"/saved.bin"
+            m.command("pmemsave",val=base+l["saved_pt"],size=48,filename=name)
+            sample["saved_clear"] = (case/name).read_bytes()==bytes(48)
+            if phase=="before" and key!="retire":
+                conn,_ = server.accept()
+                conn.settimeout(5)
+                with conn,conn.makefile("rwb") as stream:
+                    inject(stream,key,base,l)
+            return sample
+
+        def capture(m,case,proc):
+            return core_retire.capture_retirement(m,case,labels,inspect,CASES[key])
+
+        result = boot(case,image,capture,configure_machine=config)
+
+    esp = case/"esp"
+    require({p.relative_to(esp).as_posix():sha256(p.read_bytes()) for p in esp.rglob("*") if p.is_file()}
+            ==files,"otra ESP")
+    trace = usb15.executed((case/"trace").read_text("ascii"))
+    result["events"] = core_retire.trace_events(trace,points)
+    check_trace(result,case,trace,labels,key)
+    result["scans"] = [usb15.scan(trace,labels["branch15"],"pci_cfg_write")]
+    if key=="retire":
+        result["scans"].append(usb15.scan(trace,labels["reset_only"],f'/{H+labels["finish16"]:x}/'))
+    base = result["before"]["root"]-5*PAGE
+    dma = dict(hardware={"bdf":"00:05.0"},completion=dict(address=hex(base+PAGE+504),
+               observed=result["after"]["receipt"],stopped_at=0),frames=[base+18*PAGE])
+    verify_trace(case,"reader_stop",dma)
+    result["dma"] = dma
+    return result
+
+
+def check_trace(result,case,trace,labels,key):
+    # La escritura del banco debe ser exactamente la del fallo y aparecer
+    # entre alta y retirada. El invitado solo toca el Command directo.
+    marker = f"/{H:x}/"
+    require(trace.count(marker)==1 and "pci_cfg_write" in trace.split(marker)[0],"entrada ausente")
+    body = trace.split(marker)[1]
+    result["pci"] = [line for line in body.splitlines() if "pci_cfg_write" in line]
+    if key in CHANGES:
+        start = body.split(f'/{H+labels["reset_only"]:x}/')
+        require(len(start)==2,"segunda lectura")
+        tail = start[1].split(f'/{H+labels["scan15.bad"]:x}/')
+        require(len(tail)==2,"fallo de inventario")
+        records = re.findall(r"pci_cfg_read \S+ (01:00\.\d) @0x(\w+) -> 0x(\w+)",tail[0])
+        rid,off,value = CHANGES[key]
+        values = [int(n,16) for dev,reg,n in records
+                  if dev==f"01:00.{rid-256}" and int(reg,16)==off]
+        require(values==[0x100003 if key=="command" else 254],"lectura del cambio")
+        page = bytearray((case/"before"/f"rid-{rid}.bin").read_bytes())
+        page[off] = value
+        require(page==(case/"after"/f"rid-{rid}.bin").read_bytes(),"otra diferencia ECAM")
+
+
+def verify_order(events,key):
+    require(events[:3]==[["start",0],["branch15",0],["pci",0x402]] and
+            sorted(events[3:14])==[["remote_ap",i] for i in range(1,12)],"identidad de AP")
+    changes = [["pci",CHANGES[key][2]]] if key in CHANGES else []
+    middle = [["receipt",32],["pci",6],*changes,["retire_driver",0],["pci",0x400],
+              ["receipt",64],["channel_close",0],["terminal",0],["terminal_reload",0],["remote_close",0]]
+    require(events[14:14+len(middle)]==middle,"orden de baja")
+    rest = events[14+len(middle):]
+    if key=="stale_ack":
+        require(rest==[["remote_close.abort",0]],"acuse previo aceptado")
+        return
+    need = {i:["remote_ap.flush","remote_ap.ack"] for i in range(1,12)}
+    if key=="lost_ready":
+        need[11] = ["remote_ap.flush"]
+    count = sum(map(len,need.values()))
+    for step,cpu in rest[:count]:
+        require(cpu in need and need[cpu] and need[cpu].pop(0)==step,"orden de acuse")
+    require(not any(need.values()),"acuse ausente")
+    end = [["remote_close.abort",0]] if key=="lost_ready" else [
+        ["remote_close.seal",0],["reset_only",0],["scan15.bad" if key in CHANGES else "finish16",0]]
+    require(rest[count:]==end,"sello, segundo inventario o parada")
+
+
+def verify(result,image,reader,key):
+    core_lock.check_image("usb16",image)
+    before,after = result["before"], result["after"]
+    require(reader["bytes"]==1032 and reader["sha256"]==sha256(image[10*PAGE:10*PAGE+1032]),"lector ELF")
+    for sample,retired in ((before,False),(after,True)):
+        core_guard.verify_sample(sample,image,retired,LAYOUT)
+        require(sample["reader_sha256"]==reader["sha256"] and sample["journal"]==[0,2**64-1,0x10003],
+                "lector o diario distinto")
+        require(sample["root"]==before["root"]==sample["control"][0]["CR3"],"raiz")
+        require(sample["generation"]==1 and sample["saved_clear"] is retired,"estado reutilizado")
+    usb15.verify_branch(before)
+    require(before["grants"]==dict(zip(core_retire.HANDLES,(0x10003,0x10004,0x10005,0x10006,0)))
+            and after["grants"]==dict.fromkeys(core_retire.HANDLES,0),"concesion residual")
+    require((before["debug"],before["ready"],before["done"],before["receipt"],before["closed"],
+             before["device_status"],before["passes"])==("K",4095,0,32,0,0x90,1),"estado inicial")
+    done = {"lost_ready":0x800007ff,"stale_ack":0x80000002}.get(key,0x1fff)
+    require((after["debug"],after["ready"],after["done"],after["receipt"],after["closed"],
+             after["device_status"],after["passes"])==
+            (CASES[key],2047 if key=="lost_ready" else 4095,done,64,1,0xe0000036,2 if key=="retire" else 1),
+            "barrera o estado final")
+    original = deepcopy(before["branch"])
+    writes = [f"pci_cfg_write qemu-xhci 00:05.0 @0x4 <- {hex(x)}" for x in (0x402,6,0x400)]
+    if key in CHANGES:
+        rid,off,value = CHANGES[key]
+        row = original[hex(rid)]
+        row[key] = value
+        changed = after["branch"][hex(rid)]["sha256"]
+        require(row["sha256"]!=changed and re.fullmatch("[0-9a-f]{64}",changed),"cambio ausente")
+        row["sha256"] = changed
+        model = "qemu-xhci" if key=="command" else "pci-testdev"
+        writes.insert(2,f"pci_cfg_write {model} 01:00.{rid-256} @{off:#x} <- {value:#x}")
+    require(result["pci"]==writes and original==after["branch"] and before["records"]==after["records"]
+            and result["scans"]==([257,257] if key=="retire" else [257]),"PCI fuera de contrato")
+    verify_order(result["events"],key)
+    base = before["root"]-5*PAGE
+    require(result["dma"]==dict(hardware={"bdf":"00:05.0"},invalidations=1,rejected_dma=[],
+            completion=dict(address=hex(base+PAGE+504),observed=64,stopped_at=0),
+            frames=[base+18*PAGE]),"traduccion o retirada DMA")
+
+
+def negatives(cases,image,reader):
+    rejected = []
+    for name,case,path,value in (
+        ("early_seal","lost_ready",("after","done"),8191),
+        ("stale_seal","stale_ack",("events",-1),["remote_close.seal",0]),
+        ("duplicate_id","retire",("before","ids",11),10),
+        ("duplicate_ack","retire",("events",-4),["remote_ap.ack",0]),
+        ("no_wp","retire",("after","control",11,"CR0"),0),
+        ("stale_tx","lost_ready",("after","grants","tx"),0x10004),
+        ("stale_rx","command",("after","grants","rx"),0x20005),
+        ("alias","intx",("after","tables","11","2"),"0x7"),
+        ("saved","stale_ack",("after","saved_clear"),False),
+        ("dma","lost_ready",("after","tables","17","1"),"0x1"),
+        ("extra_write","command",("pci",2),"pci_cfg_write qemu-xhci 01:00.3 @0x4 <- 0x7"),
+        ("missing_change","intx",("after","branch","0x104","intx"),255)):
+        bad = deepcopy(cases[case])
+        obj = bad
+        for part in path[:-1]:
+            obj = obj[part]
+        obj[path[-1]] = value
+        try:
+            verify(bad,image,reader,case)
+        except ValueError:
+            rejected.append(name)
+            continue
+        raise ValueError("control aceptado "+name)
+    return rejected
+
+
+def encode(report):
+    # Una fila por campo de muestra y una por secuencia de eventos.
+    rows = []
+    for key,result in report["cases"].items():
+        items = []
+        for field,value in result.items():
+            if field in ("before","after"):
+                data = ",\n".join(f'        "{k}": {json.dumps(v)}' for k,v in value.items())
+                items.append(f'      "{field}": {{\n'+data+"\n      }")
+            else:
+                items.append(f'      "{field}": {json.dumps(value)}')
+        rows.append(f'    "{key}": {{\n'+",\n".join(items)+"\n    }")
+    head = json.dumps({k:v for k,v in report.items() if k!="cases"},indent=2)[:-2]
+    data = head+',\n  "cases": {\n'+",\n".join(rows)+"\n  }\n}\n"
+    require(json.loads(data)==report and len(data.splitlines())<=1000,"informe incompleto")
+    return data
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--record",action="store_true")
+    mode.add_argument("--review",action="store_true")
+    args = parser.parse_args()
+    host = ROOT/"build/host"
+    host.mkdir(parents=True,exist_ok=True)
+    folder = Path(tempfile.mkdtemp(prefix="usb16-",dir=host))
+    print(folder,flush=True)
+    manifest = json.loads((ROOT/"kernel/manifest.json").read_bytes())
+    image,labels,files,controls = usb15.build(folder,manifest,"usb16",LAYOUT)
+    pin = manifest["usb16"]
+    reader = pin["clients"]["reader"]
+    if args.review:
+        saved = json.loads(REPORT.read_bytes())
+        cases,denied = saved["cases"],saved["denied"]
+    else:
+        cases,denied = {},{}
+    for key in CASES:
+        if not args.review:
+            cases[key] = trial(folder,image,labels,files,key)
+        verify(cases[key],image,reader,key)
+    if not args.review:
+        denied = {k:usb15.trial(folder,image,labels,files,k) for k in usb15.DENY}
+    require(set(cases)==set(CASES) and denied=={k:dict(debug=v,pci_writes=[],amdvi_writes=0)
+            for k,v in usb15.DENY.items()},"casos de retirada o inventario")
+    report = dict(profile="usb16",state="qemu",metal=False,frozen=False,permissions_metal=[],
+                  qemu=run(LLVM.parent.parent/"qemu/qemu-system-x86_64.exe","--version").splitlines()[0],
+                  files=files,clients=pin["clients"],code_bytes=pin["bytes"],critical_bytes=pin["critical_bytes"],
+                  data_bytes=pin["data_bytes"],cases=cases,denied=denied,controls=controls,
+                  rejected=negatives(cases,image,reader))
+    if args.review:
+        require(report==saved,"informe usb16")
+    else:
+        target = REPORT if args.record else folder/"report.json"
+        target.write_text(encode(report),"ascii",newline="\n")
+    print("usb16 Q35, cinco retiradas, cinco rechazos iniciales, cero permisos finales. Metal pendiente.")
+
+
+if __name__ == "__main__":
+    main()

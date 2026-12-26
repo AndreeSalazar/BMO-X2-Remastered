@@ -31,7 +31,7 @@ produce un codigo de salida distinto de cero. Cada sincronizacion guarda
 el plan del cierre registrado en estado.json. No promueve versiones.
 
 El comando tambien muestra los margenes critico y auxiliar de unified,
-parked, usb12, usb13 y usb15. [El control de coste](budget.py) cruza los informes
+parked, usb12, usb13, usb15 y usb16. [El control de coste](budget.py) cruza los informes
 Q35 con el manifiesto, las cuotas y los intervalos de los modulos.
 Una discrepancia detiene el plan. Para reconstruir los ELF y revisar una
 posible ampliacion, seguir el [presupuesto de la 0.2](../Doc/Arquitectura/PRESUPUESTO-02.md).
