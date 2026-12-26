@@ -67,6 +67,11 @@ def capture(m,c,p,image,l,status,*,branch=False):
             m.command("pmemsave",val=base,size=length,filename="ram.bin")
             mem = (c/"ram.bin").read_bytes()
             require(len(mem)==length and mem[:l["code_end"]]==image[PAGE:PAGE+l["code_end"]],"RAM")
+            if "observe_b.ext17" in l:
+                require(base+15*PAGE<=128*1024*1024,"rango del panel")
+                size = l["aux_end"]-14*PAGE
+                m.command("pmemsave",val=base+14*PAGE,size=size,filename="panel.bin")
+                require((c/"panel.bin").read_bytes()==image[3*PAGE:3*PAGE+size],"panel RX de la sonda 17")
             row["values"] = list(struct.unpack_from("<32I" if branch else "<26I",mem,l["results"]))
             for ext in ("ppm","png"):
                 m.command("screendump",filename="screen."+ext,format=ext)
@@ -80,7 +85,7 @@ def capture(m,c,p,image,l,status,*,branch=False):
                 require(reg("CR3")==base+l["root"] and reg("RIP")==H+l["terminal"]+1,
                         "raiz AP "+str(i))
             else:
-                require(not base<=reg("CR3")<base+13*PAGE,"raiz del cargador")
+                require(not base<=reg("CR3")<base+(15 if "observe_b.ext17" in l else 13)*PAGE,"raiz del cargador")
     return row
 
 

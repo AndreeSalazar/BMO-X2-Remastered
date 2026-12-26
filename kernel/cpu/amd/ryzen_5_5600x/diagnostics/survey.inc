@@ -190,9 +190,16 @@ topology:
 %ifdef CPU_ACTIVE
 code_end:
 section .aux
+%elifdef CPU_ROUTE
+; El panel solo se ejecuta en la raiz del cargador. La ventana ECAM
+; temporal usa el indice 13 en la otra raiz y nunca toca este codigo.
+code_end:
+section .aux progbits alloc exec nowrite align=1
 %endif
 %include "metal/display.inc"
 %ifdef CPU_ACTIVE
+aux_end:
+%elifdef CPU_ROUTE
 aux_end:
 %else
 code_end:
@@ -285,6 +292,8 @@ panel:
     db ' SONDA 10 / CPL3 / ECAM         '
 %elifdef CPU_REVOKE
     db ' SONDA 09 / ECAM / HEX          '
+%elifdef CPU_ROUTE
+    db ' SONDA 17 / INTX / HEX          '
 %elifdef CPU_OWNER
     db ' SONDA 08 / USB B / HEX         '
 %else
@@ -318,13 +327,17 @@ panel:
     db ' FASE ACUSE  -------- --------  '
     db ' BAJA ERROR  -------- --------  '
 %ifdef CPU_BRANCH
-%ifdef CPU_OWNER
+%ifdef CPU_ROUTE
+    db ' GRUPO X BME -------- --------  '
+%elifdef CPU_OWNER
     db ' GRUPO CMD   -------- --------  '
 %else
     db ' GRUPO BME   -------- --------  '
 %endif
 %ifdef CPU_REVOKE
     db ' RID MODELO  -------- --------  '
+%elifdef CPU_ROUTE
+    db ' ACS P B ND  -------- --------  '
 %elifdef CPU_OWNER
     db ' IRQP DUDA   -------- --------  '
 %else

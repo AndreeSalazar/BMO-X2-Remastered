@@ -21,12 +21,15 @@
     "retire_bench": "tools.amd.retire_bench",
     "retire_menu": "tools.amd.retire_menu",
     "retirement": "tools.amd.retirement",
+    "route17": "tools.amd.route17",
+    "route_menu": "tools.amd.route_menu",
     "rust_probe": "tools.amd.rust_probe",
     "ryzen_bench": "tools.amd.ryzen_bench",
     "ryzen_inventory": "tools.amd.ryzen_inventory",
     "survey_bench": "tools.amd.survey_bench",
     "test_audio_delegate_source": "tools.amd.test_audio_delegate_source",
     "test_master_compare": "tools.amd.test_master_compare",
+    "test_route17": "tools.amd.test_route17",
     "test_ryzen": "tools.amd.test_ryzen",
     "topology_gate": "tools.amd.topology_gate",
     "check_boot": "tools.boot.check_boot",
@@ -354,6 +357,21 @@
       "tools.services.unified_bench",
       "tools.services.unified_contract"
     ],
+    "tools.amd.route17": [
+      "tools.amd.branch_bench",
+      "tools.amd.retire_contract",
+      "tools.metal.metal_contract",
+      "tools.platform.platform_contract"
+    ],
+    "tools.amd.route_menu": [
+      "tools.amd.master_menu",
+      "tools.amd.retire_bench",
+      "tools.amd.retire_media",
+      "tools.amd.route17",
+      "tools.input.input_bench",
+      "tools.metal.usb_b_controls",
+      "tools.platform.platform_contract"
+    ],
     "tools.amd.rust_probe": [
       "tools.amd.amd_bench",
       "tools.amd.pair_bench",
@@ -427,6 +445,11 @@
     ],
     "tools.amd.test_recovery_retirement": [
       "tools.amd.recovery_checks",
+      "tools.platform.platform_contract"
+    ],
+    "tools.amd.test_route17": [
+      "tools.amd.retire_media",
+      "tools.amd.route_menu",
       "tools.platform.platform_contract"
     ],
     "tools.amd.test_ryzen": [
@@ -1666,6 +1689,22 @@
       "kernel/manifest.json",
       "Reports/route02.json"
     ],
+    "tools.amd.route17": [
+      "kernel/manifest.json",
+      "kernel/boot/ryzen_route.conf",
+      "kernel/usb_b/route17.ld",
+      "kernel/usb_b/route17-sites.json",
+      "Reports/ryzen-route.json",
+      "Reports/ryzen-route.png"
+    ],
+    "tools.amd.route_menu": [
+      "Reports/ryzen-route-menu.json",
+      "Reports/ryzen-route.json"
+    ],
+    "tools.amd.test_route17": [
+      "Reports/ryzen-route-menu.json",
+      "Reports/ryzen-route.json"
+    ],
     "tools.metal.metal_status": [
       "kernel/manifest.json",
       "Reports/phase02.json",
@@ -1868,17 +1907,20 @@
     "tools.amd.test_audio_pair_stream",
     "tools.doom.doom_usb_observe",
     "tools.amd.active_bench",
+    "tools.amd.route17",
     "tools.input.usb11",
     "tools.amd.flush_audit",
     "tools.amd.audio_pair",
     "tools.desktop.cabina_bench",
     "tools.doom.doom_usb_live",
     "tools.amd.retire_menu",
+    "tools.amd.route_menu",
     "tools.input.test_usb11",
     "tools.input.usb12",
     "tools.amd.test_topology_gate",
     "tools.amd.frame_bands_smp",
     "tools.doom.doom_ac97_stress",
+    "tools.amd.test_route17",
     "tools.input.test_usb12",
     "tools.input.usb13",
     "tools.doom.doom_ac97_stress_test",
@@ -2574,6 +2616,30 @@
         "Reports/ryzen-branch.json"
       ]
     },
+    "ryzen_route": {
+      "sources": [
+        "kernel/boot/ryzen_route.conf",
+        "kernel/cpu/amd/ryzen_5_5600x/diagnostics/master_ap.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/diagnostics/retire.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/diagnostics/survey.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/ipi/local.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/ipi/memory.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/topology/parked.inc",
+        "kernel/entry/limine.inc",
+        "kernel/entry/requests.inc",
+        "kernel/metal/acpi.inc",
+        "kernel/metal/boot.asm",
+        "kernel/metal/display.inc",
+        "kernel/metal/font.inc",
+        "kernel/usb_b/observe.inc",
+        "kernel/usb_b/route17.ld"
+      ],
+      "sites": "kernel/usb_b/route17-sites.json",
+      "elf_sha256": "efe9543d4f007852c883c8270c3a580b4b05cb918854cba0407d8196c768d5e8",
+      "reports": [
+        "Reports/ryzen-route.json"
+      ]
+    },
     "ryzen_owner": {
       "sources": [
         "kernel/boot/ryzen_owner.conf",
@@ -3248,6 +3314,13 @@
     [
       "active_bench",
       "--review"
+    ],
+    [
+      "route_menu",
+      "--review"
+    ],
+    [
+      "test_route17"
     ],
     [
       "usb11",

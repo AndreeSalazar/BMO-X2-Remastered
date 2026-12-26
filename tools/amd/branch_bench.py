@@ -93,7 +93,7 @@ def run_cases(folder,l,cases,owner=False,revoke=False):
             if name!="late":
                 row["functions"] = group(m)
             return row
-        row = boot(case,blob,sample,local=True,survey="active" if "monitor" in l else "revoke" if revoke else "owner" if owner else "branch",
+        row = boot(case,blob,sample,local=True,survey="active" if "monitor" in l else "route17" if "observe_b.ext17" in l else "revoke" if revoke else "owner" if owner else "branch",
                    configure_machine=lambda a,k,b:config(a,k,b,l))
         (case/"sample.json").write_text(json.dumps(row),"ascii")
         print(name,status,row.get("values",[])[20:],flush=True)
@@ -262,8 +262,8 @@ def audit(case,blob,l,status,owner=False,revoke=False):
     return row
 
 
-def verify(name,row,blob,status,owner=False,revoke=False):
-    tests = revoke_cases() if revoke else owner_cases() if owner else EXPECTED
+def verify(name,row,blob,status,owner=False,revoke=False,route_cases=None):
+    tests = route_cases if route_cases is not None else revoke_cases() if revoke else owner_cases() if owner else EXPECTED
     require(row["debug"]==status and row["sha256"]==sha256(blob)
             and row["pci_writes_after_entry"]==0,"identidad "+name)
     functions = {"usb_b_missing":[0,1,3],"usb_b_extra":[0,1,3,4,5],"substitute":[0,1,2,3]}

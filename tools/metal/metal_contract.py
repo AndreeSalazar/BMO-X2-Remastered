@@ -43,7 +43,7 @@ AP_CONFIG = "kernel/boot/ryzen_ap.conf"
 IPI_CONFIG = "kernel/boot/ryzen_ipi.conf"
 
 
-def assemble(folder, usb_b=False, fence=False, survey=False, ap=False, ipi=False, retire=False, branch=False, owner=False, revoke=False, active=False, segment=False):
+def assemble(folder, usb_b=False, fence=False, survey=False, ap=False, ipi=False, retire=False, branch=False, owner=False, revoke=False, active=False, segment=False, route=False):
     folder.mkdir(parents=True)
     obj = folder/"kernel.o"
     ld = "kernel/usb_b/boot.ld" if usb_b else LD
@@ -77,6 +77,10 @@ def assemble(folder, usb_b=False, fence=False, survey=False, ap=False, ipi=False
         require(revoke,"10 requiere ECAM")
         options.append("-DCPU_ACTIVE=1")
         ld = "kernel/usb_b/active.ld"
+    if route:
+        require(owner and not revoke,"17 requiere 08")
+        options.append("-DCPU_ROUTE=1")
+        ld = "kernel/usb_b/route17.ld"
     if fence:
         require(usb_b,"se requiere el inventario de cinco miembros")
         ld = "kernel/quarantine/boot.ld"
@@ -112,6 +116,8 @@ def assemble(folder, usb_b=False, fence=False, survey=False, ap=False, ipi=False
         config = "kernel/boot/ryzen_revoke.conf" if revoke else "kernel/boot/ryzen_owner.conf" if owner else "kernel/boot/ryzen_branch.conf"
     if active:
         config = "kernel/boot/ryzen_active.conf"
+    if route:
+        config = "kernel/boot/ryzen_route.conf"
     hashes = {f:sha256((ROOT/f).read_bytes()) for f in deps+[ld,config]}
     args = [LLVM/"ld.lld.exe","-T",ld,"-z","max-page-size=4096","--build-id=none",obj]
     run(*args,"-o",folder/"symbols.elf")

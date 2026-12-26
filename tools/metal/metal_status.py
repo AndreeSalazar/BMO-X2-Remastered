@@ -20,6 +20,12 @@ def media(root):
                   else root/path)==wanted for path,wanted in menu.items()):
         return "Menu PAUSE / REPOSO. El menu no selecciona entry.elf."
     from tools.amd.retire_media import check_media
+    if (active/"route17.elf").exists():
+        try:
+            check_media(root,branch=True,owner=True,revoke=True,active=True,segment=True,route=True)
+        except (ValueError,OSError):
+            return "Menu 17 incompleto o distinto. No arrancar la sonda."
+        return "Opcion 9 manual SONDA 17. Diagnostico INTx con 12 CPU, sin entrega de USB B."
     if (active/"segment14.elf").exists():
         try:
             check_media(root,branch=True,owner=True,revoke=True,active=True,segment=True)
@@ -124,7 +130,7 @@ def main():
         print("Pendiente",name)
     # No hay verificador de instalacion para una sonda integrada 0.2.
     # Ni un JSON editado ni el exito en QEMU pueden autorizar escritura.
-    print("ROJO 0.2. Falta verificar el candidato con control del grupo USB B.")
+    print("ROJO para instalar la 0.2 integrada. La sonda de lectura no acredita control de USB B.")
     print("Conservar la EFI actual. No instalar usb11, usb12, usb13, usb15, usb16, unified, parked ni quarantine.")
     raise SystemExit(2)
 

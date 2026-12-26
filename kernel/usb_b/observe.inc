@@ -110,6 +110,27 @@ observe_b:
     jz .next
     bts [masters], edi
 %elifdef CPU_OWNER
+%ifdef CPU_ROUTE
+    ; 17. Mitades altas de masters y unknown_mask para Pin:Line
+    ; del xHCI y el puente. No deducir una ruta de la funcion PCI.
+    mov ax, [rbx+0x3c]
+    cmp ah, 4
+    ja .bad
+    cmp edi, 8
+    jne .endpoint
+    mov [unknown_mask+2], ax
+.endpoint:
+    cmp edi, 3
+    jne .permissions
+    mov [masters+2], ax
+.permissions:
+    mov eax, [rbx+4]
+    cmp ax, -1
+    je .unknown
+    test al, 4
+    jz .express
+    bts [masters], edi
+%else
     ; 08. BME bajo, IO o MEM en la mitad alta. Estado PCIe aparte.
     mov eax, [rbx+4]
     cmp ax, -1
@@ -127,6 +148,7 @@ observe_b:
     jz .express
     lea ecx, [rdi+16]
     bts [masters], ecx
+%endif
 .express:
     bt eax, 20
     jnc .unknown
@@ -152,11 +174,49 @@ observe_b:
     je .unknown
 .mask:
     test al, 0x20
+%ifdef CPU_ROUTE
+    jz .acs17
+    bts [pending_mask], edi
+.acs17:
+    mov ecx, 0x100
+    mov esi, 64
+.ext17:
+    mov eax, [rbx+rcx]
+    cmp eax, -1
+    je .gap17
+    cmp ax, 13
+    je .found17
+    shr eax, 20
+    test al, 3
+    jnz .gap17
+    cmp eax, 0x100
+    jb .gap17
+    mov ecx, eax
+    dec esi
+    jnz .ext17
+    jmp .gap17
+.found17:
+    cmp ecx, 0xff8
+    ja .gap17
+    mov eax, [rbx+rcx+4]
+    cmp eax, -1
+    je .gap17
+    and eax, 0x001d001d
+    cmp eax, 0x001d001d
+    je .next
+    jmp .gap17
+.unknown:
+    bts [unknown_mask], edi
+.gap17:
+    lea ecx, [rdi+16]
+    bts [pending_mask], ecx
+%else
     jz .next
     bts [pending_mask], edi
     jmp .next
 .unknown:
     bts [unknown_mask], edi
+%endif
 %else
     test word [rbx+4], 4
     jz .acs

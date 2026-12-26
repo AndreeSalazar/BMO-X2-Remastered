@@ -186,6 +186,8 @@ def main():
     run("branch_bench", "--owner", "--review")
     run("branch_bench", "--revoke", "--review")
     run("active_bench", "--review")
+    run("route_menu","--review")
+    run("test_route17")
     run("usb11", "--review")
     run("usb12", "--review")
     run("usb13", "--review")

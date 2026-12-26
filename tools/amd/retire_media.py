@@ -4,7 +4,7 @@ import json
 from tools.amd.active_contract import PIN as ACTIVE_PIN
 
 from tools.amd.master_compare import LOADER, MENU_CONFIG, SHADOW_CONFIGS, menu_reference, references
-from tools.amd.retire_contract import PIN, BRANCH_PIN, OWNER_PIN, REVOKE_PIN
+from tools.amd.retire_contract import PIN, BRANCH_PIN, OWNER_PIN, REVOKE_PIN, ROUTE_PIN
 from tools.platform.platform_contract import ROOT, require, sha256
 
 BASE = "EFI/BMO-X2/"
@@ -65,7 +65,17 @@ SEGMENT_OPTION = b"""
 """
 
 
-def expected(branch=False,owner=False,revoke=False,active=False,segment=False):
+ROUTE_ELF = BASE+"route17.elf"
+ROUTE_OPTION = b"""
+/9 - SONDA 17 - INTx y 12 CPU - solo lectura
+    protocol: limine
+    path: boot():/EFI/BMO-X2/route17.elf
+    resolution: 800x600x32
+"""
+
+
+def expected(branch=False,owner=False,revoke=False,active=False,segment=False,route=False):
+    require(not route or segment,"menu 17 requiere 14")
     require(not segment or active,"menu 14 requiere 10")
     require(not active or revoke,"menu 10 requiere 09")
     require(not revoke or owner,"menu 09 requiere 08")
@@ -85,21 +95,24 @@ def expected(branch=False,owner=False,revoke=False,active=False,segment=False):
         data[ACTIVE_ELF] = ACTIVE_PIN
     if segment:
         data[SEGMENT_ELF] = SEGMENT_PIN
+    if route:
+        data[ROUTE_ELF] = ROUTE_PIN
     data[CONF] = sha256(MENU_CONFIG.read_bytes()+OPTION+(BRANCH_OPTION if branch else b"")
                         +(OWNER_OPTION if owner else b"")+(REVOKE_OPTION if revoke else b"")
-                        +(ACTIVE_OPTION if active else b"")+(SEGMENT_OPTION if segment else b""))
+                        +(ACTIVE_OPTION if active else b"")+(SEGMENT_OPTION if segment else b"")
+                        +(ROUTE_OPTION if route else b""))
     return data
 
 
-def check_package(content,branch=False,owner=False,revoke=False,active=False,segment=False):
-    require({k:sha256(v) for k,v in content.items()}==expected(branch,owner,revoke,active,segment),"archivos de menu")
+def check_package(content,branch=False,owner=False,revoke=False,active=False,segment=False,route=False):
+    require({k:sha256(v) for k,v in content.items()}==expected(branch,owner,revoke,active,segment,route),"archivos de menu")
 
 
-def check_media(root,branch=False,owner=False,revoke=False,active=False,segment=False):
+def check_media(root,branch=False,owner=False,revoke=False,active=False,segment=False,route=False):
     root = root.resolve(strict=True)
     for path in (*SHADOW_CONFIGS,"limine.conf"):
         require(not (root/path).exists(),"otra configuracion "+path)
-    for path,wanted in expected(branch,owner,revoke,active,segment).items():
+    for path,wanted in expected(branch,owner,revoke,active,segment,route).items():
         p = root/path
         require(p.resolve().is_relative_to(root) and p.is_file() and sha256(p.read_bytes())==wanted,
                 "archivo distinto "+path)

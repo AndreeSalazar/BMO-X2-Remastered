@@ -18,6 +18,8 @@
     %define ROOT_PAGE 9
 %ifdef CPU_ACTIVE
     %define END_PAGE 15
+%elifdef CPU_ROUTE
+    %define END_PAGE 15
 %else
     %define END_PAGE 13
 %endif
