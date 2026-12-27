@@ -3,11 +3,12 @@
   "metal": false,
   "network": false,
   "ring0_integrated_bytes_added": 0,
-  "reader_bytes": 7143,
-  "stack_bytes": 784,
-  "image_sha256": "9aa89efbe0e09c419ee2d8a846dfad59a642a5a31a7e833505c97fe5f3756074",
-  "atlas_sha256": "c36fc6052f523a5b4f6a9c060d20dd4e64d0f8b575d8753f2d3908d135cc302b",
+  "reader_bytes": 7146,
+  "stack_bytes": 800,
+  "image_sha256": "39a5e27e6f012960fca715c4d3033dfff05db0694ee67c5e697e36c41e72d29e",
+  "atlas_sha256": "a5f9f016c548b1f164afd873399878871449c08870fd8ff0446f125023169683",
   "captures": {
+    "redz-terminal-control.png": "2f9a9a3665b2e5b5ab3dd7686809cfc2949b1d5c4795f9700bf26216325c45c8",
     "redz-terminal-denied.png": "ed3d66595d29cdc68ee7180d5b5db25d490f02c525f7e79cd0f008e490f7216e",
     "redz-terminal-pending.png": "d8b71c8d6714afdc8d05662bddd83be07898ae638e2203ecaf642d0374920564",
     "redz-terminal.png": "7ee598dceb1a5fb0dfd38c0772045e4d161ad7ea6d73db169815c05d42502727"
@@ -52,12 +53,62 @@
       1,
       3,
       1
+    ],
+    "network": [
+      173,
+      0,
+      65576,
+      65536,
+      4,
+      1,
+      3,
+      1
+    ],
+    "permissions": [
+      201,
+      0,
+      65576,
+      65536,
+      5,
+      1,
+      3,
+      1
+    ],
+    "verify": [
+      231,
+      0,
+      65576,
+      65536,
+      6,
+      1,
+      3,
+      1
+    ],
+    "again": [
+      275,
+      0,
+      65576,
+      65536,
+      7,
+      2,
+      4,
+      1
+    ],
+    "revoke": [
+      301,
+      0,
+      65576,
+      65536,
+      8,
+      1,
+      5,
+      1
     ]
   },
   "source_hashes": {
-    "tools/desktop/terminal_live.py": "1eb9909350d838ce1bd4bbb37e7207f9a8d4acc62a187a58a2d4f575dd801849",
-    "ring3/desktop/terminal/live_terminal.rs": "39053d20bd159a0a56e1696f69680da9813a599bb0c560efcc9d103de0bd6c37",
-    "REDZ/console/src/commands.rs": "41f592f7ba6b6dd7ea783520e6df3b7a27b07b6e4e42bae9b8af36115770a42a",
+    "tools/desktop/terminal_live.py": "fdacb6796d15f1a7ee3ac2c608661bb7c6d7c8af4ab54dc5b1900395edc3ec2c",
+    "ring3/desktop/terminal/live_terminal.rs": "d24f1017177d9256898ce6bda47a3a6df12d1e1ba5ee2bd69761306e3c88e265",
+    "REDZ/console/src/commands.rs": "b97e67a6764629ebe497fdce843e049ca6a4cb39d8097efbf780cc1ae86e2b2f",
     "tools/input/input_contract.py": "4a7053967a1ea56823a5d13a66a0d511e807436e5d5c97260d7687ada4fa7e1e"
   }
 }

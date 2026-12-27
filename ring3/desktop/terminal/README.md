@@ -28,3 +28,17 @@ y marcas de comandos de iTerm2
 (https://iterm2.com/documentation-shell-integration.html).
 El titulo centrado y marcas de resultado son propios de BMO, no dependen
 de macOS, iTerm2 ni de un shell POSIX. Se cotejan los pixeles de las marcas.
+
+## Cabina REDZ
+
+redz red expone que este perfil no posee NIC y no puede abrir red.
+redz permisos enumera el destino registrado: youtube; otros denegados.
+redz verificar informa que relay y TLS no se han verificado.
+redz revocar retira la autorizacion y cambia la epoca si habia permiso.
+Las consultas no modifican la epoca ni conceden una ruta.
+El indicador de cabecera y los recibos QMP exponen el estado real local.
+No hay lectura de credenciales, cookies, cuerpos ni datos privados.
+El banco realiza ocho comandos, incluye rechazo, reapertura y revocacion.
+La consola HOST tambien imprime contadores y epoca. No presenta como
+validado lo que solo es un permiso local. Otros origenes y el puente IPC
+real siguen pendientes; no confundir esta cabina con un firewall del HOST.

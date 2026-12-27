@@ -62,23 +62,42 @@ def check(m, case, labels):
     block=command("redz bloquear youtube")
     require(block[4:8]==(3,1,3,1),"block")
     snap("redz-terminal.png")
-    return dict(initial=initial,permit=permit,invalid=invalid,block=block)
+    network=command("redz red")
+    require(network[4:8]==(4,1,3,1),"network read only")
+    permissions=command("redz permisos")
+    require(permissions[4:8]==(5,1,3,1),"permissions read only")
+    verify=command("redz verificar")
+    require(verify[4:8]==(6,1,3,1),"verify read only")
+    m.command("screendump",filename="redz-terminal-control.png",format="png")
+    with Image.open(case/"redz-terminal-control.png") as screen:
+        rgb=screen.convert("RGB")
+        require(rgb.getpixel((606,16))==(243,119,139),"closed state")
+        for i,color in enumerate([(145,166,189),(92,221,237),(241,197,117)]):
+            require(rgb.getpixel((17,164+70*i))==color,"diagnostic status mark")
+        require(rgb.getpixel((17,370))==(92,221,237),"active prompt")
+    print("redz-terminal-control.png",flush=True)
+    again=command("redz permitir youtube")
+    require(again[4:8]==(7,2,4,1),"reapprove")
+    revoke=command("redz revocar")
+    require(revoke[4:8]==(8,1,5,1),"revocation")
+    return dict(initial=initial,permit=permit,invalid=invalid,block=block,network=network,permissions=permissions,verify=verify,again=again,revoke=revoke)
+
 
 def main():
     where=Path(tempfile.mkdtemp(prefix="terminal-proof-",dir=ROOT/"build/host"))
     print(where,flush=True)
     font=ImageFont.truetype(io.BytesIO(source(*SOURCES[0],False)),14)
     rows=[]
-    for code in range(32,127):
+    for code in b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 $+-./:=>?_~|@":
         im=Image.new("L",(8,14))
         ImageDraw.Draw(im).text((0,11),chr(code),font=font,fill=255,anchor="ls")
         a=tuple(im.get_flattened_data())
         rows.extend(sum(min(3,(a[y*8+x]+38)//85)<<(2*x) for x in range(8)) for y in range(14))
     dictionary=sorted(set(rows))
-    require(len(dictionary)<=256,"font dictionary")
+    require(len(dictionary)==210,"font dictionary")
     indexes={v:i for i,v in enumerate(dictionary)}
     atlas=bytearray(indexes[v] for v in rows)
-    atlas.extend(struct.pack("<256H",*(dictionary+[0]*(256-len(dictionary)))))
+    atlas.extend(struct.pack("<210H",*dictionary))
     ascii=where/"terminal-font.bin";ascii.write_bytes(atlas)
     results=[]
     for n in ("image","repeat"):

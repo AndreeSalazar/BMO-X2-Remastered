@@ -301,3 +301,26 @@ fn host_decode_mutations() {
         }
     }
 }
+
+#[test]
+fn system_queries_are_read_only_and_revoke_denies() {
+    let mut c = c();
+    let permitted = c
+        .execute(OWNER, parse(b"redz permitir youtube").unwrap())
+        .unwrap();
+    for (line, expected) in [
+        (b"redz red".as_slice(), Command::Network),
+        (b"redz permisos".as_slice(), Command::Permissions),
+        (b"redz verificar".as_slice(), Command::Verify),
+    ] {
+        assert_eq!(parse(line), Ok(expected));
+        assert_eq!(c.execute(OWNER, expected).unwrap(), permitted);
+        assert_eq!(c.execute(Origin::Network, expected), Err(Error::Origin));
+    }
+    assert_eq!(parse(b"redz revocar"), Ok(Command::Block));
+    let stopped = c.execute(OWNER, parse(b"redz revocar").unwrap()).unwrap();
+    assert_eq!(stopped.status, Status::Blocked);
+    assert_eq!(stopped.epoch, permitted.epoch + 1);
+    assert!(parse(b"redz revocar *").is_err());
+    assert!(parse(b"redz red permiso").is_err());
+}

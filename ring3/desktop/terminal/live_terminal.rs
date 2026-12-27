@@ -15,7 +15,7 @@ use call::{Reply, expect, request};
 use commands::{Command, CommandError, Origin};
 use field::{Field, SIZE};
 use keyboard::{Edit, TextEvent};
-const ATLAS: &[u8; 1842] = include_bytes!(env!("BMO_TERMINAL_FONT"));
+const ATLAS: &[u8; 1484] = include_bytes!(env!("BMO_TERMINAL_FONT"));
 const BASE: u32 = 0x101216;
 
 const TITLE: u32 = 0x1b1e24;
@@ -100,19 +100,18 @@ fn rect(y: usize, top: usize, bottom: usize, left: usize, right: usize, color: u
     }
 }
 fn glyph_row(code: u8, y: usize) -> u32 {
-    let code = if (32..127).contains(&code) {
-        code
-    } else {
-        b'?'
+    let code = match code {
+        b'A'..=b'Z' => code - b'A',
+        b'a'..=b'z' => code - b'a' + 26,
+        b'0'..=b'9' => code - b'0' + 52,
+        other => b" $+-./:=>?_~|@"
+            .iter()
+            .position(|v| *v == other)
+            .map_or(71, |i| 62 + i as u8),
     };
-    let index = usize::from(
-        ATLAS
-            .get(usize::from(code - 32) * 14 + y)
-            .copied()
-            .unwrap_or(0),
-    );
-    u32::from(ATLAS.get(1330 + 2 * index).copied().unwrap_or(0))
-        | (u32::from(ATLAS.get(1331 + 2 * index).copied().unwrap_or(0)) << 8)
+    let index = usize::from(ATLAS.get(usize::from(code) * 14 + y).copied().unwrap_or(0));
+    u32::from(ATLAS.get(1064 + 2 * index).copied().unwrap_or(0))
+        | (u32::from(ATLAS.get(1065 + 2 * index).copied().unwrap_or(0)) << 8)
 }
 #[inline(never)]
 fn text(y: usize, top: usize, x: usize, s: &[u8], color: u32) {
@@ -143,11 +142,11 @@ fn result(code: u8) -> (&'static [u8], u32) {
     match code {
         1 => (b"Bloqueado: sin autorizacion", RED),
         2 => (b"Permiso local. Pendiente relay remoto", GOLD),
-        3 => (b"RELAY VERIFICADO / ESPERA TLS", GOLD),
-        4 => (b"NEGOCIACION TLS", CYAN),
-        5 => (b"TLS VALIDADO", GREEN),
+        3 => (b"Red QEMU: sin NIC / salida cerrada", MUTED),
+        4 => (b"Solo youtube: resto denegado", CYAN),
+        5 => (b"Relay no validado / TLS no verificado", GOLD),
         6 => (b"Denegado: comando o sitio no exacto", RED),
-        _ => (b"AYUDA: redz ver / estado / permitir / bloquear", MUTED),
+        _ => (b"redz red / permisos / verificar / revocar", MUTED),
     }
 }
 #[inline(never)]
@@ -352,12 +351,18 @@ pub extern "C" fn start(reply: u64) -> ! {
                         if cells != [97, 121, 117, 100, 97] {
                             match parse_cells(cells).and_then(|c| {
                                 commands::apply(1, Origin::Owner(1), approved, epoch, c)
+                                    .map(|(next, e)| (next, e, c))
                             }) {
-                                Ok((next, next_epoch)) => {
+                                Ok((next, next_epoch, command)) => {
                                     approved = next;
                                     epoch = next_epoch;
                                     status = if approved { 2 } else { 1 };
-                                    code = status;
+                                    code = match command {
+                                        Command::Network => 3,
+                                        Command::Permissions => 4,
+                                        Command::Verify => 5,
+                                        _ => status,
+                                    };
                                 }
                                 Err(_) => {
                                     code = 6;

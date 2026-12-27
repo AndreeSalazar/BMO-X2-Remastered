@@ -8,6 +8,9 @@ pub enum Command {
     Status,
     Allow,
     Block,
+    Network,
+    Permissions,
+    Verify,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Origin {
@@ -50,6 +53,18 @@ pub fn parse(input: &[u8]) -> Result<Command, CommandError> {
     let Some(rest) = prefix(input, b"redz ") else {
         return Err(CommandError::Syntax);
     };
+    if equal(rest, b"red") {
+        return Ok(Command::Network);
+    }
+    if equal(rest, b"permisos") {
+        return Ok(Command::Permissions);
+    }
+    if equal(rest, b"verificar") {
+        return Ok(Command::Verify);
+    }
+    if equal(rest, b"revocar") {
+        return Ok(Command::Block);
+    }
     let (command, alias) = if let Some(v) = prefix(rest, b"ver ") {
         (Command::View, v)
     } else if let Some(v) = prefix(rest, b"estado ") {

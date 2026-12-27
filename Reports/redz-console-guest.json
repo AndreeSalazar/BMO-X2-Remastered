@@ -91,12 +91,12 @@
     }
   },
   "images": {
-    "red-console-view": "d611224209ffddb56d80db6963ab89f72e740858415dc026b660f13c94dcc1ba",
-    "red-console-repeat": "d611224209ffddb56d80db6963ab89f72e740858415dc026b660f13c94dcc1ba",
-    "red-console-fake": "1bede098cc48e8689dce8703ddaa4ce4d65b110e7d43c4ac335cbc05fbedae0d",
-    "red-console-local": "9f766b680a4a3749f67bee56bf104e99747b9f6780093b2e0ff76b45ba0475f2",
-    "red-console-tls": "0ad8317428f5cbe4d45d0dd00b3ee19b9c6f88b2322254e33ba5bb05efa61e9a",
-    "red-console-false-cert": "664593d67c3f89a313ec61091d0ad1e94077d5d5a1a2088f745cd3d6d1ee6dfa"
+    "red-console-view": "3da73634c00e19a57f33b20ac9b3b708cbf4ff215b88b75909e34196094c5dac",
+    "red-console-repeat": "3da73634c00e19a57f33b20ac9b3b708cbf4ff215b88b75909e34196094c5dac",
+    "red-console-fake": "65aaba16cec1b36add73088445d261b0b2db82e3d7baa0b3cd4f4f9bd5fcf41f",
+    "red-console-local": "12767e330704d3d4ced05e1553deb74a34cab71747feee20a980778e415d916a",
+    "red-console-tls": "c55204016d3f6554af08bd6e6563eecfaedd4f5daa728fd96de6f9e9e2cbf52e",
+    "red-console-false-cert": "c052fbccb8d46cd4f5705916bd9cdb287dbed1fe8cd73a02a2dd533db81f4d9d"
   },
   "source_hashes": {
     "kernel/doom_guest/boot.asm": "6c2d25f4de1056a8054830d080e67f3d25758570260f4a902fe529166f51e868",
@@ -149,9 +149,9 @@
     "REDZ/console/Cargo.toml": "fd472e6c87120827d16ecd95c4ad0b46b4d2dcf1ee0ef19c2c9a02ad8dcaa4e5",
     "REDZ/console/Cargo.lock": "d41c0ea30439b5054d7cdd4a8393770a3db41fae8e6b6d6781ed9e509bea5415",
     "REDZ/console/src/lib.rs": "375c93bf7b9fe340562c5a007c46b47a878abaf45c4c67706e971b2a281f5d10",
-    "REDZ/console/src/commands.rs": "41f592f7ba6b6dd7ea783520e6df3b7a27b07b6e4e42bae9b8af36115770a42a",
-    "REDZ/console/src/main.rs": "be203be744f2f0f7b7843fc5793a8d89347c038de3aaaea8a15208b1583b4b92",
-    "REDZ/console/tests/contracts.rs": "cf83cd31a54cdfff682dc9bc5de1708a86b1d1cc723c38c60f6bcbba09ee77b8",
+    "REDZ/console/src/commands.rs": "b97e67a6764629ebe497fdce843e049ca6a4cb39d8097efbf780cc1ae86e2b2f",
+    "REDZ/console/src/main.rs": "30304956daaeb6c6d1fea45b4ce7f3a3996ee7e564b86e84b70cc44abc9ddbc9",
+    "REDZ/console/tests/contracts.rs": "a1f9af10b0aceb35e451897edf76f5cd504df88e6015b3cf74353a0ca9a0492c",
     "REDZ/console/guest/probe.rs": "fee30532b2cae78af74078e903dab20c80c43d5bcc234c57ce3a996ef94732ee",
     "ring3/input/text/src/field.rs": "54d52c37a6ba1b72e5fa5ab25ba4d2bdd80f43d97785e9d1db4a01cb9709d2bf",
     "ring3/input/text/src/keyboard.rs": "061141609b13d9eec4e07fd40f76f7b3faf51ec3a00446f5ff923bec3a1c07b8",

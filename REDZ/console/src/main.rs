@@ -1,6 +1,6 @@
 //! HOST console adapter: no network access or persistent policy modification.
 #![forbid(unsafe_code)]
-use bmo_redz_console::{Console, Origin, Status, parse};
+use bmo_redz_console::{Command, Console, Origin, Status, parse};
 use std::io::{self, BufRead, Read, Write};
 fn display(c: &Console) {
     let text = match c.status() {
@@ -17,7 +17,10 @@ fn display(c: &Console) {
 }
 fn main() {
     let mut c = Console::new(1, 2, 3).expect("local fixture IDs");
-    println!("REDZ consola HOST (modelo sin sockets). redz ver/estado/permitir/bloquear youtube");
+    println!(
+        "REDZ consola HOST (modelo sin sockets). redz red/permisos/verificar/revocar; redz ver/estado/permitir/bloquear youtube"
+    );
+    let (mut accepted, mut denied) = (0u64, 0u64);
     let stdin = io::stdin();
     let mut input = stdin.lock();
     loop {
@@ -39,9 +42,35 @@ fn main() {
         if line == b"salir" {
             break;
         }
-        match parse(&line).and_then(|cmd| c.execute(Origin::Owner(1), cmd).map(|_| ())) {
-            Ok(()) => display(&c),
-            Err(e) => println!("DENEGADO: {e:?}"),
+        match parse(&line).and_then(|cmd| c.execute(Origin::Owner(1), cmd).map(|_| cmd)) {
+            Ok(cmd) => {
+                accepted = accepted.saturating_add(1);
+                display(&c);
+                match cmd {
+                    Command::Network => println!(
+                        "RED: HOST sin sockets; NIC/IP/DNS no verificados; salida directa denegada."
+                    ),
+                    Command::Permissions => println!(
+                        "DESTINO REGISTRADO: youtube (HTTPS:443, relay remoto obligatorio); otros denegados."
+                    ),
+                    Command::Verify => println!(
+                        "VERIFICACION LOGICA: estado {:?}; no prueba TLS fisico ni Internet.",
+                        c.status()
+                    ),
+                    Command::Block => {
+                        println!("REVOCACION: permiso local retirado, ruta y lease invalidados.")
+                    }
+                    _ => {}
+                }
+            }
+            Err(e) => {
+                denied = denied.saturating_add(1);
+                println!("DENEGADO: {e:?}");
+            }
         }
+        println!(
+            "AUDITORIA: aceptados={accepted} denegados={denied} epoca={}",
+            c.epoch()
+        );
     }
 }
