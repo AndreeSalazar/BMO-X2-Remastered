@@ -4,6 +4,11 @@ Estado `diseno`. BMO-X es el original. BMO-X2_R retoma la experiencia
 con una implementacion independiente. Primero se cierra Ring 0. Este
 plan agrega 0 B de codigo y datos a la imagen de arranque actual.
 
+La primera GPU fisica prevista para VERRANO es AMD. Quedan por
+identificar el modelo y sus requisitos de firmware y colas cuando se
+disponga de la tarjeta. Las pruebas NVIDIA de BMO-X son historicas.
+La etapa actual de CPU no requiere ese driver ni acceso a GPU.
+
 El [plan de cooperacion CPU y GPU](../CPU/CPU-GPU.md) separa las decisiones
 de MASTER, los trabajadores de Ring 3 y las colas de VERRANO. La prueba
 de SMP actual usa solo CPU y no concede acceso a una tarjeta grafica.

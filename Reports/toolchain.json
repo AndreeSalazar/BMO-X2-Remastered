@@ -80,6 +80,7 @@
     "input_bench": "tools.input.input_bench",
     "input_review": "tools.input.input_review",
     "route02": "tools.input.route02",
+    "smt02": "tools.input.smt02",
     "text_live": "tools.input.text_live",
     "typing_bench": "tools.input.typing_bench",
     "usb11": "tools.input.usb11",
@@ -276,6 +277,7 @@
     ],
     "tools.amd.metal17": [
       "tools.amd.retire_media",
+      "tools.amd.ryzen_prt",
       "tools.platform.platform_contract"
     ],
     "tools.amd.pair_bench": [
@@ -461,6 +463,7 @@
       "tools.platform.platform_contract"
     ],
     "tools.amd.test_ryzen": [
+      "tools.amd.metal17",
       "tools.amd.ryzen_inventory",
       "tools.amd.ryzen_prt",
       "tools.platform.pci_review"
@@ -950,6 +953,15 @@
       "tools.input.usb16",
       "tools.platform.platform_contract"
     ],
+    "tools.input.smt02": [
+      "tools.amd.amd_bench",
+      "tools.core.qmp",
+      "tools.input.cpu02",
+      "tools.input.route02",
+      "tools.input.usb15",
+      "tools.input.usb16",
+      "tools.platform.platform_contract"
+    ],
     "tools.input.test_usb11": [
       "tools.input.usb11"
     ],
@@ -1132,6 +1144,7 @@
       "tools.closure",
       "tools.core.core_lock",
       "tools.input.route02",
+      "tools.input.smt02",
       "tools.input.usb15",
       "tools.input.usb16",
       "tools.platform.platform_contract"
@@ -1708,6 +1721,13 @@
       "kernel/manifest.json",
       "Reports/cpu02.json"
     ],
+    "tools.input.smt02": [
+      "kernel/manifest.json",
+      "Reports/smt02.json",
+      "Reports/usb16.json",
+      "Reports/amd-mp.json",
+      "kernel/input/remote.inc"
+    ],
     "tools.input.route02": [
       "kernel/manifest.json",
       "Reports/route02.json"
@@ -1775,6 +1795,7 @@
       "Reports/ryzen-host.json",
       "Reports/amd-mp.json",
       "Reports/topology-gate.json",
+      "Reports/smt02.json",
       "Reports/acpi-host.json",
       "Reports/pci-host.json",
       "Reports/usb16.json",
@@ -1811,7 +1832,6 @@
     "tools.boot.visual",
     "tools.input.usb_bench",
     "tools.platform.platform_contract",
-    "tools.amd.test_ryzen",
     "tools.dependencies",
     "tools.boot.wake",
     "tools.amd.amd_contract",
@@ -1881,6 +1901,7 @@
     "tools.amd.retire_media",
     "tools.amd.metal17",
     "tools.input.input_bench",
+    "tools.amd.test_ryzen",
     "tools.amd.amd_bench",
     "tools.amd.audio_delegate",
     "tools.amd.ryzen_bench",
@@ -1979,6 +2000,7 @@
     "tools.input.group02",
     "tools.input.route02",
     "tools.phase03",
+    "tools.input.smt02",
     "tools.phase02",
     "tools.metal.metal_status"
   ],
@@ -3433,6 +3455,10 @@
     ],
     [
       "cpu02",
+      "--review"
+    ],
+    [
+      "smt02",
       "--review"
     ],
     [

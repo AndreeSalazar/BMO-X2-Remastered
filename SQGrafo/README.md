@@ -30,6 +30,7 @@ clave ya tiene otros origenes, se detiene sin sustituirlos. La sincronizacion
 normal consulta y conserva los grupos en `plan.impact` de estado.json.
 
 - `bmo-02-cpu` sigue remote.inc y los bancos cpu02 y group02.
+- `bmo-02-smt` sigue remote.inc, las parejas SMT y el banco de retirada usb16.
 - `bmo-02-route` sigue branch15.inc, el banco de rutas y metal_status.
 - `bmo-02-probe17` sigue observe.inc, el banco de la sonda 17 y su menu.
 - `bmo-02-probe18` sigue la foto 17, el lector del IOAPIC, el banco 18 y su menu.

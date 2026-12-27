@@ -135,6 +135,12 @@
         46,
         47
       ],
+      "prt_pin": 2,
+      "apic_package": "AR14",
+      "pic_package": "PD14",
+      "pic_link": "LNKH",
+      "selected_model": null,
+      "delivery_verified": false,
       "confirmed_intx": null,
       "permissions": []
     },
@@ -148,6 +154,67 @@
         "acs_unproven": 283,
         "pending_unknown": 19,
         "pending": 0
+      },
+      "permissions_metal": [],
+      "confirmed_intx_metal": null
+    },
+    "smt_lab": {
+      "state": "qemu",
+      "elf": "62484e0536a3c5eecccae67d4e472187d36678640adf9460cf802f54f38ee696",
+      "pairs": [
+        [
+          0,
+          1
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          6,
+          7
+        ],
+        [
+          8,
+          9
+        ],
+        [
+          10,
+          11
+        ]
+      ],
+      "normal": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "aborted": {
+        "core_0": 2147487741,
+        "core_1": 2147487731,
+        "core_2": 2147487695,
+        "core_3": 2147487551,
+        "core_4": 2147486975,
+        "core_5": 2147484671,
+        "even_only": 2147485013,
+        "odd_only": 2147486379,
+        "bsp_only": 2147483649,
+        "prior_pair_1": 2147483660,
+        "prior_pair_2": 2147483696,
+        "prior_pair_3": 2147483840,
+        "prior_pair_4": 2147484416,
+        "prior_pair_5": 2147486720
       },
       "permissions_metal": [],
       "confirmed_intx_metal": null

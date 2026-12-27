@@ -79,9 +79,19 @@ estructura antes de reutilizar el perfil.
 | GP13 / XHC0 | AR14 | 37, 38, 39, 36 | 13, 14, 15, 12 |
 
 La sonda limita esos indices al intervalo 0..15 de este ensayo y
-rechaza duplicados. El limite no se deduce del hardware. Falta conocer
-Interrupt Pin, verificar la seleccion APIC, leer MaxRedirEntry en cada
-IOAPIC y comprobar polaridad, disparo, destino, entrega y retirada.
+rechaza duplicados. El limite no se deduce del hardware.
+La [sonda 17](../Metal/SONDA-17.md) leyo en 2B:00.3 el pin PCI 3,
+INTC. En _PRT corresponde al indice 2. Para GP13, si PICM selecciona
+AR14, corresponde a GSI 39. En la otra rama, PD14 enumera LNKF, LNKG,
+LNKH y LNKE. Para INTC, el cero es el indice de recurso de LNKH.
+No representa el GSI cero. El [cotejo de HOST](../../tools/amd/metal17.py)
+lee ambas ramas sin ejecutar AML. `python -B -m tools test_ryzen --live`
+exige la DSDT conocida y rechaza cambios de enlace, pin y descriptor.
+
+La [sonda 18](../Metal/SONDA-18.md) comprueba una entrada candidata.
+Falta verificar el modelo seleccionado en ese arranque, la polaridad,
+el disparo, el destino, la entrega y la retirada. Mantener la ruta sin
+confirmar aunque coincidan las dos lecturas de la entrada enmascarada.
 Windows enumera ocho recursos de interrupcion por xHCI. No se copian
 sus numeros a la imagen ni se infiere de ellos el pin, un vector o
 una prueba de remapeo MSI/MSI-X.

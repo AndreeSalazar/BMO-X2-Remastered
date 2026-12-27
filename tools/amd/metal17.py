@@ -3,10 +3,41 @@ import json
 from copy import deepcopy
 
 from tools.amd import retire_media as media
+from tools.amd.ryzen_prt import DSDT, extract, read_dsdt
 from tools.platform.platform_contract import ROOT, require, sha256
 
 PHOTO = "baaaad149ae19b25df906c1330392e14bc58cd3499e3c8b4866b1ea9b7dc224e"
 TRANSCRIPT = "7ecb3af943711a271c73be1e4015b4a2d909f7cb1464450859379e8a9f9a9ca0"
+
+
+GP13_LINKS = ("LNKF","LNKG","LNKH","LNKE")
+
+
+def decode_pd14(package):
+    # GP13 en modo PIC. Cada Source es un NameSeg y SourceIndex es
+    # el descriptor cero del enlace. No reinterpretarlo como un GSI.
+    require(len(package)==53 and package[:3]==b"\x12\x34\x04","paquete PD14")
+    pos = 3
+    links = []
+    for encoded in (b"\0",b"\1",b"\x0a\2",b"\x0a\3"):
+        header = bytes([0x12,10+len(encoded),4,11,255,255])+encoded
+        require(package[pos:pos+len(header)]==header,"direccion o pin PD14")
+        pos += len(header)
+        link = package[pos:pos+4]
+        require(link.startswith(b"LNK") and 65<=link[3]<=90 and package[pos+4]==0,"enlace PIC")
+        links.append(link.decode("ascii"))
+        pos += 5
+    require(pos==len(package) and tuple(links)==GP13_LINKS,"enlaces GP13 distintos")
+    return links
+
+
+def live_links(board):
+    data = read_dsdt()
+    require(extract(data)==board["firmware"]["prt"],"otra DSDT")
+    tag = b"\x08PD14"
+    require(data.count(tag)==1,"PD14 ausente o duplicado")
+    start = data.index(tag)+len(tag)
+    decode_pd14(data[start:start+53])
 
 
 def check(row,manifest,board):
@@ -37,11 +68,15 @@ def check(row,manifest,board):
             and io["gsi_base"]==24,"grupo y tabla 17")
     gsi = route["pin_abcd"][pin-1]
     index = gsi-io["gsi_base"]
-    require(gsi==39 and index==route["offsets"][pin-1]==15,"indice INTx")
+    prt = board["firmware"]["prt"]
+    require(prt["dsdt"]==DSDT and route["pin_abcd"]==prt["apic"][1]
+            and gsi==39 and index==route["offsets"][pin-1]==15,"indice INTx")
     return dict(state="metal",elf=media.ROUTE_PIN,photo_sha256=PHOTO,private_page_ack=12,
                 group=group,inherited_bme=packed&0xffff,acs_unverified=acs>>16,
                 xhci_pin=pin,xhci_line=255,bridge_pin=port>>24,bridge_line=255,
                 gsi_candidate=gsi,ioapic=io["id"],index=index,selectors=[16+2*index,17+2*index],
+                prt_pin=pin-1,apic_package="AR14",pic_package="PD14",pic_link=GP13_LINKS[pin-1],
+                selected_model=None,delivery_verified=False,
                 confirmed_intx=None,permissions=[])
 
 

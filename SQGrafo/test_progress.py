@@ -73,6 +73,18 @@ class Progress(unittest.TestCase):
         self.assertIn("cpu02",prior["reports"])
         self.assertNotIn("route02",prior["reports"])
 
+    def test_smt_is_bound_to_reader_and_02(self):
+        path = "Reports/smt02.json"
+        report = json.loads(progress.read_file(progress.ROOT,path))
+        for change in (dict(reader_sha256="0"*64),dict(pairs=[]),dict(exclusive=True),
+                       dict(permissions_metal=["dma"]),dict(state="metal")):
+            with self.override(path,json.dumps(dict(report,**change)).encode()):
+                with self.assertRaises(ValueError):
+                    progress.check(lane="0.2")
+                self.assertIn("0.3",progress.check(lane="0.3"))
+        prior = progress.snapshot("0.2",lambda p:progress.read_file(progress.ROOT,p),"0.2.5")
+        self.assertNotIn("smt02",prior["reports"])
+
     def test_no_duplicate(self):
         with patch.object(progress,"git",return_value=b"a"*40), self.assertRaisesRegex(ValueError,"No hay evidencia"):
             progress.draft("0.2")

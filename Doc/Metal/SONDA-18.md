@@ -26,6 +26,9 @@ El 27 hexadecimal vale 39 decimal y el 03 identifica INTC. La tabla
 GP13 de la DSDT da 37, 38, 39, 36. Para el IOAPIC 14 de base GSI 24
 corresponde el indice 15 y los selectores 2E y 2F. La muestra anterior
 es solo una referencia. No atribuirla a las sondas 17 ni 18.
+Ese calculo usa la rama APIC AR14. La rama PIC PD14 referencia LNKH.
+La [lectura de ambas ramas](../CPU/RYZEN.md) no determina cual se
+selecciono en el arranque ni acredita exclusividad de la interrupcion.
 
 La [rutina](../../kernel/metal/irq.inc) toma baja, alta y baja, vuelve a
 validar el modelo y el pin por ECAM de solo lectura y toma alta, baja y

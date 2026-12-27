@@ -56,6 +56,8 @@ def snapshot(lane,read,archived_version=None):
     gsi = probe and archived_version!="0.2.4"
     if gsi:
         names += ("metal-86baba7","gsi18","gsi18-menu")
+    if gsi and archived_version!="0.2.5":
+        names += ("smt02",)
     manifest = json.loads(read("kernel/manifest.json"))
     release = json.loads(read("Reports/closure.json"))
     driver = json.loads(read(CONTRACTS[2]))
@@ -115,14 +117,17 @@ def snapshot(lane,read,archived_version=None):
                     "Informe de otra etapa "+name)
         if name=="phase03":
             require(row["programmed"] is False and row["drain_verified"] is False,"Cambio de alcance fisico")
-        if name in ("usb16","group02","cpu02","route02"):
+        if name in ("usb16","group02","cpu02","route02","smt02"):
             require(row["files"]["entry.elf"]==images["usb16"]["elf"] and row["profile"]=="usb16"
                     and row["state"]=="qemu" and row["permissions_metal"]==[],"Otro ELF en "+name)
             if name!="usb16":
                 require(row["target"]==lane,"Etapa distinta en "+name)
-            if name=="route02":
+            if name in ("route02","smt02"):
                 require(row["exclusive"] is False and row["confirmed_intx_metal"] is None,
                         "La ruta Q35 no acredita propiedad ni entrega en placa")
+            if name=="smt02":
+                require(row["reader_sha256"]==images["usb16"]["reader"] and
+                        row["pairs"]==[[n,n+1] for n in range(0,12,2)],"Lector o parejas SMT distintos")
         if name=="usb13":
             require(row["image_sha256"]==images[name]["elf"] and row["state"]=="qemu"
                     and row["permissions_metal"]==[],"Otra reserva")

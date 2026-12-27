@@ -103,6 +103,42 @@ La FAT32 BMO-X2 conserva el menu de la sonda 14. La retirada con el
 driver activo y la propiedad del grupo siguen sin demostrarse en un
 unico candidato fisico. Mantener el bloqueo de instalacion y DMA.
 
+## 0.2.6. Retirada por parejas de hilos
+
+El [banco SMT](../../tools/input/smt02.py) cruza las seis parejas
+de CPUID en HOST con los identificadores APIC, socket, nucleo e hilo de
+QMP antes y despues de cada retirada. Mantiene el mismo ELF usb16,
+lector y driver. En WAIT se detiene la VM y se cambia una sola palabra
+de su memoria privada. Las doce CPU virtuales siguen presentes.
+
+| Escenario | Casos Q35 | Resultado exigido |
+|---|---:|---|
+| Control sin inyeccion | 1 | Once AP acusan, el BSP sella y se completan dos inventarios |
+| Faltan los dos bits de un nucleo | 6 | Solo acusan los AP con identidad presente. Aborto |
+| Solo pares, solo impares o solo BSP | 3 | Cinco, seis o cero acuses de AP. Aborto |
+| Dos acuses previos de un mismo nucleo | 5 | Sin ronda nueva. Aborto antes del segundo inventario |
+
+El bit cero de la palabra de cierre ordena la baja. Nunca se escribe
+desde el ensayo. Por eso los acuses anteriores solo se prueban con
+las cinco parejas que no incluyen al BSP. Cuando falta la identidad
+del BSP, la orden local sigue siendo distinta de un acuse secundario.
+
+En las [15 capturas](../../Reports/smt02.json) se cotejan el recibo 64,
+la baja del canal, los handles a cero, el borrado de las hojas de usuario
+y de E/S y el inventario de USB B. Cada acuse exige que el AP detenido
+conserve en RBX su identidad, RDI al final de nueve entradas, RCX a cero
+y RAX igual a CR3. El verificador contrasta en el ELF el tramo que
+comprueba identidad, recorre las entradas, recarga CR3 y publica el bit.
+Se rechazaron 34 alteraciones, incluidos ocho cambios de ese tramo.
+
+Una primera traza de core_4 contenia avisos de parada de bloques TCG
+intercalados con acuses repetidos. Se rechazo y se repitio el arranque
+completo. No se deduplican acuses para aceptar una traza ambigua.
+Q35 advierte de la limitacion SMT del modelo. El ensayo mide la respuesta
+del protocolo a mascaras incoherentes. No desconecta nucleos ni mide
+rendimiento fisico. El driver opera unicamente sobre el xHCI virtual
+directo. El grupo B sigue sin entrega.
+
 ## 0.3.1. Cobertura de RID y baja del dominio
 
 El [auditor de HOST](../../tools/phase03.py) contrasta las huellas IVRS y
@@ -142,6 +178,8 @@ vacios y la programacion de AMD-Vi fisico sigue bloqueada.
 
 ## Reproduccion
 
+- `python -B -m tools smt02` ejecuta las 15 VM. Con `--review`
+  reconstruye el ELF y revisa las capturas y los 34 controles.
 - `python -B -m tools route02` arranca las tres VM. Con `--review`
   reconstruye y verifica contra las capturas sin iniciar las VM.
 - `python -B -m tools metal_status --live-host --media A:/` coteja el

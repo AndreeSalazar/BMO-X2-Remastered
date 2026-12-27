@@ -8,7 +8,7 @@ from tools.amd.amd_bench import host_check, physical
 from tools.amd.ryzen_inventory import capture, review as inventory
 from tools.closure import check_host, read
 from tools.core import core_lock
-from tools.input import route02, usb15, usb16
+from tools.input import route02, smt02, usb15, usb16
 from tools.platform.platform_contract import ROOT, require, run, sha256
 
 REPORT = ROOT/"Reports/phase02.json"
@@ -117,11 +117,13 @@ def assess(live=False,live_host=False):
     if live_host:
         rows = json.loads(run("pwsh.exe","-NoProfile","-NonInteractive","-File","tools/amd/ryzen_topology.ps1"))
         require(capture(rows)==board,"Cambio de inventario PCI, tablas ACPI o rutas de HOST")
+        metal17.live_links(board)
     reference = read("topology-gate")["reference"]
     inputs = [active,segment,lab,branch,host,reference]
     sources = evidence(manifest,*inputs)
     sources["route17_metal"] = metal17.audit(read("metal-86baba7"),manifest,board)
     sources["route_lab"] = route_evidence(read("route02"),lab)
+    sources["smt_lab"] = smt02.summary(read("smt02"),host,lab)
     closure = read("closure")
     gates = ["madt_single_bsp","pci_group"]
     require(closure["version"]=="0.1" and closure["profile"]=="unified" and

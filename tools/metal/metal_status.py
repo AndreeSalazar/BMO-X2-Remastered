@@ -92,9 +92,14 @@ def main():
     if args.live_host:
         print("HOST MADT, CPUID, PCI y rutas ACPI coinciden con el inventario.")
     sources = phase["sources"]
+    smt = sources["smt_lab"]
+    print("Q35 usb16. Parejas SMT",len(smt["pairs"]),"AP con acuse normal",len(smt["normal"]),
+          "abortos",len(smt["aborted"]),"sin permisos en placa.")
     metal17 = sources["route17_metal"]
     print("Metal 17. Doce bajas privadas, pin",metal17["xhci_pin"],"GSI candidato",metal17["gsi_candidate"],
           "IOAPIC",metal17["ioapic"],"indice",metal17["index"],"sin entrega comprobada.")
+    print("GP13 INTC, APIC",metal17["apic_package"],"PIC",metal17["pic_package"],metal17["pic_link"],
+          "modelo seleccionado sin verificar.")
     print("Ryzen GP13, candidatos INTx",sources["host_route_candidates"]["pin_abcd"],
           "confirmado",sources["confirmed_intx"])
     print("Q35 usb16, linea directa",sources["route_lab"]["direct_line"],

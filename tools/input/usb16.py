@@ -30,6 +30,11 @@ READY_FAULTS = {f"lost_{i:02d}":0xfff ^ (1<<i) for i in range(12)}
 READY_FAULTS.update(lost_ready=0x7ff,extra_id=0x1fff)
 PRIOR_FAULTS = {f"prior_{i:02d}":1<<i for i in range(1,12)}
 PRIOR_FAULTS.update(stale_ack=2,prior_seal=0x1000)
+# Parejas SMT de la topologia Q35 fija. El bit 0 de remote_done solo
+# pertenece al BSP. Ninguna inyeccion de acuses previos puede activarlo.
+READY_FAULTS.update({f"core_{i}":0xfff ^ (3 << (2*i)) for i in range(6)})
+READY_FAULTS.update(even_only=0x555,odd_only=0xaaa,bsp_only=1)
+PRIOR_FAULTS.update({f"prior_pair_{i}":3 << (2*i) for i in range(1,6)})
 
 
 def marker(key):
