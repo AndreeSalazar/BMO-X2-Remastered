@@ -46,10 +46,13 @@ impl Desk {
                 self.page = slot.min(8);
                 self.panel = 0;
             } else if (12..40).contains(&self.y) && (665..780).contains(&self.x) {
-                self.panel = 2;
+                self.panel = if self.panel == 2 { 0 } else { 2 };
             } else if self.panel != 0
-                && (611..638).contains(&self.x)
-                && (117..144).contains(&self.y)
+                && (if self.panel == 2 {
+                    (737..764).contains(&self.x) && (66..93).contains(&self.y)
+                } else {
+                    (611..638).contains(&self.x) && (117..144).contains(&self.y)
+                })
             {
                 self.panel = 0;
             } else if self.panel == 1
@@ -252,7 +255,7 @@ impl Canvas<'_> {
         self.word(12, 681, 16, CARD, INK);
 
         // A real, event-selected panel; no invented sensors or GPU values.
-        if d.panel == 0 {
+        if d.panel == 0 || d.panel == 2 {
             self.diamond(400, 251, 42, CYAN);
             self.diamond(400, 251, 41, CYAN);
             self.diamond(400, 251, 29, VIOLET);
@@ -260,22 +263,29 @@ impl Canvas<'_> {
             self.diamond(400, 251, 18, INK);
             self.word(17, 400 - i32::from(WIDTHS[17]) / 2, 309, 0x14171e, INK);
             self.word(18, 400 - i32::from(WIDTHS[18]) / 2, 331, 0x14171e, MUTED);
-        } else {
-            self.rounded(140, 105, 520, 358, 0x10131c);
-            self.rounded(143, 107, 514, 351, 0x0c1017);
-            self.capsule(146, 108, 508, 344, CHROME);
+        }
+        if d.panel != 0 {
+            let (x, y, w, h) = if d.panel == 2 {
+                (430, 57, 350, 257)
+            } else {
+                (146, 108, 508, 344)
+            };
+            self.rounded(x - 6, y - 3, w + 12, h + 14, 0x10131c);
+            self.rounded(x - 3, y - 1, w + 6, h + 7, 0x0c1017);
+            self.capsule(x, y, w, h, CHROME);
             let title = match d.panel {
                 1 => 14,
-                2 => 15,
+                2 => 12,
                 _ => 16,
             };
-            self.word(title, 172, 128, CHROME, INK);
-            self.rect(172, 150, 456, 1, RIM);
-            self.rounded(611, 117, 27, 27, CARD);
-            let cross = self.y - 125;
+            self.word(title, x + 26, y + 20, CHROME, INK);
+            self.rect(x + 26, y + 42, w - 52, 1, RIM);
+            let close = x + w - 43;
+            self.rounded(close, y + 9, 27, 27, CARD);
+            let cross = self.y - (y + 17);
             if (0..10).contains(&cross) {
-                self.span(619 + cross, 621 + cross, MUTED);
-                self.span(628 - cross, 630 - cross, MUTED);
+                self.span(close + 8 + cross, close + 10 + cross, MUTED);
+                self.span(close + 17 - cross, close + 19 - cross, MUTED);
             }
             if d.panel == 1 {
                 for i in 0..9 {
@@ -294,15 +304,16 @@ impl Canvas<'_> {
                 }
             } else if d.panel == 2 {
                 for i in 0..4 {
-                    let x = 174 + (i % 2) * 231;
-                    let y = 177 + (i / 2) * 106;
-                    self.capsule(x, y, 218, 94, CARD);
-                    self.rounded(x + 14, y + 12, 6, 17, if i == 1 { VIOLET } else { CYAN });
-                    self.word(19 + i as usize, x + 27, y + 15, CARD, INK);
+                    let x = 442;
+                    let y = 108 + i * 49;
+                    self.capsule(x, y, 326, 42, CARD);
+                    self.rounded(x + 10, y + 10, 6, 20, if i == 1 { VIOLET } else { CYAN });
+                    self.word(19 + i as usize, x + 23, y + 13, CARD, INK);
+                    let id = 23 + i as usize;
                     self.word(
-                        23 + i as usize,
-                        x + 14,
-                        y + 43,
+                        id,
+                        x + 312 - i32::from(WIDTHS[id]),
+                        y + 13,
                         CARD,
                         if i == 1 { VIOLET } else { CYAN },
                     );

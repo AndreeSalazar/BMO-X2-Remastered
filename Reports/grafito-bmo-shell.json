@@ -1,16 +1,16 @@
 {
-  "version": "0.1.1",
+  "version": "0.1.2",
   "state": "qemu",
   "metal": false,
   "network": false,
   "scope": "native scanline VGA, no DRM/KMS/Wayland/Vulkan",
   "ring0_integrated_bytes_added": 0,
-  "reader_bytes": 6847,
+  "reader_bytes": 6887,
   "stack_bytes": 336,
-  "image_sha256": "9340bb56421420f0d32b570c4c4bb42cdfa7fb6aed7c10d3570ff81159f31dfe",
+  "image_sha256": "f6f44377b43adf8f52bf9071f23b748cbd4097da238f965702380d90f6bd6e19",
   "atlas_sha256": "65d516254eae539311e5231c90992c33b9a4a4761c4dd3da05276bf137de2abd",
   "captures": {
-    "grafito-bmo-control.png": "38714bc69d2a3c4aa7741d2318d1cced627065110a496c3bf1e679e4ed88515e",
+    "grafito-bmo-control.png": "98004493147b91a3ef67fbe2f48df3fcbe83174cb70ba2f439f4b5f62b12cd95",
     "grafito-bmo-desktop.png": "1bed6004ad0e1e733baf5e872a81aea8ab002ef9709e3583be56368414b1c7e8",
     "grafito-bmo-spaces.png": "5e1f8ede99158b60b28ee38863645be32922349309a6fc2d46fb16a34f222425",
     "grafito-bmo-system.png": "7af6dd2d5f772848248703ae78f88026dbbb87fe346245541ae990698f6684f5",
@@ -96,12 +96,32 @@
       0,
       0,
       0
+    ],
+    "toggled": [
+      25,
+      0,
+      64424509442,
+      1508048,
+      600,
+      0,
+      0,
+      0
+    ],
+    "popover_closed": [
+      30,
+      0,
+      77309411330,
+      5178094,
+      600,
+      0,
+      0,
+      0
     ]
   },
   "source_hashes": {
-    "tools/desktop/grafito_shell.py": "5e59ad9206b1feaade5084bdaeef4cc77ddb33878a7d221f34d4ce0ee808db84",
+    "tools/desktop/grafito_shell.py": "51797b9d7dced89a20893eb4414cf01baf19c3dbdf6465c62d39b14987e034a7",
     "tools/input/input_contract.py": "67b6c1d8c01439e8ca6596fa4d605628a2d038ec18d45fcd5c5cc199fb384ad1",
     "ring3/desktop/grafito/live.rs": "0807d83605f4175eaf2376bf00ef2b73205ec4e8302e268fa1cd095a4abe8aad",
-    "ring3/desktop/grafito/scene.rs": "6f1461eb55533388e150f5586814a3d626de9d936564d926522221a804538f89"
+    "ring3/desktop/grafito/scene.rs": "3719c2b765412d90cab2a57d15161a277cc87e241e5f46b34ad7fae87484a9e5"
   }
 }

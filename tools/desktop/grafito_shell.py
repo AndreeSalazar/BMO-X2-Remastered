@@ -91,8 +91,32 @@ def check(m,case,labels):
         count+=1
         closed=stable()
     require(closed[2]&0xffff==2,"close panel preserves workspace")
+    x,y=624,130
+    while (x,y)!=(720,23):
+        dx=max(-100,min(100,720-x));dy=max(-100,min(100,23-y))
+        m.command("input-send-event",events=[dict(type="rel",data=dict(axis=a,value=v)) for a,v in zip(("x","y"),(dx,dy)) if v])
+        count+=1;x+=dx;y+=dy
+        stable()
+    for expected in (0x202,2):
+        for down in (True,False):
+            m.command("input-send-event",events=[dict(type="btn",data=dict(button="left",down=down))])
+            count+=1
+            toggle=stable()
+        require(toggle[2]&0xffff==expected,"toggle control center")
+    for down in (True,False):
+        m.command("input-send-event",events=[dict(type="btn",data=dict(button="left",down=down))])
+        count+=1
+        stable()
+    m.command("input-send-event",events=[dict(type="rel",data=dict(axis="x",value=30)),dict(type="rel",data=dict(axis="y",value=56))])
+    count+=1
+    stable()
+    for down in (True,False):
+        m.command("input-send-event",events=[dict(type="btn",data=dict(button="left",down=down))])
+        count+=1
+        popover_closed=stable()
+    require(popover_closed[2]&0xffff==2,"popover close button")
     require(m.memory(H+labels["last_fault"])==0,"fault")
-    return dict(desktop=a,controls=b,spaces=c,grid_click=selected,workspace=d,system=e,pointer=moved,closed=closed)
+    return dict(desktop=a,controls=b,spaces=c,grid_click=selected,workspace=d,system=e,pointer=moved,closed=closed,toggled=toggle,popover_closed=popover_closed)
 def main():
     where=Path(tempfile.mkdtemp(prefix="grafito-shell-",dir=ROOT/"build/host"))
     print(where,flush=True)
@@ -112,6 +136,6 @@ def main():
     for p in (where/"live").glob("grafito-bmo-*.png"):
         captures[p.name]=sha256(p.read_bytes());shutil.copy2(p,ROOT/"Reports"/p.name)
     paths=["tools/desktop/grafito_shell.py","tools/input/input_contract.py","ring3/desktop/grafito/live.rs","ring3/desktop/grafito/scene.rs"]
-    report=dict(version="0.1.1",state="qemu",metal=False,network=False,scope="native scanline VGA, no DRM/KMS/Wayland/Vulkan",ring0_integrated_bytes_added=0,reader_bytes=len(clients["reader"]),stack_bytes=stack,image_sha256=sha256(image),atlas_sha256=sha256(font.read_bytes()),captures=captures,receipts=evidence,source_hashes={p:sha256((ROOT/p).read_bytes().replace(b"\r\n",b"\n")) for p in paths})
+    report=dict(version="0.1.2",state="qemu",metal=False,network=False,scope="native scanline VGA, no DRM/KMS/Wayland/Vulkan",ring0_integrated_bytes_added=0,reader_bytes=len(clients["reader"]),stack_bytes=stack,image_sha256=sha256(image),atlas_sha256=sha256(font.read_bytes()),captures=captures,receipts=evidence,source_hashes={p:sha256((ROOT/p).read_bytes().replace(b"\r\n",b"\n")) for p in paths})
     (ROOT/"Reports/grafito-bmo-shell.json").write_text(json.dumps(report,indent=2)+"\n","ascii")
 if __name__=="__main__":main()
