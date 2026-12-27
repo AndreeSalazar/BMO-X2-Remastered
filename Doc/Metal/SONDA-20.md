@@ -49,10 +49,14 @@ La prueba QEMU de seleccion manual rechaza el ELF de placa por MCFG
 distinto; solo el ELF de placa puede instalarse. No escribir A: sin
 autorizacion del propietario.
 
-## Lectura en metal, pendiente
+## Instalacion y lectura en metal, pendiente
 
-Seleccionar **12 - SONDA 20 - Rust CPL3 y 12 bajas - sin DMA** una vez
-autorizada y verificada la instalacion. Guardar foto completa.
+Instalada la opcion 12 en A: con autorizacion del propietario,
+[recibo](../../Reports/active20-install.json): 15 archivos anteriores
+respaldados, 15 huellas del menu nuevo cotejadas. CORE y las once
+opciones anteriores intactos. Sin arranque fisico aun.
+
+Seleccionar **12 - SONDA 20 - Rust CPL3 y 12 bajas - sin DMA**. Guardar foto completa.
 Esperado: fase 09, CPL3 EN FIN 6/6, MP LISTOS FFF/FFF,
 FASE ACUSE 1/C, BAJA ERROR FFF/0, grupo 11B, VISTOS COD 101/0,
 RID 2B03 modelo 149C1022. BME se registra, no se fuerza.

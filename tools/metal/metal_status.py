@@ -20,6 +20,13 @@ def media(root):
                   else root/path)==wanted for path,wanted in menu.items()):
         return "Menu PAUSE / REPOSO. El menu no selecciona entry.elf."
     from tools.amd.retire_media import check_media
+    if (active/"active20.elf").exists():
+        from tools.amd.active20_menu import check_media as check_active20
+        try:
+            check_active20(root)
+        except (ValueError,OSError):
+            return "Menu 20 incompleto o distinto. No arrancar la sonda."
+        return "Opcion 12 manual SONDA 20. Rust CPL3, doce bajas, sin DMA."
     if (active/"arena19.elf").exists() or (active/"arena19.bin").exists():
         from tools.metal.arena19_menu import check_installed
         try:

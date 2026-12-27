@@ -6,8 +6,8 @@
 
 [Sonda 20](../Doc/Metal/SONDA-20.md): nueve casos QEMU, dos AP ejecutan
 Rust antes de la retirada ECAM. Control de fuente de seguridad y
-FLR sin autoridad de dispositivo. Candidato de placa pendiente de
-instalacion autorizada. CORE sin cambio.
+FLR sin autoridad de dispositivo. Candidato instalado como opcion 12 en A: con respaldo y cotejo de 15
+huellas; pendiente de arranque fisico. CORE sin cambio.
 
 ## Avance #013 / 0.2.8: propiedad indivisible en Ring 3
 

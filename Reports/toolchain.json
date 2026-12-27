@@ -1143,6 +1143,7 @@
       "tools.platform.platform_contract"
     ],
     "tools.metal.metal_status": [
+      "tools.amd.active20_menu",
       "tools.amd.master_compare",
       "tools.amd.retire_media",
       "tools.amd.topology_gate",
