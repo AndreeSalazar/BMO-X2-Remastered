@@ -44,8 +44,9 @@ def check(m, case, labels):
             require(rgb.getpixel((606,16))==want,"status indicator")
             completed=1 if "pending" in name else 2 if "denied" in name else 3
             for i in range(3):
-                expected=(48,51,58) if i<completed else (17,18,22)
+                expected=(50,54,61) if i<completed else (16,18,22)
                 require(rgb.getpixel((500,220+70*i))==expected,"command divider")
+            require(rgb.getpixel((17,160+70*completed))==(92,221,237),"active prompt")
         print(name,flush=True)
     initial=stable()
     require(press(["f4"])[3]==65536,"focus")

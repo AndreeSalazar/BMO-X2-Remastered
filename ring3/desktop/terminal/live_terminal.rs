@@ -16,10 +16,10 @@ use commands::{Command, CommandError, Origin};
 use field::{Field, SIZE};
 use keyboard::{Edit, TextEvent};
 const ATLAS: &[u8; 1842] = include_bytes!(env!("BMO_TERMINAL_FONT"));
-const BASE: u32 = 0x111216;
+const BASE: u32 = 0x101216;
 
-const TITLE: u32 = 0x17191e;
-const RULE: u32 = 0x30333a;
+const TITLE: u32 = 0x1b1e24;
+const RULE: u32 = 0x32363d;
 const INK: u32 = 0xe1e4e9;
 const MUTED: u32 = 0x91a6bd;
 const CYAN: u32 = 0x5cdded;
@@ -156,35 +156,36 @@ fn draw(field: &Field, h: &History, rx: u64, focus: bool, status: u8, rows: (usi
         span(0, 800, BASE);
         rect(y, 0, 34, 0, 800, TITLE);
         rect(y, 0, 34, 0, 3, CYAN);
-        text(y, 10, 18, b">_  BMO Terminal", INK);
+        text(y, 10, 28, b">_  Terminal", INK);
         rect(y, 13, 21, 604, 612, if status == 2 { GOLD } else { RED });
         text(y, 10, 624, b"Ring 3 / REDZ", MUTED);
         rect(y, 34, 35, 0, 800, RULE);
-        text(y, 56, 20, b":: BMO-X2  //  PC SOBERANO", CYAN);
-        text(y, 78, 20, b"   Consola local  |  REDZ", MUTED);
-        text(y, 99, 20, b"   https://www.youtube.com:443", INK);
+        text(y, 56, 28, b"BMO-X2  /  PC SOBERANO", CYAN);
+        text(y, 78, 28, b"Consola local  /  REDZ", MUTED);
+        text(y, 99, 28, b"https://www.youtube.com:443", INK);
         let (s, c) = result(status);
-        text(y, 120, 44, s, c);
+        text(y, 120, 28, s, c);
         for (i, l) in h.lines.iter().take(usize::from(h.len)).enumerate() {
             let top = 160 + i * 70;
-            text(y, top, 20, b"bmo@pc-soberano", GREEN);
-            text(y, top, 164, b"~", VIOLET);
-            text(y, top + 20, 20, b"$", CYAN);
+            text(y, top, 28, b"bmo@pc-soberano", GREEN);
+            text(y, top, 172, b"~", VIOLET);
+            text(y, top + 20, 28, b"$", CYAN);
             text(
                 y,
                 top + 20,
-                38,
+                46,
                 l.cells.get(..usize::from(l.len)).unwrap_or(&[]),
                 INK,
             );
             let (s, c) = result(l.result);
-            text(y, top + 37, 38, s, c);
-            rect(y, top + 60, top + 61, 20, 780, RULE);
+            text(y, top + 37, 46, s, c);
+            rect(y, top + 60, top + 61, 28, 772, RULE);
         }
         let top = 160 + usize::from(h.len) * 70;
-        text(y, top, 20, b"bmo@pc-soberano", GREEN);
-        text(y, top, 164, b"~", VIOLET);
-        text(y, top + 20, 20, b"$", CYAN);
+        rect(y, top, top + 35, 17, 19, if focus { CYAN } else { RULE });
+        text(y, top, 28, b"bmo@pc-soberano", GREEN);
+        text(y, top, 172, b"~", VIOLET);
+        text(y, top + 20, 28, b"$", CYAN);
         if (top + 20..top + 34).contains(&y) {
             for (i, v) in field
                 .cells
@@ -196,25 +197,25 @@ fn draw(field: &Field, h: &History, rx: u64, focus: bool, status: u8, rows: (usi
                 text(
                     y,
                     top + 20,
-                    38 + i * 9,
+                    46 + i * 9,
                     &[u8::try_from(v).unwrap_or(b'?')],
                     INK,
                 );
             }
         }
         if focus && (top + 20..top + 34).contains(&y) {
-            let x = 38 + usize::from(field.at) * 9;
+            let x = 46 + usize::from(field.at) * 9;
             span(x, x + 2, CYAN);
         }
         if focus && y == top + 35 {
             let (a, b) = field.range();
-            span(38 + usize::from(a) * 9, 38 + usize::from(b) * 9, VIOLET);
+            span(46 + usize::from(a) * 9, 46 + usize::from(b) * 9, VIOLET);
         }
         rect(y, 574, 575, 0, 800, RULE);
         text(
             y,
             583,
-            20,
+            28,
             b"F4 foco | Ctrl+A seleccionar | Enter ejecutar",
             MUTED,
         );
