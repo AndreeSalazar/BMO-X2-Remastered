@@ -20,6 +20,7 @@ Estos numeros identifican resultados de trabajo y no conceden permisos.
 | #009 | 0.2.7 | QEMU | c4f95e662f | [Cuatro fallos CPU y PCI conjuntos](../../Reports/combo02.json) sin reapertura; 32 controles |
 | #010 | 0.3.2 | HOST | c4f95e662f | [Arena DTE](../../Reports/dte-arena03.json) de 512 paginas; 54 controles sinteticos sin DMA fisico |
 | #011 | 0.3.3 | HOST | fa80498077 | [Sonda 19](../Metal/SONDA-19.md) de reserva externa en QEMU: nueve casos y menu 11 sin programar DMA |
+| #012 | 0.3.4 | HOST | e38d11e886 | [Sonda 19 en metal](../../Reports/metal-c47a325.json): 2 MiB externos, 65536 DTE, sin autoridad DMA |
 
 La base y usb16 tienen ELF distintos. Las cinco pruebas de #002, los
 25 arranques de #004 y las tres capturas de #005 usan el mismo ELF de
