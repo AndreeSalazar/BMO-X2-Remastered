@@ -104,6 +104,7 @@
     "segment_menu": "tools.metal.segment_menu",
     "usb14": "tools.metal.usb14",
     "usb_b_bench": "tools.metal.usb_b_bench",
+    "red_guest": "tools.network.red_guest",
     "phase02": "tools.phase02",
     "phase03": "tools.phase03",
     "cabina_hw": "tools.platform.cabina_hw",
@@ -1198,6 +1199,10 @@
       "tools.platform.platform_contract",
       "tools.services.unified_bench"
     ],
+    "tools.network.red_guest": [
+      "tools.input.input_bench",
+      "tools.platform.platform_contract"
+    ],
     "tools.phase02": [
       "tools.amd.amd_bench",
       "tools.amd.metal17",
@@ -1297,6 +1302,16 @@
     ]
   },
   "external": {
+    "tools.network.red_guest": [
+      "ring3/network/http/guest/probe.rs",
+      "ring3/network/http/guest/entry.asm",
+      "ring3/network/http/guest/app.ld",
+      "ring3/network/http/src/lib.rs",
+      "REDZ/src/lib.rs",
+      "kernel/doom_guest/boot.asm",
+      "kernel/doom_guest/boot.ld",
+      "kernel/doom_guest/contract.json"
+    ],
     "tools.review_ring0": [
       "SQGrafo/progress.py",
       "SQGrafo/plan.py",
@@ -2029,6 +2044,7 @@
     "tools.desktop.workspace_bench",
     "tools.input.typing_bench",
     "tools.metal.metal_bench",
+    "tools.network.red_guest",
     "tools.services.frame_lease",
     "tools.services.services_bench",
     "tools.services.unified_bench",

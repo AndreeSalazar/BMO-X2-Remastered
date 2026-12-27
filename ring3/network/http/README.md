@@ -80,5 +80,6 @@ cargo build --manifest-path ring3/Cargo.toml -p bmo-red-http --lib --target x86_
 dos pruebas, negativos para cada prefijo de tres mensajes, limites y
 rutas. El workspace de Ring 3 se prueba aparte; el crate REDZ tiene sus
 24 pruebas propias. No concluye interoperabilidad con Brave, Internet
-ni certificacion de seguridad. Siguiente: banco CPL3 aislado de QEMU,
-luego NIC virtual; no abrir red fisica ni HTTP de administracion.
+ni certificacion de seguridad. El [banco CPL3 QEMU independiente](../../../Doc/Ring3/RED-QEMU.md)
+verifica seis controles HTTP/REDZ y tres rechazos en cinco arranques.
+Siguiente: NIC virtual aislada; no abrir red fisica ni HTTP de administracion.

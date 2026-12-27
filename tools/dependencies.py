@@ -11,6 +11,10 @@ ROOT = Path(__file__).resolve().parents[1]
 TARGET = ROOT/"Reports/toolchain.json"
 # Entradas del anfitrion que no son imports Python.
 EXTERNAL = {
+    "tools.network.red_guest":["ring3/network/http/guest/probe.rs","ring3/network/http/guest/entry.asm",
+                               "ring3/network/http/guest/app.ld","ring3/network/http/src/lib.rs",
+                               "REDZ/src/lib.rs","kernel/doom_guest/boot.asm","kernel/doom_guest/boot.ld",
+                               "kernel/doom_guest/contract.json"],
     "tools.review_ring0":["SQGrafo/progress.py","SQGrafo/plan.py","Reports/advances.json"],
     "tools.desktop.window_style":["ring3/desktop/style/chrome.rs","ring3/desktop/style/graphite.rs","ring3/desktop/style/geometry.rs",
                                   "ring3/desktop/style/palette.rs","ring3/desktop/render/horizon.rs",
