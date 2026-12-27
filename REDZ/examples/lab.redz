@@ -1,0 +1,6 @@
+# BMO REDZ - example, not an installed policy.
+redz 1
+default deny
+
+allow ingress service 7 principal 42 peer 3 tcp port 443 zone lab sessions 2 bytes 65536 ms 5000
+allow egress service 7 principal 42 peer 3 tcp port 443 zone lab sessions 1 bytes 32768 ms 2500

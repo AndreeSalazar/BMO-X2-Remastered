@@ -1,0 +1,57 @@
+{
+  "state": "host",
+  "version": "0.1.0",
+  "ring0_bytes_added": 0,
+  "network_opened": false,
+  "physical": false,
+  "unit_tests": 24,
+  "bit_mutations": 576,
+  "random_vectors": 4096,
+  "clippy": "clean",
+  "wire_sample_bytes": 72,
+  "wire_deny_bytes": 8,
+  "wire_max_bytes": 2056,
+  "host_sizes": {
+    "rule": 32,
+    "policy": 2056,
+    "gate": 3360,
+    "ticket": 24
+  },
+  "image_sha256": "a5da394788501fccde7d81b71ac6e0d5e318ddcd69a49f0f7a8cac9310a0e4c3",
+  "baremetal_library": {
+    "target": "x86_64-unknown-none",
+    "bytes": 140038,
+    "sha256": "34da31f2df92f0674c3e149ded2088b03a2c112856cf074c2042d2413d8a12f4",
+    "executed": false
+  },
+  "compiler_sha256": "0107b096a7de2316381b86921a200c9cb26a175a9229f0273c532a3b07fcc7f8",
+  "compiler_cases": {
+    "compile_first": "REDZ v1: 2 rules, 72 bytes; declaration only",
+    "compile_second": "REDZ v1: 2 rules, 72 bytes; declaration only",
+    "verify_first": "REDZ v1 valid: 2 rules; no authority granted",
+    "no_overwrite": "Este archivo ya existe. (os error 80)",
+    "compile_deny": "REDZ v1: 0 rules, 8 bytes; declaration only",
+    "verify_deny": "REDZ v1 valid: 0 rules; no authority granted",
+    "reject_version": "Version",
+    "reject_policy": "line 2: Syntax"
+  },
+  "rust_cooperation": {
+    "output": "REDZ + Rust: accepted 3 bytes; foreign and revoked dispatch blocked. No I/O or BMO capability.",
+    "sha256": "21b21c373dc9f052730ee38edfcca6604e3d441a1a1d8917d5a78f8de667a6f4"
+  },
+  "sources": {
+    "REDZ/src/binary.rs": "76580c8458ec537a8b579c52e4fcfabdfb7af3d4aff0d8f09349c1d42393e728",
+    "REDZ/src/bridge.rs": "4120ce98d591e9358dc0b0c896eac52f6ace4aa389404bdedc547c49592eb10b",
+    "REDZ/src/compiler.rs": "cb0f0a82facb7c35d2847210cbf56e3f39804817d443178fab90e9dd43a8c637",
+    "REDZ/src/gate.rs": "98b39e2351b81257d5bf0421d737cf9d219ae872e59e95031fa15b065528dcff",
+    "REDZ/src/lib.rs": "7b980e4fc3345fc9619976f4dd2816f69bdc669a37d2e3023e89db5887d61975",
+    "REDZ/src/main.rs": "7a54dd2cee5d05dfb39523af1409754bb58c262c442a31942b18d2be89889a28",
+    "REDZ/tests/cooperation.rs": "15cee0aab59f501a9ce40a124a1de534b6d9ce1a5aa59384d0757eefb625624d",
+    "REDZ/tests/policy.rs": "87b73ed70995e65f0e73e641a5ad288aa421044e0f49bd415d337964d871b176",
+    "REDZ/examples/cooperation.rs": "8b7696c0b63f987fac98b3b2711cea8735ef101dd2e4ef86f6a3c36bdc92a6c3",
+    "REDZ/examples/deny.redz": "9bb4c0d41ec3a1b7bbb7fe9a8e84de01f3bf1780b7c674ca45f551975638f870",
+    "REDZ/examples/lab.redz": "686ba910f5f1c7c94df0775c24836958ab1592ebee400768c8aaccb87e000eee",
+    "REDZ/Cargo.toml": "29d5df1ce2427c4db4dc082f5b5e84aec75f61c9b1f0248c93d3ca20017cef17",
+    "REDZ/Cargo.lock": "00706e717b59d5f533c5005e73681df270268b9f525ecc1cf90e6a1ce1a99c95"
+  }
+}

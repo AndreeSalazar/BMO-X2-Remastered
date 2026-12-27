@@ -94,6 +94,10 @@ se retira segun el contrato verificado del recurso.
 
 ## 4. Ciberseguridad de red por diseno
 
+[REDZ](../../REDZ/README.md) es el lenguaje de politica propio, con
+compilador Rust, tabla binaria, verificador y adaptador comprobados en
+HOST. Es independiente de HTTP y todavia no impone autoridad real en BMO.
+
 - Denegacion por defecto de entrada, salida, reenvio y administracion.
   El cliente de Internet y el servidor son roles separados. Un perfil
   local explicito admite solo los destinos o servicios necesarios.

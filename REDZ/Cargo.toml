@@ -1,0 +1,11 @@
+[package]
+name = "bmo-redz"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+
+[dependencies]
+
+[[bin]]
+name = "redzc"
+path = "src/main.rs"
