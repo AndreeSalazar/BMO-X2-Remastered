@@ -2,6 +2,14 @@
 
 [Volver a Sistema](../Sistema/README.md) | [Criterios de cierre](../Doc/Arquitectura/CIERRE-V1.md)
 
+## Sonda 19: reserva externa aprobada
+
+Nueve arranques QEMU y la copia del menu validan la arena DTE 2 MiB
+sin publicarla. La foto de SONDA 18 mostro fase 09 y RTE enmascaradas;
+la transcripcion queda como observacion, pendiente de fijar el original.
+CORE conserva su huella; la prueba fisica de 19 requiere instalar con respaldo.
+[Detalles](../Doc/Metal/SONDA-19.md).
+
 ## Avances #009 y #010 de BMO-X2_R
 
 0.2.7 comprueba cuatro fallos CPU+PCI simultaneos en Q35 con el mismo

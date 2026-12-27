@@ -43,3 +43,14 @@ Revisar Reports/dte-arena03.json con
 python -B -m tools dte_arena03 --review.
 La opcion --require-metal devuelve 2 incluso si todos los controles
 de HOST pasan. Las huellas de herramientas y de candidato se registran.
+
+## Decision del propietario y sonda 19
+
+El 27 de diciembre, el propietario aprobo 2 MiB exclusivos fuera de CORE.
+No autorizo por ello PCI, AMD-Vi, DMA ni cambiar el medio de arranque.
+La [sonda 19](../Metal/SONDA-19.md) separa un modulo del cargador del
+ELF diagnostico: 1158 B RX, 8192 B RW de la sonda, 2097152 B externos.
+En QEMU se valida tipo 6 de Limine, ausencia de solape con el ELF,
+limite SPA, alineacion y el contenido exacto de todas las entradas.
+No es una reserva activa del futuro asignador de BMO ni una tabla publicada.
+El CORE integrado y sus cuotas no cambian. Los dos bloqueos siguen.

@@ -98,6 +98,16 @@ class Progress(unittest.TestCase):
                         progress.check(lane=lane)
                     self.assertIn(other,progress.check(lane=other))
 
+    def test_arena19_is_separate(self):
+        path="Reports/arena19.json"
+        row=json.loads(progress.read_file(progress.ROOT,path))
+        for bad in ({"physical_boot_verified":True},{"programmed":True},{"permissions":["DMA"]},{"state":"metal"}):
+            with self.override(path,json.dumps(dict(row,**bad)).encode()), self.assertRaises(ValueError):
+                progress.check(lane="0.3")
+        prior=progress.snapshot("0.3",lambda p:progress.read_file(progress.ROOT,p),"0.3.2")
+        self.assertNotIn("arena19",prior["reports"])
+        self.assertNotIn("arena19",prior["images"])
+
     def test_no_duplicate(self):
         with patch.object(progress,"git",return_value=b"a"*40), self.assertRaisesRegex(ValueError,"No hay evidencia"):
             progress.draft("0.2")

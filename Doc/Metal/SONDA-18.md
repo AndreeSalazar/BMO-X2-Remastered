@@ -12,7 +12,7 @@ verifico el respaldo local `build/backups/efi17-b611a90`, incluido
 el `entry.elf` ajeno al menu. Se agrego `EFI/BMO-X2/gsi18.elf` y
 se anadio la opcion 10 al final de `EFI/BMO-X2/limine.conf`.
 Tras releer las doce huellas se repitio la seleccion en una copia
-de Q35. La foto de la sonda 18 en la placa sigue pendiente.
+de Q35. La foto de placa se recibio el 27 de diciembre de 2026.
 
 ## Que comprobar en placa
 
@@ -59,3 +59,14 @@ es independiente del ensayo de doce CPU. La 0.2 integrada sigue bloqueada.
   `python -B -m tools gsi_menu --media A:/` coteja doce huellas.
   `python -B -m tools metal_status --live-host --media A:/` conserva
   salida 2 por el bloqueo de la 0.2 integrada.
+
+## Observacion en placa del 27 de diciembre
+
+Se cotejaron las doce huellas del menu en A: tras el arranque.
+La foto remitida por el propietario muestra fase 09 perfil 01,
+RID 2B03, IRQ 2703 y ambas RTE 00010000 00000000.
+B tiene cinco miembros, cinco ACS sin acreditar y dos BME heredados.
+El panel termina FIN / RAMA COMPARTIDA y CERO CONCESIONES DMA.
+La [transcripcion](../../Reports/metal18-observation.json) no sustituye
+al archivo de foto original: la transferencia local no pudo completarse.
+No promover ni llamar entrega IRQ a esta lectura. No se cambia 0.2.

@@ -34,6 +34,9 @@ then completed 126 batches across two sessions on the same board.
 successful cancellation and restart on the reference Ryzen, without USB or DMA.
 **The integrated Ring 0 v0.1 is a QEMU milestone.** The [v1.0 release criteria](Doc/Arquitectura/CIERRE-V1.md)
 require six more checks on the same Ryzen image before a freeze.
+The separately approved [2 MiB DTE reservation probe](Doc/Metal/SONDA-19.md)
+verifies the external loader module in QEMU without programming DMA or
+changing the integrated CORE. It is not yet a physical reservation result.
 
 ## Repository map
 

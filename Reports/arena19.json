@@ -1,0 +1,300 @@
+{
+  "state": "qemu",
+  "profile": "arena19",
+  "pin": {
+    "profile": "arena19",
+    "state": "qemu",
+    "sha256": "dc3a0992793778069f069415722cb646ce14d47111af9c362ec8f9c00f89b13f",
+    "critical_bytes": 1158,
+    "code_bytes": 1158,
+    "data_bytes": 8192,
+    "external_module_bytes": 2097152,
+    "external_module_is_elf": false,
+    "permissions": [],
+    "programmed": false,
+    "physical_boot_verified": false,
+    "sites": "kernel/metal/arena19-sites.json",
+    "source": "kernel/metal/arena19.asm",
+    "evidence": "Reports/arena19.json",
+    "allowed": [
+      "add",
+      "and",
+      "bt",
+      "call",
+      "cld",
+      "cli",
+      "cmovb",
+      "cmp",
+      "cpuid",
+      "dec",
+      "div",
+      "hlt",
+      "imul",
+      "inc",
+      "ja",
+      "jae",
+      "jb",
+      "jbe",
+      "je",
+      "jmp",
+      "jne",
+      "lea",
+      "lodsd",
+      "lodsq",
+      "loop",
+      "mov",
+      "movzx",
+      "or",
+      "out",
+      "rep movsb",
+      "ret",
+      "rol",
+      "shl",
+      "shr",
+      "stosd",
+      "sub",
+      "test",
+      "xor"
+    ],
+    "dependencies": {
+      "kernel/metal/arena19.asm": "dec710f80857d891ccaead299c8f1c10bcd410f4d620bfeabfea0e200d7d6e41",
+      "kernel/metal/arena19.ld": "51c62ac76656eb55a03e6329759bdbe65b7cb68ae45d41a9b2fb396f2add664c",
+      "kernel/entry/limine.inc": "f051bf2adbf2e6c56f63de48bd13cd4326b60ce21b88d691f7e1372ebe8eff3b",
+      "kernel/metal/display.inc": "94747566842eb2629e4c14e4e23176d19a7fac300980d385286fb9b00cf27e8d",
+      "kernel/metal/font.inc": "03f8ed72132b00e5c1f89729a5077d7b92ed5853f318b49b93fb9732a5c02837"
+    },
+    "sites_sha256": "10582479682bfa1c390479cc2f456f66b4a425cc44d648721dbf58938f57edc1",
+    "negative_cases": [
+      "spa",
+      "overlap",
+      "map",
+      "absent",
+      "short",
+      "duplicate",
+      "first",
+      "last"
+    ],
+    "modules": {
+      "_start": {
+        "offset": 0,
+        "bytes": 187,
+        "sha256": "228b6efcd594512679cde1dd0204bb201fa73b28ad35a1f46a63e1bf9fb3e293",
+        "source": "kernel/metal/arena19.asm",
+        "evidence": "Reports/arena19.json",
+        "negative": "framebuffer bounds; absent"
+      },
+      "arena_header": {
+        "offset": 187,
+        "bytes": 372,
+        "sha256": "0aadc408dbae89c3759cca8df0444aa83ac3011167dbe86a9d79e70a4825bc36",
+        "source": "kernel/metal/arena19.asm",
+        "evidence": "Reports/arena19.json",
+        "negative": "module shape / short, duplicate, overlap, spa"
+      },
+      "arena_map": {
+        "offset": 559,
+        "bytes": 190,
+        "sha256": "91aa4737ce31293d1d8be89f2ac381cdabe785fc55c4d9f98fc2aef394ffe78a",
+        "source": "kernel/metal/arena19.asm",
+        "evidence": "Reports/arena19.json",
+        "negative": "loader map type / map"
+      },
+      "arena_bytes": {
+        "offset": 749,
+        "bytes": 60,
+        "sha256": "49e546a3b3e4c73bcf95852c5574fd46cf289b2a6a1a153772810ae3e5266131",
+        "source": "kernel/metal/arena19.asm",
+        "evidence": "Reports/arena19.json",
+        "negative": "read all entries / first and last"
+      },
+      "finish": {
+        "offset": 809,
+        "bytes": 349,
+        "sha256": "b544b298d8d625c89b47314e4fcebde364b71e3ba5934217372a72b862b02ef9",
+        "source": "kernel/metal/display.inc",
+        "evidence": "Reports/arena19.json",
+        "negative": "display and halt / absent"
+      }
+    }
+  },
+  "core": "7640d61aed2012014085a03f1e657e649f2167796dbb687150af361962e9221f",
+  "bootloader_sha256": "fd626947031dda41f0c2f972c17d0efa8d703a4ca8098dbf10b9af55da564c68",
+  "arena_sha256": "b2d14181555218d99b2c89a84c969262c8dae4d89b13ad18fbe7f9f39b9fd558",
+  "cases": {
+    "spa": {
+      "debug": "3",
+      "fields": {
+        "stage": 3,
+        "profile": 1,
+        "arena_base": 0,
+        "arena_pages": 0,
+        "map_type": 0,
+        "arena_entries": 0,
+        "grants": 0
+      },
+      "ram_sha256": null,
+      "screen_sha256": "b73e96fd01109fc9f4cc9d968886d605edea3e9fa510c648c00dc35c2ee9f411",
+      "payload_bytes": 2097152,
+      "module_count": 1,
+      "halted": true,
+      "image_sha256": "4c3fa62a62825831a3465378d61dd0defa847939cd73376551caa727b5a99659"
+    },
+    "overlap": {
+      "debug": "3",
+      "fields": {
+        "stage": 3,
+        "profile": 1,
+        "arena_base": 0,
+        "arena_pages": 0,
+        "map_type": 0,
+        "arena_entries": 0,
+        "grants": 0
+      },
+      "ram_sha256": null,
+      "screen_sha256": "b73e96fd01109fc9f4cc9d968886d605edea3e9fa510c648c00dc35c2ee9f411",
+      "payload_bytes": 2097152,
+      "module_count": 1,
+      "halted": true,
+      "image_sha256": "6a6776e76dd7ac5532a5d5348ac4118d14445066f8f60ed81f0e8d7e71b253be"
+    },
+    "map": {
+      "debug": "4",
+      "fields": {
+        "stage": 4,
+        "profile": 1,
+        "arena_base": 28753920,
+        "arena_pages": 0,
+        "map_type": 0,
+        "arena_entries": 0,
+        "grants": 0
+      },
+      "ram_sha256": null,
+      "screen_sha256": "d7620e5e0a8f8da28ea6957aeefe23f63d51148cd4f60afd991589e7c7129c05",
+      "payload_bytes": 2097152,
+      "module_count": 1,
+      "halted": true,
+      "image_sha256": "e501f1a354e539d6d959b57399dd620a807e8cc587b12df3f52cd35f2609bb08"
+    },
+    "normal": {
+      "debug": "9",
+      "fields": {
+        "stage": 9,
+        "profile": 1,
+        "arena_base": 28753920,
+        "arena_pages": 512,
+        "map_type": 6,
+        "arena_entries": 65536,
+        "grants": 0
+      },
+      "ram_sha256": "b2d14181555218d99b2c89a84c969262c8dae4d89b13ad18fbe7f9f39b9fd558",
+      "screen_sha256": "8b00a1b301e1684f339490485c8ff802c2f163a39a24cdb892124cb43863ecde",
+      "payload_bytes": 2097152,
+      "module_count": 1,
+      "halted": true,
+      "image_sha256": "dc3a0992793778069f069415722cb646ce14d47111af9c362ec8f9c00f89b13f"
+    },
+    "absent": {
+      "debug": "2",
+      "fields": {
+        "stage": 2,
+        "profile": 1,
+        "arena_base": 0,
+        "arena_pages": 0,
+        "map_type": 0,
+        "arena_entries": 0,
+        "grants": 0
+      },
+      "ram_sha256": null,
+      "screen_sha256": "a079383ce4e1c9da488e2ef080bbf69557093221b6bf8f7af23bcc651b3e7740",
+      "payload_bytes": 0,
+      "module_count": 0,
+      "halted": true,
+      "image_sha256": "dc3a0992793778069f069415722cb646ce14d47111af9c362ec8f9c00f89b13f"
+    },
+    "short": {
+      "debug": "2",
+      "fields": {
+        "stage": 2,
+        "profile": 1,
+        "arena_base": 0,
+        "arena_pages": 0,
+        "map_type": 0,
+        "arena_entries": 0,
+        "grants": 0
+      },
+      "ram_sha256": null,
+      "screen_sha256": "a079383ce4e1c9da488e2ef080bbf69557093221b6bf8f7af23bcc651b3e7740",
+      "payload_bytes": 2097120,
+      "module_count": 1,
+      "halted": true,
+      "image_sha256": "dc3a0992793778069f069415722cb646ce14d47111af9c362ec8f9c00f89b13f"
+    },
+    "duplicate": {
+      "debug": "2",
+      "fields": {
+        "stage": 2,
+        "profile": 1,
+        "arena_base": 0,
+        "arena_pages": 0,
+        "map_type": 0,
+        "arena_entries": 0,
+        "grants": 0
+      },
+      "ram_sha256": null,
+      "screen_sha256": "a079383ce4e1c9da488e2ef080bbf69557093221b6bf8f7af23bcc651b3e7740",
+      "payload_bytes": 2097152,
+      "module_count": 2,
+      "halted": true,
+      "image_sha256": "dc3a0992793778069f069415722cb646ce14d47111af9c362ec8f9c00f89b13f"
+    },
+    "first": {
+      "debug": "5",
+      "fields": {
+        "stage": 5,
+        "profile": 1,
+        "arena_base": 28753920,
+        "arena_pages": 512,
+        "map_type": 6,
+        "arena_entries": 0,
+        "grants": 0
+      },
+      "ram_sha256": "3160b8f43ee8451430dd0e53a6fb14852fea87f33a6dcca4c10894bfca2dfdee",
+      "screen_sha256": "e46193bdce2897728307412c720799884a71561c73c31dbcaabcb840cdd196a4",
+      "payload_bytes": 2097152,
+      "module_count": 1,
+      "halted": true,
+      "image_sha256": "dc3a0992793778069f069415722cb646ce14d47111af9c362ec8f9c00f89b13f"
+    },
+    "last": {
+      "debug": "5",
+      "fields": {
+        "stage": 5,
+        "profile": 1,
+        "arena_base": 28753920,
+        "arena_pages": 512,
+        "map_type": 6,
+        "arena_entries": 0,
+        "grants": 0
+      },
+      "ram_sha256": "02150749c851f0375c6bf5a36bbdfad4f6db4fdc8d6996c39dce9363ae2fbebc",
+      "screen_sha256": "e46193bdce2897728307412c720799884a71561c73c31dbcaabcb840cdd196a4",
+      "payload_bytes": 2097152,
+      "module_count": 1,
+      "halted": true,
+      "image_sha256": "dc3a0992793778069f069415722cb646ce14d47111af9c362ec8f9c00f89b13f"
+    }
+  },
+  "tools": {
+    "tools/metal/arena19.py": "12371e0e098ca8cf62bd178569b7f3fbc4655d37795ab9496a7a28dc0682c951",
+    "tools/platform/dte_plan.py": "2c7299bc33f2a2aa78b139e3058dc1b2967b4dcac2db6122fffdae4e1ab393c1"
+  },
+  "permissions": [],
+  "programmed": false,
+  "drain_verified": false,
+  "physical_boot_verified": false,
+  "fixtures": {
+    "spa": "4c3fa62a62825831a3465378d61dd0defa847939cd73376551caa727b5a99659",
+    "overlap": "6a6776e76dd7ac5532a5d5348ac4118d14445066f8f60ed81f0e8d7e71b253be",
+    "map": "e501f1a354e539d6d959b57399dd620a807e8cc587b12df3f52cd35f2609bb08"
+  }
+}

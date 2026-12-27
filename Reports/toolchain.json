@@ -75,6 +75,7 @@
     "mangohud_check": "tools.doom.mangohud_check",
     "test_audio_route": "tools.doom.test_audio_route",
     "test_doom_audio_recovery": "tools.doom.test_doom_audio_recovery",
+    "combo02": "tools.input.combo02",
     "cpu02": "tools.input.cpu02",
     "group02": "tools.input.group02",
     "input_bench": "tools.input.input_bench",
@@ -88,6 +89,8 @@
     "usb13": "tools.input.usb13",
     "usb15": "tools.input.usb15",
     "usb16": "tools.input.usb16",
+    "arena19": "tools.metal.arena19",
+    "arena19_menu": "tools.metal.arena19_menu",
     "gsi18": "tools.metal.gsi18",
     "gsi_menu": "tools.metal.gsi_menu",
     "metal_bench": "tools.metal.metal_bench",
@@ -100,6 +103,7 @@
     "phase02": "tools.phase02",
     "phase03": "tools.phase03",
     "cabina_hw": "tools.platform.cabina_hw",
+    "dte_arena03": "tools.platform.dte_arena03",
     "inspect_acpi": "tools.platform.inspect_acpi",
     "pci_review": "tools.platform.pci_review",
     "platform_bench": "tools.platform.platform_bench",
@@ -902,6 +906,12 @@
     "tools.input.bridge_contract": [
       "tools.platform.platform_contract"
     ],
+    "tools.input.combo02": [
+      "tools.input.route02",
+      "tools.input.smt02",
+      "tools.input.usb16",
+      "tools.platform.platform_contract"
+    ],
     "tools.input.cpu02": [
       "tools.input.usb15",
       "tools.input.usb16",
@@ -1050,6 +1060,18 @@
       "tools.core.domain_contract",
       "tools.core.resources"
     ],
+    "tools.metal.arena19": [
+      "tools.core.qmp",
+      "tools.platform.dte_plan",
+      "tools.platform.platform_contract"
+    ],
+    "tools.metal.arena19_menu": [
+      "tools.amd.master_menu",
+      "tools.amd.retire_media",
+      "tools.core.qmp",
+      "tools.metal.arena19",
+      "tools.platform.platform_contract"
+    ],
     "tools.metal.gsi18": [
       "tools.input.input_bench",
       "tools.input.input_inventory",
@@ -1162,6 +1184,10 @@
     "tools.platform.cabina_hw": [
       "tools.desktop.cabina_ram",
       "tools.platform.platform_contract"
+    ],
+    "tools.platform.dte_arena03": [
+      "tools.phase03",
+      "tools.platform.dte_plan"
     ],
     "tools.platform.dte_plan": [],
     "tools.platform.inspect_acpi": [],
@@ -1732,6 +1758,29 @@
       "kernel/manifest.json",
       "Reports/route02.json"
     ],
+    "tools.input.combo02": [
+      "Reports/combo02.json",
+      "Reports/smt02.json",
+      "Reports/usb16.json",
+      "kernel/manifest.json"
+    ],
+    "tools.metal.arena19": [
+      "kernel/metal/arena19.asm",
+      "kernel/metal/arena19.ld",
+      "kernel/metal/arena19-sites.json",
+      "Reports/arena19.json",
+      "kernel/manifest.json"
+    ],
+    "tools.metal.arena19_menu": [
+      "Reports/arena19-menu.json",
+      "Reports/arena19.png",
+      "Reports/gsi18-menu.json"
+    ],
+    "tools.platform.dte_arena03": [
+      "Reports/dte-arena03.json",
+      "Reports/phase03.json",
+      "Reports/pci-host.json"
+    ],
     "tools.amd.metal17": [
       "kernel/manifest.json",
       "Reports/metal-86baba7.json",
@@ -1862,6 +1911,7 @@
     "tools.input.input_inventory",
     "tools.input.remote_contract",
     "tools.input.text_fonts",
+    "tools.metal.arena19",
     "tools.metal.metal_cases",
     "tools.metal.metal_contract",
     "tools.services.abi_lock",
@@ -1965,6 +2015,7 @@
     "tools.amd.topology_gate",
     "tools.metal.test_usb14",
     "tools.amd.test_master_compare",
+    "tools.metal.arena19_menu",
     "tools.metal.segment_menu",
     "tools.amd.rust_probe",
     "tools.amd.test_recovery_retirement",
@@ -2001,6 +2052,8 @@
     "tools.input.route02",
     "tools.phase03",
     "tools.input.smt02",
+    "tools.platform.dte_arena03",
+    "tools.input.combo02",
     "tools.phase02",
     "tools.metal.metal_status"
   ],
@@ -3274,6 +3327,20 @@
       "reports": [
         "Reports/desktop-qemu.json"
       ]
+    },
+    "arena19": {
+      "sources": [
+        "kernel/entry/limine.inc",
+        "kernel/metal/arena19.asm",
+        "kernel/metal/arena19.ld",
+        "kernel/metal/display.inc",
+        "kernel/metal/font.inc"
+      ],
+      "sites": "kernel/metal/arena19-sites.json",
+      "elf_sha256": "dc3a0992793778069f069415722cb646ce14d47111af9c362ec8f9c00f89b13f",
+      "reports": [
+        "Reports/arena19.json"
+      ]
     }
   },
   "review": [
@@ -3462,6 +3529,10 @@
       "--review"
     ],
     [
+      "combo02",
+      "--review"
+    ],
+    [
       "route02",
       "--review"
     ],
@@ -3498,6 +3569,18 @@
     ],
     [
       "phase03"
+    ],
+    [
+      "dte_arena03",
+      "--review"
+    ],
+    [
+      "arena19",
+      "--review"
+    ],
+    [
+      "arena19_menu",
+      "--review"
     ]
   ]
 }

@@ -212,6 +212,8 @@ def main():
     run("phase02")
     run("phase03")
     run("dte_arena03", "--review")
+    run("arena19", "--review")
+    run("arena19_menu", "--review")
     progress.show(progress.check())
     require(manifest["unified"]["clients"]["driver"] == manifest["input_bridge"]["clients"]["driver"],
             "driver de servicios distinto del autorizado")

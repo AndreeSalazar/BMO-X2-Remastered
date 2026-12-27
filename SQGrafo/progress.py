@@ -62,6 +62,9 @@ def snapshot(lane,read,archived_version=None):
         names += ("combo02",)
     if lane=="0.3" and archived_version!="0.3.1":
         names += ("dte-arena03",)
+    arena19 = lane=="0.3" and archived_version not in ("0.3.1","0.3.2")
+    if arena19:
+        names += ("arena19","arena19-menu")
     manifest = json.loads(read("kernel/manifest.json"))
     release = json.loads(read("Reports/closure.json"))
     driver = json.loads(read(CONTRACTS[2]))
@@ -87,6 +90,8 @@ def snapshot(lane,read,archived_version=None):
     diagnostics = ["ryzen_route"] if probe else []
     if gsi:
         diagnostics.append("gsi18")
+    if arena19:
+        diagnostics.append("arena19")
     for name in diagnostics:
         pin = manifest[name]
         require(digest(read(pin["sites"]))==pin["sites_sha256"],"Contrato de "+name)
@@ -147,6 +152,24 @@ def snapshot(lane,read,archived_version=None):
                     and row["programmed"] is False and row["drain_verified"] is False
                     and row["physical_reservation"] is False and row["full_table_bytes"]==2097152
                     and row["ring0_code_added"]==row["ring0_data_added"]==0,"Arena no fisica")
+        if name=="arena19":
+            require(row["state"]=="qemu" and row["core"]==candidate and row["pin"]==manifest["arena19"]
+                    and row["pin"]["sha256"]==images["arena19"]["elf"] and row["permissions"]==[]
+                    and row["programmed"] is False and row["drain_verified"] is False
+                    and row["physical_boot_verified"] is False
+                    and row["pin"]["external_module_bytes"]==2097152
+                    and row["pin"]["external_module_is_elf"] is False
+                    and len(row["cases"])==9
+                    and row["cases"]["normal"]["fields"]["arena_pages"]==512
+                    and row["cases"]["normal"]["fields"]["arena_entries"]==65536
+                    and all(x["fields"]["grants"]==0 for x in row["cases"].values())
+                    and all(digest(read(path))==h for path,h in row["tools"].items()),"Arena19 fuera de alcance")
+        if name=="arena19-menu":
+            require(row["state"]=="qemu" and row["core"]==candidate and row["permissions"]==[]
+                    and row["physical_boot_verified"] is False
+                    and row["files"]["EFI/BMO-X2/arena19.elf"]==images["arena19"]["elf"]
+                    and row["menu"]["fields"]["grants"]==0
+                    and row["menu"]["fields"]["arena_entries"]==65536,"Menu19 fuera de alcance")
         if name=="usb13":
             require(row["image_sha256"]==images[name]["elf"] and row["state"]=="qemu"
                     and row["permissions_metal"]==[],"Otra reserva")
