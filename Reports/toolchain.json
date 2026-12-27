@@ -105,6 +105,7 @@
     "usb14": "tools.metal.usb14",
     "usb_b_bench": "tools.metal.usb_b_bench",
     "red_brave_host": "tools.network.red_brave_host",
+    "red_console_guest": "tools.network.red_console_guest",
     "red_guest": "tools.network.red_guest",
     "red_onion_guest": "tools.network.red_onion_guest",
     "red_privacy_guest": "tools.network.red_privacy_guest",
@@ -1213,6 +1214,11 @@
     "tools.network.red_brave_host": [
       "tools.platform.platform_contract"
     ],
+    "tools.network.red_console_guest": [
+      "tools.network.red_guest",
+      "tools.network.red_routes_live",
+      "tools.platform.platform_contract"
+    ],
     "tools.network.red_guest": [
       "tools.input.input_bench",
       "tools.platform.platform_contract"
@@ -2190,6 +2196,7 @@
     "tools.amd.audio_pair_stream",
     "tools.doom.doom_ac97_live",
     "tools.doom.doom_usb_input",
+    "tools.network.red_console_guest",
     "tools.network.red_routes_brave",
     "tools.amd.branch_bench",
     "tools.amd.topology_gate",

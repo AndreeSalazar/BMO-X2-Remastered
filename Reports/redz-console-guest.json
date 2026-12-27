@@ -1,0 +1,159 @@
+{
+  "state": "qemu",
+  "metal": false,
+  "network": false,
+  "ring0_integrated_bytes_added": 0,
+  "supervisor_rx_bytes": 791,
+  "cases": {
+    "red-console-view": {
+      "debug": "KUT",
+      "cpl3_cs": 35,
+      "rip": 4194339,
+      "witness": 319,
+      "pte_count": 23,
+      "pages_by_role": [
+        4,
+        1,
+        1,
+        16,
+        1
+      ]
+    },
+    "red-console-repeat": {
+      "debug": "KUT",
+      "cpl3_cs": 35,
+      "rip": 4194339,
+      "witness": 319,
+      "pte_count": 23,
+      "pages_by_role": [
+        4,
+        1,
+        1,
+        16,
+        1
+      ]
+    },
+    "red-console-fake": {
+      "debug": "KUT",
+      "cpl3_cs": 35,
+      "rip": 4194339,
+      "witness": 512,
+      "pte_count": 23,
+      "pages_by_role": [
+        4,
+        1,
+        1,
+        16,
+        1
+      ]
+    },
+    "red-console-local": {
+      "debug": "KUT",
+      "cpl3_cs": 35,
+      "rip": 4194339,
+      "witness": 768,
+      "pte_count": 23,
+      "pages_by_role": [
+        4,
+        1,
+        1,
+        16,
+        1
+      ]
+    },
+    "red-console-tls": {
+      "debug": "KUT",
+      "cpl3_cs": 35,
+      "rip": 4194339,
+      "witness": 1280,
+      "pte_count": 23,
+      "pages_by_role": [
+        4,
+        1,
+        1,
+        16,
+        1
+      ]
+    },
+    "red-console-false-cert": {
+      "debug": "KUT",
+      "cpl3_cs": 35,
+      "rip": 4194339,
+      "witness": 1024,
+      "pte_count": 23,
+      "pages_by_role": [
+        4,
+        1,
+        1,
+        16,
+        1
+      ]
+    }
+  },
+  "images": {
+    "red-console-view": "043667ccc6dc195669ae2010145313db58e6f0406d4ccc8959870277e9ca0023",
+    "red-console-repeat": "043667ccc6dc195669ae2010145313db58e6f0406d4ccc8959870277e9ca0023",
+    "red-console-fake": "ccbe85361acc9ab632bd5164a42f10b765aec4c6a1fbd16d51c306419530826c",
+    "red-console-local": "b25e1b8f7275d48496bec7b3c9aa8bfb82004f55c8970eea0b9d16f981ac0f37",
+    "red-console-tls": "1782230fa80343340f405e27d65334cb72549a58e90fd102b04403d34c7b20f8",
+    "red-console-false-cert": "928c5eb9290952a4ec3ccb55319d838043f98213a3b3e36bf1a3d455678093f8"
+  },
+  "source_hashes": {
+    "kernel/doom_guest/boot.asm": "6c2d25f4de1056a8054830d080e67f3d25758570260f4a902fe529166f51e868",
+    "kernel/doom_guest/boot.ld": "e99b559b5bf202eccd4aed745e5fabed937d5bfef32e4075c3a1c26f19e5547e",
+    "kernel/doom_guest/contract.json": "199a5f42747f160895f5ec921098c610b1fdfff2ba7499def99033c3cbfacbec",
+    "kernel/entry/limine.inc": "f051bf2adbf2e6c56f63de48bd13cd4326b60ce21b88d691f7e1372ebe8eff3b",
+    "kernel/memory/paging_root.inc": "ce892d1a0b2fa6b2647b18f021b106f1bc8e1c0af091de11696ba7afbe42b7be",
+    "kernel/cpu/early_tables.inc": "96a9db7b7c1dbf9323cbc5b0ce2eaf0f35d09f94d2570ba17c418c8b50ef4a39",
+    "kernel/entry/requests.inc": "32a8e59e4612b7d00fb842686f68393682de5f2f51061477512c6860719882af",
+    "kernel/memory/boot_stack.inc": "fe0e4af0dca35fe65a24b7811414debd4193c2f38fdc48ac3d958c2a642b8e78",
+    "tools/network/red_guest.py": "028ecdaf6f9f5f532bb34a1ff6cd6e0ff0906d19fc83dd0f85fc9eeca92aae37",
+    "REDZ/src/binary.rs": "76580c8458ec537a8b579c52e4fcfabdfb7af3d4aff0d8f09349c1d42393e728",
+    "REDZ/src/bridge.rs": "4120ce98d591e9358dc0b0c896eac52f6ace4aa389404bdedc547c49592eb10b",
+    "REDZ/src/compiler.rs": "cb0f0a82facb7c35d2847210cbf56e3f39804817d443178fab90e9dd43a8c637",
+    "REDZ/src/gate.rs": "98b39e2351b81257d5bf0421d737cf9d219ae872e59e95031fa15b065528dcff",
+    "REDZ/src/lib.rs": "7b980e4fc3345fc9619976f4dd2816f69bdc669a37d2e3023e89db5887d61975",
+    "REDZ/src/main.rs": "7a54dd2cee5d05dfb39523af1409754bb58c262c442a31942b18d2be89889a28",
+    "ring3/network/http/src/h1/write.rs": "5dd018a1b150cefa883e21a303e7fc11f8488fa1ce15fb18ab3ed81374475cc6",
+    "ring3/network/http/src/h1.rs": "393ee7e76dc3852eae03863877a0e2c41be7d5fb3d6d5af8d67748f9d04604f9",
+    "ring3/network/http/src/h2.rs": "9ff66b1f715e1fee2625daa69c10625fadb87448f7063cd36086f5c8fbf254b2",
+    "ring3/network/http/src/h3.rs": "97bca51fad6a80730ac253d5e389dde0930c76c40811541d94d40e2b707dd43d",
+    "ring3/network/http/src/lib.rs": "01524f5810d358c2196379530b72e5d8144df21f8d8de858bb06ff98bbdbfe94",
+    "ring3/network/http/src/redz.rs": "282c06dfd7f20323d95751b2f7235ab968328604727abdd6662be845ab863b43",
+    "ring3/network/http/guest/app.ld": "323063454ecff7c92eede28cc57cf29fb2f66966a651b5aa841ea5675e4976eb",
+    "ring3/network/http/guest/entry.asm": "05e2ded169ca612d54fc8fd8b56ee0ab56d96602a95ee18208d29b0dcebfc61d",
+    "ring3/network/http/guest/probe.rs": "f3528b951a760e507643445392b15b1718064bdf944d37396244d3db0404185a",
+    "ring3/network/virtio/Cargo.toml": "5c0e19cb9cdead26f28a5f6b249ebdc79daa21f0730089522e0e677479945246",
+    "ring3/network/virtio/Cargo.lock": "50a93fc7227d0eb5793b05860ac7fbdd0ee1171455717da4336b153892695b57",
+    "ring3/network/virtio/guest/live.rs": "92814eeb0a17552f3e202175cab1b1ac39b381cc51be4734bf61dd26c171e554",
+    "ring3/network/virtio/guest/live_boot.asm": "b87ec40523929b6ef660e305eb48319e59a0d397e701db7261e9251587bec46a",
+    "ring3/network/virtio/guest/live_boot.ld": "337bdf93ada9f539c67847521d040d89845f8ca5ff99142402fa5d46078c7e32",
+    "ring3/network/virtio/guest/nic_guard.inc": "520a0908e6adf858b95c595f994457bff82756aeae79dab7c0dd03118b87f53e",
+    "tools/network/red_virtio_live.py": "740ce702d486d9602e9f9521dc8fe52203480a552e1b305279d6d53035ca81bb",
+    "ring3/network/virtio/src/lib.rs": "27ec77aa6b4c3754ab7959f9ac8700983edbcb818a3fc91398c335b6e19b5e69",
+    "ring3/network/virtio/src/negotiation.rs": "a91c68a283fc7e4951db0fb89db31a56886f1ae8d6e3fb209594d0668cda784d",
+    "ring3/network/virtio/src/pci.rs": "70f78158f449dee2bef449ffa1fdf5a47ace291279f35984396bff33a24c0074",
+    "ring3/network/virtio/src/queue.rs": "c18f8e02d8c1d2c9f2086684935b724f66b887a769c5354fdd2136a1c0bb8270",
+    "ring3/network/virtio/fixtures/q35.bin": "b36203f228cc623de8697efcf5408cf0738db84826d49f8aa6869cecfbab0873",
+    "REDZ/routes/Cargo.toml": "328cbc908b5769189a45389be8545f8b1c24c867c386535c00853e9401914d0f",
+    "REDZ/routes/Cargo.lock": "4ca8916898fe46532cc58e8206dfc8a0315a2467f71d30cf9ac7c5a1eae10977",
+    "REDZ/routes/src/lib.rs": "d5261e0de4b655e7039dd9fce0320689d786a2fc05a3ed889836ad552738a009",
+    "REDZ/routes/tests/contract.rs": "a34c70772c79567c3d9cf3044d6217c8f74925bf18e8d3a27648efa08f29e0b5",
+    "ring3/network/virtio/guest/routes_live.rs": "4a4996b7de044036ea3ab9f9d4a9a1203a3aec3bdef06bca8914f13fcf716f5a",
+    "ring3/network/virtio/guest/net_device.rs": "1022c316b8c8861031c54244bc3d49725cda3ad56f2946b6f0eeab661b2e503c",
+    "tools/network/red_routes_live.py": "8482c6b085b485ca6db313da85ce3fc5d8c5e36f00bcdd829d304396d2606b81",
+    "REDZ/layers/src/gate.rs": "ec6b57e1a438fe61f2cd70c488f7bb762b6c55da755da1a8fa4d608df16fc3dd",
+    "REDZ/layers/src/lib.rs": "078f12548ddda4da757e400e91d546e0bde40d28818c811cfe518c4b149cd435",
+    "REDZ/layers/src/objects.rs": "98ac3fce182a9cf948f56e47a21ad370018074ed367ffb1cbf51191582e1d46e",
+    "REDZ/layers/src/policy.rs": "9fdffed0435e418cbccaeac43cc54763cf6017231618bb23147f22c10f5d5b35",
+    "REDZ/console/Cargo.toml": "fd472e6c87120827d16ecd95c4ad0b46b4d2dcf1ee0ef19c2c9a02ad8dcaa4e5",
+    "REDZ/console/Cargo.lock": "d41c0ea30439b5054d7cdd4a8393770a3db41fae8e6b6d6781ed9e509bea5415",
+    "REDZ/console/src/lib.rs": "c0e055ab039a376b125330dd338c9ce3e0a2037cdbcc3b25e1ffba280a497f41",
+    "REDZ/console/src/main.rs": "be203be744f2f0f7b7843fc5793a8d89347c038de3aaaea8a15208b1583b4b92",
+    "REDZ/console/tests/contracts.rs": "cf83cd31a54cdfff682dc9bc5de1708a86b1d1cc723c38c60f6bcbba09ee77b8",
+    "REDZ/console/guest/probe.rs": "fee30532b2cae78af74078e903dab20c80c43d5bcc234c57ce3a996ef94732ee",
+    "ring3/input/text/src/field.rs": "54d52c37a6ba1b72e5fa5ab25ba4d2bdd80f43d97785e9d1db4a01cb9709d2bf",
+    "ring3/input/text/src/keyboard.rs": "061141609b13d9eec4e07fd40f76f7b3faf51ec3a00446f5ff923bec3a1c07b8",
+    "tools/network/red_console_guest.py": "94a5b0e0095c44a50bf4909908c3a513793834f9c888941bae2e9196ec1ec6ad"
+  }
+}

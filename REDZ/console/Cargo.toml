@@ -1,0 +1,16 @@
+[package]
+name = "bmo-redz-console"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+
+[workspace]
+
+[dependencies]
+bmo-redz = { path = ".." }
+bmo-redz-layers = { path = "../layers" }
+bmo-redz-routes = { path = "../routes" }
+
+[[bin]]
+name = "redz"
+path = "src/main.rs"

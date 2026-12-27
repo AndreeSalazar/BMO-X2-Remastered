@@ -96,3 +96,8 @@ transporte compatible y una sesion autorizada, no atacar servidores.
     python -B -m tools red_routes_brave --review
 
 Sin cambios a CORE integrado, EFI, A:, red de Windows, ni metal.
+
+## Comando de sitio
+[Consola REDZ exacta](../console/README.md): permiso local por alias
+oficial sin levantar RemoteOnly. El comando no sustituye al relay
+remoto ni a la validacion TLS independiente.
