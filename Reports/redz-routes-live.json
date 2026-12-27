@@ -1,0 +1,121 @@
+{
+  "state": "qemu",
+  "metal": false,
+  "external_network": false,
+  "ip_hidden_proven": false,
+  "ring0_integrated_bytes_added": 0,
+  "cases": {
+    "relay": {
+      "witness": 3238002692,
+      "cpl3_cs": 35,
+      "debug": "KGURT",
+      "bme_off": true,
+      "dma_cleared": true,
+      "virtual_outbound_endpoints": [
+        [
+          10,
+          0,
+          2,
+          100,
+          443
+        ],
+        [
+          10,
+          0,
+          2,
+          100,
+          443
+        ],
+        [
+          10,
+          0,
+          2,
+          100,
+          443
+        ],
+        [
+          10,
+          0,
+          2,
+          100,
+          443
+        ]
+      ],
+      "payloads": [
+        "424d4f21"
+      ],
+      "iommu_translations": 121,
+      "external_network": false,
+      "canary_accepted": false,
+      "relay": {
+        "payload": "424d4f21"
+      }
+    },
+    "lost": {
+      "witness": 3271557120,
+      "cpl3_cs": 35,
+      "debug": "KGURT",
+      "bme_off": true,
+      "dma_cleared": true,
+      "virtual_outbound_endpoints": [],
+      "payloads": [],
+      "iommu_translations": 45,
+      "external_network": false,
+      "canary_accepted": false,
+      "relay": {}
+    },
+    "direct": {
+      "witness": 3288334336,
+      "cpl3_cs": 35,
+      "debug": "KGURT",
+      "bme_off": true,
+      "dma_cleared": true,
+      "virtual_outbound_endpoints": [
+        [
+          10,
+          0,
+          2,
+          2,
+          8444
+        ]
+      ],
+      "payloads": [],
+      "iommu_translations": 50,
+      "external_network": false,
+      "canary_accepted": false,
+      "relay": {}
+    }
+  },
+  "source_hashes": {
+    "ring3/network/virtio/Cargo.toml": "5c0e19cb9cdead26f28a5f6b249ebdc79daa21f0730089522e0e677479945246",
+    "ring3/network/virtio/Cargo.lock": "50a93fc7227d0eb5793b05860ac7fbdd0ee1171455717da4336b153892695b57",
+    "ring3/network/virtio/guest/live.rs": "92814eeb0a17552f3e202175cab1b1ac39b381cc51be4734bf61dd26c171e554",
+    "ring3/network/virtio/guest/live_boot.asm": "b87ec40523929b6ef660e305eb48319e59a0d397e701db7261e9251587bec46a",
+    "ring3/network/virtio/guest/live_boot.ld": "337bdf93ada9f539c67847521d040d89845f8ca5ff99142402fa5d46078c7e32",
+    "ring3/network/virtio/guest/nic_guard.inc": "520a0908e6adf858b95c595f994457bff82756aeae79dab7c0dd03118b87f53e",
+    "tools/network/red_virtio_live.py": "740ce702d486d9602e9f9521dc8fe52203480a552e1b305279d6d53035ca81bb",
+    "kernel/memory/paging_root.inc": "ce892d1a0b2fa6b2647b18f021b106f1bc8e1c0af091de11696ba7afbe42b7be",
+    "kernel/memory/boot_stack.inc": "fe0e4af0dca35fe65a24b7811414debd4193c2f38fdc48ac3d958c2a642b8e78",
+    "kernel/cpu/early_tables.inc": "96a9db7b7c1dbf9323cbc5b0ce2eaf0f35d09f94d2570ba17c418c8b50ef4a39",
+    "kernel/entry/limine.inc": "f051bf2adbf2e6c56f63de48bd13cd4326b60ce21b88d691f7e1372ebe8eff3b",
+    "kernel/entry/requests.inc": "32a8e59e4612b7d00fb842686f68393682de5f2f51061477512c6860719882af",
+    "ring3/network/http/guest/entry.asm": "05e2ded169ca612d54fc8fd8b56ee0ab56d96602a95ee18208d29b0dcebfc61d",
+    "ring3/network/http/guest/app.ld": "323063454ecff7c92eede28cc57cf29fb2f66966a651b5aa841ea5675e4976eb",
+    "ring3/network/virtio/src/lib.rs": "27ec77aa6b4c3754ab7959f9ac8700983edbcb818a3fc91398c335b6e19b5e69",
+    "ring3/network/virtio/src/negotiation.rs": "a91c68a283fc7e4951db0fb89db31a56886f1ae8d6e3fb209594d0668cda784d",
+    "ring3/network/virtio/src/pci.rs": "70f78158f449dee2bef449ffa1fdf5a47ace291279f35984396bff33a24c0074",
+    "ring3/network/virtio/src/queue.rs": "c18f8e02d8c1d2c9f2086684935b724f66b887a769c5354fdd2136a1c0bb8270",
+    "ring3/network/virtio/fixtures/q35.bin": "b36203f228cc623de8697efcf5408cf0738db84826d49f8aa6869cecfbab0873",
+    "REDZ/routes/Cargo.toml": "328cbc908b5769189a45389be8545f8b1c24c867c386535c00853e9401914d0f",
+    "REDZ/routes/Cargo.lock": "4ca8916898fe46532cc58e8206dfc8a0315a2467f71d30cf9ac7c5a1eae10977",
+    "REDZ/routes/src/lib.rs": "d5261e0de4b655e7039dd9fce0320689d786a2fc05a3ed889836ad552738a009",
+    "REDZ/routes/tests/contract.rs": "a34c70772c79567c3d9cf3044d6217c8f74925bf18e8d3a27648efa08f29e0b5",
+    "ring3/network/virtio/guest/routes_live.rs": "4a4996b7de044036ea3ab9f9d4a9a1203a3aec3bdef06bca8914f13fcf716f5a",
+    "ring3/network/virtio/guest/net_device.rs": "1022c316b8c8861031c54244bc3d49725cda3ad56f2946b6f0eeab661b2e503c",
+    "tools/network/red_routes_live.py": "8482c6b085b485ca6db313da85ce3fc5d8c5e36f00bcdd829d304396d2606b81",
+    "REDZ/layers/src/gate.rs": "ec6b57e1a438fe61f2cd70c488f7bb762b6c55da755da1a8fa4d608df16fc3dd",
+    "REDZ/layers/src/lib.rs": "078f12548ddda4da757e400e91d546e0bde40d28818c811cfe518c4b149cd435",
+    "REDZ/layers/src/objects.rs": "98ac3fce182a9cf948f56e47a21ad370018074ed367ffb1cbf51191582e1d46e",
+    "REDZ/layers/src/policy.rs": "9fdffed0435e418cbccaeac43cc54763cf6017231618bb23147f22c10f5d5b35"
+  }
+}

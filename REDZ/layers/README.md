@@ -92,3 +92,8 @@ con cuota global perpetua. El reloj real BMO, la frontera de procesos,
 la propiedad de los buffers y el circuito de red real deben probarse
 antes de integrar esta cebolla al tunel de YouTube. El modelo no
 sustituye la proteccion por paginas e IOMMU ya probada.
+
+## Ruta protegida adicional
+[REDZ RemoteOnly](../routes/README.md) veto de salida directa, no
+fallback si falla el relay, probado con canario Q35 y CONNECT Brave.
+El relay HOST anterior no cumple privacidad de IP.

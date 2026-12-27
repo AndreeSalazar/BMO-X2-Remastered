@@ -108,6 +108,8 @@
     "red_guest": "tools.network.red_guest",
     "red_onion_guest": "tools.network.red_onion_guest",
     "red_privacy_guest": "tools.network.red_privacy_guest",
+    "red_routes_brave": "tools.network.red_routes_brave",
+    "red_routes_live": "tools.network.red_routes_live",
     "red_tcp_guest": "tools.network.red_tcp_guest",
     "red_virtio_brave": "tools.network.red_virtio_brave",
     "red_virtio_guest": "tools.network.red_virtio_guest",
@@ -1224,6 +1226,20 @@
       "tools.network.red_virtio_live",
       "tools.platform.platform_contract"
     ],
+    "tools.network.red_routes_brave": [
+      "tools.network.red_brave_host",
+      "tools.network.red_guest",
+      "tools.network.red_routes_live",
+      "tools.network.red_virtio_brave",
+      "tools.network.red_virtio_live",
+      "tools.platform.platform_contract"
+    ],
+    "tools.network.red_routes_live": [
+      "tools.network.red_guest",
+      "tools.network.red_virtio_brave",
+      "tools.network.red_virtio_live",
+      "tools.platform.platform_contract"
+    ],
     "tools.network.red_tcp_guest": [
       "tools.network.red_guest",
       "tools.platform.platform_contract"
@@ -2161,6 +2177,7 @@
     "tools.doom.doom_surface",
     "tools.doom.doom_usb_layout",
     "tools.desktop.surface_frame",
+    "tools.network.red_routes_live",
     "tools.network.red_youtube_review",
     "tools.network.red_youtube_tunnel",
     "tools.amd.retire_bench",
@@ -2173,6 +2190,7 @@
     "tools.amd.audio_pair_stream",
     "tools.doom.doom_ac97_live",
     "tools.doom.doom_usb_input",
+    "tools.network.red_routes_brave",
     "tools.amd.branch_bench",
     "tools.amd.topology_gate",
     "tools.metal.test_usb14",
