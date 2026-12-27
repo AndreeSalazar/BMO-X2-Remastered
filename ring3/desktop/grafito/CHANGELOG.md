@@ -10,6 +10,8 @@ version visual con hardware, composicion acelerada ni metal.
 | 0.1.2 | Separar centro de control como panel flotante sobre escritorio, estados alineados y boton toggle/cierre | QEMU, lector 6887 B, pila 336 B; abrir/cerrar y conservar espacio comprobados |
 | 0.1.3 | Respuesta al cursor en menu, controles y dock; menu Grafito abre Sistema; repintado en bandas | QEMU, lector 7159/7168 B, pila 352 B, hover y clic reales comprobados |
 
+| 0.1.4 | Paleta grafito, cabecera centrada, cierre coral a la izquierda, cierre exterior, version visible; estado y tema separados del dibujo; mezcla directa del pixel | QEMU, lector 7123/7168 B, pila 328 B, clic real y capturas |
+
 Referencias oficiales: [Diseno para macOS](https://developer.apple.com/design/human-interface-guidelines/designing-for-macos),
 [Materiales](https://developer.apple.com/design/human-interface-guidelines/materials),
 [Escritorio, barra y Dock](https://support.apple.com/guide/mac-help/desktop-menu-bar-and-dock-mchlws12345m2/mac).

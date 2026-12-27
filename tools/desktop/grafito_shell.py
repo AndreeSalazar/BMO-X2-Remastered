@@ -7,7 +7,8 @@ from tools.input.input_contract import assemble,analyze,dependencies
 from tools.input.input_bench import boot,configure
 from tools.desktop.refresh import unchanged_kernel
 from tools.platform.platform_contract import ROOT,H,PAGE,require,sha256
-LABELS=("GRAFITO","BMO-X2","RING 3",*(f"{i:02}" for i in range(1,10)),"Controles","Inicio","Espacios","Control","Sistema","Grafito para BMO","Escritorio nativo","Pantalla","GPU","Red","Entrada","VGA Q35 800x600","Sin Vulkan","REDZ 0.5.1 / sin red","Teclado y raton","Terminal BMO","Perfil separado","Compositor","CPL3 / VGA")
+VERSION=(ROOT/"ring3/desktop/grafito/VERSION").read_text("ascii").strip()
+LABELS=("GRAFITO","BMO-X2","RING 3",*(f"{i:02}" for i in range(1,10)),"Controles","Inicio","Espacios","Control","Sistema",f"Grafito-BMO {VERSION}","Escritorio nativo","Pantalla","GPU","Red","Entrada","VGA Q35 800x600","Sin Vulkan","REDZ 0.5.1 / sin red","Teclado y raton","Terminal BMO","Perfil separado","Compositor","CPL3 / VGA")
 def atlas(folder):
     raw=source(*SOURCES[2],False)
     font=ImageFont.truetype(io.BytesIO(raw),16)
@@ -62,6 +63,9 @@ def check(m,case,labels):
         with Image.open(case/name) as im:
             require(im.size==(800,600),"screen")
             require(im.convert("RGB").getpixel((400,47))==(52,64,83),"top rim")
+            if panel:
+                close=(454,72) if panel==2 else (170,123)
+                require(im.convert("RGB").getpixel(close)==(230,125,120),"close control material")
         print(name,flush=True)
     a=stable();snap("grafito-bmo-desktop.png",a,0,0)
     b=press("f3");snap("grafito-bmo-control.png",b,0,2)
@@ -80,8 +84,8 @@ def check(m,case,labels):
     moved=stable()
     require(moved[3]==430|(340<<16) and moved[4]==53,"partial pointer repaint")
     x,y=430,340
-    while (x,y)!=(624,130):
-        dx=max(-100,min(100,624-x));dy=max(-100,min(100,130-y))
+    while (x,y)!=(171,130):
+        dx=max(-100,min(100,171-x));dy=max(-100,min(100,130-y))
         m.command("input-send-event",events=[dict(type="rel",data=dict(axis=a,value=v)) for a,v in zip(("x","y"),(dx,dy)) if v])
         count+=1;x+=dx;y+=dy
         pos=stable()
@@ -91,7 +95,7 @@ def check(m,case,labels):
         count+=1
         closed=stable()
     require(closed[2]&0xffff==2,"close panel preserves workspace")
-    x,y=624,130
+    x,y=171,130
     while (x,y)!=(720,23):
         dx=max(-100,min(100,720-x));dy=max(-100,min(100,23-y))
         m.command("input-send-event",events=[dict(type="rel",data=dict(axis=a,value=v)) for a,v in zip(("x","y"),(dx,dy)) if v])
@@ -107,15 +111,18 @@ def check(m,case,labels):
         m.command("input-send-event",events=[dict(type="btn",data=dict(button="left",down=down))])
         count+=1
         stable()
-    m.command("input-send-event",events=[dict(type="rel",data=dict(axis="x",value=30)),dict(type="rel",data=dict(axis="y",value=56))])
-    count+=1
-    stable()
+    for step in range(3):
+        events=[dict(type="rel",data=dict(axis="x",value=-100))]
+        if step==0:events.append(dict(type="rel",data=dict(axis="y",value=56)))
+        m.command("input-send-event",events=events)
+        count+=1
+        stable()
     for down in (True,False):
         m.command("input-send-event",events=[dict(type="btn",data=dict(button="left",down=down))])
         count+=1
         popover_closed=stable()
-    require(popover_closed[2]&0xffff==2,"popover close button")
-    x,y=750,79
+    require(popover_closed[2]&0xffff==2,"popover outside dismissal")
+    x,y=420,79
     while (x,y)!=(50,23):
         dx=max(-100,min(100,50-x));dy=max(-100,min(100,23-y))
         m.command("input-send-event",events=[dict(type="rel",data=dict(axis=a,value=v)) for a,v in zip(("x","y"),(dx,dy)) if v])
@@ -123,7 +130,7 @@ def check(m,case,labels):
         hover=stable()
     m.command("screendump",filename="grafito-bmo-hover.png",format="png")
     with Image.open(case/"grafito-bmo-hover.png") as im:
-        require(im.convert("RGB").getpixel((100,11))==(33,41,54),"menu hover feedback")
+        require(im.convert("RGB").getpixel((100,11))==(41,46,58),"menu hover feedback")
     for down in (True,False):
         m.command("input-send-event",events=[dict(type="btn",data=dict(button="left",down=down))])
         count+=1
@@ -149,7 +156,7 @@ def main():
     captures={}
     for p in (where/"live").glob("grafito-bmo-*.png"):
         captures[p.name]=sha256(p.read_bytes());shutil.copy2(p,ROOT/"Reports"/p.name)
-    paths=["tools/desktop/grafito_shell.py","tools/input/input_contract.py","ring3/desktop/grafito/live.rs","ring3/desktop/grafito/scene.rs"]
-    report=dict(version="0.1.3",state="qemu",metal=False,network=False,scope="native scanline VGA, no DRM/KMS/Wayland/Vulkan",ring0_integrated_bytes_added=0,reader_bytes=len(clients["reader"]),stack_bytes=stack,image_sha256=sha256(image),atlas_sha256=sha256(font.read_bytes()),captures=captures,receipts=evidence,source_hashes={p:sha256((ROOT/p).read_bytes().replace(b"\r\n",b"\n")) for p in paths})
+    paths=["tools/desktop/grafito_shell.py","tools/input/input_contract.py","ring3/desktop/grafito/live.rs","ring3/desktop/grafito/scene.rs","ring3/desktop/grafito/state.rs","ring3/desktop/grafito/theme.rs","ring3/desktop/grafito/VERSION"]
+    report=dict(version=VERSION,state="qemu",metal=False,network=False,scope="native scanline VGA, no DRM/KMS/Wayland/Vulkan",ring0_integrated_bytes_added=0,reader_bytes=len(clients["reader"]),stack_bytes=stack,image_sha256=sha256(image),atlas_sha256=sha256(font.read_bytes()),captures=captures,receipts=evidence,source_hashes={p:sha256((ROOT/p).read_bytes().replace(b"\r\n",b"\n")) for p in paths})
     (ROOT/"Reports/grafito-bmo-shell.json").write_text(json.dumps(report,indent=2)+"\n","ascii")
 if __name__=="__main__":main()

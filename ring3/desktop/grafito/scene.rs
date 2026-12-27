@@ -2,108 +2,8 @@
 #![forbid(unsafe_code)]
 include!(env!("BMO_GRAFITO_FONT"));
 
-const BG: u32 = 0x0e1118;
-const CHROME: u32 = 0x1a202b;
-const CARD: u32 = 0x212936;
-const RIM: u32 = 0x344053;
-const CYAN: u32 = 0x76deed;
-const VIOLET: u32 = 0xaf9cf0;
-const INK: u32 = 0xe8eef5;
-const MUTED: u32 = 0xb2bdcb;
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct Desk {
-    pub page: u8,
-    pub panel: u8,
-    pub x: i16,
-    pub y: i16,
-}
-impl Desk {
-    pub const fn new() -> Self {
-        Self {
-            page: 0,
-            panel: 0,
-            x: 400,
-            y: 300,
-        }
-    }
-    #[inline(never)]
-    pub fn hover(&self) -> u8 {
-        if (8..40).contains(&self.y) {
-            if (12..112).contains(&self.x) {
-                return 11;
-            }
-            if (247..526).contains(&self.x) {
-                return ((self.x - 247) / 31) as u8 + 1;
-            }
-            if (665..780).contains(&self.x) {
-                return 10;
-            }
-        }
-        if (520..583).contains(&self.y) && (216..584).contains(&self.x) {
-            return ((self.x - 216) / 92) as u8 + 12;
-        }
-        0
-    }
-    pub fn input(&mut self, word: u64) -> bool {
-        if word == 0x10003 || word == 0x20003 {
-            return true;
-        }
-        if word >> 16 == 3 {
-            let x = (self.x + word as i8 as i16).clamp(0, 799);
-            let y = (self.y + (word >> 8) as i8 as i16).clamp(0, 599);
-            let moved = (x, y) != (self.x, self.y);
-            self.x = x;
-            self.y = y;
-            return moved;
-        }
-        let old = (self.page, self.panel);
-        if word == 0x20100 {
-            let hit = self.hover();
-            if (1..=9).contains(&hit) {
-                self.page = hit - 1;
-                self.panel = 0;
-            } else if hit == 10 {
-                self.panel = if self.panel == 2 { 0 } else { 2 };
-            } else if hit == 11 {
-                self.panel = if self.panel == 3 { 0 } else { 3 };
-            } else if hit >= 12 {
-                self.panel = hit - 12;
-            } else if self.panel != 0
-                && (if self.panel == 2 {
-                    (737..764).contains(&self.x) && (66..93).contains(&self.y)
-                } else {
-                    (611..638).contains(&self.x) && (117..144).contains(&self.y)
-                })
-            {
-                self.panel = 0;
-            } else if self.panel == 1
-                && (176..612).contains(&self.x)
-                && (177..403).contains(&self.y)
-            {
-                let x = self.x - 176;
-                let y = self.y - 177;
-                if x % 150 < 136 && y % 80 < 66 {
-                    self.page = ((y / 80) * 3 + x / 150) as u8;
-                    self.panel = 0;
-                }
-            }
-        } else if word >> 9 == 0x80 {
-            match word as u8 {
-                0x3a | 0x29 => self.panel = 0,
-                0x3b => self.panel = 1,
-                0x3c => self.panel = 2,
-                0x3d => self.panel = 3,
-                0x1e..=0x26 => {
-                    self.page = (word as u8) - 0x1e;
-                    self.panel = 0;
-                }
-                _ => {}
-            }
-        }
-        old != (self.page, self.panel)
-    }
-}
+use crate::state::{Desk, panel_bounds};
+use crate::theme::*;
 
 pub struct Canvas<'a> {
     pub line: &'a mut [u32; 800],
@@ -148,7 +48,7 @@ impl Canvas<'_> {
             | ((((bg & 0xff00) * n + (fg & 0xff00) * a) >> 2) & 0xff00)
     }
     #[inline(never)]
-    fn word(&mut self, label: usize, mut x: i32, y: i32, bg: u32, color: u32) {
+    fn word(&mut self, label: usize, mut x: i32, y: i32, _bg: u32, color: u32) {
         let row = self.y - y;
         if !(0..16).contains(&row) {
             return;
@@ -174,19 +74,9 @@ impl Canvas<'_> {
                     let shade =
                         (u32::from(DATA.get(at).copied().unwrap_or(0)) >> ((j & 3) * 2)) & 3;
                     if shade != 0 {
-                        self.span(
-                            x + j,
-                            x + j + 1,
-                            Self::mix(
-                                self.line.get((x + j) as usize).copied().unwrap_or(bg),
-                                color,
-                                match shade {
-                                    1 => 1,
-                                    2 => 3,
-                                    _ => 4,
-                                },
-                            ),
-                        );
+                        if let Some(px) = self.line.get_mut((x + j) as usize) {
+                            *px = Self::mix(*px, color, if shade == 3 { 4 } else { shade * 2 - 1 });
+                        }
                     }
                 }
             }
@@ -301,11 +191,7 @@ impl Canvas<'_> {
             self.word(18, 400 - i32::from(WIDTHS[18]) / 2, 331, 0x14171e, MUTED);
         }
         if d.panel != 0 {
-            let (x, y, w, h) = if d.panel == 2 {
-                (430, 57, 350, 257)
-            } else {
-                (146, 108, 508, 344)
-            };
+            let (x, y, w, h) = panel_bounds(d.panel);
             self.rounded(x - 6, y - 3, w + 12, h + 14, 0x10131c);
             self.capsule(x, y, w, h, CHROME);
             let title = match d.panel {
@@ -313,14 +199,20 @@ impl Canvas<'_> {
                 2 => 12,
                 _ => 16,
             };
-            self.word(title, x + 26, y + 20, CHROME, INK);
-            self.rect(x + 26, y + 42, w - 52, 1, RIM);
-            let close = x + w - 43;
-            self.rounded(close, y + 9, 27, 27, CARD);
-            let cross = self.y - (y + 17);
-            if (0..10).contains(&cross) {
-                self.span(close + 8 + cross, close + 10 + cross, MUTED);
-                self.span(close + 17 - cross, close + 19 - cross, MUTED);
+            self.word(
+                title,
+                x + (w - i32::from(WIDTHS[title])) / 2,
+                y + 16,
+                CHROME,
+                INK,
+            );
+            self.rect(x + 1, y + 42, w - 2, 1, RIM);
+            // Only the functioning close control is shown, not fake traffic lights.
+            self.rounded(x + 18, y + 15, 14, 14, CLOSE);
+            let cross = self.y - (y + 19);
+            if (0..6).contains(&cross) {
+                self.span(x + 22 + cross, x + 23 + cross, CHROME);
+                self.span(x + 27 - cross, x + 28 - cross, CHROME);
             }
             if d.panel == 1 {
                 for i in 0..9 {
@@ -360,11 +252,13 @@ impl Canvas<'_> {
                 self.capsule(174, 278, 452, 82, CARD);
                 self.word(29, 192, 296, CARD, INK);
                 self.word(30, 192, 322, CARD, MUTED);
+                self.word(17, 192, 394, CHROME, MUTED);
             }
         }
         // Dock with four real panel switches. No fake launchers.
         self.rounded(204, 515, 392, 75, 0x10131c);
         self.capsule(208, 515, 384, 70, CHROME);
+        self.rect(308, 529, 1, 43, RIM);
         for i in 0..4 {
             let x = 216 + i as i32 * 92;
             let bg = if i as u8 == d.panel { 0x25424d } else { CHROME };

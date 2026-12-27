@@ -4,8 +4,11 @@
 #[allow(dead_code)]
 mod call;
 mod scene;
+mod state;
+mod theme;
 use call::{Reply, request};
-use scene::{Canvas, Desk};
+use scene::Canvas;
+use state::Desk;
 fn stop() -> ! {
     unsafe { core::arch::asm!("ud2", options(noreturn)) }
 }
