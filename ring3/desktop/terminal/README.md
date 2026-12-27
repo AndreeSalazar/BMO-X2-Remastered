@@ -1,0 +1,20 @@
+# Terminal nativo BMO / REDZ
+
+Estado: QEMU, no metal. Cliente Rust sin std en CPL3. No importa un
+shell de Linux: adapta el aspecto de un terminal oscuro, con la fuente
+JetBrains Mono del catalogo fijado y el ABI existente de teclado y video.
+El nucleo integrado no crece. F4 da foco; Escape lo retira.
+Enter ejecuta; Ctrl+A, cursor, borrado y seleccion son locales.
+
+Comandos exactos: redz ver, redz estado, redz permitir youtube,
+redz bloquear youtube, ayuda, limpiar. El analizador y la reduccion de
+autorizacion se comparten con REDZ/console, sin red ni ruta real en
+este perfil. La etiqueta de propietario es de laboratorio; no es una
+credencial de sesion. Permitir solo deja pendiente la ruta remota.
+Deniega youtube.com.evil y no transmite datos.
+
+Prueba: python -B -m tools.desktop.terminal_live
+Dos enlaces iguales, verificador binario, sin NIC, tres comandos
+por USB QMP y captura real de 800x600. Reports/redz-terminal-live.json
+registra recibos, hashes y presupuestos. No es evidencia de metal
+ni de conexion a YouTube. No se instala automaticamente.

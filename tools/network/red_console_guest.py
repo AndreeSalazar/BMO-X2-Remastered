@@ -46,7 +46,7 @@ def app(folder):
 def hashes():
     out=b.source_hashes()
     out.update(routes.hashes())
-    files=[C/"Cargo.toml",C/"Cargo.lock",C/"src/lib.rs",C/"src/main.rs",C/"tests/contracts.rs",C/"guest/probe.rs",
+    files=[C/"Cargo.toml",C/"Cargo.lock",C/"src/lib.rs",C/"src/commands.rs",C/"src/main.rs",C/"tests/contracts.rs",C/"guest/probe.rs",
         Path("ring3/input/text/src/field.rs"),Path("ring3/input/text/src/keyboard.rs"),Path("tools/network/red_console_guest.py")]
     out.update({p.as_posix():sha256((ROOT/p).read_bytes().replace(b"\r\n",b"\n")) for p in files})
     return out

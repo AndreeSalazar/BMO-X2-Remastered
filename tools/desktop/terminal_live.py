@@ -1,0 +1,94 @@
+"""Prueba de terminal nativo CPL3 Q35 sin red."""
+from tools.input.text_fonts import source, SOURCES
+from tools.input.input_contract import assemble, analyze, dependencies
+from tools.desktop.refresh import unchanged_kernel
+from tools.input.input_bench import boot, configure
+from tools.platform.platform_contract import ROOT, H, PAGE, require, sha256
+from pathlib import Path
+from PIL import Image, ImageFont, ImageDraw
+import tempfile, json, io, re, struct, time, shutil
+
+def check(m, case, labels):
+    def regs():
+        return m.command("human-monitor-command", **{"command-line":"info registers"})
+    base = int(re.search(r"CR3=([0-9A-Fa-f]+)",regs())[1],16)-5*PAGE
+    require(0 < base and base % PAGE == 0 and base+23*PAGE <= 128*1024*1024,"base")
+    count = 3
+    def stable():
+        end = time.monotonic()+15
+        while time.monotonic()<end:
+            if f'RIP={H+labels["device_resume"]:016x}' in regs():
+                m.command("pmemsave",val=base+20*PAGE,size=64,filename="state.bin")
+                s = struct.unpack("<8Q",(case/"state.bin").read_bytes())
+                if s[0] == count: return s
+                require(s[0]<=count,f"unexpected {s}")
+            time.sleep(.01)
+        raise ValueError(f"missing receipt {count}")
+    def press(keys):
+        nonlocal count
+        for key in keys:
+            for down in (True,False):
+                m.command("input-send-event",events=[dict(type="key",data=dict(key=dict(type="qcode",data=key),down=down))])
+                count += 1
+                s = stable()
+                require(s[2]&~0x1ff==0x10000 and bool(s[2]&256)==down,"edge")
+        return s
+    def command(t):
+        return press([{" ":"spc",".":"dot"}.get(c,c) for c in t]+["ret"])
+    def snap(name):
+        m.command("screendump",filename=name,format="png")
+        with Image.open(case/name) as screen:
+            require(screen.size==(800,600),"screen")
+            want=(241,197,117) if "pending" in name or "denied" in name else (243,119,139)
+            require(screen.convert("RGB").getpixel((606,16))==want,"status indicator")
+        print(name,flush=True)
+    initial=stable()
+    require(press(["f4"])[3]==65536,"focus")
+    permit=command("redz permitir youtube")
+    require(permit[4:8]==(1,2,2,0),"permit")
+    snap("redz-terminal-pending.png")
+    invalid=command("redz permitir youtube.com.evil")
+    require(invalid[4:8]==(2,2,2,1),"invalid")
+    snap("redz-terminal-denied.png")
+    block=command("redz bloquear youtube")
+    require(block[4:8]==(3,1,3,1),"block")
+    snap("redz-terminal.png")
+    return dict(initial=initial,permit=permit,invalid=invalid,block=block)
+
+def main():
+    where=Path(tempfile.mkdtemp(prefix="terminal-proof-",dir=ROOT/"build/host"))
+    print(where,flush=True)
+    font=ImageFont.truetype(io.BytesIO(source(*SOURCES[0],False)),13)
+    rows=[]
+    for code in range(32,127):
+        im=Image.new("L",(8,14))
+        ImageDraw.Draw(im).text((0,11),chr(code),font=font,fill=255,anchor="ls")
+        a=tuple(im.get_flattened_data())
+        rows.extend(sum(min(3,(a[y*8+x]+42)//85)<<(2*x) for x in range(8)) for y in range(14))
+    dictionary=sorted(set(rows))
+    require(len(dictionary)<=256,"font dictionary")
+    indexes={v:i for i,v in enumerate(dictionary)}
+    atlas=bytearray(indexes[v] for v in rows)
+    atlas.extend(struct.pack("<256H",*(dictionary+[0]*(256-len(dictionary)))))
+    ascii=where/"terminal-font.bin";ascii.write_bytes(atlas)
+    results=[]
+    for n in ("image","repeat"):
+        stage=where/n;stage.mkdir()
+        image,clients,labels=assemble(stage,apps=True,terminal_atlas=ascii)
+        pin,sites=analyze(image,clients,labels,dependencies(stage))
+        unchanged_kernel(image,json.loads((ROOT/"Reports/apps-baseline.json").read_bytes()))
+        results.append((image,labels))
+    require(results[0]==results[1],"reproducibility")
+    print("reader",len(clients["reader"]),"stack",json.loads(sites)["user"]["stack_bytes"],flush=True)
+    def cfg(a,n,b):return configure(a,n,b)+["-nic","none"]
+    evidence=boot(where/"live",image,lambda m,c,_:check(m,c,labels),configure_machine=cfg)
+    captures={}
+    for p in (where/"live").glob("redz-terminal*.png"):
+        captures[p.name]=sha256(p.read_bytes())
+        shutil.copy2(p,ROOT/"Reports"/p.name)
+    paths=["tools/desktop/terminal_live.py","ring3/desktop/terminal/live_terminal.rs","REDZ/console/src/commands.rs","tools/input/input_contract.py"]
+    record=dict(state="qemu",metal=False,network=False,ring0_integrated_bytes_added=0,reader_bytes=len(clients["reader"]),stack_bytes=json.loads(sites)["user"]["stack_bytes"],image_sha256=sha256(image),atlas_sha256=sha256(atlas),captures=captures,receipts=evidence,source_hashes={p:sha256((ROOT/p).read_bytes().replace(b"\r\n",b"\n")) for p in paths})
+    (ROOT/"Reports/redz-terminal-live.json").write_text(json.dumps(record,indent=2)+"\n","ascii")
+
+if __name__=="__main__":
+    main()

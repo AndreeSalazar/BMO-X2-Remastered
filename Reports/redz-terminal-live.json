@@ -1,0 +1,63 @@
+{
+  "state": "qemu",
+  "metal": false,
+  "network": false,
+  "ring0_integrated_bytes_added": 0,
+  "reader_bytes": 6966,
+  "stack_bytes": 768,
+  "image_sha256": "4ec130f4ca72b23899b700a626d91e54476a087a5fddc2a27ebe68d51168bbb8",
+  "atlas_sha256": "77cd0ae7af79b19d9ac92c9cc27ea4299dff6fbbd714607a7552afd993745a18",
+  "captures": {
+    "redz-terminal-denied.png": "a30c7d3ead10c9105b99995150b28306b73ce0f695b1a39a67f78c3cc2ec7d1a",
+    "redz-terminal-pending.png": "14ba9b35f9da12473d08f75347e88ec6e43a76935ae5bbdcf0c6924f10fa8bbf",
+    "redz-terminal.png": "927ccb1d419fbe4272c063ddfd36fbb8aa76381c09ff8518759fd4cffdcf75b6"
+  },
+  "receipts": {
+    "initial": [
+      3,
+      0,
+      65539,
+      0,
+      0,
+      1,
+      1,
+      0
+    ],
+    "permit": [
+      49,
+      0,
+      65576,
+      65536,
+      1,
+      2,
+      2,
+      0
+    ],
+    "invalid": [
+      111,
+      0,
+      65576,
+      65536,
+      2,
+      2,
+      2,
+      1
+    ],
+    "block": [
+      155,
+      0,
+      65576,
+      65536,
+      3,
+      1,
+      3,
+      1
+    ]
+  },
+  "source_hashes": {
+    "tools/desktop/terminal_live.py": "cc001f14a43e14e33a182d6529ee41edb504fe7bda3d8253039536e1e6bcdffa",
+    "ring3/desktop/terminal/live_terminal.rs": "849c47c42fc1a62ad15f1cd9023f7398fecff8c651516f42d0edc8d9fb1133fa",
+    "REDZ/console/src/commands.rs": "41f592f7ba6b6dd7ea783520e6df3b7a27b07b6e4e42bae9b8af36115770a42a",
+    "tools/input/input_contract.py": "4a7053967a1ea56823a5d13a66a0d511e807436e5d5c97260d7687ada4fa7e1e"
+  }
+}

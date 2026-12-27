@@ -50,7 +50,7 @@ def resume_map(role,blob,end):
 def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False, live=False, apps=False,
              apps_recovery=False, apps_doom_preview=False, live_surface=False, apps_surface_ipc=False,
              apps_surface_rows=False, live_doom_input=False, live_text=False, live_cabina=False, cabina_theme="neon", cabina_hardware=False, cabina_tabs=False,
-             cabina_audio=None, cabina_delegate=None, text_atlas=None, night=False, graphite_atlas=None, desktop_session=None, session_cursor=None, probe11=False, probe12=False, probe13=False, probe15=False, probe16=False):
+             cabina_audio=None, cabina_delegate=None, text_atlas=None, night=False, graphite_atlas=None, desktop_session=None, session_cursor=None, terminal_atlas=None, probe11=False, probe12=False, probe13=False, probe15=False, probe16=False):
     if probe16:
         probe15 = True
     require(not (probe13 and probe15),"perfiles de laboratorio incompatibles")
@@ -81,6 +81,8 @@ def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False
     require(not desktop_session or (apps and not any((text_atlas,night,apps_recovery,apps_doom_preview,apps_surface_ipc,apps_surface_rows))),
             "sesion integrada solo en el escritorio de apps")
     require(session_cursor is None or desktop_session is not None,"puntero de la sesion integrada")
+    require(terminal_atlas is None or (apps and not any((text_atlas,night,desktop_session,apps_recovery,apps_doom_preview,apps_surface_ipc,apps_surface_rows))),
+            "terminal solo en banco apps aislado")
     ld=LLVM/"ld.lld.exe"
     clients={}
     limits=[]
@@ -145,6 +147,10 @@ def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False
                 if session_cursor is not None:
                     flags += ["--cfg","workspace_breeze"]
                     env["BMO_WORKSPACE_CURSOR"]=os.path.relpath(session_cursor,ROOT/"ring3/desktop/qemu").replace("\\","/")
+            if terminal_atlas is not None:
+                source="ring3/desktop/terminal/live_terminal.rs"
+                flags += ["-Cjump-tables=no"]
+                env=dict(os.environ,BMO_TERMINAL_FONT=os.path.relpath(terminal_atlas,(ROOT/source).parent).replace("\\","/"))
             limits.append("-DINPUT_APPS=1")
         run("rustc",*flags,"--out-dir",folder,"--crate-type=lib","--edition=2024","--target","x86_64-unknown-none","-Dwarnings",
             "-Copt-level=z","-Cpanic=abort","-Crelocation-model=static",

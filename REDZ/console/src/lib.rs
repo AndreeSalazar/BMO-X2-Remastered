@@ -10,8 +10,6 @@ use bmo_redz_routes::{
 pub const HOST: &[u8] = b"www.youtube.com";
 pub const AUTHORITY: &[u8] = b"www.youtube.com:443";
 pub const URL: &str = "https://www.youtube.com/";
-pub const ALIAS: &str = "youtube";
-pub const MAX_COMMAND: usize = 96;
 const KEY: Key = Key {
     direction: Direction::Egress,
     transport: Transport::Tcp,
@@ -21,20 +19,8 @@ const KEY: Key = Key {
     principal: 42,
     peer: 43,
 };
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Command {
-    View,
-    Status,
-    Allow,
-    Block,
-}
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Origin {
-    Owner(u64),
-    Guardian(u64),
-    TlsVerifier(u64),
-    Network,
-}
+mod commands;
+pub use commands::{ALIAS, Command, MAX_COMMAND, Origin};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Status {
     Blocked,
@@ -60,39 +46,21 @@ impl From<bmo_redz_routes::Error> for Error {
         Self::Route(e)
     }
 }
-pub fn parse(input: &[u8]) -> Result<Command, Error> {
-    if input.is_empty()
-        || input.len() > MAX_COMMAND
-        || input.iter().any(|b| !(0x20..=0x7e).contains(b))
-    {
-        return Err(Error::Syntax);
+impl From<commands::CommandError> for Error {
+    fn from(e: commands::CommandError) -> Self {
+        match e {
+            commands::CommandError::Syntax => Self::Syntax,
+            commands::CommandError::Site => Self::Site,
+            commands::CommandError::Origin => Self::Origin,
+            commands::CommandError::Exhausted => Self::Exhausted,
+        }
     }
-    let mut words = input.split(|b| *b == b' ').filter(|s| !s.is_empty());
-    if words.next() != Some(b"redz") {
-        return Err(Error::Syntax);
-    }
-    let command = match words.next() {
-        Some(b"ver") => Command::View,
-        Some(b"estado") => Command::Status,
-        Some(b"permitir") => Command::Allow,
-        Some(b"bloquear") => Command::Block,
-        _ => return Err(Error::Syntax),
-    };
-    if words.next() != Some(ALIAS.as_bytes()) || words.next().is_some() {
-        return Err(Error::Site);
-    }
-    Ok(command)
 }
-// Adapter for the existing UTF-16-like text field, only committed ASCII cells.
+pub fn parse(input: &[u8]) -> Result<Command, Error> {
+    Ok(commands::parse(input)?)
+}
 pub fn parse_cells(cells: &[u16]) -> Result<Command, Error> {
-    if cells.len() > MAX_COMMAND {
-        return Err(Error::Syntax);
-    }
-    let mut data = [0u8; MAX_COMMAND];
-    for (i, c) in cells.iter().enumerate() {
-        data[i] = u8::try_from(*c).map_err(|_| Error::Syntax)?;
-    }
-    parse(&data[..cells.len()])
+    Ok(commands::parse_cells(cells)?)
 }
 // Verify an already parsed origin. Reject URL ambiguity, userinfo, suffixes,
 // direct IPs, Unicode, percent-encoding, and other ports/schemes.
@@ -175,22 +143,14 @@ impl Console {
     pub fn epoch(&self) -> u64 {
         self.epoch
     }
-    fn reset_authority(&mut self, approved: bool) -> Result<(), Error> {
-        self.epoch = self.epoch.checked_add(1).ok_or(Error::Exhausted)?;
-        self.approved = approved;
-        self.route = None;
-        self.active = None;
-        self.route_used = false;
-        Ok(())
-    }
     pub fn execute(&mut self, actor: Origin, c: Command) -> Result<Reply, Error> {
-        if actor != Origin::Owner(self.owner) {
-            return Err(Error::Origin);
-        }
-        match c {
-            Command::Allow if !self.approved => self.reset_authority(true)?,
-            Command::Block if self.approved => self.reset_authority(false)?,
-            _ => {}
+        let (next, epoch) = commands::apply(self.owner, actor, self.approved, self.epoch, c)?;
+        if epoch != self.epoch {
+            self.epoch = epoch;
+            self.approved = next;
+            self.route = None;
+            self.active = None;
+            self.route_used = false;
         }
         Ok(Reply {
             status: self.status(),
