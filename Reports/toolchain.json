@@ -105,6 +105,7 @@
     "usb14": "tools.metal.usb14",
     "usb_b_bench": "tools.metal.usb_b_bench",
     "red_guest": "tools.network.red_guest",
+    "red_tcp_guest": "tools.network.red_tcp_guest",
     "phase02": "tools.phase02",
     "phase03": "tools.phase03",
     "cabina_hw": "tools.platform.cabina_hw",
@@ -1203,6 +1204,10 @@
       "tools.input.input_bench",
       "tools.platform.platform_contract"
     ],
+    "tools.network.red_tcp_guest": [
+      "tools.network.red_guest",
+      "tools.platform.platform_contract"
+    ],
     "tools.phase02": [
       "tools.amd.amd_bench",
       "tools.amd.metal17",
@@ -1302,6 +1307,15 @@
     ]
   },
   "external": {
+    "tools.network.red_tcp_guest": [
+      "ring3/network/transport/guest/probe.rs",
+      "ring3/network/transport/src/lab.rs",
+      "ring3/network/transport/src/link.rs",
+      "ring3/network/transport/src/service.rs",
+      "ring3/network/transport/Cargo.toml",
+      "ring3/network/transport/Cargo.lock",
+      "REDZ/src/lib.rs"
+    ],
     "tools.network.red_guest": [
       "ring3/network/http/guest/probe.rs",
       "ring3/network/http/guest/entry.asm",
@@ -2057,6 +2071,7 @@
     "tools.desktop.live_bench",
     "tools.desktop.apps_qemu",
     "tools.metal.gsi18",
+    "tools.network.red_tcp_guest",
     "tools.amd.parked_bench",
     "tools.closure",
     "tools.metal.usb_b_controls",

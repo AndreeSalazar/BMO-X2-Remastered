@@ -1,0 +1,97 @@
+{
+  "state": "host",
+  "external_network": false,
+  "dependencies": [
+    {
+      "name": "bitflags",
+      "version": "1.3.2",
+      "license": "MIT/Apache-2.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "bef38d45163c2f1dde094a7dfd33ccf595c92905c8f8f4fdc18d06fb1037718a"
+    },
+    {
+      "name": "byteorder",
+      "version": "1.5.1",
+      "license": "Unlicense OR MIT",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "34fb07aac3b9f547c7af8dc897dfe73c10847b6c71130c364bdd7891d979c816"
+    },
+    {
+      "name": "cfg-if",
+      "version": "1.0.5",
+      "license": "MIT OR Apache-2.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
+    },
+    {
+      "name": "hash32",
+      "version": "0.3.1",
+      "license": "MIT OR Apache-2.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "47d60b12902ba28e2730cd37e95b8c9223af2808df9e902d4df49588d1470606"
+    },
+    {
+      "name": "heapless",
+      "version": "0.9.4",
+      "license": "MIT OR Apache-2.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "411fdef4df93751117bd9ef8caa0e7f99c65dafec5bd84313eb8e2fdd75e32f2"
+    },
+    {
+      "name": "managed",
+      "version": "0.8.0",
+      "license": "0BSD",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "0ca88d725a0a943b096803bd34e73a4437208b6077654cc4ecb2947a5f91618d"
+    },
+    {
+      "name": "smoltcp",
+      "version": "0.14.0",
+      "license": "0BSD",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "b6f8b28ad56c6e35524a37dd492af5d1a47e31e1a4d175cd12f89c075f01980f"
+    },
+    {
+      "name": "stable_deref_trait",
+      "version": "1.2.1",
+      "license": "MIT OR Apache-2.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
+    }
+  ],
+  "tests": 8,
+  "clippy": "clean",
+  "normal": {
+    "fragments": 6,
+    "arp": 2,
+    "tcp": 12,
+    "response_bytes": 104
+  },
+  "retransmit": {
+    "fragments": 5,
+    "arp": 2,
+    "tcp": 8,
+    "dropped_tcp_payload": true,
+    "response_bytes": 104
+  },
+  "redz_egress_denied": {
+    "fragments": 6,
+    "arp": 2,
+    "tcp": 12,
+    "response_bytes": 0
+  },
+  "baremetal": {
+    "target": "x86_64-unknown-none",
+    "archive_bytes": 141402,
+    "sha256": "954e77729e1592e6482e84ec155f354c768224c879fe14d3de4d7d059a85057c"
+  },
+  "source_hashes": {
+    "ring3/network/transport/Cargo.toml": "474176bceb67d527653c50fa62173480d1f54dc7ee62b0c581ce0ec743626d0c",
+    "ring3/network/transport/Cargo.lock": "523c9556e6cc4457a01827ced165e292a45323d2f9fc097b0502d55ea4f33e34",
+    "ring3/network/transport/src/lab.rs": "943fa9dea15591692831af424f989120af4843c9dc7052a3aadaff44a5ab2a71",
+    "ring3/network/transport/src/lib.rs": "6487715423d0b403abbccc28bafe4c5917089d771cd31f858ca3c87c137467ab",
+    "ring3/network/transport/src/link.rs": "78c887edb33dcc7a6a997362357474293b535279f8c008f948b701a5d72f7adb",
+    "ring3/network/transport/src/service.rs": "cf94d6f00b21f76c6f231b288560dd1bd7355da43b7adedae44f470f7539218c",
+    "ring3/network/transport/tests/tcp.rs": "c0ebe536a498969553c848c4dcf683395879e07d07dbe6a4c0942248462b5f38"
+  }
+}

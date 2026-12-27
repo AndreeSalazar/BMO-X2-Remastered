@@ -8,7 +8,7 @@ Contrato principal: [RED MAESTRO](../../Doc/Ring3/RED-MAESTRO.md).
 |---|---|
 | contract/ | Esquema tipado, limites, identidad y recibos |
 | link/ | Adaptadores NIC y Ethernet/IP |
-| transport/ | TCP/UDP; QUIC separado |
+| [transport/](transport/README.md) | Ethernet/TCP Rust en memoria y NIC inventariada en QEMU; driver pendiente |
 | crypto/ | Adaptador TLS y custodia de claves |
 | [http/](http/README.md) | Codec HTTP/1.1, framing HTTP/2/3 y adaptador REDZ (HOST) |
 | policy/ | Admision y derechos especificos |

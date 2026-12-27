@@ -84,6 +84,7 @@ primer BMO-X2 son antecedentes externos al proyecto.
 - [RED MAESTRO: red y ciberseguridad por diseno (propuesta)](Ring3/RED-MAESTRO.md)
 - [REDZ: lenguaje de politica de red (HOST)](../REDZ/README.md)
 - [REDZ + HTTP en CPL3: banco QEMU sin NIC](Ring3/RED-QEMU.md)
+- [RED TCP/IP y NIC VirtIO inventariada (QEMU)](../ring3/network/transport/README.md)
 - [Cabina: grabadora y tablero separados](Ring3/CABINA.md)
 
 - [Aplicaciones Rust, superficies y handles revocables](Ring3/APLICACIONES.md)

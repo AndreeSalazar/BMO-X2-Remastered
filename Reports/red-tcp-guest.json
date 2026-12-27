@@ -1,0 +1,226 @@
+{
+  "state": "qemu",
+  "metal": false,
+  "network_external": false,
+  "nic_traffic": false,
+  "supervisor_rx_bytes": 791,
+  "ring0_integrated_bytes_added": 0,
+  "guest_page_table_pages": 48,
+  "stack_bytes": 65536,
+  "user_segments": [
+    {
+      "bytes": 70757,
+      "memory": 70757,
+      "sha256": "c2bc6c294d7e97cef2b13b655b2d8351b08a4387574b6a5fc2033a0fe35a0b50"
+    },
+    {
+      "bytes": 8440,
+      "memory": 8440,
+      "sha256": "21da1ed799dc7bd13191e50025c6b630515d9a40d885e296f423f90678ace4cd"
+    },
+    {
+      "bytes": 576,
+      "memory": 576,
+      "sha256": "ed79e082ba84eec2ccdf9a15b7c98a9cc2c2ac213447b355f279a44b87ff26aa"
+    }
+  ],
+  "images": {
+    "red-tcp-run": "e36f2f08504c37019550c9aeb6ef93277a5c0a80496421467ab75fb311b9b976",
+    "red-tcp-repeat": "e36f2f08504c37019550c9aeb6ef93277a5c0a80496421467ab75fb311b9b976",
+    "red-tcp-loss": "847bf0570f6be702ba4056590caac85028cc5ef55ecb2c01a1d3b561d0764324",
+    "red-tcp-deny": "8d87a3509173a42061534bc6131f43670eadb2e0950be3d7728428dec830ea98"
+  },
+  "cases": {
+    "red-tcp-run": {
+      "debug": "KUT",
+      "cpl3_cs": 35,
+      "rip": 4194339,
+      "witness": 11889503042062254184,
+      "pte_count": 39,
+      "pages_by_role": [
+        18,
+        3,
+        1,
+        16,
+        1
+      ],
+      "nic_inventory": {
+        "vendor": 6900,
+        "device": 4161,
+        "slot": 6,
+        "function": 0,
+        "memory_bars": [
+          {
+            "bar": 1,
+            "size": 4096,
+            "type": "memory"
+          },
+          {
+            "bar": 4,
+            "size": 16384,
+            "type": "memory"
+          },
+          {
+            "bar": 6,
+            "size": 262144,
+            "type": "memory"
+          }
+        ],
+        "hub_only": true,
+        "driver_started": false
+      }
+    },
+    "red-tcp-repeat": {
+      "debug": "KUT",
+      "cpl3_cs": 35,
+      "rip": 4194339,
+      "witness": 11889503042062254184,
+      "pte_count": 39,
+      "pages_by_role": [
+        18,
+        3,
+        1,
+        16,
+        1
+      ],
+      "nic_inventory": {
+        "vendor": 6900,
+        "device": 4161,
+        "slot": 6,
+        "function": 0,
+        "memory_bars": [
+          {
+            "bar": 1,
+            "size": 4096,
+            "type": "memory"
+          },
+          {
+            "bar": 4,
+            "size": 16384,
+            "type": "memory"
+          },
+          {
+            "bar": 6,
+            "size": 262144,
+            "type": "memory"
+          }
+        ],
+        "hub_only": true,
+        "driver_started": false
+      }
+    },
+    "red-tcp-loss": {
+      "debug": "KUT",
+      "cpl3_cs": 35,
+      "rip": 4194339,
+      "witness": 11889784512743735400,
+      "pte_count": 39,
+      "pages_by_role": [
+        18,
+        3,
+        1,
+        16,
+        1
+      ],
+      "nic_inventory": {
+        "vendor": 6900,
+        "device": 4161,
+        "slot": 6,
+        "function": 0,
+        "memory_bars": [
+          {
+            "bar": 1,
+            "size": 4096,
+            "type": "memory"
+          },
+          {
+            "bar": 4,
+            "size": 16384,
+            "type": "memory"
+          },
+          {
+            "bar": 6,
+            "size": 262144,
+            "type": "memory"
+          }
+        ],
+        "hub_only": true,
+        "driver_started": false
+      }
+    },
+    "red-tcp-deny": {
+      "debug": "KUT",
+      "cpl3_cs": 35,
+      "rip": 4194339,
+      "witness": 11889503042062254080,
+      "pte_count": 39,
+      "pages_by_role": [
+        18,
+        3,
+        1,
+        16,
+        1
+      ],
+      "nic_inventory": {
+        "vendor": 6900,
+        "device": 4161,
+        "slot": 6,
+        "function": 0,
+        "memory_bars": [
+          {
+            "bar": 1,
+            "size": 4096,
+            "type": "memory"
+          },
+          {
+            "bar": 4,
+            "size": 16384,
+            "type": "memory"
+          },
+          {
+            "bar": 6,
+            "size": 262144,
+            "type": "memory"
+          }
+        ],
+        "hub_only": true,
+        "driver_started": false
+      }
+    }
+  },
+  "source_hashes": {
+    "ring3/network/transport/guest/probe.rs": "e4e725f75dfedbe757a1d3149f750193f3182f4ba52d6a963378c9b6d046e2c4",
+    "ring3/network/transport/Cargo.toml": "474176bceb67d527653c50fa62173480d1f54dc7ee62b0c581ce0ec743626d0c",
+    "ring3/network/transport/Cargo.lock": "523c9556e6cc4457a01827ced165e292a45323d2f9fc097b0502d55ea4f33e34",
+    "tools/network/red_tcp_guest.py": "ba57a595e726622f3a28568b383a13a3bf81141956a920a5946238f22316cbad",
+    "ring3/network/transport/src/lab.rs": "943fa9dea15591692831af424f989120af4843c9dc7052a3aadaff44a5ab2a71",
+    "ring3/network/transport/src/lib.rs": "6487715423d0b403abbccc28bafe4c5917089d771cd31f858ca3c87c137467ab",
+    "ring3/network/transport/src/link.rs": "78c887edb33dcc7a6a997362357474293b535279f8c008f948b701a5d72f7adb",
+    "ring3/network/transport/src/service.rs": "cf94d6f00b21f76c6f231b288560dd1bd7355da43b7adedae44f470f7539218c",
+    "kernel/doom_guest/boot.asm": "6c2d25f4de1056a8054830d080e67f3d25758570260f4a902fe529166f51e868",
+    "kernel/doom_guest/boot.ld": "e99b559b5bf202eccd4aed745e5fabed937d5bfef32e4075c3a1c26f19e5547e",
+    "kernel/doom_guest/contract.json": "199a5f42747f160895f5ec921098c610b1fdfff2ba7499def99033c3cbfacbec",
+    "kernel/entry/limine.inc": "f051bf2adbf2e6c56f63de48bd13cd4326b60ce21b88d691f7e1372ebe8eff3b",
+    "kernel/memory/paging_root.inc": "ce892d1a0b2fa6b2647b18f021b106f1bc8e1c0af091de11696ba7afbe42b7be",
+    "kernel/cpu/early_tables.inc": "96a9db7b7c1dbf9323cbc5b0ce2eaf0f35d09f94d2570ba17c418c8b50ef4a39",
+    "kernel/entry/requests.inc": "32a8e59e4612b7d00fb842686f68393682de5f2f51061477512c6860719882af",
+    "kernel/memory/boot_stack.inc": "fe0e4af0dca35fe65a24b7811414debd4193c2f38fdc48ac3d958c2a642b8e78",
+    "tools/network/red_guest.py": "028ecdaf6f9f5f532bb34a1ff6cd6e0ff0906d19fc83dd0f85fc9eeca92aae37",
+    "REDZ/src/binary.rs": "76580c8458ec537a8b579c52e4fcfabdfb7af3d4aff0d8f09349c1d42393e728",
+    "REDZ/src/bridge.rs": "4120ce98d591e9358dc0b0c896eac52f6ace4aa389404bdedc547c49592eb10b",
+    "REDZ/src/compiler.rs": "cb0f0a82facb7c35d2847210cbf56e3f39804817d443178fab90e9dd43a8c637",
+    "REDZ/src/gate.rs": "98b39e2351b81257d5bf0421d737cf9d219ae872e59e95031fa15b065528dcff",
+    "REDZ/src/lib.rs": "7b980e4fc3345fc9619976f4dd2816f69bdc669a37d2e3023e89db5887d61975",
+    "REDZ/src/main.rs": "7a54dd2cee5d05dfb39523af1409754bb58c262c442a31942b18d2be89889a28",
+    "ring3/network/http/src/h1/write.rs": "5dd018a1b150cefa883e21a303e7fc11f8488fa1ce15fb18ab3ed81374475cc6",
+    "ring3/network/http/src/h1.rs": "393ee7e76dc3852eae03863877a0e2c41be7d5fb3d6d5af8d67748f9d04604f9",
+    "ring3/network/http/src/h2.rs": "9ff66b1f715e1fee2625daa69c10625fadb87448f7063cd36086f5c8fbf254b2",
+    "ring3/network/http/src/h3.rs": "97bca51fad6a80730ac253d5e389dde0930c76c40811541d94d40e2b707dd43d",
+    "ring3/network/http/src/lib.rs": "01524f5810d358c2196379530b72e5d8144df21f8d8de858bb06ff98bbdbfe94",
+    "ring3/network/http/src/redz.rs": "282c06dfd7f20323d95751b2f7235ab968328604727abdd6662be845ab863b43",
+    "ring3/network/http/guest/app.ld": "323063454ecff7c92eede28cc57cf29fb2f66966a651b5aa841ea5675e4976eb",
+    "ring3/network/http/guest/entry.asm": "05e2ded169ca612d54fc8fd8b56ee0ab56d96602a95ee18208d29b0dcebfc61d",
+    "ring3/network/http/guest/probe.rs": "f3528b951a760e507643445392b15b1718064bdf944d37396244d3db0404185a"
+  },
+  "scope": "Ethernet TCP stack in CPL3 memory; real QEMU VirtIO inventory only"
+}

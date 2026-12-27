@@ -74,6 +74,12 @@ conexion HTTP al invitado. No abrir ventana de Brave ni publicar puertos.
 
 ## Siguiente prueba visual: Brave
 
+Avance: el [transporte RED](../../ring3/network/transport/README.md)
+ya ejecuta TCP/IPv4, ARP y REDZ en CPL3 QEMU sobre Ethernet en memoria.
+La NIC VirtIO moderna aparece en el inventario QMP de un hub cerrado;
+no hay aun driver ni trafico por el dispositivo. Los pasos siguientes
+son el driver y su frontera de DMA/IRQ, no una interfaz simulada.
+
 El objetivo es que Brave del HOST abra una pagina **simple** servida
 realmente por Rust + REDZ en BMO QEMU, no una captura simulada, no un
 server Python de HOST haciendose pasar por BMO.
