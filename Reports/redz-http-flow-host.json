@@ -1,0 +1,62 @@
+{
+  "state": "host",
+  "qemu": false,
+  "metal": false,
+  "network": false,
+  "ring0_integrated_bytes_added": 0,
+  "tests": 9,
+  "clippy": "pass",
+  "bare_metal_compile": "pass",
+  "rules": {
+    "A": 19,
+    "C": 35,
+    "P": 76,
+    "D": 8
+  },
+  "benchmark": [
+    {
+      "fragment_bytes": 1,
+      "message_bytes": 4149,
+      "samples": 41,
+      "boundary_probes": 4146,
+      "flow_p50_ns": 97000,
+      "flow_p95_ns": 201200,
+      "reparse_p50_ns": 4746500,
+      "reparse_p95_ns": 9373200
+    },
+    {
+      "fragment_bytes": 64,
+      "message_bytes": 4149,
+      "samples": 41,
+      "boundary_probes": 4146,
+      "flow_p50_ns": 15000,
+      "flow_p95_ns": 20200,
+      "reparse_p50_ns": 67600,
+      "reparse_p95_ns": 72900
+    },
+    {
+      "fragment_bytes": 512,
+      "message_bytes": 4149,
+      "samples": 41,
+      "boundary_probes": 4146,
+      "flow_p50_ns": 13500,
+      "flow_p95_ns": 13700,
+      "reparse_p50_ns": 13000,
+      "reparse_p95_ns": 13100
+    }
+  ],
+  "benchmark_scope": "synthetic 4149-byte HTTP; same input, parser-prefix baseline without policy; not network throughput",
+  "source_hashes": {
+    "REDZ/http/.gitignore": "306fd52e74fca6746e12acc750f232de15e71da917756a1270d74c91f5eb7368",
+    "REDZ/http/Cargo.lock": "08061f74e24e16dbde1f98020fbc03a4fd2c1054530df1aa4abe836915cfab8b",
+    "REDZ/http/Cargo.toml": "8c9845e14744d29ce77593023fdff9f19a4adc85a1c5e8b1addb8c704f22c8bd",
+    "REDZ/http/README.md": "2462a2bb5a4b98e2316cd32a330ef59031ab1fbfea4e4fa0a307a51108437954",
+    "REDZ/http/RULES.md": "e0d96bfa0167629847fe3285bb0916391ad82845807c483e0dded40b8c8caef1",
+    "REDZ/http/examples/bench.rs": "33c4aa58fc6bf420a078d10b5be54a022ab0da0a2e449e5c2b79480c2e6192e0",
+    "REDZ/http/src/lib.rs": "2cbe9704a2fa07a263d0d9f47451d234474c917b525fb7a0b24e8272c7e1e12c",
+    "REDZ/http/tests/contracts.rs": "603d48e28ee553840e9a34015755ee3b155810908e113355b063b7c1c5c9d76a",
+    "REDZ/src/bridge.rs": "4120ce98d591e9358dc0b0c896eac52f6ace4aa389404bdedc547c49592eb10b",
+    "REDZ/src/gate.rs": "98b39e2351b81257d5bf0421d737cf9d219ae872e59e95031fa15b065528dcff",
+    "ring3/network/http/src/h1.rs": "393ee7e76dc3852eae03863877a0e2c41be7d5fb3d6d5af8d67748f9d04604f9"
+  }
+}

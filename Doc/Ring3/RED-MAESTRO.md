@@ -225,7 +225,9 @@ El estado de RED y el cierre integrado se registran por separado.
 - [RFC 9112 HTTP/1.1](https://www.rfc-editor.org/rfc/rfc9112.html)
 - [RFC 9113 HTTP/2](https://www.rfc-editor.org/rfc/rfc9113.html)
 - [RFC 9114 HTTP/3](https://www.rfc-editor.org/rfc/rfc9114.html)
-- [RFC 8446 TLS 1.3](https://www.rfc-editor.org/rfc/rfc8446.html)
+- [RFC 9846 TLS 1.3](https://www.rfc-editor.org/info/rfc9846) (reemplaza 8446)
+- [RFC 9852 TLS 1.3 en protocolos nuevos](https://www.rfc-editor.org/info/rfc9852)
+- [Matriz REDZ HTTP y carril incremental](../../REDZ/http/RULES.md)
 
 Las referencias fijan interoperabilidad, no conceden recursos ni
 prueban BMO. SUPER GRAFO debe mapear estas dependencias locales
