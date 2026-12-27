@@ -6,6 +6,7 @@ a [RED MAESTRO](../Doc/Ring3/RED-MAESTRO.md), con cero bytes agregados a
 Ring 0. Se compila la biblioteca para x86_64-unknown-none, pero aun no se
 ejecuta como servicio de BMO. El trabajo de HTTP queda separado: [REDZ HTTP incremental](http/README.md)
 y [matriz de maduracion](http/RULES.md).
+La [cabina de perfiles](profiles/README.md) separa origenes y propositos.
 
 ## Motivo
 

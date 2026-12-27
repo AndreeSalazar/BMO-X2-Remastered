@@ -1,0 +1,36 @@
+{
+  "state": "host",
+  "network": false,
+  "metal": false,
+  "tests": 6,
+  "clippy": "pass",
+  "bare_metal_compile": "pass",
+  "ring0_integrated_bytes_added": 0,
+  "commands": [
+    "listar",
+    "simular www.youtube.com pagina",
+    "permitir www.youtube.com",
+    "simular www.youtube.com pagina",
+    "simular i.ytimg.com imagen",
+    "permitir i.ytimg.com",
+    "simular i.ytimg.com imagen",
+    "simular rr1.example.googlevideo.com video",
+    "permitir rr1.example.googlevideo.com",
+    "simular www.youtube.com.evil pagina",
+    "auditoria",
+    "revocar",
+    "listar",
+    "salir"
+  ],
+  "stdout": "REDZ perfiles HOST | SIMULACION, SIN RED | youtube, imagenes y embed candidatos\nlistar | permitir HOST | bloquear HOST | simular HOST pagina/imagen/video/api | auditoria | revocar | salir\nredz-perfiles> www.youtube.com Page: BLOQUEADO\ni.ytimg.com Image: BLOQUEADO\nwww.youtube-nocookie.com Page: BLOQUEADO\nepoca=1 pendientes=0 denegados=0 cambios=0 auditoria_rotada=0\nredz-perfiles> SIMULACION: NoPermission\nepoca=1 pendientes=0 denegados=1 cambios=0 auditoria_rotada=0\nredz-perfiles> ApprovedLocal\nepoca=2 pendientes=0 denegados=1 cambios=1 auditoria_rotada=0\nredz-perfiles> SIMULACION: AwaitRelay\nepoca=2 pendientes=1 denegados=1 cambios=1 auditoria_rotada=0\nredz-perfiles> SIMULACION: NoPermission\nepoca=2 pendientes=1 denegados=2 cambios=1 auditoria_rotada=0\nredz-perfiles> ApprovedLocal\nepoca=3 pendientes=1 denegados=2 cambios=2 auditoria_rotada=0\nredz-perfiles> SIMULACION: AwaitRelay\nepoca=3 pendientes=2 denegados=2 cambios=2 auditoria_rotada=0\nredz-perfiles> SIMULACION: UnknownHost\nepoca=3 pendientes=2 denegados=3 cambios=2 auditoria_rotada=0\nredz-perfiles> UnknownHost\nepoca=3 pendientes=2 denegados=4 cambios=2 auditoria_rotada=0\nredz-perfiles> SIMULACION: UnknownHost\nepoca=3 pendientes=2 denegados=5 cambios=2 auditoria_rotada=0\nredz-perfiles> #1 epoca=1 perfil=1 host=www.youtube.com motivo=NoPermission\n#2 epoca=2 perfil=1 host=www.youtube.com motivo=ApprovedLocal\n#3 epoca=2 perfil=1 host=www.youtube.com motivo=AwaitRelay\n#4 epoca=2 perfil=1 host=i.ytimg.com motivo=NoPermission\n#5 epoca=3 perfil=1 host=i.ytimg.com motivo=ApprovedLocal\n#6 epoca=3 perfil=1 host=i.ytimg.com motivo=AwaitRelay\n#7 epoca=3 perfil=1 host=rr1.example.googlevideo.com motivo=UnknownHost\n#8 epoca=3 perfil=1 host=rr1.example.googlevideo.com motivo=UnknownHost\n#9 epoca=3 perfil=1 host=www.youtube.com.evil motivo=UnknownHost\nepoca=3 pendientes=2 denegados=5 cambios=2 auditoria_rotada=0\nredz-perfiles> RevokedLocal\nepoca=4 pendientes=2 denegados=5 cambios=3 auditoria_rotada=0\nredz-perfiles> www.youtube.com Page: BLOQUEADO\ni.ytimg.com Image: BLOQUEADO\nwww.youtube-nocookie.com Page: BLOQUEADO\nepoca=4 pendientes=2 denegados=5 cambios=3 auditoria_rotada=0\nredz-perfiles> ",
+  "source_hashes": {
+    "REDZ/profiles/.gitignore": "306fd52e74fca6746e12acc750f232de15e71da917756a1270d74c91f5eb7368",
+    "REDZ/profiles/Cargo.lock": "b8e7c3d43ab3277a8b1e0630f8467989f109d31c9953e69999761ea41182200b",
+    "REDZ/profiles/Cargo.toml": "6a8c617784b1f5d51dcdcdf6a2b257523c47aa8e687efaeb8b97625a8478c973",
+    "REDZ/profiles/README.md": "6ee4c7fa5de30549191220f0c0bcef561c0e3994dd2992b5b96159e750625330",
+    "REDZ/profiles/guest/probe.rs": "fc981028c3e18855bdc0370576ad99f236bca1455608712d98ff5a082d1783a7",
+    "REDZ/profiles/src/lib.rs": "f7ba2690be814fbcf7824345f5fbcc9f3edb1ae5c2e8231f5e56e5e24585bfd4",
+    "REDZ/profiles/src/main.rs": "9320a3571d44ac9b3a5a69569a8521504d06456ac3e5dce3170446b4d86742c4",
+    "REDZ/profiles/tests/contracts.rs": "6e600936772439afb6d659ec4026728981cf655782da0d99a2fc12fb0a42a7b4"
+  }
+}
