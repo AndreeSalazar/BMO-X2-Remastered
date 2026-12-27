@@ -1,0 +1,19 @@
+# GRAFITO-BMO / versiones independientes de BMO y Grafito Linux
+
+Cada corte documenta motivo, cambio, evidencia y alcance. No confundir
+version visual con hardware, composicion acelerada ni metal.
+
+| Version | Motivo y cambios | Evidencia |
+|---|---|---|
+| 0.1.0 | Portar identidad visual sin DRM/KMS: barra, nueve espacios, dock, paneles, fuentes de 16 px | d8ea7b5, QEMU CPL3, lector 6339 B |
+| 0.1.1 | Refinar con macOS: aurora estatica, capas de controles y contenido, sombras, iconos individuales, cierre real | QEMU, lector 6847 B, pila 336 B, fuente 16 px y clic de cierre comprobado |
+
+Referencias oficiales: [Diseno para macOS](https://developer.apple.com/design/human-interface-guidelines/designing-for-macos),
+[Materiales](https://developer.apple.com/design/human-interface-guidelines/materials),
+[Escritorio, barra y Dock](https://support.apple.com/guide/mac-help/desktop-menu-bar-and-dock-mchlws12345m2/mac).
+Se adapta la jerarquia, no se ejecuta Liquid Glass, blur ni recursos de Apple.
+La aurora se calcula por fila solo al repintar; no hay animacion o polling.
+
+Siguiente: 0.1.x ergonomia y paneles reales; 0.2.x salida grafica
+nativa de mayor resolucion, sin DRM/KMS; 0.3.x superficies y ventanas
+de aplicaciones. Validar cada frontera antes de aumentar capacidad.

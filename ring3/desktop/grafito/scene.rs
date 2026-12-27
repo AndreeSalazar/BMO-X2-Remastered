@@ -47,6 +47,11 @@ impl Desk {
                 self.panel = 0;
             } else if (12..40).contains(&self.y) && (665..780).contains(&self.x) {
                 self.panel = 2;
+            } else if self.panel != 0
+                && (611..638).contains(&self.x)
+                && (117..144).contains(&self.y)
+            {
+                self.panel = 0;
             } else if self.panel == 1
                 && (176..612).contains(&self.x)
                 && (177..403).contains(&self.y)
@@ -150,7 +155,7 @@ impl Canvas<'_> {
                             x + j,
                             x + j + 1,
                             Self::mix(
-                                bg,
+                                self.line.get((x + j) as usize).copied().unwrap_or(bg),
                                 color,
                                 match shade {
                                     1 => 1,
@@ -173,13 +178,18 @@ impl Canvas<'_> {
             self.span(cx + d, cx + d + 1, color);
         }
     }
+    #[inline(never)]
     fn background(&mut self) {
-        let shade = (self.y / 60) as u32;
-        self.line.fill(BG + shade * 0x010101);
-        self.diamond(400, 280, 208, 0x22283a);
-        self.diamond(400, 280, 180, 0x263448);
-        self.diamond(400, 280, 152, 0x303044);
-        self.diamond(400, 280, 122, 0x262b3e);
+        // Static, low-cost graphite aurora. Bounded rows, no blur pass or animation.
+        let y = self.y;
+        let c1 = 105 + (y - 275) * (y - 275) / 420 + y / 3;
+        let c2 = 730 - (y - 420) * (y - 420) / 530;
+        for (i, pixel) in self.line.iter_mut().enumerate() {
+            let x = i as i32;
+            let a = (115 - (x - c1).abs() / 2).max(0) as u32;
+            let b = (140 - (x - c2).abs() / 2).max(0) as u32;
+            *pixel = BG + ((a / 12 + b / 5) << 16) + ((a / 5 + b / 12) << 8) + a / 3 + b / 4;
+        }
     }
     fn icon(&mut self, i: usize, x: i32, y: i32) {
         match i {
@@ -251,6 +261,8 @@ impl Canvas<'_> {
             self.word(17, 400 - i32::from(WIDTHS[17]) / 2, 309, 0x14171e, INK);
             self.word(18, 400 - i32::from(WIDTHS[18]) / 2, 331, 0x14171e, MUTED);
         } else {
+            self.rounded(140, 105, 520, 358, 0x10131c);
+            self.rounded(143, 107, 514, 351, 0x0c1017);
             self.capsule(146, 108, 508, 344, CHROME);
             let title = match d.panel {
                 1 => 14,
@@ -259,6 +271,12 @@ impl Canvas<'_> {
             };
             self.word(title, 172, 128, CHROME, INK);
             self.rect(172, 150, 456, 1, RIM);
+            self.rounded(611, 117, 27, 27, CARD);
+            let cross = self.y - 125;
+            if (0..10).contains(&cross) {
+                self.span(619 + cross, 621 + cross, MUTED);
+                self.span(628 - cross, 630 - cross, MUTED);
+            }
             if d.panel == 1 {
                 for i in 0..9 {
                     let x = 176 + (i % 3) * 150;
@@ -279,7 +297,8 @@ impl Canvas<'_> {
                     let x = 174 + (i % 2) * 231;
                     let y = 177 + (i / 2) * 106;
                     self.capsule(x, y, 218, 94, CARD);
-                    self.word(19 + i as usize, x + 14, y + 15, CARD, INK);
+                    self.rounded(x + 14, y + 12, 6, 17, if i == 1 { VIOLET } else { CYAN });
+                    self.word(19 + i as usize, x + 27, y + 15, CARD, INK);
                     self.word(
                         23 + i as usize,
                         x + 14,
@@ -298,11 +317,19 @@ impl Canvas<'_> {
             }
         }
         // Dock with four real panel switches. No fake launchers.
+        self.rounded(204, 515, 392, 75, 0x10131c);
+        self.rounded(206, 516, 388, 71, 0x0c1017);
         self.capsule(208, 515, 384, 70, CHROME);
         for i in 0..4 {
             let x = 216 + i as i32 * 92;
             let bg = if i as u8 == d.panel { 0x25424d } else { CHROME };
-            self.rounded(x, 520, 88, 59, bg);
+            self.rounded(
+                x + 23,
+                520,
+                42,
+                36,
+                if i as u8 == d.panel { 0x25424d } else { CARD },
+            );
             self.icon(i, x + 27, 524);
             self.word(
                 13 + i,

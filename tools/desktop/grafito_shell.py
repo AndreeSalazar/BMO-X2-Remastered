@@ -7,7 +7,7 @@ from tools.input.input_contract import assemble,analyze,dependencies
 from tools.input.input_bench import boot,configure
 from tools.desktop.refresh import unchanged_kernel
 from tools.platform.platform_contract import ROOT,H,PAGE,require,sha256
-LABELS=("GRAFITO","BMO-X2","RING 3",*(f"{i:02}" for i in range(1,10)),"Controles","Inicio","Espacios","Control","Sistema","Grafito para BMO","Escritorio nativo","Pantalla","GPU","Red","Entrada","VGA Q35","Sin Vulkan","REDZ 0.5.1 / sin red","Teclado y raton","Terminal BMO","Perfil separado","Compositor","CPL3 / VGA")
+LABELS=("GRAFITO","BMO-X2","RING 3",*(f"{i:02}" for i in range(1,10)),"Controles","Inicio","Espacios","Control","Sistema","Grafito para BMO","Escritorio nativo","Pantalla","GPU","Red","Entrada","VGA Q35 800x600","Sin Vulkan","REDZ 0.5.1 / sin red","Teclado y raton","Terminal BMO","Perfil separado","Compositor","CPL3 / VGA")
 def atlas(folder):
     raw=source(*SOURCES[2],False)
     font=ImageFont.truetype(io.BytesIO(raw),16)
@@ -79,8 +79,20 @@ def check(m,case,labels):
     count+=1
     moved=stable()
     require(moved[3]==430|(340<<16) and moved[4]==53,"partial pointer repaint")
+    x,y=430,340
+    while (x,y)!=(624,130):
+        dx=max(-100,min(100,624-x));dy=max(-100,min(100,130-y))
+        m.command("input-send-event",events=[dict(type="rel",data=dict(axis=a,value=v)) for a,v in zip(("x","y"),(dx,dy)) if v])
+        count+=1;x+=dx;y+=dy
+        pos=stable()
+        require(pos[3]==x|(y<<16),"mouse move to close")
+    for down in (True,False):
+        m.command("input-send-event",events=[dict(type="btn",data=dict(button="left",down=down))])
+        count+=1
+        closed=stable()
+    require(closed[2]&0xffff==2,"close panel preserves workspace")
     require(m.memory(H+labels["last_fault"])==0,"fault")
-    return dict(desktop=a,controls=b,spaces=c,grid_click=selected,workspace=d,system=e,pointer=moved)
+    return dict(desktop=a,controls=b,spaces=c,grid_click=selected,workspace=d,system=e,pointer=moved,closed=closed)
 def main():
     where=Path(tempfile.mkdtemp(prefix="grafito-shell-",dir=ROOT/"build/host"))
     print(where,flush=True)
@@ -100,6 +112,6 @@ def main():
     for p in (where/"live").glob("grafito-bmo-*.png"):
         captures[p.name]=sha256(p.read_bytes());shutil.copy2(p,ROOT/"Reports"/p.name)
     paths=["tools/desktop/grafito_shell.py","tools/input/input_contract.py","ring3/desktop/grafito/live.rs","ring3/desktop/grafito/scene.rs"]
-    report=dict(version="0.1.0",state="qemu",metal=False,network=False,scope="native scanline VGA, no DRM/KMS/Wayland/Vulkan",ring0_integrated_bytes_added=0,reader_bytes=len(clients["reader"]),stack_bytes=stack,image_sha256=sha256(image),atlas_sha256=sha256(font.read_bytes()),captures=captures,receipts=evidence,source_hashes={p:sha256((ROOT/p).read_bytes().replace(b"\r\n",b"\n")) for p in paths})
+    report=dict(version="0.1.1",state="qemu",metal=False,network=False,scope="native scanline VGA, no DRM/KMS/Wayland/Vulkan",ring0_integrated_bytes_added=0,reader_bytes=len(clients["reader"]),stack_bytes=stack,image_sha256=sha256(image),atlas_sha256=sha256(font.read_bytes()),captures=captures,receipts=evidence,source_hashes={p:sha256((ROOT/p).read_bytes().replace(b"\r\n",b"\n")) for p in paths})
     (ROOT/"Reports/grafito-bmo-shell.json").write_text(json.dumps(report,indent=2)+"\n","ascii")
 if __name__=="__main__":main()

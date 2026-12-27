@@ -1,4 +1,6 @@
-# GRAFITO-BMO 0.1.0 / escritorio nativo Ring 3
+# GRAFITO-BMO / escritorio nativo Ring 3
+
+Version: [VERSION](VERSION) y [CHANGELOG](CHANGELOG.md).
 
 Estado QEMU, no metal. Perfil visual independiente del Grafito Linux.
 Decision del propietario: traer la identidad visual sin DRM/KMS.
@@ -33,7 +35,7 @@ python -B -m tools.desktop.grafito_shell
 Dos enlaces identicos, verificador de binario y cotejo de supervisor RX
 contra apps-baseline (solo inmediato del limite de cliente puede variar).
 CPL3 en banco Q35 aislado, sin NIC; RAM/pilas de perfil existentes.
-Lector 6339 bytes, pila 336 bytes. No instalacion ni cambio de CORE.
+Lector 6847 bytes, pila 336 bytes. No instalacion ni cambio de CORE.
 Capturas reales en Reports/grafito-bmo-*.png y recibos/hashes en
 Reports/grafito-bmo-shell.json. Resolucion 800x600; no fingir 1080p.
 
