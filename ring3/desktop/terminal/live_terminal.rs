@@ -16,11 +16,11 @@ use commands::{Command, CommandError, Origin};
 use field::{Field, SIZE};
 use keyboard::{Edit, TextEvent};
 const ATLAS: &[u8; 1842] = include_bytes!(env!("BMO_TERMINAL_FONT"));
-const BASE: u32 = 0x090a0e;
+const BASE: u32 = 0x111216;
 
-const TITLE: u32 = 0x151820;
-const RULE: u32 = 0x2e3640;
-const INK: u32 = 0xdce9f6;
+const TITLE: u32 = 0x17191e;
+const RULE: u32 = 0x30333a;
+const INK: u32 = 0xe1e4e9;
 const MUTED: u32 = 0x91a6bd;
 const CYAN: u32 = 0x5cdded;
 const VIOLET: u32 = 0xb9a6fa;
@@ -122,7 +122,7 @@ fn text(y: usize, top: usize, x: usize, s: &[u8], color: u32) {
     let line = y - top;
     for (i, &code) in s.iter().take(64).enumerate() {
         let mut b = glyph_row(code, line);
-        let mut px = x + i * 8;
+        let mut px = x + i * 9;
         let bg = if top < 34 { TITLE } else { BASE };
         let q = (color & 0xfcfcfc) >> 2;
         let v = (bg & 0xfcfcfc) >> 2;
@@ -166,9 +166,9 @@ fn draw(field: &Field, h: &History, rx: u64, focus: bool, status: u8, rows: (usi
         let (s, c) = result(status);
         text(y, 120, 44, s, c);
         for (i, l) in h.lines.iter().take(usize::from(h.len)).enumerate() {
-            let top = 160 + i * 56;
+            let top = 160 + i * 70;
             text(y, top, 20, b"bmo@pc-soberano", GREEN);
-            text(y, top, 148, b"~", VIOLET);
+            text(y, top, 164, b"~", VIOLET);
             text(y, top + 20, 20, b"$", CYAN);
             text(
                 y,
@@ -179,10 +179,11 @@ fn draw(field: &Field, h: &History, rx: u64, focus: bool, status: u8, rows: (usi
             );
             let (s, c) = result(l.result);
             text(y, top + 37, 38, s, c);
+            rect(y, top + 60, top + 61, 20, 780, RULE);
         }
-        let top = 160 + usize::from(h.len) * 56;
+        let top = 160 + usize::from(h.len) * 70;
         text(y, top, 20, b"bmo@pc-soberano", GREEN);
-        text(y, top, 148, b"~", VIOLET);
+        text(y, top, 164, b"~", VIOLET);
         text(y, top + 20, 20, b"$", CYAN);
         if (top + 20..top + 34).contains(&y) {
             for (i, v) in field
@@ -195,19 +196,19 @@ fn draw(field: &Field, h: &History, rx: u64, focus: bool, status: u8, rows: (usi
                 text(
                     y,
                     top + 20,
-                    38 + i * 8,
+                    38 + i * 9,
                     &[u8::try_from(v).unwrap_or(b'?')],
                     INK,
                 );
             }
         }
         if focus && (top + 20..top + 34).contains(&y) {
-            let x = 38 + usize::from(field.at) * 8;
+            let x = 38 + usize::from(field.at) * 9;
             span(x, x + 2, CYAN);
         }
         if focus && y == top + 35 {
             let (a, b) = field.range();
-            span(38 + usize::from(a) * 8, 38 + usize::from(b) * 8, VIOLET);
+            span(38 + usize::from(a) * 9, 38 + usize::from(b) * 9, VIOLET);
         }
         rect(y, 574, 575, 0, 800, RULE);
         text(
@@ -367,11 +368,11 @@ pub extern "C" fn start(reply: u64) -> ! {
                     field.len = 0;
                     field.at = 0;
                     field.anchor = 0;
-                    draw(&field, &h, rx, focused, status, (0, 370));
+                    draw(&field, &h, rx, focused, status, (0, 418));
                 } else if word == 0x10003 || word == 0x20003 {
                     draw(&field, &h, rx, focused, status, (0, 600));
                 } else if old != focused {
-                    draw(&field, &h, rx, focused, status, (0, 370));
+                    draw(&field, &h, rx, focused, status, (0, 418));
                 } else if edit {
                     draw(
                         &field,
@@ -379,7 +380,7 @@ pub extern "C" fn start(reply: u64) -> ! {
                         rx,
                         focused,
                         status,
-                        (180 + usize::from(h.len) * 56, 196 + usize::from(h.len) * 56),
+                        (180 + usize::from(h.len) * 70, 196 + usize::from(h.len) * 70),
                     );
                 }
                 count += 1;

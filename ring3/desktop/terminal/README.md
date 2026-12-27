@@ -2,7 +2,9 @@
 
 Estado: QEMU, no metal. Cliente Rust sin std en CPL3. No importa un
 shell de Linux: adapta el aspecto de un terminal oscuro, con la fuente
-JetBrains Mono del catalogo fijado y el ABI existente de teclado y video.
+JetBrains Mono de 14 px del catalogo fijado, con suavizado de cuatro niveles,
+paleta grafito y separadores por comando completado. Usa el ABI existente
+de teclado y video.
 El nucleo integrado no crece. F4 da foco; Escape lo retira.
 Enter ejecuta; Ctrl+A, cursor, borrado y seleccion son locales.
 
@@ -16,5 +18,6 @@ Deniega youtube.com.evil y no transmite datos.
 Prueba: python -B -m tools.desktop.terminal_live
 Dos enlaces iguales, verificador binario, sin NIC, tres comandos
 por USB QMP y captura real de 800x600. Reports/redz-terminal-live.json
-registra recibos, hashes y presupuestos. No es evidencia de metal
+registra recibos, hashes y presupuestos; coteja el indicador de politica
+y las rayas de los comandos ejecutados en los pixeles de cada captura. No es evidencia de metal
 ni de conexion a YouTube. No se instala automaticamente.

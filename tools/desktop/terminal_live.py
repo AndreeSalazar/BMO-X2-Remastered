@@ -40,7 +40,12 @@ def check(m, case, labels):
         with Image.open(case/name) as screen:
             require(screen.size==(800,600),"screen")
             want=(241,197,117) if "pending" in name or "denied" in name else (243,119,139)
-            require(screen.convert("RGB").getpixel((606,16))==want,"status indicator")
+            rgb=screen.convert("RGB")
+            require(rgb.getpixel((606,16))==want,"status indicator")
+            completed=1 if "pending" in name else 2 if "denied" in name else 3
+            for i in range(3):
+                expected=(48,51,58) if i<completed else (17,18,22)
+                require(rgb.getpixel((500,220+70*i))==expected,"command divider")
         print(name,flush=True)
     initial=stable()
     require(press(["f4"])[3]==65536,"focus")
@@ -58,13 +63,13 @@ def check(m, case, labels):
 def main():
     where=Path(tempfile.mkdtemp(prefix="terminal-proof-",dir=ROOT/"build/host"))
     print(where,flush=True)
-    font=ImageFont.truetype(io.BytesIO(source(*SOURCES[0],False)),13)
+    font=ImageFont.truetype(io.BytesIO(source(*SOURCES[0],False)),14)
     rows=[]
     for code in range(32,127):
         im=Image.new("L",(8,14))
         ImageDraw.Draw(im).text((0,11),chr(code),font=font,fill=255,anchor="ls")
         a=tuple(im.get_flattened_data())
-        rows.extend(sum(min(3,(a[y*8+x]+42)//85)<<(2*x) for x in range(8)) for y in range(14))
+        rows.extend(sum(min(3,(a[y*8+x]+36)//85)<<(2*x) for x in range(8)) for y in range(14))
     dictionary=sorted(set(rows))
     require(len(dictionary)<=256,"font dictionary")
     indexes={v:i for i,v in enumerate(dictionary)}

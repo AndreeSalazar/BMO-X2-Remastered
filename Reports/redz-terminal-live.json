@@ -3,14 +3,14 @@
   "metal": false,
   "network": false,
   "ring0_integrated_bytes_added": 0,
-  "reader_bytes": 6966,
+  "reader_bytes": 7002,
   "stack_bytes": 768,
-  "image_sha256": "4ec130f4ca72b23899b700a626d91e54476a087a5fddc2a27ebe68d51168bbb8",
-  "atlas_sha256": "77cd0ae7af79b19d9ac92c9cc27ea4299dff6fbbd714607a7552afd993745a18",
+  "image_sha256": "8aeaf617378e3ed173ca624ffb3d1263c8d7bd112e9425aa70a252afa53495bf",
+  "atlas_sha256": "526b169d3b1bdacd0a9e487b9c96343e5048d87bcd098bafe6c0ad479f458eb7",
   "captures": {
-    "redz-terminal-denied.png": "a30c7d3ead10c9105b99995150b28306b73ce0f695b1a39a67f78c3cc2ec7d1a",
-    "redz-terminal-pending.png": "14ba9b35f9da12473d08f75347e88ec6e43a76935ae5bbdcf0c6924f10fa8bbf",
-    "redz-terminal.png": "927ccb1d419fbe4272c063ddfd36fbb8aa76381c09ff8518759fd4cffdcf75b6"
+    "redz-terminal-denied.png": "bbfc7e848ffe1b585bbe275ce03fd227bc15f5b287f150c8980fa645edbfca6e",
+    "redz-terminal-pending.png": "a508e3caced73f58438ac204c920eb7b2b1f47449f97e93904e68f00e09df0eb",
+    "redz-terminal.png": "b62eca5eb99609a7230cb796ba5e7d55f0b5a20c81b9cd545cd4d5dfd853599f"
   },
   "receipts": {
     "initial": [
@@ -55,8 +55,8 @@
     ]
   },
   "source_hashes": {
-    "tools/desktop/terminal_live.py": "cc001f14a43e14e33a182d6529ee41edb504fe7bda3d8253039536e1e6bcdffa",
-    "ring3/desktop/terminal/live_terminal.rs": "849c47c42fc1a62ad15f1cd9023f7398fecff8c651516f42d0edc8d9fb1133fa",
+    "tools/desktop/terminal_live.py": "5a98a0d76502f25c87d2599ee61ad3e0906de868b0064c44a63e5a211117c1ca",
+    "ring3/desktop/terminal/live_terminal.rs": "aabd287f0fcb454e384de1c531007f4d2f1d8241ada9bd33a4d709a5cfe76d26",
     "REDZ/console/src/commands.rs": "41f592f7ba6b6dd7ea783520e6df3b7a27b07b6e4e42bae9b8af36115770a42a",
     "tools/input/input_contract.py": "4a7053967a1ea56823a5d13a66a0d511e807436e5d5c97260d7687ada4fa7e1e"
   }
