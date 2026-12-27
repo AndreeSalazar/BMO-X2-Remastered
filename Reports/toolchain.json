@@ -107,6 +107,7 @@
     "red_brave_host": "tools.network.red_brave_host",
     "red_guest": "tools.network.red_guest",
     "red_tcp_guest": "tools.network.red_tcp_guest",
+    "red_virtio_guest": "tools.network.red_virtio_guest",
     "phase02": "tools.phase02",
     "phase03": "tools.phase03",
     "cabina_hw": "tools.platform.cabina_hw",
@@ -1212,6 +1213,11 @@
       "tools.network.red_guest",
       "tools.platform.platform_contract"
     ],
+    "tools.network.red_virtio_guest": [
+      "tools.network.red_guest",
+      "tools.network.red_tcp_guest",
+      "tools.platform.platform_contract"
+    ],
     "tools.phase02": [
       "tools.amd.amd_bench",
       "tools.amd.metal17",
@@ -2100,6 +2106,7 @@
     "tools.input.text_live",
     "tools.desktop.apps_bench",
     "tools.doom.doom_preview",
+    "tools.network.red_virtio_guest",
     "tools.amd.retirement",
     "tools.amd.survey_bench",
     "tools.metal.quarantine_bench",
