@@ -14,7 +14,21 @@ volumen BMO-X2. Se agrego `EFI/BMO-X2/route17.elf` y se anadio la opcion
 coinciden con el [menu verificado](../../Reports/ryzen-route-menu.json).
 Se repitio la seleccion en una copia del medio actualizado bajo Q35.
 Se conserva localmente el respaldo en `build/backups/efi14-86baba7`.
-Falta comprobar el arranque de esta sonda en la placa.
+
+## METAL en Ryzen 5 5600X
+
+La [foto original](../../Reports/metal-86baba7.png) y el
+[registro](../../Reports/metal-86baba7.json) corresponden a un arranque
+visual. Se cotejaron las once huellas del medio despues del arranque.
+Fase 09, MP y bajas 0FFF, doce acuses de la pagina privada, error cero.
+Las dos pasadas coincidieron en los 257 selectores. Grupo 011B, BME
+heredado 0108 en 00:08.1 y 2B:00.3, ACS sin acreditar 011B, pendientes
+y desconocidos cero. USB B permanece denegado. Sin prueba de drenaje.
+
+El xHCI indica 03FF (INTC) y el puente 01FF (INTA). Ninguna Line FF
+identifica una entrada. Al cruzar INTC con GP13, paquete AR14 de la
+DSDT de HOST, resulta el candidato 39. El arranque 17 no lee la RTE.
+La [sonda 18](SONDA-18.md) comprueba la entrada por separado.
 
 ## Alcance
 
@@ -64,12 +78,13 @@ La igualdad de los recorridos no concede propiedad ni demuestra drenaje.
 - `python -B -m tools route17` reconstruye dos veces y ejecuta los 28
   casos de [Q35](../../Reports/ryzen-route.json). Con `--review` coteja
   el informe y las huellas sin arrancar. Se rechazan 34 cambios del ELF.
-- `python -B -m tools route_menu --source A:/` lee el medio y prueba en
+- `python -B -m tools route_menu --source A:/` con el menu 17 lee el medio y prueba en
   una copia de Q35 la [seleccion manual](../../Reports/ryzen-route-menu.json).
   La copia con datos de laboratorio llega a 09. El ELF de placa en Q35
   rechaza la ventana ajena en fase 08 con motivo 70 tras los doce acuses.
   Solo el ELF de placa puede aparecer en la opcion 9.
-- `python -B -m tools route_menu --media A:/` lee y coteja las once huellas.
+- `python -B -m tools route_menu --review` coteja el menu historico.
+  Para el medio con la opcion 10 usar `python -B -m tools gsi_menu --media A:/`.
   Confirmar la letra del medio. `python -B -m tools metal_status --live-host --media A:/`
   conserva el codigo 2 mientras la 0.2 integrada siga bloqueada.
 

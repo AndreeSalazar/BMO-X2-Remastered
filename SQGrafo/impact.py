@@ -5,6 +5,7 @@ import re
 PLANS = {
     "bmo-02-cpu":["kernel/input/remote.inc","tools/input/cpu02.py","tools/input/group02.py"],
     "bmo-02-route":["kernel/input/branch15.inc","tools/input/route02.py","tools/metal/metal_status.py"],
+    "bmo-02-probe18":["kernel/metal/irq.inc","tools/metal/gsi18.py","tools/metal/gsi_menu.py","tools/amd/metal17.py"],
     "bmo-02-probe17":["kernel/usb_b/observe.inc","tools/amd/route17.py","tools/amd/route_menu.py"],
     "bmo-03-dte":["tools/phase03.py"],
 }

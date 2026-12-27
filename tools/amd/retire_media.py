@@ -74,7 +74,18 @@ ROUTE_OPTION = b"""
 """
 
 
-def expected(branch=False,owner=False,revoke=False,active=False,segment=False,route=False):
+GSI_ELF = BASE+"gsi18.elf"
+GSI_PIN = "3d2ae7376979637cea635af6298648c4b2a921f964e56bc68ac534062e97ea24"
+GSI_OPTION = b"""
+/10 - SONDA 18 - GSI 39 - sin entrega
+    protocol: limine
+    path: boot():/EFI/BMO-X2/gsi18.elf
+    resolution: 800x600x32
+"""
+
+
+def expected(branch=False,owner=False,revoke=False,active=False,segment=False,route=False,gsi=False):
+    require(not gsi or route,"menu 18 requiere 17")
     require(not route or segment,"menu 17 requiere 14")
     require(not segment or active,"menu 14 requiere 10")
     require(not active or revoke,"menu 10 requiere 09")
@@ -97,22 +108,24 @@ def expected(branch=False,owner=False,revoke=False,active=False,segment=False,ro
         data[SEGMENT_ELF] = SEGMENT_PIN
     if route:
         data[ROUTE_ELF] = ROUTE_PIN
+    if gsi:
+        data[GSI_ELF] = GSI_PIN
     data[CONF] = sha256(MENU_CONFIG.read_bytes()+OPTION+(BRANCH_OPTION if branch else b"")
                         +(OWNER_OPTION if owner else b"")+(REVOKE_OPTION if revoke else b"")
                         +(ACTIVE_OPTION if active else b"")+(SEGMENT_OPTION if segment else b"")
-                        +(ROUTE_OPTION if route else b""))
+                        +(ROUTE_OPTION if route else b"")+(GSI_OPTION if gsi else b""))
     return data
 
 
-def check_package(content,branch=False,owner=False,revoke=False,active=False,segment=False,route=False):
-    require({k:sha256(v) for k,v in content.items()}==expected(branch,owner,revoke,active,segment,route),"archivos de menu")
+def check_package(content,branch=False,owner=False,revoke=False,active=False,segment=False,route=False,gsi=False):
+    require({k:sha256(v) for k,v in content.items()}==expected(branch,owner,revoke,active,segment,route,gsi),"archivos de menu")
 
 
-def check_media(root,branch=False,owner=False,revoke=False,active=False,segment=False,route=False):
+def check_media(root,branch=False,owner=False,revoke=False,active=False,segment=False,route=False,gsi=False):
     root = root.resolve(strict=True)
     for path in (*SHADOW_CONFIGS,"limine.conf"):
         require(not (root/path).exists(),"otra configuracion "+path)
-    for path,wanted in expected(branch,owner,revoke,active,segment,route).items():
+    for path,wanted in expected(branch,owner,revoke,active,segment,route,gsi).items():
         p = root/path
         require(p.resolve().is_relative_to(root) and p.is_file() and sha256(p.read_bytes())==wanted,
                 "archivo distinto "+path)

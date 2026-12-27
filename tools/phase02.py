@@ -3,6 +3,7 @@ import argparse
 import json
 from copy import deepcopy
 
+from tools.amd import metal17
 from tools.amd.amd_bench import host_check, physical
 from tools.amd.ryzen_inventory import capture, review as inventory
 from tools.closure import check_host, read
@@ -119,6 +120,7 @@ def assess(live=False,live_host=False):
     reference = read("topology-gate")["reference"]
     inputs = [active,segment,lab,branch,host,reference]
     sources = evidence(manifest,*inputs)
+    sources["route17_metal"] = metal17.audit(read("metal-86baba7"),manifest,board)
     sources["route_lab"] = route_evidence(read("route02"),lab)
     closure = read("closure")
     gates = ["madt_single_bsp","pci_group"]

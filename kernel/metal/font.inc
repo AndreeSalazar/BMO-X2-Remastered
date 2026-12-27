@@ -10,7 +10,11 @@ panel:
     db ' USB B  /  SONDA SIN DMA        '
 %endif
 %else
+%ifdef GSI18
+    db ' SONDA 18 / GSI 39 / HEX        '
+%else
     db ' DIAGNOSTICO  /  HEX            '
+%endif
 %endif
     db ' FASE PERFIL -------- --------  '
     db ' EFR LO HI   -------- --------  '

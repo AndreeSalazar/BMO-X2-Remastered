@@ -116,6 +116,28 @@
       ]
     },
     "confirmed_intx": null,
+    "route17_metal": {
+      "state": "metal",
+      "elf": "efe9543d4f007852c883c8270c3a580b4b05cb918854cba0407d8196c768d5e8",
+      "photo_sha256": "baaaad149ae19b25df906c1330392e14bc58cd3499e3c8b4866b1ea9b7dc224e",
+      "private_page_ack": 12,
+      "group": 283,
+      "inherited_bme": 264,
+      "acs_unverified": 283,
+      "xhci_pin": 3,
+      "xhci_line": 255,
+      "bridge_pin": 1,
+      "bridge_line": 255,
+      "gsi_candidate": 39,
+      "ioapic": 14,
+      "index": 15,
+      "selectors": [
+        46,
+        47
+      ],
+      "confirmed_intx": null,
+      "permissions": []
+    },
     "route_lab": {
       "state": "qemu",
       "elf": "62484e0536a3c5eecccae67d4e472187d36678640adf9460cf802f54f38ee696",

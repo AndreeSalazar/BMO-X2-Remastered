@@ -4,10 +4,23 @@ import json
 import unittest
 
 from tools.amd import route_menu, retire_media
+from tools.metal import gsi18, gsi_menu
 from tools.platform.platform_contract import ROOT
 
 
 class Route17(unittest.TestCase):
+    def test_followup_menu(self):
+        report = json.loads(gsi_menu.REPORT.read_bytes())
+        normal = json.loads(gsi18.REPORT.read_bytes())["cases"]["normal"]
+        gsi_menu.validate(report,normal)
+        old,new = self.report["files"],report["files"]
+        self.assertEqual(set(new)-set(old),{retire_media.GSI_ELF})
+        self.assertEqual([k for k in old if old[k]!=new[k]],[retire_media.CONF])
+        for change in (dict(state="metal"),dict(permissions=["dma"]),dict(delivery_verified=True),
+                       dict(files=old),dict(menu=self.report["menu"]),dict(board=self.board)):
+            with self.assertRaises(ValueError):
+                gsi_menu.validate(dict(report,**change),normal)
+
     def setUp(self):
         self.report = json.loads(route_menu.REPORT.read_bytes())
         self.samples = json.loads((ROOT/"Reports/ryzen-route.json").read_bytes())["cases"]

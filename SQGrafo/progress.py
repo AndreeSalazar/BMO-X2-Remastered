@@ -53,6 +53,9 @@ def snapshot(lane,read,archived_version=None):
     probe = lane=="0.2" and archived_version not in ("0.2.1","0.2.2","0.2.3")
     if probe:
         names += ("ryzen-route","ryzen-route-menu")
+    gsi = probe and archived_version!="0.2.4"
+    if gsi:
+        names += ("metal-86baba7","gsi18","gsi18-menu")
     manifest = json.loads(read("kernel/manifest.json"))
     release = json.loads(read("Reports/closure.json"))
     driver = json.loads(read(CONTRACTS[2]))
@@ -75,16 +78,31 @@ def snapshot(lane,read,archived_version=None):
             require(digest(read(path))==expected,"Fuente modificada en "+name+" "+path)
         images[name] = dict(elf=pin["image_sha256"],sites=pin["sites_sha256"],
                             reader=pin["clients"]["reader"]["sha256"])
-    if probe:
-        pin = manifest["ryzen_route"]
-        require(digest(read(pin["sites"]))==pin["sites_sha256"],"Contrato de sonda 17")
+    diagnostics = ["ryzen_route"] if probe else []
+    if gsi:
+        diagnostics.append("gsi18")
+    for name in diagnostics:
+        pin = manifest[name]
+        require(digest(read(pin["sites"]))==pin["sites_sha256"],"Contrato de "+name)
         for path,expected in pin["dependencies"].items():
-            require(digest(read(path))==expected,"Fuente modificada en sonda 17 "+path)
-        images["ryzen_route"] = dict(elf=pin["sha256"],sites=pin["sites_sha256"])
+            require(digest(read(path))==expected,"Fuente modificada en "+name+" "+path)
+        images[name] = dict(elf=pin["sha256"],sites=pin["sites_sha256"])
     reports = {}
     for name in names:
         data = read("Reports/"+name+".json")
         row = json.loads(data)
+        if name=="metal-86baba7":
+            require(row["state"]=="metal" and row["profile"]=="ryzen_route"
+                    and row["files_checked_after_boot"]["EFI/BMO-X2/route17.elf"]==images["ryzen_route"]["elf"]
+                    and row["photo"]=="metal-86baba7.png" and row["permissions"]==[]
+                    and row["delivery_verified"] is False and row["frozen"] is False
+                    and hashlib.sha256(read("Reports/"+row["photo"])).hexdigest()==row["photo_sha256"],
+                    "Evidencia de sonda 17")
+        if name in ("gsi18","gsi18-menu"):
+            key = "entry.elf" if name=="gsi18" else "EFI/BMO-X2/gsi18.elf"
+            require(row["files"][key]==images["gsi18"]["elf"] and row["state"]=="qemu"
+                    and row["physical_boot_verified"] is False and row["delivery_verified"] is False
+                    and row["permissions"]==[],"Identidad o alcance de sonda 18")
         if name in ("ryzen-route","ryzen-route-menu"):
             key = "entry.elf" if name=="ryzen-route" else "EFI/BMO-X2/route17.elf"
             require(row["files"][key]==images["ryzen_route"]["elf"] and row["state"]=="qemu"

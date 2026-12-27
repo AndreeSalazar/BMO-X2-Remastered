@@ -20,6 +20,12 @@ def media(root):
                   else root/path)==wanted for path,wanted in menu.items()):
         return "Menu PAUSE / REPOSO. El menu no selecciona entry.elf."
     from tools.amd.retire_media import check_media
+    if (active/"gsi18.elf").exists():
+        try:
+            check_media(root,branch=True,owner=True,revoke=True,active=True,segment=True,route=True,gsi=True)
+        except (ValueError,OSError):
+            return "Menu 18 incompleto o distinto. No arrancar la sonda."
+        return "Opcion 10 manual SONDA 18. GSI 39 candidato, sin entrega de IRQ ni DMA."
     if (active/"route17.elf").exists():
         try:
             check_media(root,branch=True,owner=True,revoke=True,active=True,segment=True,route=True)
@@ -86,6 +92,9 @@ def main():
     if args.live_host:
         print("HOST MADT, CPUID, PCI y rutas ACPI coinciden con el inventario.")
     sources = phase["sources"]
+    metal17 = sources["route17_metal"]
+    print("Metal 17. Doce bajas privadas, pin",metal17["xhci_pin"],"GSI candidato",metal17["gsi_candidate"],
+          "IOAPIC",metal17["ioapic"],"indice",metal17["index"],"sin entrega comprobada.")
     print("Ryzen GP13, candidatos INTx",sources["host_route_candidates"]["pin_abcd"],
           "confirmado",sources["confirmed_intx"])
     print("Q35 usb16, linea directa",sources["route_lab"]["direct_line"],

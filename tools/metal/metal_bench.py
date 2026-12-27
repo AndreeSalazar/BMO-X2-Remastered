@@ -120,7 +120,7 @@ def observe(m,case,proc,image,labels,status):
     return result
 
 
-def verify(name,row,status,image):
+def verify(name,row,status,image,*,sampled=False):
     require(row["debug"]==status and row["sha256"]==sha256(image) and row["amdvi_writes"]==0,"perfil "+name)
     require(row["efr_read"]==(status in "579"),"lectura EFR "+name)
     if status=="F":
@@ -134,7 +134,7 @@ def verify(name,row,status,image):
                 "grupo, pin o ruta "+name)
     if status=="3":
         require(not any(values[2:]),"datos despues del rechazo")
-    if status=="7":
+    if status=="7" and not sampled:
         require(not any(values[26:]),"ruta publicada sin indice")
 
 

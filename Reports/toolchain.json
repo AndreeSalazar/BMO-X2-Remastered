@@ -87,6 +87,8 @@
     "usb13": "tools.input.usb13",
     "usb15": "tools.input.usb15",
     "usb16": "tools.input.usb16",
+    "gsi18": "tools.metal.gsi18",
+    "gsi_menu": "tools.metal.gsi_menu",
     "metal_bench": "tools.metal.metal_bench",
     "metal_host": "tools.metal.metal_host",
     "metal_status": "tools.metal.metal_status",
@@ -272,6 +274,10 @@
       "tools.input.input_bench",
       "tools.platform.platform_contract"
     ],
+    "tools.amd.metal17": [
+      "tools.amd.retire_media",
+      "tools.platform.platform_contract"
+    ],
     "tools.amd.pair_bench": [
       "tools.amd.master_bench",
       "tools.amd.pair_contract",
@@ -450,6 +456,8 @@
     "tools.amd.test_route17": [
       "tools.amd.retire_media",
       "tools.amd.route_menu",
+      "tools.metal.gsi18",
+      "tools.metal.gsi_menu",
       "tools.platform.platform_contract"
     ],
     "tools.amd.test_ryzen": [
@@ -1030,6 +1038,20 @@
       "tools.core.domain_contract",
       "tools.core.resources"
     ],
+    "tools.metal.gsi18": [
+      "tools.input.input_bench",
+      "tools.input.input_inventory",
+      "tools.metal.metal_bench",
+      "tools.metal.metal_contract",
+      "tools.platform.platform_contract"
+    ],
+    "tools.metal.gsi_menu": [
+      "tools.amd.master_menu",
+      "tools.amd.retire_media",
+      "tools.amd.route_menu",
+      "tools.metal.gsi18",
+      "tools.platform.platform_contract"
+    ],
     "tools.metal.metal_bench": [
       "tools.core.resources",
       "tools.input.input_bench",
@@ -1105,6 +1127,7 @@
     ],
     "tools.phase02": [
       "tools.amd.amd_bench",
+      "tools.amd.metal17",
       "tools.amd.ryzen_inventory",
       "tools.closure",
       "tools.core.core_lock",
@@ -1689,6 +1712,24 @@
       "kernel/manifest.json",
       "Reports/route02.json"
     ],
+    "tools.amd.metal17": [
+      "kernel/manifest.json",
+      "Reports/metal-86baba7.json",
+      "Reports/metal-86baba7.png",
+      "Reports/ryzen-host.json"
+    ],
+    "tools.metal.gsi18": [
+      "kernel/manifest.json",
+      "kernel/metal/gsi18-sites.json",
+      "kernel/metal/irq.inc",
+      "kernel/metal/font.inc",
+      "Reports/gsi18.json",
+      "Reports/gsi18.png"
+    ],
+    "tools.metal.gsi_menu": [
+      "Reports/gsi18-menu.json",
+      "Reports/gsi18.json"
+    ],
     "tools.amd.route17": [
       "kernel/manifest.json",
       "kernel/boot/ryzen_route.conf",
@@ -1703,7 +1744,9 @@
     ],
     "tools.amd.test_route17": [
       "Reports/ryzen-route-menu.json",
-      "Reports/ryzen-route.json"
+      "Reports/ryzen-route.json",
+      "Reports/gsi18-menu.json",
+      "Reports/gsi18.json"
     ],
     "tools.metal.metal_status": [
       "kernel/manifest.json",
@@ -1836,6 +1879,7 @@
     "tools.doom.test_doom_audio_recovery",
     "tools.amd.active_contract",
     "tools.amd.retire_media",
+    "tools.amd.metal17",
     "tools.input.input_bench",
     "tools.amd.amd_bench",
     "tools.amd.audio_delegate",
@@ -1855,6 +1899,7 @@
     "tools.doom.doom_ac97_queue",
     "tools.desktop.live_bench",
     "tools.desktop.apps_qemu",
+    "tools.metal.gsi18",
     "tools.amd.parked_bench",
     "tools.closure",
     "tools.metal.usb_b_controls",
@@ -1920,10 +1965,11 @@
     "tools.amd.test_topology_gate",
     "tools.amd.frame_bands_smp",
     "tools.doom.doom_ac97_stress",
-    "tools.amd.test_route17",
+    "tools.metal.gsi_menu",
     "tools.input.test_usb12",
     "tools.input.usb13",
     "tools.doom.doom_ac97_stress_test",
+    "tools.amd.test_route17",
     "tools.core.core_guard",
     "tools.input.test_usb13",
     "tools.core.core_retire",
@@ -2343,6 +2389,29 @@
       "elf_sha256": "f48885fbe5f1ca6554bb744c5a4ce73507e26f96f6746c048e1ea3a5e0bf7e73",
       "reports": [
         "Reports/ryzen.json"
+      ]
+    },
+    "gsi18": {
+      "sources": [
+        "kernel/boot/limine.conf",
+        "kernel/entry/limine.inc",
+        "kernel/entry/requests.inc",
+        "kernel/metal/acpi.inc",
+        "kernel/metal/boot.asm",
+        "kernel/metal/boot.ld",
+        "kernel/metal/branch.inc",
+        "kernel/metal/devices.inc",
+        "kernel/metal/display.inc",
+        "kernel/metal/font.inc",
+        "kernel/metal/irq.inc",
+        "kernel/metal/paging.inc",
+        "kernel/metal/profiles.inc",
+        "kernel/metal/prt.inc"
+      ],
+      "sites": "kernel/metal/gsi18-sites.json",
+      "elf_sha256": "3d2ae7376979637cea635af6298648c4b2a921f964e56bc68ac534062e97ea24",
+      "reports": [
+        "Reports/gsi18.json"
       ]
     },
     "metal_probe": {
@@ -3317,6 +3386,10 @@
     ],
     [
       "route_menu",
+      "--review"
+    ],
+    [
+      "gsi_menu",
       "--review"
     ],
     [

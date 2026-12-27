@@ -43,11 +43,14 @@ AP_CONFIG = "kernel/boot/ryzen_ap.conf"
 IPI_CONFIG = "kernel/boot/ryzen_ipi.conf"
 
 
-def assemble(folder, usb_b=False, fence=False, survey=False, ap=False, ipi=False, retire=False, branch=False, owner=False, revoke=False, active=False, segment=False, route=False):
+def assemble(folder, usb_b=False, fence=False, survey=False, ap=False, ipi=False, retire=False, branch=False, owner=False, revoke=False, active=False, segment=False, route=False, gsi=False):
     folder.mkdir(parents=True)
     obj = folder/"kernel.o"
     ld = "kernel/usb_b/boot.ld" if usb_b else LD
     options = ["-DUSB_B=1"] if usb_b else []
+    if gsi:
+        require(not any((usb_b,fence,survey,ap,ipi,retire,branch,owner,revoke,active,segment,route)),"perfil 18")
+        options.append("-DGSI18=1")
     if segment:
         require(usb_b and not any((fence,survey,ap,ipi,retire,branch,owner,revoke,active)),"perfil 14")
         options.append("-DSEGMENT14=1")
@@ -200,6 +203,11 @@ def analyze(image, labels, hashes, usb_b=False, fence=False):
     end = (frame+int(usb_b))*PAGE
     site_file = "kernel/usb_b/sites.json" if usb_b else SITES
     report = "Reports/usb-b.json" if usb_b else REPORT
+    gsi = "read_routes.recheck" in labels
+    if gsi:
+        require(not usb_b and not fence,"perfil 18")
+        site_file = "kernel/metal/gsi18-sites.json"
+        report = "Reports/gsi18.json"
     if fence:
         site_file = "kernel/quarantine/sites.json"
         report = "Reports/quarantine.json"
@@ -265,6 +273,20 @@ def analyze(image, labels, hashes, usb_b=False, fence=False):
     io = [i.op_str for i in ops if i.mnemonic=="mov" and i.operands[0].type==cs.CS_OP_MEM
           and i.operands[0].mem.base==cs.x86.X86_REG_RBX]
     expected_io = ["dword ptr [rbx], "+v for v in ("0","1","edx","ecx","ecx","ecx","edx")]
+    if gsi:
+        expected_io.extend("dword ptr [rbx], "+v for v in ("ecx","ecx","ecx","edx"))
+        for op in ops:
+            if not labels["read_routes.recheck"]<=op.address<labels["finish"]:
+                continue
+            if op.mnemonic=="call":
+                require(op.operands[0].imm in (labels["map_read"],labels["map_page"]),"ventana 18")
+            for arg in op.operands:
+                if arg.type==cs.CS_OP_MEM and arg.access&cs.CS_AC_WRITE:
+                    require(op.mnemonic=="mov" and not arg.mem.index and (
+                        (arg.mem.base==cs.x86.X86_REG_RBX and not arg.mem.disp and arg.size==4
+                         and op.address>=labels["read_routes.select"]) or
+                        (arg.mem.base==cs.x86.X86_REG_RIP and op.address+op.size+op.disp==labels["stage"]
+                         and arg.size==1)),"escritura fuera de selector o fase")
     if fence:
         # No autorizar ni siquiera una escritura PCI de otro ancho o
         # un cambio del destino a los registros Status adyacentes.
@@ -306,6 +328,8 @@ def analyze(image, labels, hashes, usb_b=False, fence=False):
         require(a in starts and 0<b-a<=(512 if a==0 else 2048),"modulo "+name)
         if usb_b and name=="read_routes":
             negative = "usb_b_bad_index"
+        if gsi and name=="read_routes":
+            purpose,negative = "Releer pin, indice y ambas mitades de RTE enmascarada","changed_low"
         if fence:
             negative = {"wrong_efr":"usb_b_fence_unmarked","shared_group":"usb_b_fence_missing",
                         "usb_b_bad_index":"usb_b_fence_bad_index","usb_b_extra":"usb_b_fence_extra"}.get(negative,negative)
