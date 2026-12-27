@@ -85,3 +85,8 @@ un dominio fisico porque la cola sombra haya quedado vacia.
    del navegador. Youtube requiere todo eso y medios; no se promete
    compatibilidad antes de probarlo. Brave en HOST accediendo a BMO
    no equivale a Brave ejecutandose dentro de BMO.
+
+## Avance posterior: tarjeta activa
+El [banco vivo Q35](LIVE.md) si transmite y recibe ARP por VirtIO real
+con AMD-Vi. Se mantiene separado de este contrato sombra. No es
+Internet, no es Brave dentro de BMO, no es una instalacion METAL.

@@ -108,6 +108,7 @@
     "red_guest": "tools.network.red_guest",
     "red_tcp_guest": "tools.network.red_tcp_guest",
     "red_virtio_guest": "tools.network.red_virtio_guest",
+    "red_virtio_live": "tools.network.red_virtio_live",
     "phase02": "tools.phase02",
     "phase03": "tools.phase03",
     "cabina_hw": "tools.platform.cabina_hw",
@@ -1218,6 +1219,10 @@
       "tools.network.red_tcp_guest",
       "tools.platform.platform_contract"
     ],
+    "tools.network.red_virtio_live": [
+      "tools.network.red_guest",
+      "tools.platform.platform_contract"
+    ],
     "tools.phase02": [
       "tools.amd.amd_bench",
       "tools.amd.metal17",
@@ -2089,6 +2094,7 @@
     "tools.desktop.apps_qemu",
     "tools.metal.gsi18",
     "tools.network.red_tcp_guest",
+    "tools.network.red_virtio_live",
     "tools.amd.parked_bench",
     "tools.closure",
     "tools.metal.usb_b_controls",
