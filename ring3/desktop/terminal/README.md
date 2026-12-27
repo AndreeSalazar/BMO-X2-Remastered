@@ -21,3 +21,10 @@ por USB QMP y captura real de 800x600. Reports/redz-terminal-live.json
 registra recibos, hashes y presupuestos; coteja el indicador de politica
 y las rayas de los comandos ejecutados en los pixeles de cada captura. No es evidencia de metal
 ni de conexion a YouTube. No se instala automaticamente.
+
+Referencias visuales: perfiles de Terminal de macOS
+(https://support.apple.com/guide/terminal/profiles-change-terminal-windows-trml107/mac)
+y marcas de comandos de iTerm2
+(https://iterm2.com/documentation-shell-integration.html).
+El titulo centrado y marcas de resultado son propios de BMO, no dependen
+de macOS, iTerm2 ni de un shell POSIX. Se cotejan los pixeles de las marcas.

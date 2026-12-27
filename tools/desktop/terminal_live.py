@@ -46,6 +46,9 @@ def check(m, case, labels):
             for i in range(3):
                 expected=(50,54,61) if i<completed else (16,18,22)
                 require(rgb.getpixel((500,220+70*i))==expected,"command divider")
+                mark=((241,197,117) if i==0 else (243,119,139)) if i<completed else (16,18,22)
+                if i!=completed:
+                    require(rgb.getpixel((17,164+70*i))==mark,"command status mark")
             require(rgb.getpixel((17,160+70*completed))==(92,221,237),"active prompt")
         print(name,flush=True)
     initial=stable()

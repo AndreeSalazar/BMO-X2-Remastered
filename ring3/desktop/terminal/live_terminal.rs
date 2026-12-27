@@ -156,7 +156,8 @@ fn draw(field: &Field, h: &History, rx: u64, focus: bool, status: u8, rows: (usi
         span(0, 800, BASE);
         rect(y, 0, 34, 0, 800, TITLE);
         rect(y, 0, 34, 0, 3, CYAN);
-        text(y, 10, 28, b">_  Terminal", INK);
+        text(y, 10, 28, b">_ BMO", MUTED);
+        text(y, 10, 364, b"Terminal", INK);
         rect(y, 13, 21, 604, 612, if status == 2 { GOLD } else { RED });
         text(y, 10, 624, b"Ring 3 / REDZ", MUTED);
         rect(y, 34, 35, 0, 800, RULE);
@@ -178,6 +179,7 @@ fn draw(field: &Field, h: &History, rx: u64, focus: bool, status: u8, rows: (usi
                 INK,
             );
             let (s, c) = result(l.result);
+            rect(y, top + 4, top + 10, 16, 20, c);
             text(y, top + 37, 46, s, c);
             rect(y, top + 60, top + 61, 28, 772, RULE);
         }
