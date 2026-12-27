@@ -60,6 +60,10 @@ coverage and observed authorized DMA plus verified drain and invalidation.
 - [tools/](tools/) contains host builds and test commands;
   [Reports/](Reports/) contains their evidence and [Doc/](Doc/) the design notes.
 
+**Planned network architecture:** [RED MAESTRO](Doc/Ring3/RED-MAESTRO.md)
+separates transport, HTTP, policy, coordination and hardware authority.
+Design only; no live network service or change to integrated CORE.
+
 ## Start here: Ring 3 on QEMU
 
 ```powershell

@@ -81,6 +81,7 @@ primer BMO-X2 son antecedentes externos al proyecto.
 
 ## Servicios, HOST y escritorio
 
+- [RED MAESTRO: red y ciberseguridad por diseno (propuesta)](Ring3/RED-MAESTRO.md)
 - [Cabina: grabadora y tablero separados](Ring3/CABINA.md)
 
 - [Aplicaciones Rust, superficies y handles revocables](Ring3/APLICACIONES.md)

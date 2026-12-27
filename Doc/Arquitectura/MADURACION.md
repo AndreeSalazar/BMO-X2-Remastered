@@ -110,6 +110,10 @@ a la congelacion de Ring 0. Cada entrega necesita pruebas propias.
 | 0.8 | Validar audio, red y aceleracion por separado en Ring 3 | Retirar un recurso bajo carga |
 | 0.9 | Repetir sesiones largas con identidad de imagen estable | Detectar una fuga o una degradacion entre ejecuciones |
 
+La [propuesta RED MAESTRO](../Ring3/RED-MAESTRO.md) define una ruta de red
+en Ring 3, con banco HOST sin sockets y etapas QEMU/METAL independientes.
+No modifica los requisitos del cierre integrado ni autoriza DMA fisico.
+
 ## DOOM como prueba de integracion
 
 [El primer juego](../Ring3/PRIMER-JUEGO.md) exige colaboracion entre

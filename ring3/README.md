@@ -6,6 +6,7 @@
 | [input](input) | Puerta comun de WAIT e INVOKE y extremos de entrada | [IPC](../Doc/Ring3/IPC.md) |
 | [drivers](drivers) | xHCI y decodificacion HID. Sin acceso general al equipo | [Informe integrado](../Reports/closure.json) |
 | [services](services) | Coordinacion MASTER, mensajes y recuperacion | [Residente](../Doc/Ring3/RESIDENTE.md) |
+| [network](network) | RED MAESTRO, propuesta de red Ring 3 | [Diseno](../Doc/Ring3/RED-MAESTRO.md); sin implementacion |
 | [desktop](desktop) | Compositor en memoria y cliente de transporte independiente | [Escritorio](../Doc/Ring3/ESCRITORIO.md) |
 
 ## Que puede ejecutarse hoy
