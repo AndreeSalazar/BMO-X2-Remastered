@@ -7,6 +7,17 @@ name = "bmo-pci-group"
 version = "0.1.0"
 
 [[package]]
+name = "bmo-red-http"
+version = "0.1.0"
+dependencies = [
+ "bmo-redz",
+]
+
+[[package]]
+name = "bmo-redz"
+version = "0.1.0"
+
+[[package]]
 name = "bmo-ring3-audio"
 version = "0.1.0"
 

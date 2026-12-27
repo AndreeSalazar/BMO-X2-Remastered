@@ -49,6 +49,10 @@ No suponer aislamiento de procesos cuando el primer banco sea HOST.
 
 ## 3. HTTP y el puente propio
 
+El [codec Rust + REDZ](../../ring3/network/http/README.md) existe como
+RED-0 parcial HOST. HTTP/1.1 origin-form y framing HTTP/2/3 se prueban
+por separado; sin conexiones reales, TLS, HPACK ni QPACK completos.
+
 HTTP/1.1 separa linea inicial, cabeceras, linea vacia y cuerpo opcional.
 Una solicitud no es un paquete Ethernet, ni un segmento TCP; puede llegar
 fragmentada o junto con otras. El parser conserva estado parcial, delimita

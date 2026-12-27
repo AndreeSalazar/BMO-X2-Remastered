@@ -62,7 +62,8 @@ coverage and observed authorized DMA plus verified drain and invalidation.
 
 **Planned network architecture:** [RED MAESTRO](Doc/Ring3/RED-MAESTRO.md)
 separates transport, HTTP, policy, coordination and hardware authority.
-Design only; no live network service or change to integrated CORE.
+Partial HOST codecs and policy only; no live network service or change
+to integrated CORE. See [Rust HTTP and REDZ](ring3/network/http/README.md).
 [REDZ](REDZ/README.md) is BMO's own declarative policy language: Rust
 compiler, bounded verifier and local Rust bridge tested on HOST.
 

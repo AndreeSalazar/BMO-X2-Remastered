@@ -1,0 +1,44 @@
+{
+  "state": "host",
+  "version": "0.1.0",
+  "coverage": {
+    "http1": "strict origin complete-message profile",
+    "http2": "frame-local validation only",
+    "http3": "frame and settings/control boundaries only",
+    "redz": "local admission before parser, route and body bounds"
+  },
+  "tests": {
+    "http1": 14,
+    "frames": 7,
+    "redz": 7,
+    "workspace": 63,
+    "redz_separate": 24,
+    "synthetic_vectors": 8192
+  },
+  "clippy": "clean",
+  "baremetal_library": {
+    "target": "x86_64-unknown-none",
+    "sha256": "00e047a31bf7b38f46482e9e4f0c4e6babd382e7239e6f1d9ea7a6fda7fb353a",
+    "bytes": 194164,
+    "executed": false
+  },
+  "ring0_bytes_added": 0,
+  "network_opened": false,
+  "physical": false,
+  "redz_commit": "cfd6abb",
+  "sources": {
+    "ring3/network/http/Cargo.toml": "6b08c51cd4671b743a13b32dbdfe67124270679bdfa0cc7e19406c710c7276cd",
+    "ring3/network/http/README.md": "a8cd48cc060cde69f7e16e96d29565a593225e09f8bb255007a660c411c7c7a7",
+    "ring3/network/http/src/h1/write.rs": "5dd018a1b150cefa883e21a303e7fc11f8488fa1ce15fb18ab3ed81374475cc6",
+    "ring3/network/http/src/h1.rs": "393ee7e76dc3852eae03863877a0e2c41be7d5fb3d6d5af8d67748f9d04604f9",
+    "ring3/network/http/src/h2.rs": "9ff66b1f715e1fee2625daa69c10625fadb87448f7063cd36086f5c8fbf254b2",
+    "ring3/network/http/src/h3.rs": "97bca51fad6a80730ac253d5e389dde0930c76c40811541d94d40e2b707dd43d",
+    "ring3/network/http/src/lib.rs": "01524f5810d358c2196379530b72e5d8144df21f8d8de858bb06ff98bbdbfe94",
+    "ring3/network/http/src/redz.rs": "282c06dfd7f20323d95751b2f7235ab968328604727abdd6662be845ab863b43",
+    "ring3/network/http/tests/frames.rs": "7d75d98af801a7ac2fa200cf45a3d45be7e63fb7b9ab49ef052c38c15e653053",
+    "ring3/network/http/tests/h1.rs": "8d225b06c53604b7a487e034e7e9098932a8ed3f3d48b39605f9f00451a0a7d5",
+    "ring3/network/http/tests/redz.rs": "58b47fb78b954175e023b5288e7fba54b6c9e8f4ae4ec7398f1addd512ad7d80",
+    "ring3/Cargo.toml": "88864ac7caf326f2662d1a94dc7995a990fbdbd9ec451b6e91f3e057c1be2c69",
+    "ring3/Cargo.lock": "c47dd04e3bd005898f61528b9da8ae1ffb323fbe432eaf11200dfc7de6789a8f"
+  }
+}
