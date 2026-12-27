@@ -22,6 +22,7 @@ Estos numeros identifican resultados de trabajo y no conceden permisos.
 | #011 | 0.3.3 | HOST | fa80498077 | [Sonda 19](../Metal/SONDA-19.md) de reserva externa en QEMU: nueve casos y menu 11 sin programar DMA |
 | #012 | 0.3.4 | HOST | e38d11e886 | [Sonda 19 en metal](../../Reports/metal-c47a325.json): 2 MiB externos, 65536 DTE, sin autoridad DMA |
 | #013 | 0.2.8 | QEMU | 8c9532d0c7 | [Politica de grupo Rust](GRUPO-PCI-02.md): funcion protegida, dos arranques y rechazo de propiedad parcial |
+| #014 | 0.2.9 | QEMU | 4c44490f71 | [Sonda 20](../Metal/SONDA-20.md): Rust CPL3 en AP1/AP2, doce bajas; nueve casos, menu 12 |
 
 La base y usb16 tienen ELF distintos. Las cinco pruebas de #002, los
 25 arranques de #004 y las tres capturas de #005 usan el mismo ELF de
