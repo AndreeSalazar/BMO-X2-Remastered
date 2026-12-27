@@ -1,0 +1,105 @@
+"""Real BMO CPL3 Grafito shell capture, offline Q35, no DRM/KMS."""
+import io,json,re,struct,tempfile,time,shutil
+from pathlib import Path
+from PIL import Image,ImageDraw,ImageFont
+from tools.input.text_fonts import SOURCES,source
+from tools.input.input_contract import assemble,analyze,dependencies
+from tools.input.input_bench import boot,configure
+from tools.desktop.refresh import unchanged_kernel
+from tools.platform.platform_contract import ROOT,H,PAGE,require,sha256
+LABELS=("GRAFITO","BMO-X2","RING 3",*(f"{i:02}" for i in range(1,10)),"Controles","Inicio","Espacios","Control","Sistema","Grafito para BMO","Escritorio nativo","Pantalla","GPU","Red","Entrada","VGA Q35","Sin Vulkan","REDZ 0.5.1 / sin red","Teclado y raton","Terminal BMO","Perfil separado","Compositor","CPL3 / VGA")
+def atlas(folder):
+    raw=source(*SOURCES[2],False)
+    font=ImageFont.truetype(io.BytesIO(raw),16)
+    chars=sorted(set("".join(LABELS)));data=bytearray();records=[]
+    for c in chars:
+        width=round(font.getlength(c))
+        require(0<width<=16,"glyph width")
+        raster=Image.new("L",(width,16))
+        ImageDraw.Draw(raster).text((0,13),c,font=font,fill=255,anchor="ls")
+        values=[min(3,(v+42)//85) for v in raster.get_flattened_data()]
+        top=min((i//width for i,v in enumerate(values) if v),default=0)
+        end=max((i//width+1 for i,v in enumerate(values) if v),default=0)
+        require(len(data)<4096,"atlas offset")
+        records.append(len(data)|width<<12|top<<17|end<<21)
+        pitch=(width+3)//4
+        for y in range(top,end):
+            row=values[y*width:(y+1)*width]
+            data.extend(sum(v<<(i*2) for i,v in enumerate(row)).to_bytes(pitch,"little"))
+    letters=[];ends=[0];widths=[]
+    for label in LABELS:
+        letters.extend(chars.index(c) for c in label);ends.append(len(letters));widths.append(sum(round(font.getlength(c)) for c in label))
+    out=folder/"grafito-font.rs"
+    out.write_text(f"const GLYPHS: &[u32] = &{records};\nconst DATA: &[u8] = &{list(data)};\nconst LETTERS: &[u8] = &{letters};\nconst ENDS: &[u16] = &{ends};\nconst WIDTHS: &[u16] = &{widths};\n","ascii")
+    (folder/"OFL-IBM.txt").write_bytes(source(*SOURCES[3],False))
+    return out
+def check(m,case,labels):
+    def regs():return m.command("human-monitor-command",**{"command-line":"info registers"})
+    base=int(re.search(r"CR3=([0-9A-Fa-f]+)",regs())[1],16)-5*PAGE
+    require(0<base and base%PAGE==0 and base+23*PAGE<=128*1024*1024,"base")
+    count=3
+    def stable():
+        end=time.monotonic()+15
+        while time.monotonic()<end:
+            r=regs()
+            if f'RIP={H+labels["device_resume"]:016x}' in r:
+                m.command("pmemsave",val=base+20*PAGE,size=64,filename="state.bin")
+                words=struct.unpack("<8Q",(case/"state.bin").read_bytes())
+                if words[0]==count:return words
+                require(words[0]<=count,"extra input")
+            time.sleep(.01)
+        raise ValueError(f"missing event {count}")
+    def press(key):
+        nonlocal count
+        for down in (True,False):
+            m.command("input-send-event",events=[dict(type="key",data=dict(key=dict(type="qcode",data=key),down=down))])
+            count+=1
+            s=stable()
+        return s
+    def snap(name,s,page,panel):
+        require(s[2]&0xffff==(panel<<8)|page,"state")
+        m.command("screendump",filename=name,format="png")
+        with Image.open(case/name) as im:
+            require(im.size==(800,600),"screen")
+            require(im.convert("RGB").getpixel((400,47))==(52,64,83),"top rim")
+        print(name,flush=True)
+    a=stable();snap("grafito-bmo-desktop.png",a,0,0)
+    b=press("f3");snap("grafito-bmo-control.png",b,0,2)
+    c=press("f2");snap("grafito-bmo-spaces.png",c,0,1)
+    # Actual USB mouse click in the center workspace tile selects 05.
+    for down in (True,False):
+        m.command("input-send-event",events=[dict(type="btn",data=dict(button="left",down=down))])
+        count+=1
+        selected=stable()
+    require(selected[2]&0xffff==4,"workspace grid click")
+    d=press("3");snap("grafito-bmo-workspace3.png",d,2,0)
+    e=press("f4");snap("grafito-bmo-system.png",e,2,3)
+    require(all(x[4]==600 for x in (a,b,c,selected,d,e)),"initial/full panel repaint")
+    m.command("input-send-event",events=[dict(type="rel",data=dict(axis="x",value=30)),dict(type="rel",data=dict(axis="y",value=40))])
+    count+=1
+    moved=stable()
+    require(moved[3]==430|(340<<16) and moved[4]==53,"partial pointer repaint")
+    require(m.memory(H+labels["last_fault"])==0,"fault")
+    return dict(desktop=a,controls=b,spaces=c,grid_click=selected,workspace=d,system=e,pointer=moved)
+def main():
+    where=Path(tempfile.mkdtemp(prefix="grafito-shell-",dir=ROOT/"build/host"))
+    print(where,flush=True)
+    font=atlas(where)
+    witnesses=[]
+    for n in ("image","repeat"):
+        stage=where/n;stage.mkdir()
+        image,clients,labels=assemble(stage,apps=True,grafito_shell_atlas=font)
+        pin,sites=analyze(image,clients,labels,dependencies(stage))
+        unchanged_kernel(image,json.loads((ROOT/"Reports/apps-baseline.json").read_bytes()))
+        witnesses.append((image,labels))
+    require(witnesses[0]==witnesses[1],"reproducibility")
+    stack=json.loads(sites)["user"]["stack_bytes"]
+    print("reader",len(clients["reader"]),"stack",stack,flush=True)
+    evidence=boot(where/"live",image,lambda m,c,_:check(m,c,labels),configure_machine=lambda a,n,b:configure(a,n,b)+["-nic","none"])
+    captures={}
+    for p in (where/"live").glob("grafito-bmo-*.png"):
+        captures[p.name]=sha256(p.read_bytes());shutil.copy2(p,ROOT/"Reports"/p.name)
+    paths=["tools/desktop/grafito_shell.py","tools/input/input_contract.py","ring3/desktop/grafito/live.rs","ring3/desktop/grafito/scene.rs"]
+    report=dict(version="0.1.0",state="qemu",metal=False,network=False,scope="native scanline VGA, no DRM/KMS/Wayland/Vulkan",ring0_integrated_bytes_added=0,reader_bytes=len(clients["reader"]),stack_bytes=stack,image_sha256=sha256(image),atlas_sha256=sha256(font.read_bytes()),captures=captures,receipts=evidence,source_hashes={p:sha256((ROOT/p).read_bytes().replace(b"\r\n",b"\n")) for p in paths})
+    (ROOT/"Reports/grafito-bmo-shell.json").write_text(json.dumps(report,indent=2)+"\n","ascii")
+if __name__=="__main__":main()
