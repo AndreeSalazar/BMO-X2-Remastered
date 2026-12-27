@@ -115,3 +115,8 @@ El recibo se guarda en build/host por ejecucion, sin reemplazar
 evidencia. No incluir las claves de laboratorio en el repositorio;
 eliminar al terminar. El informe consolidado conserva huellas y
 metadatos, no el contenido cifrado capturado ni datos personales.
+
+## Capas de veto independientes
+[REDZ Cebolla](../../../REDZ/layers/README.md): seis limites que solo
+reducen el permiso inicial, con banco de objetos de un solo uso. Modelo
+HOST/QEMU separado; no esta instalado en este tunel todavia.

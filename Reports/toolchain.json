@@ -106,6 +106,7 @@
     "usb_b_bench": "tools.metal.usb_b_bench",
     "red_brave_host": "tools.network.red_brave_host",
     "red_guest": "tools.network.red_guest",
+    "red_onion_guest": "tools.network.red_onion_guest",
     "red_privacy_guest": "tools.network.red_privacy_guest",
     "red_tcp_guest": "tools.network.red_tcp_guest",
     "red_virtio_brave": "tools.network.red_virtio_brave",
@@ -1214,6 +1215,10 @@
       "tools.input.input_bench",
       "tools.platform.platform_contract"
     ],
+    "tools.network.red_onion_guest": [
+      "tools.network.red_guest",
+      "tools.platform.platform_contract"
+    ],
     "tools.network.red_privacy_guest": [
       "tools.network.red_guest",
       "tools.network.red_virtio_live",
@@ -2120,6 +2125,7 @@
     "tools.desktop.live_bench",
     "tools.desktop.apps_qemu",
     "tools.metal.gsi18",
+    "tools.network.red_onion_guest",
     "tools.network.red_tcp_guest",
     "tools.network.red_virtio_live",
     "tools.amd.parked_bench",
