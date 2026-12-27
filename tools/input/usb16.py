@@ -77,7 +77,9 @@ def inject(stream,key,base,labels):
     require(int(request(read)[0],16)==value,"fallo no reproducido")
 
 
-def trial(folder,image,labels,files,key,observer=None):
+def trial(folder,image,labels,files,key,observer=None,extra_pci=None):
+    require(extra_pci is None or (extra_pci in GROUP or extra_pci in ROUTES)
+            and (key in READY_FAULTS or key in PRIOR_FAULTS),"fallos combinados solo Q35")
     points = {labels[n]:n for n in ("branch15","remote_ap","remote_ap.flush","remote_ap.ack",
               "remote_close","remote_close.seal","remote_close.abort","retire_driver","channel_close",
               "dma_reopen","reset_only","terminal","finish16","scan15.bad")}
@@ -110,6 +112,8 @@ def trial(folder,image,labels,files,key,observer=None):
                 conn,_ = server.accept()
                 conn.settimeout(5)
                 with conn,conn.makefile("rwb") as stream:
+                    if extra_pci is not None:
+                        inject(stream,extra_pci,base,l)
                     inject(stream,key,base,l)
             return sample
 
@@ -123,7 +127,7 @@ def trial(folder,image,labels,files,key,observer=None):
             ==files,"otra ESP")
     trace = usb15.executed((case/"trace").read_text("ascii"))
     result["events"] = core_retire.trace_events(trace,points)
-    check_trace(result,case,trace,labels,key)
+    check_trace(result,case,trace,labels,key,extra_pci)
     result["scans"] = [usb15.scan(trace,labels["branch15"],"pci_cfg_write")]
     if key=="retire":
         result["scans"].append(usb15.scan(trace,labels["reset_only"],f'/{H+labels["finish16"]:x}/'))
@@ -135,7 +139,7 @@ def trial(folder,image,labels,files,key,observer=None):
     return result
 
 
-def check_trace(result,case,trace,labels,key):
+def check_trace(result,case,trace,labels,key,extra_pci=None):
     # La escritura del banco debe ser exactamente la del fallo y aparecer
     # entre alta y retirada. El invitado solo toca el Command directo.
     marker = f"/{H:x}/"
@@ -155,12 +159,25 @@ def check_trace(result,case,trace,labels,key):
         page[off] = value
         require(values==[int.from_bytes(page[off:off+4],"little")],"lectura del cambio")
         require(page==(case/"after"/f"rid-{rid}.bin").read_bytes(),"otra diferencia ECAM")
+    if extra_pci is not None:
+        # Ante un fallo de CPU no debe haber segundo inventario ni reapertura.
+        require(key in READY_FAULTS or key in PRIOR_FAULTS,"combinacion no permitida")
+        require(f'/{H+labels["reset_only"]:x}/' not in body,"segundo inventario tras aborto CPU")
+        rid,off,value = CHANGES[extra_pci]
+        for member in usb15.MEMBERS:
+            before = bytearray((case/"before"/f"rid-{member}.bin").read_bytes())
+            if member==rid:
+                require(before[off]!=value,"cambio ECAM vacio")
+                before[off]=value
+            require(before==(case/"after"/f"rid-{member}.bin").read_bytes(),"cambio ECAM fuera del caso")
 
 
-def verify_order(events,key):
+
+def verify_order(events,key,extra_pci=None):
     require(events[:3]==[["start",0],["branch15",0],["pci",0x402]] and
             sorted(events[3:14])==[["remote_ap",i] for i in range(1,12)],"identidad de AP")
-    changes = [["pci",CHANGES[key][2]]] if key in CHANGES else []
+    pci_key = extra_pci if extra_pci is not None else key
+    changes = [["pci",CHANGES[pci_key][2]]] if pci_key in CHANGES else []
     middle = [["receipt",32],["pci",6],*changes,["retire_driver",0],["pci",0x400],
               ["receipt",64],["channel_close",0],["terminal",0],["terminal_reload",0],["remote_close",0]]
     require(events[14:14+len(middle)]==middle,"orden de baja")
@@ -182,7 +199,9 @@ def verify_order(events,key):
     require(rest[count:]==end,"sello, segundo inventario o parada")
 
 
-def verify(result,image,reader,key):
+def verify(result,image,reader,key,extra_pci=None):
+    require(extra_pci is None or (extra_pci in GROUP or extra_pci in ROUTES)
+            and (key in READY_FAULTS or key in PRIOR_FAULTS),"combinacion invalida")
     core_lock.check_image("usb16",image)
     before,after = result["before"], result["after"]
     require(reader["bytes"]==1032 and reader["sha256"]==sha256(image[10*PAGE:10*PAGE+1032]),"lector ELF")
@@ -211,8 +230,9 @@ def verify(result,image,reader,key):
             "barrera o estado final")
     original = deepcopy(before["branch"])
     writes = [f"pci_cfg_write qemu-xhci 00:05.0 @0x4 <- {hex(x)}" for x in (0x402,6,0x400)]
-    if key in CHANGES:
-        rid,off,value = CHANGES[key]
+    pci_key = extra_pci if extra_pci is not None else key
+    if pci_key in CHANGES:
+        rid,off,value = CHANGES[pci_key]
         row = original[hex(rid)]
         if off==4:
             row["command"] = value
@@ -225,7 +245,7 @@ def verify(result,image,reader,key):
         writes.insert(2,f"pci_cfg_write {model} {bdf(rid)} @{off:#x} <- {value:#x}")
     require(result["pci"]==writes and original==after["branch"] and before["records"]==after["records"]
             and result["scans"]==([257,257] if key=="retire" else [257]),"PCI fuera de contrato")
-    verify_order(result["events"],key)
+    verify_order(result["events"],key,extra_pci)
     base = before["root"]-5*PAGE
     require(result["dma"]==dict(hardware={"bdf":"00:05.0"},invalidations=1,rejected_dma=[],
             completion=dict(address=hex(base+PAGE+504),observed=64,stopped_at=0),

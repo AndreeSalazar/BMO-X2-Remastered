@@ -176,8 +176,33 @@ transacciones pendientes. Se rechazan 22 controles de HOST. No se
 suman arranques para acreditar drenaje fisico. Los permisos permanecen
 vacios y la programacion de AMD-Vi fisico sigue bloqueada.
 
+## 0.2.7. Fallos simultaneos de CPU y PCI
+
+El nuevo [banco conjunto](../../Reports/combo02.json) arranca cuatro
+veces el mismo ELF usb16, con el driver directo original, doce CPU y
+lector intacto. En WAIT el banco Q35 introduce una alteracion acotada
+de identidad o acuse y una del inventario PCI, solo en memoria o ECAM
+de la VM detenida. El fallo de CPU prevalece: cierre K!, un inventario,
+cero handles, mapas temporales vacios y ninguna reapertura. Se cotejan
+los bytes de los cinco miembros, el orden de PCI, recibo 64, acuses y
+registros de los AP. Se rechazan 32 controles cruzados y mutaciones
+de recibo, sello, segundo recorrido, concesion y reapertura.
+No se autoriza ninguna rama fisica. Coste Ring 0: 0 B.
+
+## 0.3.2. Arena de reserva completa
+
+El [contrato](ARENA-DTE-03.md) y el [informe](../../Reports/dte-arena03.json)
+modelan las 512 paginas de DTE en RAM sintetica para 1, 2, 4 u 8 segmentos.
+Se verifican todas las entradas, el rango, los solapes y la identidad
+de un recibo abstracto de reutilizacion. Se rechazan 54 casos negativos.
+Sin reserva real, sin programacion de AMD-Vi, sin drenaje acreditado.
+Coste Ring 0 actual: 0 B. La reserva externa fisica de 2 MiB requiere
+decision y contrato del propietario; no se amplia el perfil usb13.
+
 ## Reproduccion
 
+- `python -B -m tools combo02 --review` verifica los cuatro casos conjuntos.
+- `python -B -m tools dte_arena03 --review` coteja el modelo HOST.
 - `python -B -m tools smt02` ejecuta las 15 VM. Con `--review`
   reconstruye el ELF y revisa las capturas y los 34 controles.
 - `python -B -m tools route02` arranca las tres VM. Con `--review`

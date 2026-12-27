@@ -85,6 +85,19 @@ class Progress(unittest.TestCase):
         prior = progress.snapshot("0.2",lambda p:progress.read_file(progress.ROOT,p),"0.2.5")
         self.assertNotIn("smt02",prior["reports"])
 
+    def test_combo_and_arena_cannot_promote(self):
+        for lane,name,changes in (
+            ("0.2","combo02",({"state":"metal"},{"exclusive":True},{"permissions_metal":["dma"]})),
+            ("0.3","dte-arena03",({"programmed":True},{"physical_reservation":True},{"drain_verified":True}))):
+            path="Reports/"+name+".json"
+            report=json.loads(progress.read_file(progress.ROOT,path))
+            other="0.3" if lane=="0.2" else "0.2"
+            for change in changes:
+                with self.override(path,json.dumps(dict(report,**change)).encode()):
+                    with self.assertRaises(ValueError):
+                        progress.check(lane=lane)
+                    self.assertIn(other,progress.check(lane=other))
+
     def test_no_duplicate(self):
         with patch.object(progress,"git",return_value=b"a"*40), self.assertRaisesRegex(ValueError,"No hay evidencia"):
             progress.draft("0.2")

@@ -200,6 +200,7 @@ def main():
     run("group02", "--review")
     run("cpu02", "--review")
     run("smt02", "--review")
+    run("combo02", "--review")
     run("route02", "--review")
     run("rust_probe", "--review")
     run("resident_bench", "--review")
@@ -210,6 +211,7 @@ def main():
     run("closure")
     run("phase02")
     run("phase03")
+    run("dte_arena03", "--review")
     progress.show(progress.check())
     require(manifest["unified"]["clients"]["driver"] == manifest["input_bridge"]["clients"]["driver"],
             "driver de servicios distinto del autorizado")

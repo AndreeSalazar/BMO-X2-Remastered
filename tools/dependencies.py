@@ -191,6 +191,8 @@ EXTERNAL = {
     "tools.input.smt02":["kernel/manifest.json","Reports/smt02.json","Reports/usb16.json",
                          "Reports/amd-mp.json","kernel/input/remote.inc"],
     "tools.input.route02":["kernel/manifest.json","Reports/route02.json"],
+    "tools.input.combo02":["Reports/combo02.json","Reports/smt02.json","Reports/usb16.json","kernel/manifest.json"],
+    "tools.platform.dte_arena03":["Reports/dte-arena03.json","Reports/phase03.json","Reports/pci-host.json"],
     "tools.amd.metal17":["kernel/manifest.json","Reports/metal-86baba7.json","Reports/metal-86baba7.png",
                          "Reports/ryzen-host.json"],
     "tools.metal.gsi18":["kernel/manifest.json","kernel/metal/gsi18-sites.json","kernel/metal/irq.inc",

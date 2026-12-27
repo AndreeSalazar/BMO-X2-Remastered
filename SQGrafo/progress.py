@@ -58,6 +58,10 @@ def snapshot(lane,read,archived_version=None):
         names += ("metal-86baba7","gsi18","gsi18-menu")
     if gsi and archived_version!="0.2.5":
         names += ("smt02",)
+    if lane=="0.2" and archived_version not in ("0.2.1","0.2.2","0.2.3","0.2.4","0.2.5","0.2.6"):
+        names += ("combo02",)
+    if lane=="0.3" and archived_version!="0.3.1":
+        names += ("dte-arena03",)
     manifest = json.loads(read("kernel/manifest.json"))
     release = json.loads(read("Reports/closure.json"))
     driver = json.loads(read(CONTRACTS[2]))
@@ -117,17 +121,32 @@ def snapshot(lane,read,archived_version=None):
                     "Informe de otra etapa "+name)
         if name=="phase03":
             require(row["programmed"] is False and row["drain_verified"] is False,"Cambio de alcance fisico")
-        if name in ("usb16","group02","cpu02","route02","smt02"):
+        if name in ("usb16","group02","cpu02","route02","smt02","combo02"):
             require(row["files"]["entry.elf"]==images["usb16"]["elf"] and row["profile"]=="usb16"
                     and row["state"]=="qemu" and row["permissions_metal"]==[],"Otro ELF en "+name)
             if name!="usb16":
                 require(row["target"]==lane,"Etapa distinta en "+name)
-            if name in ("route02","smt02"):
+            if name in ("route02","smt02","combo02"):
                 require(row["exclusive"] is False and row["confirmed_intx_metal"] is None,
                         "La ruta Q35 no acredita propiedad ni entrega en placa")
             if name=="smt02":
                 require(row["reader_sha256"]==images["usb16"]["reader"] and
                         row["pairs"]==[[n,n+1] for n in range(0,12,2)],"Lector o parejas SMT distintos")
+        if name in ("combo02","dte-arena03"):
+            expected_tools=("tools/input/combo02.py","tools/input/usb16.py","tools/input/smt02.py") if name=="combo02" else (
+                "tools/platform/dte_arena03.py","tools/platform/dte_plan.py","tools/phase03.py")
+            require(set(row["tools"])==set(expected_tools) and all(digest(read(path))==h for path,h in row["tools"].items()),
+                    "Fuente de auditoria modificada "+name)
+        if name=="combo02":
+            require(row["reader_sha256"]==images["usb16"]["reader"] and len(row["cases"])==4
+                    and all(x["debug"]=="K!" and x["permissions"]==[] for x in row["summary"].values())
+                    and len(row["rejected"])==32,"Alcance combinado")
+        if name=="dte-arena03":
+            require(row["target"]==lane and row["state"]=="host" and row["candidate"]==candidate
+                    and tuple(row["blockers"])==STAGES[lane] and row["permissions"]==[]
+                    and row["programmed"] is False and row["drain_verified"] is False
+                    and row["physical_reservation"] is False and row["full_table_bytes"]==2097152
+                    and row["ring0_code_added"]==row["ring0_data_added"]==0,"Arena no fisica")
         if name=="usb13":
             require(row["image_sha256"]==images[name]["elf"] and row["state"]=="qemu"
                     and row["permissions_metal"]==[],"Otra reserva")
