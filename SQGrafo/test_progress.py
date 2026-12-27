@@ -117,6 +117,15 @@ class Progress(unittest.TestCase):
         prior=progress.snapshot("0.3",lambda p:progress.read_file(progress.ROOT,p),"0.3.3")
         self.assertNotIn("metal-c47a325",prior["reports"])
 
+    def test_group_claim02_no_physical_authority(self):
+        path="Reports/group-claim02.json"
+        report=json.loads(progress.read_file(progress.ROOT,path))
+        for bad in ({"exclusive":True},{"permissions_metal":["DMA"]},{"state":"metal"}):
+            with self.override(path,json.dumps(dict(report,**bad)).encode()), self.assertRaises(ValueError):
+                progress.check(lane="0.2")
+        prior=progress.snapshot("0.2",lambda p:progress.read_file(progress.ROOT,p),"0.2.7")
+        self.assertNotIn("group-claim02",prior["reports"])
+
     def test_no_duplicate(self):
         with patch.object(progress,"git",return_value=b"a"*40), self.assertRaisesRegex(ValueError,"No hay evidencia"):
             progress.draft("0.2")

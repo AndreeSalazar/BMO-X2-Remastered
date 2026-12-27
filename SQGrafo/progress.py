@@ -60,6 +60,8 @@ def snapshot(lane,read,archived_version=None):
         names += ("smt02",)
     if lane=="0.2" and archived_version not in ("0.2.1","0.2.2","0.2.3","0.2.4","0.2.5","0.2.6"):
         names += ("combo02",)
+    if lane=="0.2" and archived_version not in ("0.2.1","0.2.2","0.2.3","0.2.4","0.2.5","0.2.6","0.2.7"):
+        names += ("group-claim02",)
     if lane=="0.3" and archived_version!="0.3.1":
         names += ("dte-arena03",)
     arena19 = lane=="0.3" and archived_version not in ("0.3.1","0.3.2")
@@ -155,6 +157,20 @@ def snapshot(lane,read,archived_version=None):
                     and row["programmed"] is False and row["drain_verified"] is False
                     and row["physical_reservation"] is False and row["full_table_bytes"]==2097152
                     and row["ring0_code_added"]==row["ring0_data_added"]==0,"Arena no fisica")
+        if name=="group-claim02":
+            require(row["state"]=="qemu" and row["target"]=="0.2" and row["profile"]=="usb16"
+                    and row["files"]["entry.elf"]==images["usb16"]["elf"]
+                    and row["reader_sha256"]==images["usb16"]["reader"]
+                    and row["permissions_metal"]==[] and row["exclusive"] is False
+                    and row["ring0_added_bytes"]==0 and set(row["cases"])=={"retire","core_4"}
+                    and all(v["result"]["status"]=="denied" and v["result"]["hardware_authority"] is False
+                            and v["permissions"]==[] for v in row["results"].values())
+                    and row["physical"]["result"]["protected"]==4
+                    and row["physical"]["result"]["no_flr"]==24
+                    and row["physical"]["result"]["physical_authority"] is False
+                    and row["physical"]["permissions"]==[] and row["physical"]["exclusive"] is False
+                    and all(digest(read(path))==h for path,h in row["sources"].items()),
+                    "Reserva de grupo fuera de alcance")
         if name=="arena19":
             require(row["state"]=="qemu" and row["core"]==candidate and row["pin"]==manifest["arena19"]
                     and row["pin"]["sha256"]==images["arena19"]["elf"] and row["permissions"]==[]

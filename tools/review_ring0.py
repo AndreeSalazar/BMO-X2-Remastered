@@ -201,6 +201,7 @@ def main():
     run("cpu02", "--review")
     run("smt02", "--review")
     run("combo02", "--review")
+    run("group_claim02", "--review")
     run("route02", "--review")
     run("rust_probe", "--review")
     run("resident_bench", "--review")

@@ -166,3 +166,7 @@ debe cotejar en un solo arranque las identidades, la ruta, la retirada
 por CPU y las condiciones de propiedad de los cinco miembros. Si ACS
 sigue incompleto y no se acredita exclusividad, denegar la entrega.
 No instalar el ELF Q35 ni habilitar DMA fisico para hacer esta prueba.
+
+La [politica de grupo Rust](GRUPO-PCI-02.md) distingue el xHCI de la
+funcion de seguridad y el audio; deniega la rama compartida, bloquea
+el reset y conserva los doce requisitos de identidad y acuse.

@@ -191,6 +191,7 @@ EXTERNAL = {
     "tools.input.smt02":["kernel/manifest.json","Reports/smt02.json","Reports/usb16.json",
                          "Reports/amd-mp.json","kernel/input/remote.inc"],
     "tools.input.route02":["kernel/manifest.json","Reports/route02.json"],
+    "tools.amd.group_claim02":["Reports/group-claim02.json","Reports/metal-86baba7.json","Reports/ryzen-host.json","ring3/drivers/pci-group/Cargo.toml","ring3/drivers/pci-group/src/lib.rs","ring3/drivers/pci-group/examples/metal_observation.rs","ring3/drivers/pci-group/examples/lab_observation.rs"],
     "tools.input.combo02":["Reports/combo02.json","Reports/smt02.json","Reports/usb16.json","kernel/manifest.json"],
     "tools.metal.arena19":["kernel/metal/arena19.asm","kernel/metal/arena19.ld","kernel/metal/arena19-sites.json","Reports/arena19.json","kernel/manifest.json"],
     "tools.metal.metal19":["Reports/metal-c47a325.json","Reports/metal-c47a325.jpg","Reports/arena19-install.json","Reports/arena19-menu.json","kernel/manifest.json"],

@@ -6,7 +6,7 @@ El [informe de cierre](../../Reports/closure.json) identifica el ELF y sus
 bloqueos. Una etiqueta Git, un arranque de un juego y la foto de otra
 sonda no cambian el estado del candidato.
 
-Los [avances numerados](AVANCES.md) separan la 0.2.7 de QEMU y el
+Los [avances numerados](AVANCES.md) separan la 0.2.8 de QEMU y el
 estudio 0.3.4 de HOST, con [reserva fisica separada](../Metal/SONDA-19.md). El [banco de aislamiento](AISLAMIENTO-02-03.md)
 documenta el coste y los controles negativos de cada uno.
 

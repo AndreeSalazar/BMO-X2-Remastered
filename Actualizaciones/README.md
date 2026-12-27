@@ -2,6 +2,13 @@
 
 [Volver a Sistema](../Sistema/README.md) | [Criterios de cierre](../Doc/Arquitectura/CIERRE-V1.md)
 
+## Avance #013 / 0.2.8: propiedad indivisible en Ring 3
+
+[Politica Rust](../Doc/Arquitectura/GRUPO-PCI-02.md): seis tests, dos
+arranques QEMU y contraste de la rama real. Detecta funcion de seguridad,
+FLR inseguro y falta de recibos. No entrega propiedades fisicas.
+Cero bytes nuevos en CORE. Los dos requisitos integrados de 0.2 siguen.
+
 ## Avance #012 / 0.3.4: reserva externa observada en metal
 
 La [foto original de SONDA 19](../Reports/metal-c47a325.jpg) y la

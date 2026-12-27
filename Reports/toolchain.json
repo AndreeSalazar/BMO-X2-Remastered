@@ -8,6 +8,7 @@
     "cabina_audio": "tools.amd.cabina_audio",
     "flush_audit": "tools.amd.flush_audit",
     "frame_bands_smp": "tools.amd.frame_bands_smp",
+    "group_claim02": "tools.amd.group_claim02",
     "local_bench": "tools.amd.local_bench",
     "master_bench": "tools.amd.master_bench",
     "master_compare": "tools.amd.master_compare",
@@ -216,6 +217,15 @@
       "tools.amd.pair_contract",
       "tools.doom.doom_color",
       "tools.input.input_bench",
+      "tools.platform.platform_contract"
+    ],
+    "tools.amd.group_claim02": [
+      "tools.amd.metal17",
+      "tools.amd.ryzen_inventory",
+      "tools.input.combo02",
+      "tools.input.smt02",
+      "tools.input.usb15",
+      "tools.input.usb16",
       "tools.platform.platform_contract"
     ],
     "tools.amd.group_reservation": [
@@ -1764,6 +1774,15 @@
       "kernel/manifest.json",
       "Reports/route02.json"
     ],
+    "tools.amd.group_claim02": [
+      "Reports/group-claim02.json",
+      "Reports/metal-86baba7.json",
+      "Reports/ryzen-host.json",
+      "ring3/drivers/pci-group/Cargo.toml",
+      "ring3/drivers/pci-group/src/lib.rs",
+      "ring3/drivers/pci-group/examples/metal_observation.rs",
+      "ring3/drivers/pci-group/examples/lab_observation.rs"
+    ],
     "tools.input.combo02": [
       "Reports/combo02.json",
       "Reports/smt02.json",
@@ -2069,6 +2088,7 @@
     "tools.platform.dte_arena03",
     "tools.input.combo02",
     "tools.phase02",
+    "tools.amd.group_claim02",
     "tools.metal.metal_status"
   ],
   "profiles": {
@@ -3544,6 +3564,10 @@
     ],
     [
       "combo02",
+      "--review"
+    ],
+    [
+      "group_claim02",
       "--review"
     ],
     [
