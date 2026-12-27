@@ -27,6 +27,24 @@ impl Desk {
             y: 300,
         }
     }
+    #[inline(never)]
+    pub fn hover(&self) -> u8 {
+        if (8..40).contains(&self.y) {
+            if (12..112).contains(&self.x) {
+                return 11;
+            }
+            if (247..526).contains(&self.x) {
+                return ((self.x - 247) / 31) as u8 + 1;
+            }
+            if (665..780).contains(&self.x) {
+                return 10;
+            }
+        }
+        if (520..583).contains(&self.y) && (216..584).contains(&self.x) {
+            return ((self.x - 216) / 92) as u8 + 12;
+        }
+        0
+    }
     pub fn input(&mut self, word: u64) -> bool {
         if word == 0x10003 || word == 0x20003 {
             return true;
@@ -41,12 +59,16 @@ impl Desk {
         }
         let old = (self.page, self.panel);
         if word == 0x20100 {
-            if (12..40).contains(&self.y) && (247..526).contains(&self.x) {
-                let slot = ((self.x - 247) / 31) as u8;
-                self.page = slot.min(8);
+            let hit = self.hover();
+            if (1..=9).contains(&hit) {
+                self.page = hit - 1;
                 self.panel = 0;
-            } else if (12..40).contains(&self.y) && (665..780).contains(&self.x) {
+            } else if hit == 10 {
                 self.panel = if self.panel == 2 { 0 } else { 2 };
+            } else if hit == 11 {
+                self.panel = if self.panel == 3 { 0 } else { 3 };
+            } else if hit >= 12 {
+                self.panel = hit - 12;
             } else if self.panel != 0
                 && (if self.panel == 2 {
                     (737..764).contains(&self.x) && (66..93).contains(&self.y)
@@ -65,8 +87,6 @@ impl Desk {
                     self.page = ((y / 80) * 3 + x / 150) as u8;
                     self.panel = 0;
                 }
-            } else if (530..583).contains(&self.y) && (216..584).contains(&self.x) {
-                self.panel = (((self.x - 216) / 92) as u8).min(3);
             }
         } else if word >> 9 == 0x80 {
             match word as u8 {
@@ -226,9 +246,13 @@ impl Canvas<'_> {
     #[inline(never)]
     pub fn draw(&mut self, d: &Desk) {
         self.background();
+        let hover = d.hover();
         // Top matte graphite bar, exact workspace and controls hitboxes.
         self.rect(0, 0, 800, 48, CHROME);
         self.rect(0, 47, 800, 1, RIM);
+        if hover == 11 {
+            self.rounded(12, 8, 100, 32, CARD);
+        }
         self.diamond(25, 23, 12, CYAN);
         self.diamond(25, 23, 11, CYAN);
         self.diamond(25, 23, 7, VIOLET);
@@ -251,7 +275,19 @@ impl Canvas<'_> {
             }
         }
         self.word(2, 548, 16, CHROME, MUTED);
-        self.capsule(665, 9, 115, 31, if d.panel == 2 { 0x25424d } else { CARD });
+        self.capsule(
+            665,
+            9,
+            115,
+            31,
+            if d.panel == 2 {
+                0x25424d
+            } else if hover == 10 {
+                RIM
+            } else {
+                CARD
+            },
+        );
         self.word(12, 681, 16, CARD, INK);
 
         // A real, event-selected panel; no invented sensors or GPU values.
@@ -271,7 +307,6 @@ impl Canvas<'_> {
                 (146, 108, 508, 344)
             };
             self.rounded(x - 6, y - 3, w + 12, h + 14, 0x10131c);
-            self.rounded(x - 3, y - 1, w + 6, h + 7, 0x0c1017);
             self.capsule(x, y, w, h, CHROME);
             let title = match d.panel {
                 1 => 14,
@@ -329,7 +364,6 @@ impl Canvas<'_> {
         }
         // Dock with four real panel switches. No fake launchers.
         self.rounded(204, 515, 392, 75, 0x10131c);
-        self.rounded(206, 516, 388, 71, 0x0c1017);
         self.capsule(208, 515, 384, 70, CHROME);
         for i in 0..4 {
             let x = 216 + i as i32 * 92;
@@ -339,7 +373,13 @@ impl Canvas<'_> {
                 520,
                 42,
                 36,
-                if i as u8 == d.panel { 0x25424d } else { CARD },
+                if i as u8 == d.panel {
+                    0x25424d
+                } else if hover == i as u8 + 12 {
+                    RIM
+                } else {
+                    CARD
+                },
             );
             self.icon(i, x + 27, 524);
             self.word(

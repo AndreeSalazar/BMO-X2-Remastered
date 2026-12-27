@@ -35,7 +35,7 @@ pub extern "C" fn start(reply: u64) -> ! {
             Reply(0, word) => {
                 let old = desk;
                 if desk.input(word) {
-                    let (lo, hi) = if word >> 16 == 3 {
+                    let (mut lo, mut hi) = if word >> 16 == 3 {
                         (
                             old.y.min(desk.y) as usize,
                             (old.y.max(desk.y) as usize + 13).min(600),
@@ -43,6 +43,16 @@ pub extern "C" fn start(reply: u64) -> ! {
                     } else {
                         (0, 600)
                     };
+                    if word >> 16 == 3 {
+                        if lo < 48 {
+                            lo = 0;
+                            hi = hi.max(48);
+                        }
+                        if hi > 515 {
+                            lo = lo.min(515);
+                            hi = hi.max(585);
+                        }
+                    }
                     for y in lo..hi {
                         let line = unsafe { &mut *(0x402040 as *mut [u32; 800]) };
                         Canvas { line, y: y as i32 }.draw(&desk);

@@ -8,6 +8,7 @@ version visual con hardware, composicion acelerada ni metal.
 | 0.1.0 | Portar identidad visual sin DRM/KMS: barra, nueve espacios, dock, paneles, fuentes de 16 px | d8ea7b5, QEMU CPL3, lector 6339 B |
 | 0.1.1 | Refinar con macOS: aurora estatica, capas de controles y contenido, sombras, iconos individuales, cierre real | QEMU, lector 6847 B, pila 336 B, fuente 16 px y clic de cierre comprobado |
 | 0.1.2 | Separar centro de control como panel flotante sobre escritorio, estados alineados y boton toggle/cierre | QEMU, lector 6887 B, pila 336 B; abrir/cerrar y conservar espacio comprobados |
+| 0.1.3 | Respuesta al cursor en menu, controles y dock; menu Grafito abre Sistema; repintado en bandas | QEMU, lector 7159/7168 B, pila 352 B, hover y clic reales comprobados |
 
 Referencias oficiales: [Diseno para macOS](https://developer.apple.com/design/human-interface-guidelines/designing-for-macos),
 [Materiales](https://developer.apple.com/design/human-interface-guidelines/materials),

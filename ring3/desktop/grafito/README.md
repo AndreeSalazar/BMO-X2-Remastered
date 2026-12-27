@@ -18,6 +18,8 @@ rasterizada en el anfitrion, con atlas compacto de cobertura de 2 bits.
 
 - Barra superior con nueve espacios y control, dock de cuatro paneles.
 - Centro de control flotante, toggle superior y cierre propio sin perder espacio.
+- Respuesta al cursor en menu Grafito, controles y dock; clic en Grafito abre Sistema.
+- Al entrar en barra/dock se repinta esa banda, sin animacion ni polling.
 - Inicio, espacios, controles y sistema con datos reales del perfil.
 - F1 vuelve a inicio, F2 espacios, F3 control, F4 sistema; 1..9 selecciona.
 - Clic sobre los espacios del panel o la barra selecciona un espacio.
@@ -36,12 +38,13 @@ python -B -m tools.desktop.grafito_shell
 Dos enlaces identicos, verificador de binario y cotejo de supervisor RX
 contra apps-baseline (solo inmediato del limite de cliente puede variar).
 CPL3 en banco Q35 aislado, sin NIC; RAM/pilas de perfil existentes.
-Lector 6887 bytes, pila 336 bytes. No instalacion ni cambio de CORE.
+Lector 7159 de 7168 bytes, pila 352 bytes. No instalacion ni cambio de CORE.
 Capturas reales en Reports/grafito-bmo-*.png y recibos/hashes en
 Reports/grafito-bmo-shell.json. Resolucion 800x600; no fingir 1080p.
 
 ## Evolucion
 
+0.1.4: separar compositor y componentes de UI en servicios; limite RX casi lleno.
 0.2: backend de presentacion nativo de BMO con mayor resolucion,
   mediciones de limites y pruebas separadas (no DRM/KMS).
 0.3: integrar superficies/apps reales y ciclo de vida de ventanas;
