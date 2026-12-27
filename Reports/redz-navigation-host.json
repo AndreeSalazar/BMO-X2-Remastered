@@ -1,0 +1,29 @@
+{
+  "suite_version": "0.5.1",
+  "state": "host",
+  "network": false,
+  "metal": false,
+  "tests": 6,
+  "clippy": "pass",
+  "bare_metal_compile": "pass",
+  "idle_expiration": true,
+  "timeout_ms": 100,
+  "measured_idle_wait_s": 0.10933910000130709,
+  "transcript": "REDZ navegacion HOST | SIMULACION SIN RED\nredz entrar youtube [ms] | redz entrar ejemplo [ms] | redz estado | redz simular HOST pagina/imagen | redz cerrar | salir\nredz> PERMISO TEMPORAL: perfil=1 visita=1 epoca=3 plazo_ms=100 RELAY PENDIENTE\nESTADO: TEMPORAL | epoca=3 | ultimo_cierre=None\nwww.youtube.com: PENDIENTE RELAY\ni.ytimg.com: PENDIENTE RELAY\nexample.com: BLOQUEADO\nredz> CADUCADO: permisos temporales revocados\nredz> ESTADO: BLOQUEADO | epoca=4 | ultimo_cierre=Some(Deadline)\nwww.youtube.com: BLOQUEADO\ni.ytimg.com: BLOQUEADO\nexample.com: BLOQUEADO\nredz> PERMISO TEMPORAL: perfil=1 visita=2 epoca=6 plazo_ms=1000 RELAY PENDIENTE\nESTADO: TEMPORAL | epoca=6 | ultimo_cierre=Some(Deadline)\nwww.youtube.com: PENDIENTE RELAY\ni.ytimg.com: PENDIENTE RELAY\nexample.com: BLOQUEADO\nredz> PESTANA: Ok(())\nESTADO: BLOQUEADO | epoca=7 | ultimo_cierre=Some(TabClosed)\nwww.youtube.com: BLOQUEADO\ni.ytimg.com: BLOQUEADO\nexample.com: BLOQUEADO\nredz> SALIDA: permisos temporales retirados\n",
+  "ring0_integrated_bytes_added": 0,
+  "source_hashes": {
+    "REDZ/navigation/.gitignore": "306fd52e74fca6746e12acc750f232de15e71da917756a1270d74c91f5eb7368",
+    "REDZ/navigation/Cargo.lock": "a573d82d13bb01e3f8537230e8f5b3285e87a6bda889d34199472204c2b4f7d0",
+    "REDZ/navigation/Cargo.toml": "9e772b3e2450aeb116a8e96a14b4f7562828a9ef8575629131182187a333d4ca",
+    "REDZ/navigation/README.md": "9164e2a95630f67e957dbc061582721113cbffe4ed0f54e663ec3b9baa734a1f",
+    "REDZ/navigation/guest/probe.rs": "1a4b33ff549ad8d1f8b56b337f9f8adf4e82f5b42babe5d54134eaffdcc63a52",
+    "REDZ/navigation/src/lib.rs": "8679af0a43ef41065c38a4ec6a8d7a33e37b45d70ae1aeb5c698514dd7c20a13",
+    "REDZ/navigation/src/main.rs": "51bfcd2cc782d62932b13b09d47388c77d08a1373dc05d63cf85c5bcc41650fb",
+    "REDZ/navigation/tests/contracts.rs": "0fd74420d03b253f4f6f1cb1dc6b7dba1f1a0338f29ad30fe186f2f890b81304",
+    "REDZ/profiles/src/lib.rs": "f7ba2690be814fbcf7824345f5fbcc9f3edb1ae5c2e8231f5e56e5e24585bfd4",
+    "REDZ/src/bridge.rs": "4120ce98d591e9358dc0b0c896eac52f6ace4aa389404bdedc547c49592eb10b",
+    "tools/network/red_navigation_host.py": "7bd60b686c2aecd5fe9d827c6f8df2dbf722d2b261863767a7085cb98127b650",
+    "REDZ/VERSION": "aba951626c8690ce493cbc8f018205bb468003f61fbf00fd3d3c71cebabc0177",
+    "REDZ/CHANGELOG.md": "370974de3abf32cecbb18b917c698ddfcc8326abf4263b9bcf75fced8df36a43"
+  }
+}

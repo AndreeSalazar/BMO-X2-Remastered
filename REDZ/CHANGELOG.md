@@ -15,6 +15,7 @@ El estado de instalacion es separado; estos perfiles no se instalaron.
 | 0.4.1 | Ver/permitir/bloquear/verificar/revocar, visibilidad local | 5e700d1; 24 HOST, ocho comandos QEMU |
 | 0.4.2 | Perfiles por origen y clase; bloquear CDN desconocido y auditar | 3c89c8c; seis HOST, tres CPL3 aislados; sin salida real |
 | 0.5.0 | Contrato de control de una palabra: rol fuera del mensaje, secuencia, epoca, reply tipado | REDZ/control, seis HOST y tres CPL3 con endpoints sinteticos; IPC real aun pendiente |
+| 0.5.1 | Visita temporal: una accion del propietario, perfil exacto, caducidad, cierre y reentrada con nueva epoca | REDZ/navigation, seis HOST, timer real HOST y tres CPL3 con tiempo sintetico; IPC real y limpieza de navegador pendientes |
 
 ## 0.5.0: motivo
 
@@ -27,7 +28,7 @@ obtener la identidad del contexto autentico, nunca del word.
 
 ## Orden de maduracion pendiente
 
-- 0.5.x: integrar protocolo entre dos contextos CPL3 con canal real,
+- 0.5.2: integrar protocolo y visita temporal entre dos contextos CPL3 con canal real,
   revocacion, fallo de servicio y auditoria en terminal.
 - 0.6.x: head HTTP canonico antes de cuerpo, cuotas agregadas y chunks.
 - 0.7.x: DNS y TLS 1.3 autenticado, rutas autorizadas y pruebas cerradas.
