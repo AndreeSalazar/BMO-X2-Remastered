@@ -2,7 +2,7 @@
 
 [Volver a Sistema](../Sistema/README.md) | [Criterios de cierre](../Doc/Arquitectura/CIERRE-V1.md)
 
-## Sonda 19: reserva externa aprobada
+## Avance #011 / 0.3.3: reserva externa aprobada
 
 Nueve arranques QEMU y la copia del menu validan la arena DTE 2 MiB
 sin publicarla. La foto de SONDA 18 mostro fase 09 y RTE enmascaradas;
