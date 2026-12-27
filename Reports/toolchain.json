@@ -106,10 +106,13 @@
     "usb_b_bench": "tools.metal.usb_b_bench",
     "red_brave_host": "tools.network.red_brave_host",
     "red_guest": "tools.network.red_guest",
+    "red_privacy_guest": "tools.network.red_privacy_guest",
     "red_tcp_guest": "tools.network.red_tcp_guest",
     "red_virtio_brave": "tools.network.red_virtio_brave",
     "red_virtio_guest": "tools.network.red_virtio_guest",
     "red_virtio_live": "tools.network.red_virtio_live",
+    "red_youtube_review": "tools.network.red_youtube_review",
+    "red_youtube_tunnel": "tools.network.red_youtube_tunnel",
     "phase02": "tools.phase02",
     "phase03": "tools.phase03",
     "cabina_hw": "tools.platform.cabina_hw",
@@ -1211,6 +1214,11 @@
       "tools.input.input_bench",
       "tools.platform.platform_contract"
     ],
+    "tools.network.red_privacy_guest": [
+      "tools.network.red_guest",
+      "tools.network.red_virtio_live",
+      "tools.platform.platform_contract"
+    ],
     "tools.network.red_tcp_guest": [
       "tools.network.red_guest",
       "tools.platform.platform_contract"
@@ -1229,6 +1237,17 @@
     ],
     "tools.network.red_virtio_live": [
       "tools.network.red_guest",
+      "tools.platform.platform_contract"
+    ],
+    "tools.network.red_youtube_review": [
+      "tools.network.red_virtio_brave",
+      "tools.platform.platform_contract"
+    ],
+    "tools.network.red_youtube_tunnel": [
+      "tools.network.red_brave_host",
+      "tools.network.red_guest",
+      "tools.network.red_virtio_brave",
+      "tools.network.red_virtio_live",
       "tools.platform.platform_contract"
     ],
     "tools.phase02": [
@@ -2121,6 +2140,7 @@
     "tools.desktop.apps_bench",
     "tools.doom.doom_preview",
     "tools.network.red_virtio_guest",
+    "tools.network.red_privacy_guest",
     "tools.network.red_virtio_brave",
     "tools.amd.retirement",
     "tools.amd.survey_bench",
@@ -2135,6 +2155,8 @@
     "tools.doom.doom_surface",
     "tools.doom.doom_usb_layout",
     "tools.desktop.surface_frame",
+    "tools.network.red_youtube_review",
+    "tools.network.red_youtube_tunnel",
     "tools.amd.retire_bench",
     "tools.amd.group_reservation",
     "tools.metal.usb14",

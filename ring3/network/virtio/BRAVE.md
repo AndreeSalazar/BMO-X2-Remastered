@@ -76,3 +76,7 @@ evidencia. Brave HOST y las dependencias previas deben estar disponibles.
    Youtube necesita multiples origenes/CDN, DNS, TLS, codecs y HTTP2/3.
    No afirmar que funciona hasta verificarlo. El navegador nativo
    requiere ABI, bibliotecas, UI, sandbox, audio y otros servicios.
+
+## HTTPS externo acotado
+[Tunel REDZ con YouTube](../tunnel/README.md) comprueba TLS opaco real
+via relay HOST de destino fijo. No equivale a red nativa general.
