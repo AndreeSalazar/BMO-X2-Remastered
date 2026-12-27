@@ -205,6 +205,53 @@
           "ryzen-route-menu": "05b4fa79638dc9771bf62c6da1ca57aed18ed5c51f24f2187be404d442ab7401"
         }
       }
+    },
+    {
+      "advance": 7,
+      "lane": "0.2",
+      "version": "0.2.5",
+      "commit": "b611a90951db757ccbe681ff2ae95bd9da5c073f",
+      "data": {
+        "state": "qemu",
+        "images": {
+          "unified": {
+            "elf": "7640d61aed2012014085a03f1e657e649f2167796dbb687150af361962e9221f",
+            "sites": "59d6d1313aae81f3698ade4db3d5437bbc989e945293b0fe79a32ad12c02d054",
+            "reader": "f7756946db247c810ab645fbb4a71eec577242a2ded3c9176f0b5fa587a2647f"
+          },
+          "usb16": {
+            "elf": "62484e0536a3c5eecccae67d4e472187d36678640adf9460cf802f54f38ee696",
+            "sites": "0ca00866b177320de092302e523e08ead7d5b1b0e175c384a945f227fd83be2c",
+            "reader": "845181085709ab0c65185d26b3da2eee101ed85136cf61195f4002cf7ef0ace6"
+          },
+          "ryzen_route": {
+            "elf": "efe9543d4f007852c883c8270c3a580b4b05cb918854cba0407d8196c768d5e8",
+            "sites": "554797270cf37e9d9521513135748aad64a28e012a773d01866d785723e2bf6a"
+          },
+          "gsi18": {
+            "elf": "3d2ae7376979637cea635af6298648c4b2a921f964e56bc68ac534062e97ea24",
+            "sites": "9a3f3c1bf1e4d6cc5dc14f43a70c881b16239e36eb2fcc66980cad76e5b1e2ad"
+          }
+        },
+        "driver_abi": "0.1",
+        "contracts": {
+          "Doc/ABI.md": "0999fed05b6613289679d954dc996a9c28229649df98f426f3e2974689161dc2",
+          "Doc/INVOKE.md": "1f3c16a55946a5b96b794a9f9ff98a1fd94ef77f2beed5d3bf6840fbb3dc9f28",
+          "ring3/drivers/xhci/contract.json": "342ae0d1fce138abc6c35e0cf37a5853e45bd28cf2492e3b4546895d938b9fb2"
+        },
+        "reports": {
+          "phase02": "3df5c6f0c6f8b8575e951e02f6a48870a6a0df1ed29344252becb0a02b4a2e20",
+          "group02": "db142d9d30b6f6656b09749949148872ff2add538d599e165a5756c15242a1c2",
+          "usb16": "5838e0ee39c86d0e59340f0d8b5467b3d08066b3407165b6d6bdb4dcfd6ccbf6",
+          "cpu02": "76bd864c84bf3f9f6e325f50b52b32b8f138c80680b0dd6128981c099a6dd2e1",
+          "route02": "c7260bdb14bfe01456d57914375f734dbede325483a0659cc6a08b0c32f577b8",
+          "ryzen-route": "aa21aefce6110aa34cb8df7c5afd4c31b7a634a7efd8de745b96222e806fd65e",
+          "ryzen-route-menu": "05b4fa79638dc9771bf62c6da1ca57aed18ed5c51f24f2187be404d442ab7401",
+          "metal-86baba7": "b9f4bc465c272942c6574492cf0f9f4dedd9c07a7f184a2e42c98ff30fcaeb21",
+          "gsi18": "d5190cbff4054f96a3f9700999b864c14213fc6710aaec0688fe8bc9335f5e1c",
+          "gsi18-menu": "21433643036b684c94fdc25ac579a41fd864418a7e8b03735174b48f234e367a"
+        }
+      }
     }
   ]
 }

@@ -5,6 +5,15 @@ Desde la primera opcion son nueve flechas abajo y Enter. Fotografiar el
 panel completo incluso si la fase es distinta de 09. El panel se detiene.
 No hace falta cambiar el firmware. La opcion 9 conserva la [sonda 17](SONDA-17.md).
 
+## Medio preparado
+
+Se validaron las once huellas del menu 17 en la FAT32 BMO-X2 y se
+verifico el respaldo local `build/backups/efi17-b611a90`, incluido
+el `entry.elf` ajeno al menu. Se agrego `EFI/BMO-X2/gsi18.elf` y
+se anadio la opcion 10 al final de `EFI/BMO-X2/limine.conf`.
+Tras releer las doce huellas se repitio la seleccion en una copia
+de Q35. La foto de la sonda 18 en la placa sigue pendiente.
+
 ## Que comprobar en placa
 
 | Fila | Referencia hexadecimal del Ryzen |

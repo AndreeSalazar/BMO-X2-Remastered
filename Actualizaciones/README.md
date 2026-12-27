@@ -2,12 +2,20 @@
 
 [Volver a Sistema](../Sistema/README.md) | [Criterios de cierre](../Doc/Arquitectura/CIERRE-V1.md)
 
+## Avance #007 de BMO-X2_R
+
+La [foto 17](../Reports/metal-86baba7.png) acredita en METAL doce
+retiradas de una pagina privada sin error y USB B denegado. El xHCI
+anuncia INTC. El paquete AR14 apunta a GSI 39. El avance 0.2.5 queda
+en QEMU con la [sonda 18](../Doc/Metal/SONDA-18.md) y su opcion manual
+10 en la FAT32. Falta la foto 18. No se habilita DMA fisico.
+
 ## Avance #006 de BMO-X2_R
 
 La [sonda 17](../Doc/Metal/SONDA-17.md) mide el pin y la linea INTx
 del puente y del xHCI, BME, ACS y pendientes tras los doce acuses.
 Los [28 casos](../Reports/ryzen-route.json) y la [opcion manual 9](../Reports/ryzen-route-menu.json)
-se probaron en Q35. Falta la foto de la placa. No hay concesiones DMA.
+se probaron en Q35. La foto de placa se registro en #007.
 
 ## Avance #005 de BMO-X2_R
 
