@@ -1,4 +1,8 @@
-# REDZ 0.1.0: lenguaje declarativo de red de BMO
+# REDZ: lenguaje declarativo de red de BMO
+
+Suite: [VERSION](VERSION) / [CHANGELOG](CHANGELOG.md). El compilador
+y formato base conservan 0.1.0/v1. [Control](control/README.md)
+separa el protocolo del terminal y la autoridad del canal.
 
 **Estado HOST.** Compilador y biblioteca Rust propios; no es una nueva
 puerta del kernel, ni servidor ni cortafuegos integrado. REDZ pertenece

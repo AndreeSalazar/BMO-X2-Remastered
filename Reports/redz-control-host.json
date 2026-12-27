@@ -1,0 +1,26 @@
+{
+  "suite_version": "0.5.0",
+  "component_version": "0.1.0",
+  "state": "host",
+  "network": false,
+  "metal": false,
+  "ring0_integrated_bytes_added": 0,
+  "tests": 6,
+  "word_mutations": 64,
+  "sequences": 65535,
+  "clippy": "pass",
+  "bare_metal_compile": "pass",
+  "scope": "synthetic endpoint observations; no actual IPC or transport",
+  "source_hashes": {
+    "REDZ/control/.gitignore": "306fd52e74fca6746e12acc750f232de15e71da917756a1270d74c91f5eb7368",
+    "REDZ/control/Cargo.lock": "f47c7cf18f1bcc6e820586ba0d8a1fe5f4d9f792cc8aa23f664af3630cd202ff",
+    "REDZ/control/Cargo.toml": "e000a4b1bbab510ddd3e676c8d594a47404b9879877500d21b4ed512f469106c",
+    "REDZ/control/README.md": "c66332d03b26fc56f2996bbfe3f57e8b78eaeda2ed452de451f32c7a2d52d22d",
+    "REDZ/control/guest/probe.rs": "508a1434efce86ff0aa25c6c96d2145679f4862b039f07482f26424024518880",
+    "REDZ/control/src/lib.rs": "9d89d3c500f9657e0e028d101ed90e265bc1598d76da5c14d4217635bc0d0f9f",
+    "REDZ/control/tests/contracts.rs": "a718a93bc34065cc37b93b4c9a9c15f348624fa9ddeabf18e0c50a6e8c8b4a8c",
+    "REDZ/profiles/src/lib.rs": "f7ba2690be814fbcf7824345f5fbcc9f3edb1ae5c2e8231f5e56e5e24585bfd4",
+    "REDZ/VERSION": "a0ad50640139a524f86591157145bf1d4674ea9c065bfea21558f0f7b04430c8",
+    "REDZ/CHANGELOG.md": "25f047d6daa7beec9d7c6c60a74cec43498ef3e459fc0a5e541619c65d6cca45"
+  }
+}
