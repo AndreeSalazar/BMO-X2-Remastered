@@ -16,6 +16,7 @@ Estos numeros identifican resultados de trabajo y no conceden permisos.
 | #005 | 0.2.3 | QEMU | f8f6884f4e | MADT, INTx y denegacion de USB B con doce acuses por arranque |
 | #006 | 0.2.4 | QEMU | 86baba79f9 | [Sonda 17](../Metal/SONDA-17.md) de lectura tras doce acuses y prueba del menu manual |
 | #007 | 0.2.5 | QEMU | b611a90951 | [Sonda 18](../Metal/SONDA-18.md) con dos lecturas de la entrada y menu manual. Evidencia METAL separada de 17 |
+| #008 | 0.2.6 | QEMU | 70cb665823 | [Retirada SMT](../../Reports/smt02.json) en 15 arranques usb16 y cotejo de las dos ramas de GP13 en HOST |
 
 La base y usb16 tienen ELF distintos. Las cinco pruebas de #002, los
 25 arranques de #004 y las tres capturas de #005 usan el mismo ELF de

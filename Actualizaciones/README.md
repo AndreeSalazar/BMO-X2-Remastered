@@ -2,6 +2,14 @@
 
 [Volver a Sistema](../Sistema/README.md) | [Criterios de cierre](../Doc/Arquitectura/CIERRE-V1.md)
 
+## Avance #008 de BMO-X2_R
+
+El avance 0.2.6 prueba la [retirada por parejas SMT](../Doc/Arquitectura/AISLAMIENTO-02-03.md)
+en Q35. En las [15 capturas](../Reports/smt02.json) se conserva el
+lector y el driver de usb16. Un cierre normal y catorce abortos terminan
+sin permisos. El cotejo de GP13 distingue el enlace PIC LNKH del
+candidato APIC 39. Sigue pendiente la foto de la opcion 10.
+
 ## Avance #007 de BMO-X2_R
 
 La [foto 17](../Reports/metal-86baba7.png) acredita en METAL doce

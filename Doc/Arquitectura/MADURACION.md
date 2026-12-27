@@ -6,7 +6,7 @@ El [informe de cierre](../../Reports/closure.json) identifica el ELF y sus
 bloqueos. Una etiqueta Git, un arranque de un juego y la foto de otra
 sonda no cambian el estado del candidato.
 
-Los [avances numerados](AVANCES.md) separan la 0.2.5 de QEMU y el
+Los [avances numerados](AVANCES.md) separan la 0.2.6 de QEMU y el
 estudio 0.3.1 de HOST. El [banco de aislamiento](AISLAMIENTO-02-03.md)
 documenta el coste y los controles negativos de cada uno.
 
@@ -86,6 +86,8 @@ La [sonda 17](../Metal/SONDA-17.md) registro doce acuses e INTC en
 METAL. El medio con la [sonda 18](../Metal/SONDA-18.md) se coteja con
 `python -B -m tools gsi_menu --media A:/`. La opcion 10 comprueba
 el candidato GSI 39 sin entrega. Falta el arranque fisico de la 18.
+El [banco SMT](../../Reports/smt02.json) prueba el cierre con parejas de
+identidades ausentes o acuses anteriores solo en Q35. No cambia la EFI.
 Falta verificar en placa la traduccion con segmentacion
 real, entrega exclusiva y acuses en la misma imagen fisica. En unified
 quedan 28 bytes de codigo y 6 del subconjunto critico ya incluido. El
