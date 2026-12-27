@@ -88,6 +88,10 @@ red externa al ejecutar las pruebas.
 
 ## Proxima pagina en Brave
 
+[Prueba HOST de Brave](../../../Doc/Ring3/RED-BRAVE-HOST.md): ya se recibe
+HTTP 200 desde el servicio Rust + REDZ sobre Windows localhost y se
+comprueba rechazo egress de cero bytes. No es trafico VirtIO ni BMO QEMU.
+
 1. Implementar driver VirtIO moderno de Ring 3: leer capacidades PCI,
    negociar features, validar BARs, notificaciones y colas acotadas.
 2. Cotejar dominio IOMMU y direcciones DMA confinadas con control negativo,

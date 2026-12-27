@@ -104,6 +104,7 @@
     "segment_menu": "tools.metal.segment_menu",
     "usb14": "tools.metal.usb14",
     "usb_b_bench": "tools.metal.usb_b_bench",
+    "red_brave_host": "tools.network.red_brave_host",
     "red_guest": "tools.network.red_guest",
     "red_tcp_guest": "tools.network.red_tcp_guest",
     "phase02": "tools.phase02",
@@ -1200,6 +1201,9 @@
       "tools.platform.platform_contract",
       "tools.services.unified_bench"
     ],
+    "tools.network.red_brave_host": [
+      "tools.platform.platform_contract"
+    ],
     "tools.network.red_guest": [
       "tools.input.input_bench",
       "tools.platform.platform_contract"
@@ -1307,6 +1311,12 @@
     ]
   },
   "external": {
+    "tools.network.red_brave_host": [
+      "ring3/network/transport/examples/host_brave.rs",
+      "ring3/network/transport/src/service.rs",
+      "Reports/red-brave-host.png",
+      "Reports/red-brave-host.json"
+    ],
     "tools.network.red_tcp_guest": [
       "ring3/network/transport/guest/probe.rs",
       "ring3/network/transport/src/lab.rs",
@@ -2013,6 +2023,7 @@
     "tools.metal.arena19",
     "tools.metal.metal_cases",
     "tools.metal.metal_contract",
+    "tools.network.red_brave_host",
     "tools.services.abi_lock",
     "tools.services.services_contract",
     "tools.boot.diagnostic",

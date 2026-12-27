@@ -1,0 +1,32 @@
+{
+  "state": "host",
+  "browser": "Brave headless",
+  "url": "http://bmo.test:8080/",
+  "tcp": "Windows localhost",
+  "qemu": false,
+  "external_network": false,
+  "own_profile": true,
+  "positive": {
+    "http_status": 200,
+    "browser_error": "",
+    "lines": [
+      "READY HOST 127.0.0.1:8080 mode=allow",
+      "REDZ_AUTHORIZED response_bytes=104"
+    ],
+    "dom_contains_redz": true,
+    "dom_sha256": "dbc188e9dfffa1434ac5d0b37beb81bcefa6b8fbc35e20173e889d2a7ab59115"
+  },
+  "negative": {
+    "http_status": null,
+    "browser_error": "Page.goto: net::ERR_EMPTY_RESPONSE at http://bmo.test:8080/\nCall log:\n  - navigating to \"http://bmo.test:8080/\", waiting until \"domcontentloaded\"\n",
+    "lines": [
+      "READY HOST 127.0.0.1:8080 mode=deny-egress",
+      "REDZ_REJECTED Policy(Limit) response_bytes=0"
+    ],
+    "dom_contains_redz": false,
+    "dom_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "screenshot_sha256": "b920db73af5f78ffcf4f8d9b91cf1e341ccdadc65cef9be7bf2e25bd6832a641",
+  "executable_sha256": "6d8f7f8bc31c4bb1ef5374c8f19e737ae304f10a5c165d367ea3fa82258040d1",
+  "source_sha256": "83e2d4084e41c28d9bc49d72a6333c201fdcca705bcffd7679570f40df3abd0d"
+}

@@ -11,6 +11,9 @@ ROOT = Path(__file__).resolve().parents[1]
 TARGET = ROOT/"Reports/toolchain.json"
 # Entradas del anfitrion que no son imports Python.
 EXTERNAL = {
+    "tools.network.red_brave_host":["ring3/network/transport/examples/host_brave.rs",
+                                     "ring3/network/transport/src/service.rs",
+                                     "Reports/red-brave-host.png","Reports/red-brave-host.json"],
     "tools.network.red_tcp_guest":["ring3/network/transport/guest/probe.rs",
                                     "ring3/network/transport/src/lab.rs","ring3/network/transport/src/link.rs",
                                     "ring3/network/transport/src/service.rs","ring3/network/transport/Cargo.toml",
