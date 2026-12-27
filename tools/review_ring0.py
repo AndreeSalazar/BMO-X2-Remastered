@@ -214,6 +214,7 @@ def main():
     run("dte_arena03", "--review")
     run("arena19", "--review")
     run("arena19_menu", "--review")
+    run("metal19")
     progress.show(progress.check())
     require(manifest["unified"]["clients"]["driver"] == manifest["input_bridge"]["clients"]["driver"],
             "driver de servicios distinto del autorizado")

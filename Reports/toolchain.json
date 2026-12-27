@@ -93,6 +93,7 @@
     "arena19_menu": "tools.metal.arena19_menu",
     "gsi18": "tools.metal.gsi18",
     "gsi_menu": "tools.metal.gsi_menu",
+    "metal19": "tools.metal.metal19",
     "metal_bench": "tools.metal.metal_bench",
     "metal_host": "tools.metal.metal_host",
     "metal_status": "tools.metal.metal_status",
@@ -1086,6 +1087,10 @@
       "tools.metal.gsi18",
       "tools.platform.platform_contract"
     ],
+    "tools.metal.metal19": [
+      "tools.metal.arena19_menu",
+      "tools.platform.platform_contract"
+    ],
     "tools.metal.metal_bench": [
       "tools.core.resources",
       "tools.input.input_bench",
@@ -1772,6 +1777,13 @@
       "Reports/arena19.json",
       "kernel/manifest.json"
     ],
+    "tools.metal.metal19": [
+      "Reports/metal-c47a325.json",
+      "Reports/metal-c47a325.jpg",
+      "Reports/arena19-install.json",
+      "Reports/arena19-menu.json",
+      "kernel/manifest.json"
+    ],
     "tools.metal.arena19_menu": [
       "Reports/arena19-menu.json",
       "Reports/arena19.png",
@@ -2027,6 +2039,7 @@
     "tools.amd.active_bench",
     "tools.amd.route17",
     "tools.input.usb11",
+    "tools.metal.metal19",
     "tools.amd.flush_audit",
     "tools.amd.audio_pair",
     "tools.desktop.cabina_bench",
@@ -3582,6 +3595,9 @@
     [
       "arena19_menu",
       "--review"
+    ],
+    [
+      "metal19"
     ]
   ]
 }

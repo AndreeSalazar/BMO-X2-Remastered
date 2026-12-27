@@ -108,6 +108,15 @@ class Progress(unittest.TestCase):
         self.assertNotIn("arena19",prior["reports"])
         self.assertNotIn("arena19",prior["images"])
 
+    def test_metal19_cannot_promote_integrated(self):
+        path="Reports/metal-c47a325.json"
+        report=json.loads(progress.read_file(progress.ROOT,path))
+        for bad in ({"integrated":True},{"programmed":True},{"drain_verified":True},{"photo_sha256":"0"*64}):
+            with self.override(path,json.dumps(dict(report,**bad)).encode()), self.assertRaises(ValueError):
+                progress.check(lane="0.3")
+        prior=progress.snapshot("0.3",lambda p:progress.read_file(progress.ROOT,p),"0.3.3")
+        self.assertNotIn("metal-c47a325",prior["reports"])
+
     def test_no_duplicate(self):
         with patch.object(progress,"git",return_value=b"a"*40), self.assertRaisesRegex(ValueError,"No hay evidencia"):
             progress.draft("0.2")

@@ -54,3 +54,7 @@ En QEMU se valida tipo 6 de Limine, ausencia de solape con el ELF,
 limite SPA, alineacion y el contenido exacto de todas las entradas.
 No es una reserva activa del futuro asignador de BMO ni una tabla publicada.
 El CORE integrado y sus cuotas no cambian. Los dos bloqueos siguen.
+En placa, el 27 de diciembre, la [foto original](../../Reports/metal-c47a325.jpg)
+muestra la fase 09, base B18BD000, 512 paginas de tipo 6 y 65536 DTE
+sin concesiones. La prueba sigue independiente; no fijar la base ni
+publicar los registros AMD-Vi a partir de ella.

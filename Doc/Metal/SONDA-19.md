@@ -42,3 +42,14 @@ y fotografiar el panel completo, aun si falla. Debe mostrar 09 01, base alineada
 PAG MAPTIPO 00000200 00000006, DTE GRANTS 00010000 00000000.
 Ninguna fase concede DMA ni certifica drenaje. El CORE 0.1 y la opcion
 10 existente se conservan. 0.3 integrada sigue HOST.
+
+## Resultado en Ryzen, 27 de diciembre
+
+[Foto original](../../Reports/metal-c47a325.jpg) y
+[registro](../../Reports/metal-c47a325.json): fase 09 perfil 01,
+base B18BD000 (alineada; no fijarla a otro arranque), 00000200 paginas,
+tipo 6, 00010000 DTE, cero grants. Cotejadas las catorce huellas del
+medio despues del arranque. `python -B -m tools metal19 --media A:/`
+revisa esta identidad y las condiciones de alcance. El resultado prueba
+la reserva del cargador y el contenido en la sonda separada, no una
+raiz IOMMU activa ni aislamiento de PCI, transferencia o drenaje.

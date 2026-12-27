@@ -193,6 +193,7 @@ EXTERNAL = {
     "tools.input.route02":["kernel/manifest.json","Reports/route02.json"],
     "tools.input.combo02":["Reports/combo02.json","Reports/smt02.json","Reports/usb16.json","kernel/manifest.json"],
     "tools.metal.arena19":["kernel/metal/arena19.asm","kernel/metal/arena19.ld","kernel/metal/arena19-sites.json","Reports/arena19.json","kernel/manifest.json"],
+    "tools.metal.metal19":["Reports/metal-c47a325.json","Reports/metal-c47a325.jpg","Reports/arena19-install.json","Reports/arena19-menu.json","kernel/manifest.json"],
     "tools.metal.arena19_menu":["Reports/arena19-menu.json","Reports/arena19.png","Reports/gsi18-menu.json"],
     "tools.platform.dte_arena03":["Reports/dte-arena03.json","Reports/phase03.json","Reports/pci-host.json"],
     "tools.amd.metal17":["kernel/manifest.json","Reports/metal-86baba7.json","Reports/metal-86baba7.png",

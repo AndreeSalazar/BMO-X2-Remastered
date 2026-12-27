@@ -35,8 +35,18 @@ successful cancellation and restart on the reference Ryzen, without USB or DMA.
 **The integrated Ring 0 v0.1 is a QEMU milestone.** The [v1.0 release criteria](Doc/Arquitectura/CIERRE-V1.md)
 require six more checks on the same Ryzen image before a freeze.
 The separately approved [2 MiB DTE reservation probe](Doc/Metal/SONDA-19.md)
-verifies the external loader module in QEMU without programming DMA or
-changing the integrated CORE. It is not yet a physical reservation result.
+also passed on the reference Ryzen: [one physical boot](Reports/metal-c47a325.jpg)
+reported 512 reserved loader pages (type 6), all 65,536 deny-format DTE
+entries, and zero DMA grants. The original photo and fourteen post-boot
+file hashes are recorded in [the evidence](Reports/metal-c47a325.json).
+The tables were not programmed into AMD-Vi. This separate probe adds
+zero bytes to the integrated CORE and does not certify DMA isolation or drain.
+
+**Working milestones:** 0.2.7 QEMU and 0.3.4 HOST with separate physical
+reservation evidence. Neither integrated 0.2 nor 0.3 is closed. For
+0.2, require same-image twelve-CPU retirement with active services and
+exclusive PCI group ownership. For 0.3, require integrated RID/DTE
+coverage and observed authorized DMA plus verified drain and invalidation.
 
 ## Repository map
 

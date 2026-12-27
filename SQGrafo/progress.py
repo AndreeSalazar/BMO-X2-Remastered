@@ -65,6 +65,9 @@ def snapshot(lane,read,archived_version=None):
     arena19 = lane=="0.3" and archived_version not in ("0.3.1","0.3.2")
     if arena19:
         names += ("arena19","arena19-menu")
+    metal19 = arena19 and archived_version!="0.3.3"
+    if metal19:
+        names += ("arena19-install","metal-c47a325")
     manifest = json.loads(read("kernel/manifest.json"))
     release = json.loads(read("Reports/closure.json"))
     driver = json.loads(read(CONTRACTS[2]))
@@ -170,6 +173,24 @@ def snapshot(lane,read,archived_version=None):
                     and row["files"]["EFI/BMO-X2/arena19.elf"]==images["arena19"]["elf"]
                     and row["menu"]["fields"]["grants"]==0
                     and row["menu"]["fields"]["arena_entries"]==65536,"Menu19 fuera de alcance")
+        if name=="arena19-install":
+            require(row["state"]=="installed_not_booted" and row["physical_boot_verified"] is False
+                    and row["permissions"]==[] and row["programmed"] is False
+                    and row["files"]["EFI/BMO-X2/arena19.elf"]==images["arena19"]["elf"],"Instalacion 19")
+        if name=="metal-c47a325":
+            install=json.loads(read("Reports/arena19-install.json"))
+            require(row["state"]=="metal" and row["profile"]=="arena19" and row["core"]==candidate
+                    and row["files_checked_after_boot"]==install["files"]
+                    and row["files_checked_after_boot"]["EFI/BMO-X2/arena19.elf"]==images["arena19"]["elf"]
+                    and row["photo"]=="metal-c47a325.jpg" and row["permissions"]==[]
+                    and row["reserved_bytes"]==2097152 and row["programmed"] is False
+                    and row["drain_verified"] is False and row["integrated"] is False and row["frozen"] is False
+                    and row["isolated"] is False and row["observed"]["fase_perfil"]==["00000009","00000001"]
+                    and row["observed"]["base_lo_hi"]==["B18BD000","00000000"]
+                    and row["observed"]["pag_maptipo"]==["00000200","00000006"]
+                    and row["observed"]["dte_grants"]==["00010000","00000000"]
+                    and hashlib.sha256(read("Reports/"+row["photo"])).hexdigest()==row["photo_sha256"],
+                    "Metal19 fuera de alcance")
         if name=="usb13":
             require(row["image_sha256"]==images[name]["elf"] and row["state"]=="qemu"
                     and row["permissions_metal"]==[],"Otra reserva")

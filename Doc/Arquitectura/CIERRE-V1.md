@@ -66,6 +66,11 @@ es 144 KiB. Sustituir los 16 KiB de tablas Q35 proyecta 196 KiB de datos
 de supervisor, antes de otros costes. Esa cuenta no autoriza reservarlos.
 La [sonda 05](../Metal/SONDA-05.md) debe verificarse aparte y no cierra
 por si misma ningun requisito de DMA.
+La [sonda 19](../Metal/SONDA-19.md) acredita ahora en un arranque fisico
+una reserva de 2 MiB de Limine y las 65536 entradas de denegacion,
+fuera del CORE. No se programo AMD-Vi, ni se comprobo la propiedad
+del grupo o el drenaje. Por ser una imagen separada, no elimina el
+bloqueo rid_and_dte del candidato integrado.
 
 ## Meta-Kernel: identidad de la evidencia
 

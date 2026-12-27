@@ -2,6 +2,13 @@
 
 [Volver a Sistema](../Sistema/README.md) | [Criterios de cierre](../Doc/Arquitectura/CIERRE-V1.md)
 
+## Avance #012 / 0.3.4: reserva externa observada en metal
+
+La [foto original de SONDA 19](../Reports/metal-c47a325.jpg) y la
+[identidad del medio tras el arranque](../Reports/metal-c47a325.json)
+acreditan 2 MiB externos, 65536 DTE y cero concesiones. El avance
+integrado sigue HOST; no se programo DMA. Faltan aislamiento y drenaje.
+
 ## Avance #011 / 0.3.3: reserva externa aprobada
 
 Nueve arranques QEMU y la copia del menu validan la arena DTE 2 MiB
