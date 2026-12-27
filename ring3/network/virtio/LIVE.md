@@ -60,3 +60,7 @@ adaptar colas reales a Device smoltcp, mantener la entrada/salida
 REDZ, conexiones HTTP con puerto local y captura Brave HOST, probar
 denegacion sin payload. DNS/TLS, HTTP2/3, proxy de salida y navegador
 nativo siguen pendientes. El driver experimental no se instala en A:.
+
+## Avance siguiente: Brave real conectado
+[HTTP + REDZ desde BMO QEMU](BRAVE.md) usa las colas vivas, smoltcp
+y la ruta local desde Brave HOST. Cuatro pruebas, sin trafico Internet.
