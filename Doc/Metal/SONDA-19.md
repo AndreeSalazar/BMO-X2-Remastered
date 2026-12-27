@@ -28,12 +28,17 @@ nunca para la placa.
   [informe](../../Reports/arena19.json), manifiesto, sitios RX y de escritura.
 - `python -B -m tools arena19_menu --source A:/`: copia de menu 18,
   prepara opcion 11 en laboratorio, no modifica A:.
+- `python -B -m tools arena19_menu --media A:/`: cotejo en placa, solo lectura.
 - `python -B -m tools arena19_menu --review`: cotejo de las 14 huellas
   del [menu candidato](../../Reports/arena19-menu.json).
 
 La [captura](../../Reports/arena19.png) es QEMU, no hardware Ryzen.
-Si el propietario autoriza instalar la opcion 11 con respaldo, solicitar
-foto del panel completo. Debe mostrar 09 01, base alineada no nula,
+El propietario autorizo la instalacion el 27 de diciembre.
+El [recibo](../../Reports/arena19-install.json) registra respaldo local de
+13 archivos (incluido entry.elf ajeno al menu), 14 huellas posteriores
+y las diez opciones conservadas. No se modifica EFI de ULTRA ni el
+firmware. Seleccionar **11 - SONDA 19 - Arena DTE 2 MiB - sin DMA**
+y fotografiar el panel completo, aun si falla. Debe mostrar 09 01, base alineada no nula,
 PAG MAPTIPO 00000200 00000006, DTE GRANTS 00010000 00000000.
 Ninguna fase concede DMA ni certifica drenaje. El CORE 0.1 y la opcion
 10 existente se conservan. 0.3 integrada sigue HOST.

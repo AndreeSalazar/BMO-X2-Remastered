@@ -20,6 +20,13 @@ def media(root):
                   else root/path)==wanted for path,wanted in menu.items()):
         return "Menu PAUSE / REPOSO. El menu no selecciona entry.elf."
     from tools.amd.retire_media import check_media
+    if (active/"arena19.elf").exists() or (active/"arena19.bin").exists():
+        from tools.metal.arena19_menu import check_installed
+        try:
+            check_installed(root)
+        except (ValueError,OSError):
+            return "Menu 19 incompleto o distinto. No arrancar la sonda."
+        return "Opcion 11 manual SONDA 19. Reserva externa de 2 MiB, sin DMA."
     if (active/"gsi18.elf").exists():
         try:
             check_media(root,branch=True,owner=True,revoke=True,active=True,segment=True,route=True,gsi=True)

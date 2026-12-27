@@ -7,7 +7,8 @@
 Nueve arranques QEMU y la copia del menu validan la arena DTE 2 MiB
 sin publicarla. La foto de SONDA 18 mostro fase 09 y RTE enmascaradas;
 la transcripcion queda como observacion, pendiente de fijar el original.
-CORE conserva su huella; la prueba fisica de 19 requiere instalar con respaldo.
+CORE conserva su huella; opcion 11 instalada en A: con respaldo comprobado.
+Falta la foto del arranque fisico.
 [Detalles](../Doc/Metal/SONDA-19.md).
 
 ## Avances #009 y #010 de BMO-X2_R

@@ -100,13 +100,26 @@ def exercise(folder,labels):
                 waited_without_keys_ms=3200,fields=values,ram_sha256=sha256(PAYLOAD))
 
 
+def check_installed(root):
+    root=root.resolve(strict=True)
+    prior=media.expected(**OLD)
+    row=json.loads(REPORT.read_bytes())
+    require(row["files_before"]==prior and set(row["files"])==set(prior)|{ELF,DATA},"menu previo")
+    for path in (*media.SHADOW_CONFIGS,"limine.conf"):
+        require(not (root/path).exists(),"otra configuracion "+path)
+    for path,wanted in row["files"].items():
+        f=(root/path).resolve(strict=True)
+        require(f.is_relative_to(root) and f.is_file() and sha256(f.read_bytes())==wanted,"archivo distinto "+path)
+    return row["files"]
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    g=p.add_mutually_exclusive_group(required=True);g.add_argument("--source",type=Path);g.add_argument("--review",action="store_true")
+    g=p.add_mutually_exclusive_group(required=True);g.add_argument("--source",type=Path);g.add_argument("--review",action="store_true");g.add_argument("--media",type=Path)
     a=p.parse_args()
     m=json.loads((ROOT/"kernel/manifest.json").read_bytes());pin=m["arena19"]
     prior=media.expected(**OLD)
-    if a.review:
+    if a.review or a.media:
         row=json.loads(REPORT.read_bytes())
         require(row["state"]=="qemu" and row["physical_boot_verified"] is False and row["permissions"]==[]
                 and row["files_before"]==prior and row["files"][ELF]==pin["sha256"]
@@ -116,7 +129,12 @@ def main():
                 and row["menu"]["keys"]==["down"]*10+["ret"] and row["menu"]["fields"]["stage"]==9
                 and row["menu"]["ram_sha256"]==sha256(PAYLOAD)
                 and row["menu"]["fields"]["grants"]==0,"menu 19")
-        print("Menu candidato 11 cotejado, no instalado.");return
+        if a.media:
+            files=check_installed(a.media)
+            print("Menu 11 instalado y cotejado:",len(files),"huellas; sin prueba fisica")
+        else:
+            print("Menu candidato 11 cotejado.")
+        return
     media.check_media(a.source,**OLD)
     folder=Path(tempfile.mkdtemp(prefix="arena19-menu-",dir=ROOT/"build/host"))
     image,labels=assemble(folder/"symbols")
