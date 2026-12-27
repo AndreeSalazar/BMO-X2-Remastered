@@ -122,7 +122,7 @@ fn text(y: usize, top: usize, x: usize, s: &[u8], color: u32) {
     let line = y - top;
     for (i, &code) in s.iter().take(64).enumerate() {
         let mut b = glyph_row(code, line);
-        let mut px = x + i * 9;
+        let mut px = x + i * 8;
         let bg = if top < 34 { TITLE } else { BASE };
         let q = (color & 0xfcfcfc) >> 2;
         let v = (bg & 0xfcfcfc) >> 2;
@@ -157,7 +157,7 @@ fn draw(field: &Field, h: &History, rx: u64, focus: bool, status: u8, rows: (usi
         rect(y, 0, 34, 0, 800, TITLE);
         rect(y, 0, 34, 0, 3, CYAN);
         text(y, 10, 28, b">_ BMO", MUTED);
-        text(y, 10, 364, b"Terminal", INK);
+        text(y, 10, 368, b"Terminal", INK);
         rect(y, 13, 21, 604, 612, if status == 2 { GOLD } else { RED });
         text(y, 10, 624, b"Ring 3 / REDZ", MUTED);
         rect(y, 34, 35, 0, 800, RULE);
@@ -169,7 +169,7 @@ fn draw(field: &Field, h: &History, rx: u64, focus: bool, status: u8, rows: (usi
         for (i, l) in h.lines.iter().take(usize::from(h.len)).enumerate() {
             let top = 160 + i * 70;
             text(y, top, 28, b"bmo@pc-soberano", GREEN);
-            text(y, top, 172, b"~", VIOLET);
+            text(y, top, 156, b"~", VIOLET);
             text(y, top + 20, 28, b"$", CYAN);
             text(
                 y,
@@ -186,7 +186,7 @@ fn draw(field: &Field, h: &History, rx: u64, focus: bool, status: u8, rows: (usi
         let top = 160 + usize::from(h.len) * 70;
         rect(y, top, top + 35, 17, 19, if focus { CYAN } else { RULE });
         text(y, top, 28, b"bmo@pc-soberano", GREEN);
-        text(y, top, 172, b"~", VIOLET);
+        text(y, top, 156, b"~", VIOLET);
         text(y, top + 20, 28, b"$", CYAN);
         if (top + 20..top + 34).contains(&y) {
             for (i, v) in field
@@ -199,19 +199,19 @@ fn draw(field: &Field, h: &History, rx: u64, focus: bool, status: u8, rows: (usi
                 text(
                     y,
                     top + 20,
-                    46 + i * 9,
+                    46 + i * 8,
                     &[u8::try_from(v).unwrap_or(b'?')],
                     INK,
                 );
             }
         }
         if focus && (top + 20..top + 34).contains(&y) {
-            let x = 46 + usize::from(field.at) * 9;
+            let x = 46 + usize::from(field.at) * 8;
             span(x, x + 2, CYAN);
         }
         if focus && y == top + 35 {
             let (a, b) = field.range();
-            span(46 + usize::from(a) * 9, 46 + usize::from(b) * 9, VIOLET);
+            span(46 + usize::from(a) * 8, 46 + usize::from(b) * 8, VIOLET);
         }
         rect(y, 574, 575, 0, 800, RULE);
         text(

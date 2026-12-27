@@ -73,7 +73,7 @@ def main():
         im=Image.new("L",(8,14))
         ImageDraw.Draw(im).text((0,11),chr(code),font=font,fill=255,anchor="ls")
         a=tuple(im.get_flattened_data())
-        rows.extend(sum(min(3,(a[y*8+x]+36)//85)<<(2*x) for x in range(8)) for y in range(14))
+        rows.extend(sum(min(3,(a[y*8+x]+38)//85)<<(2*x) for x in range(8)) for y in range(14))
     dictionary=sorted(set(rows))
     require(len(dictionary)<=256,"font dictionary")
     indexes={v:i for i,v in enumerate(dictionary)}
