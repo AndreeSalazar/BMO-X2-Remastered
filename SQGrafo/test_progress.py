@@ -126,6 +126,16 @@ class Progress(unittest.TestCase):
         prior=progress.snapshot("0.2",lambda p:progress.read_file(progress.ROOT,p),"0.2.7")
         self.assertNotIn("group-claim02",prior["reports"])
 
+    def test_active20_is_not_a_usb_driver(self):
+        path="Reports/active20.json"
+        row=json.loads(progress.read_file(progress.ROOT,path))
+        for bad in ({"physical_boot_verified":True},{"usb_driver_active":True},{"exclusive":True},{"permissions":["DMA"]}):
+            with self.override(path,json.dumps(dict(row,**bad)).encode()), self.assertRaises(ValueError):
+                progress.check(lane="0.2")
+        prior=progress.snapshot("0.2",lambda p:progress.read_file(progress.ROOT,p),"0.2.8")
+        self.assertNotIn("active20",prior["reports"])
+        self.assertNotIn("active20",prior["images"])
+
     def test_no_duplicate(self):
         with patch.object(progress,"git",return_value=b"a"*40), self.assertRaisesRegex(ValueError,"No hay evidencia"):
             progress.draft("0.2")

@@ -1,5 +1,7 @@
 {
   "commands": {
+    "active20": "tools.amd.active20",
+    "active20_menu": "tools.amd.active20_menu",
     "active_bench": "tools.amd.active_bench",
     "amd_bench": "tools.amd.amd_bench",
     "audio_delegate": "tools.amd.audio_delegate",
@@ -116,6 +118,26 @@
     "verify": "tools.verify"
   },
   "imports": {
+    "tools.amd.active20": [
+      "tools.amd.active_bench",
+      "tools.amd.active_contract",
+      "tools.amd.branch_bench",
+      "tools.amd.retire_bench",
+      "tools.input.input_bench",
+      "tools.metal.metal_bench",
+      "tools.metal.metal_contract",
+      "tools.platform.platform_contract"
+    ],
+    "tools.amd.active20_menu": [
+      "tools.amd.active20",
+      "tools.amd.branch_bench",
+      "tools.amd.master_menu",
+      "tools.amd.retire_media",
+      "tools.core.qmp",
+      "tools.input.usb_bench",
+      "tools.metal.arena19_menu",
+      "tools.platform.platform_contract"
+    ],
     "tools.amd.active_bench": [
       "tools.amd.active_contract",
       "tools.amd.branch_bench",
@@ -1774,6 +1796,21 @@
       "kernel/manifest.json",
       "Reports/route02.json"
     ],
+    "tools.amd.active20": [
+      "kernel/usb_b/active20/monitor.inc",
+      "kernel/usb_b/active20/boot.ld",
+      "kernel/usb_b/active20/sites.json",
+      "ring3/drivers/pci-group/metal_probe.rs",
+      "ring3/drivers/pci-group/src/lib.rs",
+      "ring3/drivers/pci-group/tests/metal_probe.rs",
+      "Reports/active20.json",
+      "Reports/active20.png"
+    ],
+    "tools.amd.active20_menu": [
+      "Reports/active20-menu.json",
+      "Reports/arena19-menu.json",
+      "Reports/active20.json"
+    ],
     "tools.amd.group_claim02": [
       "Reports/group-claim02.json",
       "Reports/metal-86baba7.json",
@@ -1893,9 +1930,9 @@
     ]
   },
   "load_order": [
+    "tools.core.qmp",
     "tools.core.resources",
     "tools.platform.inspect_acpi",
-    "tools.core.qmp",
     "tools.platform.dte_plan",
     "tools.boot.boot_cost",
     "tools.core.authority",
@@ -2063,6 +2100,7 @@
     "tools.amd.audio_pair",
     "tools.desktop.cabina_bench",
     "tools.doom.doom_usb_live",
+    "tools.amd.active20",
     "tools.amd.retire_menu",
     "tools.amd.route_menu",
     "tools.input.test_usb11",
@@ -2070,6 +2108,7 @@
     "tools.amd.test_topology_gate",
     "tools.amd.frame_bands_smp",
     "tools.doom.doom_ac97_stress",
+    "tools.amd.active20_menu",
     "tools.metal.gsi_menu",
     "tools.input.test_usb12",
     "tools.input.usb13",
@@ -3375,6 +3414,35 @@
       "reports": [
         "Reports/arena19.json"
       ]
+    },
+    "active20": {
+      "sources": [
+        "kernel/boot/ryzen_active.conf",
+        "kernel/cpu/amd/ryzen_5_5600x/diagnostics/master_ap.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/diagnostics/retire.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/diagnostics/survey.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/ipi/local.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/ipi/memory.inc",
+        "kernel/cpu/amd/ryzen_5_5600x/topology/parked.inc",
+        "kernel/entry/limine.inc",
+        "kernel/entry/requests.inc",
+        "kernel/metal/acpi.inc",
+        "kernel/metal/boot.asm",
+        "kernel/metal/display.inc",
+        "kernel/metal/font.inc",
+        "kernel/usb_b/active.inc",
+        "kernel/usb_b/active20/boot.ld",
+        "kernel/usb_b/active20/monitor.inc",
+        "kernel/usb_b/observe.inc",
+        "ring3/drivers/pci-group/metal_probe.rs",
+        "ring3/drivers/pci-group/src/lib.rs",
+        "tools/amd/active20.py"
+      ],
+      "sites": "kernel/usb_b/active20/sites.json",
+      "elf_sha256": "4b4ebc2166b699006ff4900bc0c0a98d1435150446ff65e9b47de47f3ef154f3",
+      "reports": [
+        "Reports/active20.json"
+      ]
     }
   },
   "review": [
@@ -3568,6 +3636,14 @@
     ],
     [
       "group_claim02",
+      "--review"
+    ],
+    [
+      "active20",
+      "--review"
+    ],
+    [
+      "active20_menu",
       "--review"
     ],
     [

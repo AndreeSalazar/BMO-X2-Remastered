@@ -70,6 +70,9 @@ def snapshot(lane,read,archived_version=None):
     metal19 = arena19 and archived_version!="0.3.3"
     if metal19:
         names += ("arena19-install","metal-c47a325")
+    active20 = lane=="0.2" and archived_version not in ("0.2.1","0.2.2","0.2.3","0.2.4","0.2.5","0.2.6","0.2.7","0.2.8")
+    if active20:
+        names += ("active20","active20-menu")
     manifest = json.loads(read("kernel/manifest.json"))
     release = json.loads(read("Reports/closure.json"))
     driver = json.loads(read(CONTRACTS[2]))
@@ -97,6 +100,8 @@ def snapshot(lane,read,archived_version=None):
         diagnostics.append("gsi18")
     if arena19:
         diagnostics.append("arena19")
+    if active20:
+        diagnostics.append("active20")
     for name in diagnostics:
         pin = manifest[name]
         require(digest(read(pin["sites"]))==pin["sites_sha256"],"Contrato de "+name)
@@ -157,6 +162,22 @@ def snapshot(lane,read,archived_version=None):
                     and row["programmed"] is False and row["drain_verified"] is False
                     and row["physical_reservation"] is False and row["full_table_bytes"]==2097152
                     and row["ring0_code_added"]==row["ring0_data_added"]==0,"Arena no fisica")
+        if name=="active20":
+            require(row["state"]=="qemu" and row["profile"]=="active20" and row["core"]==candidate
+                    and row["pin"]==manifest["active20"] and row["pin"]["sha256"]==images["active20"]["elf"]
+                    and row["permissions"]==[] and row["physical_boot_verified"] is False
+                    and row["usb_driver_active"] is False and row["isolated"] is False
+                    and row["exclusive"] is False and row["programmed"] is False
+                    and len(row["cases"])==9 and row["cases"]["normal"]["rust_cpu"]==[1,2]
+                    and row["cases"]["normal"]["retirement"]["reloaded"]==list(range(12))
+                    and all(r["pci_writes_after_entry"]==0 for r in row["cases"].values()),
+                    "Sonda20 fuera de alcance")
+        if name=="active20-menu":
+            require(row["state"]=="qemu" and row["core"]==candidate and row["permissions"]==[]
+                    and row["physical_boot_verified"] is False
+                    and row["files"]["EFI/BMO-X2/active20.elf"]==images["active20"]["elf"]
+                    and row["menu"]["keys"]==["down"]*11+["ret"]
+                    and row["menu"]["board"]["debug"]=="8","Menu20 fuera de alcance")
         if name=="group-claim02":
             require(row["state"]=="qemu" and row["target"]=="0.2" and row["profile"]=="usb16"
                     and row["files"]["entry.elf"]==images["usb16"]["elf"]

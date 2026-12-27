@@ -2,6 +2,13 @@
 
 [Volver a Sistema](../Sistema/README.md) | [Criterios de cierre](../Doc/Arquitectura/CIERRE-V1.md)
 
+## Avance #014 / 0.2.9: Rust CPL3 y doce bajas
+
+[Sonda 20](../Doc/Metal/SONDA-20.md): nueve casos QEMU, dos AP ejecutan
+Rust antes de la retirada ECAM. Control de fuente de seguridad y
+FLR sin autoridad de dispositivo. Candidato de placa pendiente de
+instalacion autorizada. CORE sin cambio.
+
 ## Avance #013 / 0.2.8: propiedad indivisible en Ring 3
 
 [Politica Rust](../Doc/Arquitectura/GRUPO-PCI-02.md): seis tests, dos

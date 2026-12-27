@@ -191,6 +191,8 @@ EXTERNAL = {
     "tools.input.smt02":["kernel/manifest.json","Reports/smt02.json","Reports/usb16.json",
                          "Reports/amd-mp.json","kernel/input/remote.inc"],
     "tools.input.route02":["kernel/manifest.json","Reports/route02.json"],
+    "tools.amd.active20":["kernel/usb_b/active20/monitor.inc","kernel/usb_b/active20/boot.ld","kernel/usb_b/active20/sites.json","ring3/drivers/pci-group/metal_probe.rs","ring3/drivers/pci-group/src/lib.rs","ring3/drivers/pci-group/tests/metal_probe.rs","Reports/active20.json","Reports/active20.png"],
+    "tools.amd.active20_menu":["Reports/active20-menu.json","Reports/arena19-menu.json","Reports/active20.json"],
     "tools.amd.group_claim02":["Reports/group-claim02.json","Reports/metal-86baba7.json","Reports/ryzen-host.json","ring3/drivers/pci-group/Cargo.toml","ring3/drivers/pci-group/src/lib.rs","ring3/drivers/pci-group/examples/metal_observation.rs","ring3/drivers/pci-group/examples/lab_observation.rs"],
     "tools.input.combo02":["Reports/combo02.json","Reports/smt02.json","Reports/usb16.json","kernel/manifest.json"],
     "tools.metal.arena19":["kernel/metal/arena19.asm","kernel/metal/arena19.ld","kernel/metal/arena19-sites.json","Reports/arena19.json","kernel/manifest.json"],

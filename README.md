@@ -42,12 +42,14 @@ file hashes are recorded in [the evidence](Reports/metal-c47a325.json).
 The tables were not programmed into AMD-Vi. This separate probe adds
 zero bytes to the integrated CORE and does not certify DMA isolation or drain.
 
-**Working milestones:** 0.2.8 QEMU and 0.3.4 HOST with separate physical
+**Working milestones:** 0.2.9 QEMU and 0.3.4 HOST with separate physical
 reservation evidence. Neither integrated 0.2 nor 0.3 is closed. For
 0.2, require same-image twelve-CPU retirement with active services and
 exclusive PCI group ownership. The [Ring 3 group planner](Doc/Arquitectura/GRUPO-PCI-02.md)
 now refuses a shared branch containing the AMD security function and
-known FLR-sensitive devices. For 0.3, require integrated RID/DTE
+known FLR-sensitive devices. [Probe 20](Doc/Metal/SONDA-20.md)
+executes that Rust observation in CPL3 on two APs before all twelve
+withdrawals in QEMU; the physical candidate remains unbooted. For 0.3, require integrated RID/DTE
 coverage and observed authorized DMA plus verified drain and invalidation.
 
 ## Repository map

@@ -63,3 +63,4 @@ kernel/input/usb15-sites.json text eol=lf
 kernel/input/usb16-sites.json text eol=lf
 
 kernel/metal/arena19-sites.json text eol=lf
+kernel/usb_b/active20/sites.json text eol=lf
