@@ -17,6 +17,8 @@ Estos numeros identifican resultados de trabajo y no conceden permisos.
 | #006 | 0.2.4 | QEMU | 86baba79f9 | [Sonda 17](../Metal/SONDA-17.md) de lectura tras doce acuses y prueba del menu manual |
 | #007 | 0.2.5 | QEMU | b611a90951 | [Sonda 18](../Metal/SONDA-18.md) con dos lecturas de la entrada y menu manual. Evidencia METAL separada de 17 |
 | #008 | 0.2.6 | QEMU | 70cb665823 | [Retirada SMT](../../Reports/smt02.json) en 15 arranques usb16 y cotejo de las dos ramas de GP13 en HOST |
+| #009 | 0.2.7 | QEMU | c4f95e662f | [Cuatro fallos CPU y PCI conjuntos](../../Reports/combo02.json) sin reapertura; 32 controles |
+| #010 | 0.3.2 | HOST | c4f95e662f | [Arena DTE](../../Reports/dte-arena03.json) de 512 paginas; 54 controles sinteticos sin DMA fisico |
 
 La base y usb16 tienen ELF distintos. Las cinco pruebas de #002, los
 25 arranques de #004 y las tres capturas de #005 usan el mismo ELF de

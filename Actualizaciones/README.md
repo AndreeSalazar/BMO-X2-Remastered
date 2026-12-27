@@ -2,6 +2,15 @@
 
 [Volver a Sistema](../Sistema/README.md) | [Criterios de cierre](../Doc/Arquitectura/CIERRE-V1.md)
 
+## Avances #009 y #010 de BMO-X2_R
+
+0.2.7 comprueba cuatro fallos CPU+PCI simultaneos en Q35 con el mismo
+ELF usb16; se rechazan 32 controles. 0.3.2 comprueba la arena DTE
+completa de 2 MiB en HOST y 54 controles de reserva y recibo.
+No se amplia Ring 0 ni se concede DMA. Las dos etapas siguen
+pendientes de metal. Ver [aislamiento](../Doc/Arquitectura/AISLAMIENTO-02-03.md)
+y [arena](../Doc/Arquitectura/ARENA-DTE-03.md).
+
 ## Avance #008 de BMO-X2_R
 
 El avance 0.2.6 prueba la [retirada por parejas SMT](../Doc/Arquitectura/AISLAMIENTO-02-03.md)
