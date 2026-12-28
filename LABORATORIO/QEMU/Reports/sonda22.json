@@ -1,0 +1,41 @@
+{
+  "profile": "sonda22_passive",
+  "state": "qemu",
+  "physical_verified": false,
+  "run": "sonda22-guv0t9qd",
+  "scope": "Loader CPU count and external arena reservation only",
+  "permissions": [],
+  "device_programming": false,
+  "elf_sha256": "92598e6b9bd53c5d8037c45b0edbf99521b5d3f380be3cf8f595b625e0dd52e2",
+  "critical_bytes": 1213,
+  "data_bytes": 8192,
+  "source_sha256": "73df72b7a4c991f9296069da82ae6c7be69e7cdcb5eea61dc61b6cbcbce6ba8d",
+  "cases": {
+    "12": {
+      "fields": {
+        "stage": 9,
+        "profile": 22,
+        "arena_pages": 512,
+        "arena_entries": 65536,
+        "grants": 0,
+        "cpu_count": 12,
+        "cpu_expected": 12
+      },
+      "elf_sha256": "92598e6b9bd53c5d8037c45b0edbf99521b5d3f380be3cf8f595b625e0dd52e2",
+      "screen_sha256": "b842c69c9580c61b44ecdea6a947b8f6e482c7b8d72dbe2e0518b1d9012a2c70"
+    },
+    "2": {
+      "fields": {
+        "stage": 6,
+        "profile": 22,
+        "arena_pages": 512,
+        "arena_entries": 65536,
+        "grants": 0,
+        "cpu_count": 2,
+        "cpu_expected": 12
+      },
+      "elf_sha256": "92598e6b9bd53c5d8037c45b0edbf99521b5d3f380be3cf8f595b625e0dd52e2",
+      "screen_sha256": "3295899cb83786efe35d0288699163f7c530e61c4943cc2ae2ec09a49819e396"
+    }
+  }
+}

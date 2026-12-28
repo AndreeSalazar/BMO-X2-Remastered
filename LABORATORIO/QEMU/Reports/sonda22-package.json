@@ -1,0 +1,22 @@
+[
+  {
+    "file": "arena.bin",
+    "sha256": "b2d14181555218d99b2c89a84c969262c8dae4d89b13ad18fbe7f9f39b9fd558",
+    "bytes": 2097152
+  },
+  {
+    "file": "arena.elf",
+    "sha256": "92598e6b9bd53c5d8037c45b0edbf99521b5d3f380be3cf8f595b625e0dd52e2",
+    "bytes": 9688
+  },
+  {
+    "file": "limine.conf",
+    "sha256": "d91e849b57c45c5958b1437ea54639b98110fd9f12eb44943ad175425962d21b",
+    "bytes": 177
+  },
+  {
+    "file": "EFI\\BOOT\\BOOTX64.EFI",
+    "sha256": "fd626947031dda41f0c2f972c17d0efa8d703a4ca8098dbf10b9af55da564c68",
+    "bytes": 405504
+  }
+]
