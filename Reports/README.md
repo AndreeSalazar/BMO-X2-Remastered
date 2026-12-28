@@ -4,7 +4,7 @@ Indice generado con `python -B -m SQGrafo.audit_tree --index`.
 Las rutas de evidencia permanecen estables. Una captura no certifica METAL.
 Consultar el estado y la huella dentro de cada informe.
 
-Recibos e imagenes registrados: **257**.
+Recibos e imagenes registrados: **258**.
 
 ## Arranque, memoria y contratos (24)
 
@@ -201,10 +201,11 @@ Recibos e imagenes registrados: **257**.
 - [live.json](live.json)
 - [workspaces.json](workspaces.json)
 
-## Mantenimiento y herramientas (3)
+## Mantenimiento y herramientas (4)
 
 - [maintenance-20261228.json](maintenance-20261228.json)
 - [maintenance-duplicates.json](maintenance-duplicates.json)
+- [maintenance-retention-20261228.json](maintenance-retention-20261228.json)
 - [toolchain.json](toolchain.json)
 
 ## Metal y sondas (77)

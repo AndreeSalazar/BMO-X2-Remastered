@@ -1,0 +1,40 @@
+{
+  "state": "host",
+  "revision": "34e3d5cebf5cbf6640dff6f077fa0a5404ff2fb4",
+  "utc": "2026-12-28T10:07:52.4126569Z",
+  "scope": "old QEMU Doom/audio build artifacts only; keep three newest runs and references; retain ELF and report",
+  "kept_runs": 17,
+  "eligible_runs": 73,
+  "skipped_runs": 142,
+  "removed_files": 86,
+  "removed_bytes": 1703231416,
+  "verified_removed_with_canonical": 86,
+  "canonical_elfs_checked": 56,
+  "groups": [
+    {
+      "family": "audio-pair",
+      "files": 5,
+      "bytes": 118075440
+    },
+    {
+      "family": "doom-usb-live",
+      "files": 81,
+      "bytes": 1585155976
+    }
+  ],
+  "reasons": [
+    {
+      "reason": "copia EFI identica al ELF conservado",
+      "files": 56,
+      "bytes": 1640178152
+    },
+    {
+      "reason": "intermedio de compilacion regenerable",
+      "files": 30,
+      "bytes": 63053264
+    }
+  ],
+  "source_files_deleted": 0,
+  "report_files_deleted": 0,
+  "detailed_local_report_sha256": "21ca746eb86ea179da96114467fc269d5924a62b5e29e5de06150b35347a1e09"
+}

@@ -104,3 +104,20 @@ no el espacio fisico del volumen ni madurez del codigo.
   los recibos e imagenes versionados. [Catalogo](../Reports/README.md).
 - El indice no elimina ni mueve nada. Los archivos de Reports conservan
   sus rutas para no romper las huellas y referencias de HOST/QEMU/METAL.
+
+## Retencion de bancos historicos
+
+`./tools/maintenance/retire-artifacts.ps1` simula; con `-Apply` retira
+solamente intermediarios grandes de compilacion y copias EFI iguales al
+ELF principal, en Doom USB live, audio-pair, Doom IWAD y Doom guest.
+Requiere informe QEMU y la huella SHA-256 del ELF que se conserva.
+Protege al menos tres ejecuciones nuevas, referencias Git, respaldos,
+enlaces y ejecuciones de las ultimas 24 horas; no elimina directorios,
+informes, capturas, trazas, fuentes ni WAD.
+
+El recibo detallado local es `build/host-retention-report.json`; cada
+copia EFI tiene ruta original y ELF retenido del mismo hash. Para repetir
+una ejecucion antigua se puede copiar ese ELF a su ruta original previa
+comprobacion de SHA-256. Los objetos de compilacion se regeneran con el
+banco correspondiente. El resumen versionado es
+[retencion 2026-12-28](../Reports/maintenance-retention-20261228.json).
