@@ -1,0 +1,19 @@
+C:\Users\Salazar\Documents\BMO-X2 Remastered\LABORATORIO\QEMU\build\host\gsi18-_5txlej6
+normal 9
+shared_group 9
+dual 3
+no_ivrs 3
+no_fb F
+bad_ivrs 3
+wrong_efr 5
+readonly 0
+guard 0
+bad_index 7
+two_prt 9
+bad_pin 3
+changed_pin 7
+changed_index 7
+changed_low 7
+changed_high 7
+unmasked 7
+Q35 17 casos, GSI 10 virtual. Sin entrega.

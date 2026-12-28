@@ -1,0 +1,32 @@
+C:\Users\Salazar\Documents\BMO-X2 Remastered\LABORATORIO\QEMU\build\host\cold02-yxavnans
+retire
+C:\Program Files\qemu\qemu-system-x86_64.exe: warning: This family of AMD CPU doesn't support hyperthreading(2). Please configure -smp options properly or try enabling topoext feature.
+activo K
+sin teclado K
+cold_a KZ
+retire
+C:\Program Files\qemu\qemu-system-x86_64.exe: warning: This family of AMD CPU doesn't support hyperthreading(2). Please configure -smp options properly or try enabling topoext feature.
+activo K
+sin teclado K
+cold_b KZ
+stale_ack
+C:\Program Files\qemu\qemu-system-x86_64.exe: warning: This family of AMD CPU doesn't support hyperthreading(2). Please configure -smp options properly or try enabling topoext feature.
+Traceback (most recent call last):
+  File "C:\Users\Salazar\Documents\BMO-X2 Remastered\LABORATORIO\GESTION\ring0_qemu_cold.py", line 70, in <module>
+    main()
+    ~~~~^^
+  File "C:\Users\Salazar\Documents\BMO-X2 Remastered\LABORATORIO\GESTION\ring0_qemu_cold.py", line 57, in main
+    row = usb16.trial(trial, image, labels, files, key)
+  File "C:\Users\Salazar\Documents\BMO-X2 Remastered\LABORATORIO\QEMU\tools\input\usb16.py", line 123, in trial
+    result = boot(case,image,capture,configure_machine=config)
+  File "C:\Users\Salazar\Documents\BMO-X2 Remastered\LABORATORIO\QEMU\tools\input\input_bench.py", line 138, in boot
+    result=observe(m,case,proc)
+  File "C:\Users\Salazar\Documents\BMO-X2 Remastered\LABORATORIO\QEMU\tools\input\usb16.py", line 121, in capture
+    return core_retire.capture_retirement(m,case,labels,inspect,marker(key))
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Salazar\Documents\BMO-X2 Remastered\LABORATORIO\QEMU\tools\core\core_retire.py", line 108, in capture_retirement
+    wait_for(3)
+    ~~~~~~~~^^^
+  File "C:\Users\Salazar\Documents\BMO-X2 Remastered\LABORATORIO\QEMU\tools\core\core_retire.py", line 106, in wait_for
+    raise ValueError(f"espera de puertos {mask}: "+debug())
+ValueError: espera de puertos 3: KC!

@@ -112,9 +112,56 @@
       "origin": "coordinator_fresh_run",
       "log": "unified_bench.log",
       "log_sha256": "be5e1dbbdfed0b873e9c348ba2ab768af306b1bc0fcae503598dfd76289a8222"
+    },
+    "cpu02": {
+      "profile": "usb16",
+      "image": "62484e0536a3c5eecccae67d4e472187d36678640adf9460cf802f54f38ee696",
+      "cases": 25,
+      "denied": 0,
+      "controls": 25,
+      "report": "cpu02.json",
+      "sha256": "a19eec592aef449b991dc76cb5ba2371ef33e28575dab17eff45f5272974c9a7",
+      "reference": "cpu02.json",
+      "reference_sha256": "76bd864c84bf3f9f6e325f50b52b32b8f138c80680b0dd6128981c099a6dd2e1",
+      "source": "cpu02-1fctxzyl",
+      "origin": "coordinator_fresh_run",
+      "log": "cpu02.log",
+      "log_sha256": "b0e85d47ea058ce60528fdfbd7989b6e4179907833ecb6677f6b8f487f1ebe3a"
+    },
+    "smt02": {
+      "profile": "usb16",
+      "image": "62484e0536a3c5eecccae67d4e472187d36678640adf9460cf802f54f38ee696",
+      "cases": 15,
+      "denied": 0,
+      "controls": 34,
+      "report": "smt02.json",
+      "sha256": "d76513ea9b398f0c3caa573dde5d80b470deeac3229bda56675fe4c4c8dc969a",
+      "reference": "smt02.json",
+      "reference_sha256": "96546fb3716d193488a7702b05a2411c0557f61f846fc9d625f0aae064e0dc07",
+      "source": "smt02-2ewblxoz",
+      "origin": "coordinator_fresh_run",
+      "log": "smt02.log",
+      "log_sha256": "c03d67320f81c8edaad2a4fa366f05e68130f3e30973bb0f8cf94ac8f94f0dad"
+    },
+    "gsi18": {
+      "profile": "gsi18",
+      "image": "3d2ae7376979637cea635af6298648c4b2a921f964e56bc68ac534062e97ea24",
+      "cases": 17,
+      "denied": 0,
+      "controls": 0,
+      "report": "gsi18.json",
+      "sha256": "d5190cbff4054f96a3f9700999b864c14213fc6710aaec0688fe8bc9335f5e1c",
+      "reference": "gsi18.json",
+      "reference_sha256": "d5190cbff4054f96a3f9700999b864c14213fc6710aaec0688fe8bc9335f5e1c",
+      "source": "gsi18-_5txlej6",
+      "origin": "coordinator_fresh_run",
+      "log": "gsi18.log",
+      "log_sha256": "68edf2b3bcc54a4ff065d5df2dd345e074b3e6cd2b36d15017458511d229d956"
     }
   },
-  "failures": {},
+  "failures": {
+    "cold02": "banco no aprobado: cold02"
+  },
   "lanes": [
     {
       "lane": "sonda20",
@@ -133,7 +180,7 @@
         "cpu02",
         "smt02"
       ],
-      "qemu_candidate": "pending",
+      "qemu_candidate": "verified_in_separate_profiles",
       "metal": "not_tested"
     },
     {
@@ -183,7 +230,7 @@
         "gsi18",
         "unified_bench"
       ],
-      "qemu_candidate": "pending",
+      "qemu_candidate": "verified_in_separate_profiles",
       "metal": "not_tested"
     },
     {

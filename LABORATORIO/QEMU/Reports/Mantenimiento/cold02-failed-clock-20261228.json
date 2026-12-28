@@ -1,0 +1,15 @@
+{
+  "profile": "usb16",
+  "scope": "cold02_attempt_1",
+  "state": "qemu_failed",
+  "guest_debug": "KC!",
+  "failure": "clock_open.fail before target negative test; exact timing predicate not captured",
+  "negative_reached": false,
+  "trace_bytes": 197192,
+  "trace_sha256": "bb9adfc7c693bd8846ffd34af836271110f989d07292b8a8d28a56dbc8189cbe",
+  "amdvi_domain_writes": 0,
+  "log_sha256_lf": "c918cac2418a753bc70e02b3d5228e3d4d1ece20b3a50216b917259c4148f972",
+  "metal": false,
+  "code_changed": false,
+  "keep_failure": true
+}

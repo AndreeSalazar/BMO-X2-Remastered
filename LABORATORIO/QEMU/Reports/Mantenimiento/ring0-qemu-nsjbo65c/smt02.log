@@ -1,0 +1,62 @@
+C:\Users\Salazar\Documents\BMO-X2 Remastered\LABORATORIO\QEMU\build\host\smt02-2ewblxoz
+retire
+C:\Program Files\qemu\qemu-system-x86_64.exe: warning: This family of AMD CPU doesn't support hyperthreading(2). Please configure -smp options properly or try enabling topoext feature.
+activo K
+sin teclado K
+core_0
+C:\Program Files\qemu\qemu-system-x86_64.exe: warning: This family of AMD CPU doesn't support hyperthreading(2). Please configure -smp options properly or try enabling topoext feature.
+activo K
+sin teclado K
+core_1
+C:\Program Files\qemu\qemu-system-x86_64.exe: warning: This family of AMD CPU doesn't support hyperthreading(2). Please configure -smp options properly or try enabling topoext feature.
+activo K
+sin teclado K
+core_2
+C:\Program Files\qemu\qemu-system-x86_64.exe: warning: This family of AMD CPU doesn't support hyperthreading(2). Please configure -smp options properly or try enabling topoext feature.
+activo K
+sin teclado K
+core_3
+C:\Program Files\qemu\qemu-system-x86_64.exe: warning: This family of AMD CPU doesn't support hyperthreading(2). Please configure -smp options properly or try enabling topoext feature.
+activo K
+sin teclado K
+core_4
+C:\Program Files\qemu\qemu-system-x86_64.exe: warning: This family of AMD CPU doesn't support hyperthreading(2). Please configure -smp options properly or try enabling topoext feature.
+activo K
+sin teclado K
+core_5
+C:\Program Files\qemu\qemu-system-x86_64.exe: warning: This family of AMD CPU doesn't support hyperthreading(2). Please configure -smp options properly or try enabling topoext feature.
+activo K
+sin teclado K
+even_only
+C:\Program Files\qemu\qemu-system-x86_64.exe: warning: This family of AMD CPU doesn't support hyperthreading(2). Please configure -smp options properly or try enabling topoext feature.
+activo K
+sin teclado K
+odd_only
+C:\Program Files\qemu\qemu-system-x86_64.exe: warning: This family of AMD CPU doesn't support hyperthreading(2). Please configure -smp options properly or try enabling topoext feature.
+activo K
+sin teclado K
+bsp_only
+C:\Program Files\qemu\qemu-system-x86_64.exe: warning: This family of AMD CPU doesn't support hyperthreading(2). Please configure -smp options properly or try enabling topoext feature.
+activo K
+sin teclado K
+prior_pair_1
+C:\Program Files\qemu\qemu-system-x86_64.exe: warning: This family of AMD CPU doesn't support hyperthreading(2). Please configure -smp options properly or try enabling topoext feature.
+activo K
+sin teclado K
+prior_pair_2
+C:\Program Files\qemu\qemu-system-x86_64.exe: warning: This family of AMD CPU doesn't support hyperthreading(2). Please configure -smp options properly or try enabling topoext feature.
+activo K
+sin teclado K
+prior_pair_3
+C:\Program Files\qemu\qemu-system-x86_64.exe: warning: This family of AMD CPU doesn't support hyperthreading(2). Please configure -smp options properly or try enabling topoext feature.
+activo K
+sin teclado K
+prior_pair_4
+C:\Program Files\qemu\qemu-system-x86_64.exe: warning: This family of AMD CPU doesn't support hyperthreading(2). Please configure -smp options properly or try enabling topoext feature.
+activo K
+sin teclado K
+prior_pair_5
+C:\Program Files\qemu\qemu-system-x86_64.exe: warning: This family of AMD CPU doesn't support hyperthreading(2). Please configure -smp options properly or try enabling topoext feature.
+activo K
+sin teclado K
+SMT Q35 usb16. Una retirada, 14 abortos, controles rechazados 34
