@@ -97,6 +97,21 @@
       "reference_sha256": "c7260bdb14bfe01456d57914375f734dbede325483a0659cc6a08b0c32f577b8",
       "source": "route02-t6j661ln",
       "origin": "adopted_lab_receipt"
+    },
+    "unified_bench": {
+      "profile": "unified",
+      "image": null,
+      "cases": 73,
+      "denied": 0,
+      "controls": 0,
+      "report": "unified_bench.json",
+      "sha256": "1b6552e36754a37f078554e10eb286a931ba4e54ecb633f820bdcebc9439bd1e",
+      "reference": "unified.json",
+      "reference_sha256": "d231bb09b5e3b88a15c6eee89904627ac0babc622f86cb922c8604f4a495d74f",
+      "source": "unified-wi6brn8o",
+      "origin": "coordinator_fresh_run",
+      "log": "unified_bench.log",
+      "log_sha256": "be5e1dbbdfed0b873e9c348ba2ab768af306b1bc0fcae503598dfd76289a8222"
     }
   },
   "failures": {},
