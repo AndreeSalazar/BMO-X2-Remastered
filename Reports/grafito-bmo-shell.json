@@ -1,5 +1,5 @@
 {
-  "version": "0.1.9",
+  "version": "0.1.10",
   "state": "qemu",
   "metal": false,
   "network": false,
@@ -7,19 +7,19 @@
   "ring0_integrated_bytes_added": 0,
   "reader_bytes": 7140,
   "stack_bytes": 360,
-  "image_sha256": "f06afb7f970462ee445dfc59e5f5a0237c1a89215b74d4340373987275c3a698",
-  "atlas_sha256": "c13c44f34d1573217559c458651436b874b975a5fea1c14a375417c735d93a01",
+  "image_sha256": "0d9de4b3442c11594bda53cfd4bfc37f2bda60e5f0daae1be5315b8fb685bce1",
+  "atlas_sha256": "99efbf2bd01ca892a2eaca3bb6940e3fb059db46823ccbc8896541b04880ca53",
   "captures": {
-    "grafito-bmo-config.png": "e758a1d5d3f0b965c1c9ea0a7dc80a1f286f492c03ef5a95c1f2fba41586f2ac",
-    "grafito-bmo-control.png": "ae15164fbc13e783c9eb5fb4bac392bd396d28758fc318c91055d3acfa0a013b",
-    "grafito-bmo-desktop.png": "e08b02e052a422095687ee881c5223d02ea1405383c7326ceb7b3305cffd8978",
+    "grafito-bmo-config.png": "18c5b8d50710714609968a3e77a5e41b2aa0f39781fb8448f83d76cd5f72b9f1",
+    "grafito-bmo-control.png": "26d505764d9d59fad6a96afc8ed0b02cda83f0af67aaca93309f9163953a65a8",
+    "grafito-bmo-desktop.png": "12ab98bffe1f592701b89334ce1f652c3d014ab6bc712ba5c6838250cc2b692d",
     "grafito-bmo-focus.png": "96576a432b1422203de7f75f38807ebc6148638268df1ce0c072bf5ca0051e1a",
-    "grafito-bmo-hover.png": "7b4b06c01057cf31bf4fdef4d712f259f277720fce321c70025c1e5677f84174",
+    "grafito-bmo-hover.png": "28e65609eedb7fdea0b0ad9c3f877c9425de9ba5314a02deab89f08063e495b0",
     "grafito-bmo-matte.png": "54fa18be19bfb6da468ede8fa1e2891122bb7f209b65d9f30ad82bcc24cd00b6",
     "grafito-bmo-pointer.png": "7eae91114adf53dcc5d730348409ae633f85bd875b9e4b6003debf8b0ecdf98c",
     "grafito-bmo-spaces.png": "c93ddbda147d75fa3e5e8bb57c8f3259ab9da7d8bbc94efe6ddc7f62c3447f2f",
     "grafito-bmo-system.png": "6e0d3a8a381f77393532280ef3d9bfee99c08d8d6d594504d80791917d452171",
-    "grafito-bmo-workspace3.png": "f4bda8cede34ea5fe27441e914b90007f9f3209c9c49a4d0e19790a494e66e26"
+    "grafito-bmo-workspace3.png": "2812b57530e12dfb7ab17de95a13a13df1d7a992ae6721247980e362885c4b78"
   },
   "receipts": {
     "desktop": [
@@ -200,7 +200,7 @@
     "ring3/desktop/grafito/scene.rs": "b8120e67500005a30316c9d60cbcb485725d3a28b0a5a9686750b62265be3873",
     "ring3/desktop/grafito/state.rs": "c751de2a4a6279cdc92110e42bb7ec7d61b8203229e8d4dfc7684e61bfb16c55",
     "ring3/desktop/grafito/theme.rs": "759dd04fcb12080574de762fd62163a46390290f16f55f595a7aa356a277cdc3",
-    "ring3/desktop/grafito/VERSION": "e358d84552808a5c0bd6679d690c283b938ebe15c2bd843c898681d093213107",
+    "ring3/desktop/grafito/VERSION": "fecf23c4b3c2c29381d4c14cacb998939eb53f5791b99ab7e4e0bc7972c44524",
     "ring3/desktop/grafito/cursor.rs": "98a18bd17530bf3876eaf7a936c1caeb2585a544465b61d2aa0e0fe84f87ba5f",
     "tools/desktop/cursor_shape.py": "70e9aa3162b5e6b57867fb37ae09b73739396af7d2cc65e2b2214447a662e15c"
   }

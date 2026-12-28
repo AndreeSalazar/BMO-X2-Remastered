@@ -8,7 +8,7 @@ from tools.input.input_contract import assemble,analyze,dependencies
 from tools.input.input_bench import boot,configure
 from tools.platform.platform_contract import ROOT,H,PAGE,require,sha256
 
-LABELS=("GRAFITO","","Ventanas","Abrir A","Abrir B","Cliente A","Cliente B",""," "," ","F8 efecto","F8 sin efecto")+(" ",)*21
+LABELS=("GRAFITO","","","","","Cliente A","Cliente B",""," "," ","F8 efecto","")+(" ",)*21
 
 def check(m,case,labels):
     def regs():return m.command("human-monitor-command",**{"command-line":"info registers"})
@@ -140,9 +140,36 @@ def check(m,case,labels):
     quiet_press=button(True);quiet_release=button(False)
     time.sleep(.2)
     require(idle()[2]==quiet_release[2] and quiet_release[2]>>8&255==0,"reduced motion stays quiet")
+    # Green control must change real hit geometry, not just the frame artwork.
+    move(503,212);button(True);maximized=button(False)
+    require(maximized[2]>>20&1 and maximized[6]==recovered[6] and maximized[7]==0x102,"maximize preserves client")
+    expanded=snap("maximized",[((248,115),(91,57,144)),((93,82),(138,211,162))])
+    move(300,200);button(True);expanded_update=button(False)
+    require(expanded_update[7]==0x202 and expanded_update[6]==recovered[6],"maximized hits route B")
+    move(93,82);button(True);normal_size=button(False)
+    require(normal_size[2]>>20&1==0 and normal_size[7]==0x202 and normal_size[6]==recovered[6],"green restores original")
+    original=snap("normal-size",[((175,161),(42,66,133)),((505,245),(91,64,144))])
+    keyboard_zoom=key("f6")
+    require(keyboard_zoom[2]>>20&1 and keyboard_zoom[7]==0x202,"F6 maximize")
+    zoom_hidden=key("f5")
+    require(zoom_hidden[2]>>18&1 and zoom_hidden[2]>>20&1 and zoom_hidden[6]==recovered[6],"minimize maximized")
+    zoom_reopened=key("f2")
+    require(zoom_reopened[2]>>18&1==0 and zoom_reopened[2]>>20&1 and zoom_reopened[7]==0x202,"recover maximized")
+    keyboard_restore=key("f6")
+    require(keyboard_restore[2]>>20&1==0 and keyboard_restore[6]==recovered[6],"F6 restore")
+    key("f8")
+    key("f6")
+    motion_hide=key("f5")
+    require(motion_hide[2]>>18&1 and motion_hide[2]>>20&1,"animated maximize minimize")
+    finish_motion()
+    motion_reopen=key("f2")
+    require(motion_reopen[2]>>20&1 and motion_reopen[6]==recovered[6],"recover maximized with motion")
+    motion_done=finish_motion()
+    require(motion_done[7]==0x202 and motion_done[6]==recovered[6],"combined geometry state")
+    key("f6")
     require(m.memory(H+labels["last_fault"])==0 and "L" not in (case/"debug.log").read_text("ascii"),"reader restarted")
     return dict(initial=initial,a=a,b=b,focused=focused,dragged=dragged,drag_move=drag_move,closed=closed,reopened=reopened,
-                faulted=faulted,recovered=recovered,minimizing=minimizing,minimized=minimized,restoring=restoring,restored=restored,reduced_hide=reduced_hide,reduced_show=reduced_show,pressed=pressed,released=released,settled=settled,reduced=reduced,captures=[first,updated,drag,close,restart,fault,recovery,cue,resting,held,transition,hidden,returning,visible])
+                faulted=faulted,recovered=recovered,minimizing=minimizing,minimized=minimized,restoring=restoring,restored=restored,reduced_hide=reduced_hide,reduced_show=reduced_show,maximized=maximized,expanded_update=expanded_update,normal_size=normal_size,keyboard_zoom=keyboard_zoom,zoom_hidden=zoom_hidden,zoom_reopened=zoom_reopened,keyboard_restore=keyboard_restore,motion_hide=motion_hide,motion_done=motion_done,pressed=pressed,released=released,settled=settled,reduced=reduced,captures=[first,updated,drag,close,restart,fault,recovery,cue,resting,held,transition,hidden,returning,visible,expanded,original])
 
 def main():
     where=Path(tempfile.mkdtemp(prefix="grafito-windows-",dir=ROOT/"build/host"))
@@ -170,6 +197,6 @@ def main():
     detail_path=ROOT/"Reports/grafito-pointer-detail.png"
     detail.save(detail_path)
     paths=["tools/desktop/grafito_windows.py","tools/desktop/grafito_shell.py","tools/input/input_contract.py","ring3/desktop/grafito/live_windows.rs","ring3/desktop/grafito/windows.rs","ring3/desktop/grafito/scene.rs","ring3/desktop/grafito/theme.rs","ring3/desktop/grafito/cursor.rs","tools/desktop/cursor_shape.py"]
-    report=dict(version="0.1.9",state="qemu",metal=False,network=False,scope="two synthetic clients with independent CPL3 handles, not general apps",ring0_integrated_bytes_added=0,reader_bytes=len(clients["reader"]),stack_bytes=stack,cache_bytes=192,cache_end="0x402d80",pointer_rows=20,edge_coverage="half",animation_timeout_frames=2,minimize_restore_frames=2,tile_size=[8,4],image_sha256=sha256(image),pointer_detail_sha256=sha256(detail_path.read_bytes()),captures=captures,receipts=data,source_hashes={p:sha256((ROOT/p).read_bytes().replace(b"\r\n",b"\n")) for p in paths})
+    report=dict(version="0.1.10",state="qemu",metal=False,network=False,scope="two synthetic clients with independent CPL3 handles, not general apps",ring0_integrated_bytes_added=0,reader_bytes=len(clients["reader"]),stack_bytes=stack,cache_bytes=192,cache_end="0x402d80",pointer_rows=20,edge_coverage="half",animation_timeout_frames=2,minimize_restore_frames=2,max_area=[16,60,768,464],tile_size=[8,4],image_sha256=sha256(image),pointer_detail_sha256=sha256(detail_path.read_bytes()),captures=captures,receipts=data,source_hashes={p:sha256((ROOT/p).read_bytes().replace(b"\r\n",b"\n")) for p in paths})
     (ROOT/"Reports/grafito-windows.json").write_text(json.dumps(report,indent=2)+"\n","ascii")
 if __name__=="__main__":main()

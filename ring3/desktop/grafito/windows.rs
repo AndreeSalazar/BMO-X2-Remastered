@@ -5,12 +5,15 @@ pub const H: i32 = 244;
 
 #[derive(Clone, Copy)]
 pub struct Window {
-    pub token: u64,
-    pub previous: u64,
+    pub token: u32,
+    pub previous: u32,
     pub seq: u8,
     pub minimized: bool,
+    pub maximized: bool,
     pub x: i32,
     pub y: i32,
+    saved_x: i32,
+    saved_y: i32,
 }
 impl Window {
     const fn new(x: i32, y: i32) -> Self {
@@ -19,15 +22,27 @@ impl Window {
             previous: 0,
             seq: 0,
             minimized: false,
+            maximized: false,
             x,
             y,
+            saved_x: 16,
+            saved_y: 60,
         }
     }
+    pub fn size(&self) -> (i32, i32) {
+        if self.maximized { (768, 464) } else { (W, H) }
+    }
+    fn zoom(&mut self) {
+        core::mem::swap(&mut self.x, &mut self.saved_x);
+        core::mem::swap(&mut self.y, &mut self.saved_y);
+        self.maximized = !self.maximized;
+    }
     pub fn contains(&self, x: i32, y: i32) -> bool {
+        let (ww, wh) = self.size();
         self.token != 0
             && !self.minimized
-            && (0..W).contains(&(x - self.x))
-            && (0..H).contains(&(y - self.y))
+            && (0..ww).contains(&(x - self.x))
+            && (0..wh).contains(&(y - self.y))
     }
 }
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -49,7 +64,7 @@ pub struct Manager {
     pub reduced: bool,
     pub x: i32,
     pub y: i32,
-    drag: Option<usize>,
+    drag: u8,
 }
 impl Manager {
     pub const fn new() -> Self {
@@ -62,18 +77,29 @@ impl Manager {
             reduced: false,
             x: 400,
             y: 300,
-            drag: None,
+            drag: 0,
         }
     }
     pub fn dragging(&self) -> bool {
-        self.drag.is_some()
+        self.drag != 0
     }
     pub fn hit(&self) -> Option<usize> {
-        [self.focus, 1 - self.focus].into_iter().find(|&i| {
-            self.windows
-                .get(i)
-                .is_some_and(|w| w.contains(self.x, self.y))
-        })
+        let i = self.focus;
+        if self
+            .windows
+            .get(i)
+            .is_some_and(|w| w.contains(self.x, self.y))
+        {
+            Some(i)
+        } else if self
+            .windows
+            .get(1 - i)
+            .is_some_and(|w| w.contains(self.x, self.y))
+        {
+            Some(1 - i)
+        } else {
+            None
+        }
     }
     // 2/3,4/5: shrinking; 6/7,8/9: restoring. Low bit is the slot.
     fn minimize(&mut self, i: usize) -> Action {
@@ -82,6 +108,14 @@ impl Manager {
             self.focus = 1 - i;
             self.motion = if self.reduced { 0 } else { 2 + i as u8 };
         }
+        Action::Layout
+    }
+    fn zoom(&mut self, i: usize) -> Action {
+        if let Some(w) = self.windows.get_mut(i) {
+            w.zoom();
+        }
+        self.motion = 0;
+        self.drag = 0;
         Action::Layout
     }
     #[inline(never)]
@@ -96,7 +130,8 @@ impl Manager {
             if (x, y) == (self.x, self.y) {
                 return None;
             }
-            if let Some(i) = self.drag {
+            if self.drag != 0 {
+                let i = usize::from(self.drag - 1);
                 let Some(w) = self.windows.get_mut(i) else {
                     return Paint;
                 };
@@ -111,7 +146,7 @@ impl Manager {
             return Paint;
         }
         if word == 0x20000 {
-            self.drag = Option::None;
+            self.drag = 0;
             if self.pulse == 1 {
                 self.pulse = 2;
                 return Paint;
@@ -119,15 +154,12 @@ impl Manager {
             return None;
         }
         if word == 0x20100 {
-            if self.drag.is_some() {
+            if self.drag != 0 {
                 return None;
             }
             self.motion = 0;
             if !self.reduced {
                 self.pulse = 1;
-            }
-            if (8..40).contains(&self.y) && (500..780).contains(&self.x) {
-                return Open(((self.x - 500) / 140) as u8);
             }
             if (536..578).contains(&self.y) && (164..464).contains(&self.x) {
                 return Open(((self.x - 164) / 150) as u8);
@@ -137,14 +169,19 @@ impl Manager {
                 let Some(w) = self.windows.get(i) else {
                     return None;
                 };
-                if (9..38).contains(&(self.y - w.y)) && (9..38).contains(&(self.x - w.x)) {
-                    return Close(i as u8);
+                let (rx, ry) = (self.x - w.x, self.y - w.y);
+                if (9..38).contains(&ry) {
+                    match rx {
+                        9..=37 => return Close(i as u8),
+                        38..=65 => return self.minimize(i),
+                        66..=93 => return self.zoom(i),
+                        _ => {}
+                    }
                 }
-                if (9..38).contains(&(self.y - w.y)) && (38..66).contains(&(self.x - w.x)) {
-                    return self.minimize(i);
-                }
-                if self.y - w.y < 42 {
-                    self.drag = Some(i);
+                if ry < 42 {
+                    if !w.maximized {
+                        self.drag = i as u8 + 1;
+                    }
                     return Paint;
                 }
                 return Update(i as u8);
@@ -167,6 +204,7 @@ impl Manager {
             0x1013c => Close(self.focus as u8),
             0x1013d => Update(self.focus as u8),
             0x1013e => self.minimize(self.focus),
+            0x1013f => self.zoom(self.focus),
             0x10140 => TestFault(self.focus as u8),
             0x10141 => {
                 self.reduced = !self.reduced;
@@ -185,8 +223,11 @@ impl Manager {
         w.token = 0;
         w.seq = 0;
         w.minimized = false;
+        if w.maximized {
+            w.zoom();
+        }
         self.motion = 0;
-        self.drag = None;
+        self.drag = 0;
         self.focus = 1 - i;
     }
 }

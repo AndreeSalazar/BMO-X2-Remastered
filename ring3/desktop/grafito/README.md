@@ -46,7 +46,7 @@ La composicion trabaja sobre copias privadas de dos superficies 8x4
 XRGB, convertidas sin perdida a RGB24 (192 B total), prestadas por el protocolo apps existente. No se
 mantiene una referencia a la pagina del trabajador al cruzar IPC.
 
-- F1/F2 o Abrir A/B: crear y enfocar. Clic sobre ventana: enfocar;
+- F1/F2 o Cliente A/B del dock: crear y enfocar. Clic sobre ventana: enfocar;
   en el contenido: actualizar solo su cliente. Arrastrar cabecera:
   mover sin enviar otra solicitud al cliente. Boton coral o F3: cerrar.
 - Reabrir B crea otra generacion, los handles viejos devuelven -2.
@@ -58,13 +58,13 @@ mantiene una referencia a la pagina del trabajador al cruzar IPC.
 - Cache entre 0x402cc0 y 0x402d80, fin de scanline exactamente en 0x402cc0.
   El verificador mide la pila y exige al menos 32 B de distancia.
   Se corrigio una colision cache/pila antes de aprobar el banco.
-- Lector 7116/7168 B, pila 584 B, margen cache/pila 48 B.
+- Lector 7064/7168 B, pila 600 B, margen cache/pila 32 B.
   No se amplio Ring 0, ni se activo DMA, ni se uso DRM/KMS/Vulkan.
 
     python -B -m tools.desktop.grafito_windows
 
-Evidencia: Reports/grafito-windows.json y catorce capturas reales y detalle ampliado sin interpolacion.
-El shell 0.1.9 conserva los ajustes de 0.1.5; integrar las ventanas
+Evidencia: Reports/grafito-windows.json y dieciseis capturas reales y detalle ampliado sin interpolacion.
+El shell 0.1.10 conserva los ajustes de 0.1.5; integrar las ventanas
 con su dock, espacios y configuraciones es el siguiente trabajo.
 
 ## Puntero y movimiento (0.1.8)
@@ -110,6 +110,26 @@ a la flecha.
 
 Movimiento sobre BMO sin animacion permanente; implementacion usando
 los vencimientos de WAIT existentes. No se modifica Ring 0.
+
+## Geometria maximizada (0.1.10)
+
+- Verde o F6 intercambia coordenadas normales y maximizadas. Region
+  maxima disponible: (16,60), 768x464 en el perfil 800x600; deja barra y
+  dock accesibles. No es pantalla completa ni un nuevo modo del driver.
+- Los tres botones son funcionales: coral cerrar, amarillo minimizar,
+  verde maximizar/restaurar. La ventana maximizada usa hitbox real de
+  su nuevo tamano, no cambia identidad ni secuencia por el zoom.
+- Se comprobo un clic dentro del area ampliada que actualiza solo B,
+  restauracion a su posicion previa, F6, y minimizar/recuperar B
+  maximizado con movimiento activado y reducido. La geometria original
+  queda en el intercambio; no se vuelve a crear el cliente.
+- El zoom cambia directamente de geometria con feedback del cursor;
+  la animacion en dos fases corresponde a minimizar/recuperar.
+- Se consolida el lanzamiento de ventanas en el dock, sin controles
+  duplicados en la barra; el encabezado queda minimalista. Se compactan
+  handles de 32 bits, recorrido de botones y estado de arrastre.
+
+Sin ampliar Ring 0. El shell y el banco mantienen perfiles separados.
 
 ## Evidencia del shell
 
