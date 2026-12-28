@@ -22,3 +22,9 @@ Fotografiar el panel completo. Se espera fase 08, MP FFF/FFF, FASE ACUSE 1/C,
 BAJA ERROR FFF/50. Un rechazo en otra fase no acredita este control. No
 reiniciar dispositivos. La prueba termina intencionalmente y no recicla
 la pagina de prueba. Mantener los seis bloqueos de cierre integrado.
+
+## Resultado visual 28 dic 2026
+Fase 08, 12 acuses, mascara FFF, error 50. Rechazo deliberado confirmado.
+[Recibo](../../Reports/cpu21-metal-20261228.json), 17 huellas cotejadas
+tras arranque. Cierre del diagnostico local, no de la integracion de drivers.
+
