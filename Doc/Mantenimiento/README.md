@@ -4,6 +4,7 @@ La estructura sigue las responsabilidades, no el tipo de archivo por separado.
 
 | Carpeta | Dueno y proposito | Politica |
 | --- | --- | --- |
+| OFICIAL | Manifiesto y reconstruccion del candidato integrado | No duplicar fuentes; otros perfiles excluidos |
 | kernel | Ring 0 NASM, perfiles, reglas e imagen | Protegida: mantener rutas, includes y huellas |
 | ring3 | Servicios, drivers, UI y clientes | Protegida: cambios por carril y pruebas |
 | REDZ | Lenguaje, reglas y perfiles de red | Congelada; sin mezclar con HOST |

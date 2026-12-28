@@ -67,6 +67,9 @@ def layout_issues(paths):
     """Reglas de gestion HOST; no impone cambios a las fuentes soberanas."""
     errors = []
     critical = {
+        "OFICIAL/README.md",
+        "OFICIAL/sources.lock.json",
+        "OFICIAL/verify.py",
         "Doc/Mantenimiento/README.md",
         "Doc/Mantenimiento/MADURACION.md",
         "Doc/Mantenimiento/AUDITORIA-CARPETAS.md",

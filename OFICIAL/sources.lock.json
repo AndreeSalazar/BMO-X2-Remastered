@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "profile": "unified",
+  "state": "qemu",
+  "installable": false,
+  "image_sha256": "7640d61aed2012014085a03f1e657e649f2167796dbb687150af361962e9221f",
+  "sources": {
+    "ring0": {
+      "kernel/cpu/early_tables.inc": "96a9db7b7c1dbf9323cbc5b0ce2eaf0f35d09f94d2570ba17c418c8b50ef4a39",
+      "kernel/entry/limine.inc": "f051bf2adbf2e6c56f63de48bd13cd4326b60ce21b88d691f7e1372ebe8eff3b",
+      "kernel/entry/q35.inc": "d4e46a40a8d56d1f1165cd954f465d7aeace54e3b2bbaaa61cb16cdfb1d9375b",
+      "kernel/entry/requests.inc": "32a8e59e4612b7d00fb842686f68393682de5f2f51061477512c6860719882af",
+      "kernel/input/acpi.inc": "8c525e5954383ac81c4cd00da690bf7dd7cc3d84fc45a17d22eff0d0f4b8d1ce",
+      "kernel/input/boot.asm": "ea474bf0319eafab882ea2dcfd84194e41696e95f74f675d3bf76e799350479b",
+      "kernel/input/boot.ld": "33f1ed8d7d9be44d700b00c47f9b8585e76e77ccdaaf427c556d8a244ff4ad75",
+      "kernel/input/bridge.inc": "4909b7f4fc5b8f57cb4bed0f1231a71d4c03377d22a3c33554286e183faef380",
+      "kernel/input/clock.inc": "dfbb50d3967b13d25e88979135ac20073804660b4e8a98b3cf1e09b3ca64a195",
+      "kernel/input/gate.inc": "40525dbb2da48a3f26f614d0d5eeeb551979a9ecf1229b9e99579f9c691785e6",
+      "kernel/input/irq.inc": "2a92ba9021e030be2ace17625632413068bf66e6fb6ecb00a932a6f2c5aa4402",
+      "kernel/input/lifetime.inc": "4d80def26a4ca723cc0cb78030dd2a2d09bc84a86a0b14181f72e5741b7903a6",
+      "kernel/input/pci.inc": "3f822271bccd5950de578cd5987f618f7ab888617091adb31287b3da5409d8ff",
+      "kernel/input/queue.inc": "cc7e498e6112b0ecff486706275f298acf9e729e1b73f1136c9a40f2e011ff5a",
+      "kernel/input/rebuild.inc": "537a77355046525077297e6afadaf51dbf9b07a17d6bc60060d966c958cc5ab7",
+      "kernel/input/reset.inc": "f4f47472f00beac1de68087fd02801ada16f11f6a3e7b459653be7a2130f65ec",
+      "kernel/input/route.inc": "76f0e25b6cd91c6b63b55a4e9892eac2fa051fa8b7f9afeb121000a6597a0626",
+      "kernel/input/schedule.inc": "0933b3afc7554dd29dbd5dcae5363211aba3fcc756d5d70492884592566d2da4",
+      "kernel/input/state.inc": "9e87e2f4d9d27091c9dd102d701ad9915e6a899ff30addcb2d009575818c0adc",
+      "kernel/input/transfer.inc": "df41b76d44e3a8b585a5a59124e2cc341cf60cd365712c2f7540b3f4f0322744",
+      "kernel/memory/boot_stack.inc": "fe0e4af0dca35fe65a24b7811414debd4193c2f38fdc48ac3d958c2a642b8e78",
+      "kernel/memory/domain.inc": "570e1446ec5ff27383eff8e27749c119a727ea834257b1da444dc302e3f3bfb9",
+      "kernel/memory/paging_root.inc": "ce892d1a0b2fa6b2647b18f021b106f1bc8e1c0af091de11696ba7afbe42b7be",
+      "kernel/time/device_irq.inc": "f41fe966078aea8c9e165b52a19d0ffd8fd0550ba445aa97a0fd105191b02f3f",
+      "kernel/unified/gate.inc": "a1028f171d0780ef492987b39fa33eff8196a8f2ba6660d62e7fdebdc7a1255d"
+    },
+    "ring3": {
+      "ring3/drivers/contract.rs": "b0aae1b110062f82b62e755d009df37e1f58e83fc5c2473a813767da2f63a39d",
+      "ring3/drivers/usb-hid-boot/src/lib.rs": "23229bf40668dee678d593934472a22a2620e4d8d3794c1d1cb5ba9b253e5605",
+      "ring3/drivers/xhci/rings.rs": "c7479912781f2895de8d7752595ba92454d91150637d0698e0874938e688e160",
+      "ring3/drivers/xhci/service.rs": "2e21ad7e7a21175f5fd45f30d268554357f8a59deb917259e0e4224aba9288f3",
+      "ring3/input/call.rs": "0b8bde28dcfd04750fd27b9bb692233b2bc97073776a65f54f805d386930e91e",
+      "ring3/input/client.ld": "3dcbeee09e55d12de14caf735d1b25f30bfcae4927bce5f92df15b06d494eab2",
+      "ring3/input/driver.rs": "284b431d49dff63818e1872712178d54543ffa6efa4ea69cedab0a1dffdc0382",
+      "ring3/input/reader.rs": "1e34e90340f7861c4ea8ff316a84893703aedb01927d1443f38da5962835f581",
+      "ring3/input/services.rs": "3a1f9607465b6f69fa0fc2515f3964e40c8080356121fb31bd0229e1362cf50e"
+    }
+  }
+}
