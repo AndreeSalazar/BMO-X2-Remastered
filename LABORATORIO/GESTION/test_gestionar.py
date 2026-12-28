@@ -13,7 +13,7 @@ class GestionBMO(unittest.TestCase):
             ("OFICIAL/metal.lock.json","01 METAL / Evidencia fisica"),
             ("LABORATORIO/QEMU/kernel/cpu/a.asm","02.01.01 MASTER / CPU"),
             ("LABORATORIO/QEMU/ring3/desktop/apps/terminal/a.rs","02.02.01.02 Terminal"),
-            ("LABORATORIO/QEMU/REDZ/control/Cargo.toml","02.03.01 Control y visita")):
+            ("LABORATORIO/QEMU/REDZ/control/Cargo.toml","02.02.03.01.01 Control y visita")):
             self.assertEqual(gestionar.agrupar(path,p["grupos"]),want)
         self.assertNotEqual(gestionar.agrupar("OFICIAL-extra/a",p["grupos"]),"01 METAL / Evidencia fisica")
 

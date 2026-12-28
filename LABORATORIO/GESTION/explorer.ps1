@@ -165,7 +165,27 @@ if (-not (Test-Path -LiteralPath $manifest)) {
     $old=Get-Content -LiteralPath $manifest -Raw
     if ((($old | ConvertFrom-Json) | ConvertTo-Json -Depth 5 -Compress) -ne ($record | ConvertTo-Json -Depth 5 -Compress)) {
         $stale=@($oldLinks.Keys|Where-Object {-not $seen.Contains($_)})
-        if($stale.Count){Write-Warning 'Accesos obsoletos conservados; revisar inventario anterior.'}
+        $preserved=0
+        foreach($link in $stale) {
+            $null=Assert-Local $link
+            if(-not $link.StartsWith($out+'\',[StringComparison]::OrdinalIgnoreCase) -or
+               [IO.Path]::GetExtension($link) -ne '.lnk'){throw 'Acceso obsoleto fuera de vista'}
+            if(-not (Test-Path -LiteralPath $link)){continue}
+            if(-not (Test-Path -LiteralPath $link -PathType Leaf)){$preserved++;continue}
+            $shortcut=$shell.CreateShortcut($link)
+            if($shortcut.Arguments -or $shortcut.TargetPath -ne $oldLinks[$link] -or
+               $shortcut.Description -ne 'BMO - vista Explorer; el archivo real conserva su ruta.'){$preserved++;continue}
+            # Only the exact previous generated shortcut, never its target.
+            Remove-Item -LiteralPath $link
+            $parent=Split-Path -Parent $link
+            while($parent.StartsWith($out+'\',[StringComparison]::OrdinalIgnoreCase)) {
+                $null=Assert-Local $parent
+                if(@(Get-ChildItem -LiteralPath $parent -Force).Count){break}
+                [IO.Directory]::Delete($parent,$false)
+                $parent=Split-Path -Parent $parent
+            }
+        }
+        if($preserved){Write-Warning 'Accesos personales conservados; revisar inventario anterior.'}
         else{[IO.File]::WriteAllText($manifest,$text,[Text.UTF8Encoding]::new($false))}
     }
 }

@@ -14,3 +14,5 @@ El perfil unified es una clausura de compilacion, no un borrado. Ring 0
 contiene 133 fuentes de otros perfiles fuera de esta clausura; Ring 3
 contiene otros componentes que no se enlazan aqui. No desactivar el banco
 ni mover esos archivos hasta que el verificador de su perfil lo permita.
+
+[Preparacion METAL por anillos y REDZ](METAL/README.md).

@@ -86,19 +86,19 @@
     },
     {
       "prefijo": "LABORATORIO/QEMU/REDZ",
-      "nombre": "02.03 REDZ / Politica"
+      "nombre": "02.02.03.01 REDZ / Politica"
     },
     {
       "prefijo": "LABORATORIO/QEMU/REDZ/control",
-      "nombre": "02.03.01 Control y visita"
+      "nombre": "02.02.03.01.01 Control y visita"
     },
     {
       "prefijo": "LABORATORIO/QEMU/REDZ/navigation",
-      "nombre": "02.03.01 Control y visita"
+      "nombre": "02.02.03.01.01 Control y visita"
     },
     {
       "prefijo": "LABORATORIO/QEMU/REDZ/http",
-      "nombre": "02.03.02 HTTP"
+      "nombre": "02.02.03.01.02 HTTP"
     },
     {
       "prefijo": "LABORATORIO/QEMU/tools",

@@ -31,12 +31,23 @@ def app(folder):
     target=ROOT/V/"target/x86_64-unknown-none/release"
     deps=ROOT/T/"target/x86_64-unknown-none/release/deps"
     tunnel=ROOT/P/"target/x86_64-unknown-none/release"
+    artifacts={}
     for crate in (V,T,P):
-        run("cargo","build","--manifest-path",crate/"Cargo.toml","--target","x86_64-unknown-none","--release","--locked","--offline")
+        output=run("cargo","build","--manifest-path",crate/"Cargo.toml","--target","x86_64-unknown-none","--release","--locked","--offline","--message-format=json")
+        if crate==T:
+            for line in output.splitlines():
+                row=json.loads(line)
+                if row.get("reason")!="compiler-artifact":continue
+                name=row["target"]["name"]
+                if name not in ("bmo_redz","smoltcp"):continue
+                paths=[Path(f).resolve() for f in row["filenames"] if f.endswith(".rlib")]
+                require(len(paths)==1 and paths[0].parent==deps.resolve() and paths[0].is_file(),"cargo artifact")
+                require(name not in artifacts or artifacts[name]==paths[0],"duplicate artifact from cargo")
+                artifacts[name]=paths[0]
+    require(set(artifacts)=={"bmo_redz","smoltcp"},"required build artifacts")
     ext=[]
     for name in ("bmo_redz","smoltcp"):
-        found=list(deps.glob("lib"+name+"-*.rlib"));require(len(found)==1,"unique crate")
-        ext.extend(("--extern",f"{name}={found[0]}"))
+        ext.extend(("--extern",f"{name}={artifacts[name]}"))
     archive=folder/"guest.a"
     run("rustc","--edition=2024","--target","x86_64-unknown-none","-Copt-level=z","-Cpanic=abort",
         "-Ccodegen-units=1","-Crelocation-model=static","-Dwarnings","--crate-name","red_virtio_tunnel",
