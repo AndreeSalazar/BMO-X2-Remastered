@@ -1,0 +1,156 @@
+{
+  "schema": 1,
+  "base": {
+    "kernel/manifest.json": "90f8a94d6e5ced21fbbcf3f2469b4b379cafa569f7b813102505b422e9f560d2",
+    "sources.lock.json": "6a9c8c7724982105b7806f5811a67bd1992f6d326921b4066672648f9c343d2e",
+    "Reports/closure.json": "c37ba78b8de73083eb322ab09ac60c2418fe51a4a00aa408e8fd27251ce3a6ed"
+  },
+  "reports": {
+    "active20": {
+      "profile": "active20",
+      "image": "4b4ebc2166b699006ff4900bc0c0a98d1435150446ff65e9b47de47f3ef154f3",
+      "cases": 9,
+      "denied": 0,
+      "controls": 0,
+      "report": "active20.json",
+      "sha256": "0020c7fc638d2aba6265481cd4ec51921a98c9a7d51e5dd7514b86c51d1191e3",
+      "reference": "active20.json",
+      "reference_sha256": "0020c7fc638d2aba6265481cd4ec51921a98c9a7d51e5dd7514b86c51d1191e3",
+      "source": "active20-va94zlgm",
+      "origin": "adopted_lab_receipt"
+    },
+    "usb16": {
+      "profile": "usb16",
+      "image": "62484e0536a3c5eecccae67d4e472187d36678640adf9460cf802f54f38ee696",
+      "cases": 5,
+      "denied": 5,
+      "controls": 12,
+      "report": "usb16.json",
+      "sha256": "12bfb8427a4fa84592185c77cbc92eb5b7a0e7ed9b3f4f89590762f9dda0383e",
+      "reference": "usb16.json",
+      "reference_sha256": "5838e0ee39c86d0e59340f0d8b5467b3d08066b3407165b6d6bdb4dcfd6ccbf6",
+      "source": "usb16-2spna9go",
+      "origin": "adopted_lab_receipt"
+    },
+    "group02": {
+      "profile": "usb16",
+      "image": "62484e0536a3c5eecccae67d4e472187d36678640adf9460cf802f54f38ee696",
+      "cases": 5,
+      "denied": 0,
+      "controls": 0,
+      "report": "group02.json",
+      "sha256": "5611e2680b67575f75ad8825fc52bc7d961dd6a89446cb361c93ea2d46695422",
+      "reference": "group02.json",
+      "reference_sha256": "db142d9d30b6f6656b09749949148872ff2add538d599e165a5756c15242a1c2",
+      "source": "group02-d1kmnyyj",
+      "origin": "adopted_lab_receipt"
+    },
+    "arena19": {
+      "profile": "arena19",
+      "image": "dc3a0992793778069f069415722cb646ce14d47111af9c362ec8f9c00f89b13f",
+      "cases": 9,
+      "denied": 0,
+      "controls": 0,
+      "report": "arena19.json",
+      "sha256": "f26dc0047a580207f33d8a895b78699684a400e82a8a384f58b7b8545f9d4354",
+      "reference": "arena19.json",
+      "reference_sha256": "f26dc0047a580207f33d8a895b78699684a400e82a8a384f58b7b8545f9d4354",
+      "source": "arena19-bv7mgkb8",
+      "origin": "adopted_lab_receipt"
+    }
+  },
+  "failures": {},
+  "lanes": [
+    {
+      "lane": "sonda20",
+      "scope": "observacion Rust CPL3 y bajas; no PCI concedido",
+      "banks": [
+        "active20"
+      ],
+      "qemu_candidate": "verified_in_separate_profiles",
+      "metal": "not_tested"
+    },
+    {
+      "lane": "cpu12",
+      "scope": "12 vCPU Q35, retirada y acuses por CPU/SMT",
+      "banks": [
+        "usb16",
+        "cpu02",
+        "smt02"
+      ],
+      "qemu_candidate": "pending",
+      "metal": "not_tested"
+    },
+    {
+      "lane": "pci",
+      "scope": "inventario/denegacion de ramas, xHCI virtual directo",
+      "banks": [
+        "group02",
+        "usb16"
+      ],
+      "qemu_candidate": "verified_in_separate_profiles",
+      "metal": "not_tested"
+    },
+    {
+      "lane": "rid_dte",
+      "scope": "arena denegada y tabla del dispositivo Q35; perfiles separados",
+      "banks": [
+        "arena19",
+        "usb13"
+      ],
+      "qemu_candidate": "pending",
+      "metal": "not_tested"
+    },
+    {
+      "lane": "dma",
+      "scope": "transferencia y rechazo DMA en banco virtual",
+      "banks": [
+        "usb13"
+      ],
+      "qemu_candidate": "pending",
+      "metal": "not_tested"
+    },
+    {
+      "lane": "retirada",
+      "scope": "retirada local y remota, recibos y reapertura",
+      "banks": [
+        "core_retire",
+        "usb16"
+      ],
+      "qemu_candidate": "pending",
+      "metal": "not_tested"
+    },
+    {
+      "lane": "irq_wait",
+      "scope": "rutas inventariadas y servicio virtual; GSI18 no entrega",
+      "banks": [
+        "route02",
+        "gsi18",
+        "unified_bench"
+      ],
+      "qemu_candidate": "pending",
+      "metal": "not_tested"
+    },
+    {
+      "lane": "integracion",
+      "scope": "unified y usb16 separados; no ELF fisico integrado",
+      "banks": [
+        "unified_bench",
+        "usb16"
+      ],
+      "qemu_candidate": "pending",
+      "metal": "not_tested"
+    }
+  ],
+  "physical_blockers": [
+    "madt_single_bsp",
+    "pci_group",
+    "rid_and_dte",
+    "dma_and_drain",
+    "irq_delivery",
+    "integrated_metal_cases"
+  ],
+  "frozen": false,
+  "metal_executed": false,
+  "integrated_metal": false
+}

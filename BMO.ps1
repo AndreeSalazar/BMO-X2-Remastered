@@ -2,6 +2,11 @@
 $ErrorActionPreference = 'Stop'
 if ($args.Count -gt 0 -and $args[0] -eq 'gestion') {
     $rest = @($args | Select-Object -Skip 1)
+    if ($rest.Count -gt 0 -and $rest[0] -eq '--qemu-ring0') {
+        $options = @($rest | Select-Object -Skip 1)
+        & python -B (Join-Path $PSScriptRoot 'LABORATORIO\GESTION\ring0_qemu.py') @options
+        exit $LASTEXITCODE
+    }
     if ($rest.Count -gt 0 -and $rest[0] -eq '--carriles') {
         $options = @($rest | Select-Object -Skip 1)
         & python -B (Join-Path $PSScriptRoot 'LABORATORIO\GESTION\carriles.py') @options
