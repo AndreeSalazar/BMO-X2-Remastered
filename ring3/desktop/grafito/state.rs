@@ -4,6 +4,7 @@
 pub struct Desk {
     pub page: u8,
     pub panel: u8,
+    pub style: u8,
     pub x: i16,
     pub y: i16,
 }
@@ -21,6 +22,7 @@ impl Desk {
         Self {
             page: 0,
             panel: 0,
+            style: 0,
             x: 400,
             y: 300,
         }
@@ -38,7 +40,7 @@ impl Desk {
                 return 10;
             }
         }
-        if (520..583).contains(&self.y) && (216..584).contains(&self.x) {
+        if self.style & 2 == 0 && (520..583).contains(&self.y) && (216..584).contains(&self.x) {
             return ((self.x - 216) / 92) as u8 + 12;
         }
         0
@@ -61,7 +63,7 @@ impl Desk {
             self.y = y;
             return moved;
         }
-        let old = (self.page, self.panel);
+        let old = (self.page, self.panel, self.style);
         if word == 0x20100 {
             let hit = self.hover();
             if (1..=9).contains(&hit) {
@@ -75,6 +77,16 @@ impl Desk {
                 self.panel = hit - 12;
             } else if self.panel != 0 && self.close_hit() {
                 self.panel = 0;
+            } else if self.panel == 2
+                && (442..768).contains(&self.x)
+                && (157..199).contains(&self.y)
+            {
+                self.style ^= 1;
+            } else if self.panel == 2
+                && (442..768).contains(&self.x)
+                && (255..297).contains(&self.y)
+            {
+                self.style ^= 2;
             } else if self.panel == 2
                 && (!(430..780).contains(&self.x) || !(57..314).contains(&self.y))
             {
@@ -90,12 +102,14 @@ impl Desk {
                     self.panel = 0;
                 }
             }
-        } else if word >> 9 == 0x80 {
+        } else if word >> 8 == 0x101 {
             match word as u8 {
                 0x3a | 0x29 => self.panel = 0,
                 0x3b => self.panel = 1,
                 0x3c => self.panel = 2,
                 0x3d => self.panel = 3,
+                0x3e => self.style ^= 1,
+                0x3f => self.style ^= 2,
                 0x1e..=0x26 => {
                     self.page = (word as u8) - 0x1e;
                     self.panel = 0;
@@ -103,6 +117,6 @@ impl Desk {
                 _ => {}
             }
         }
-        old != (self.page, self.panel)
+        old != (self.page, self.panel, self.style)
     }
 }

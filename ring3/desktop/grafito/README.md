@@ -18,16 +18,22 @@ rasterizada en el anfitrion, con atlas compacto de cobertura de 2 bits.
 
 - Barra superior con nueve espacios y control, dock de cuatro paneles.
 - Centro de control flotante, toggle superior, cierre real izquierdo y clic exterior sin perder espacio.
+  Pantalla y red informan; Fondo y Dock son ajustes reales.
 - Barra de titulo centrada y control coral funcional; version visible en inicio y Sistema.
 - Estado y geometria (state.rs), paleta (theme.rs) y dibujo (scene.rs) separados; aun un solo cliente CPL3.
 - Respuesta al cursor en menu Grafito, controles y dock; clic en Grafito abre Sistema.
 - Al entrar en barra/dock se repinta esa banda, sin animacion ni polling.
 - Inicio, espacios, controles y sistema con datos reales del perfil.
 - F1 vuelve a inicio, F2 espacios, F3 control, F4 sistema; 1..9 selecciona.
+- Fondo Aurora/Grafito (F5) y dock visible/oculto (F6), tanto por tecla
+  como por clic en Controles. Cuatro combinaciones, ajustes de sesion.
+- F5/F6 actuan solo al pulsar, no al soltar. Se puede reabrir Controles
+  con F3 o la barra superior aunque el dock este oculto. No persistencia aun.
+- El atlas usa un diccionario de filas de 2 bits sin perder coberturas.
 - Clic sobre los espacios del panel o la barra selecciona un espacio.
 - El puntero usa eventos del driver existente. Reposo sin animacion.
 - Movimiento: repinta una banda, no todos los 600 renglones; comprobado
-  53 filas al mover 30x40 px. Cambios de panel dibujan cuadro completo.
+  53 filas al mover 30x40 px. Cambios de panel o ajuste dibujan cuadro completo.
 - El panel Sistema indica que el terminal BMO es un perfil separado.
   No simula ejecutar aplicaciones, ni presenta CPU/GPU/red falsos.
 
@@ -40,13 +46,13 @@ python -B -m tools.desktop.grafito_shell
 Dos enlaces identicos, verificador de binario y cotejo de supervisor RX
 contra apps-baseline (solo inmediato del limite de cliente puede variar).
 CPL3 en banco Q35 aislado, sin NIC; RAM/pilas de perfil existentes.
-Lector 7123 de 7168 bytes, pila 328 bytes. No instalacion ni cambio de CORE.
+Lector 7102 de 7168 bytes, pila 352 bytes. No instalacion ni cambio de CORE.
 Capturas reales en Reports/grafito-bmo-*.png y recibos/hashes en
 Reports/grafito-bmo-shell.json. Resolucion 800x600; no fingir 1080p.
 
 ## Evolucion
 
-0.1.4: tema y geometria separados a nivel de fuente; cierre real y clic exterior.
+0.1.5: configuracion de sesion, compresion de filas del atlas, sin crecer el lector.
 Siguiente: particionar los servicios de UI en clientes independientes; limite RX casi lleno.
 0.2: backend de presentacion nativo de BMO con mayor resolucion,
   mediciones de limites y pruebas separadas (no DRM/KMS).

@@ -68,7 +68,10 @@ pub extern "C" fn start(reply: u64) -> ! {
                 }
                 note(
                     2,
-                    (frame << 32) | u64::from(desk.panel) << 8 | u64::from(desk.page),
+                    (frame << 32)
+                        | u64::from(desk.style) << 16
+                        | u64::from(desk.panel) << 8
+                        | u64::from(desk.page),
                 );
                 note(3, desk.x as u64 | (desk.y as u64) << 16);
                 count += 1;

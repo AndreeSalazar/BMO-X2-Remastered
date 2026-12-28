@@ -8,11 +8,11 @@ from tools.input.input_bench import boot,configure
 from tools.desktop.refresh import unchanged_kernel
 from tools.platform.platform_contract import ROOT,H,PAGE,require,sha256
 VERSION=(ROOT/"ring3/desktop/grafito/VERSION").read_text("ascii").strip()
-LABELS=("GRAFITO","BMO-X2","RING 3",*(f"{i:02}" for i in range(1,10)),"Controles","Inicio","Espacios","Control","Sistema",f"Grafito-BMO {VERSION}","Escritorio nativo","Pantalla","GPU","Red","Entrada","VGA Q35 800x600","Sin Vulkan","REDZ 0.5.1 / sin red","Teclado y raton","Terminal BMO","Perfil separado","Compositor","CPL3 / VGA")
+LABELS=("GRAFITO","BMO-X2","RING 3",*(f"{i:02}" for i in range(1,10)),"Controles","Inicio","Espacios","Control","Sistema",f"Grafito-BMO {VERSION}","Escritorio nativo","Pantalla","Fondo","Red","Dock","800x600","Aurora","REDZ / sin red","Visible","Terminal BMO","Perfil separado","Compositor","CPL3 / VGA","Grafito","Oculto")
 def atlas(folder):
     raw=source(*SOURCES[2],False)
     font=ImageFont.truetype(io.BytesIO(raw),16)
-    chars=sorted(set("".join(LABELS)));data=bytearray();records=[]
+    chars=sorted(set("".join(LABELS)));data=[];records=[]
     for c in chars:
         width=round(font.getlength(c))
         require(0<width<=16,"glyph width")
@@ -23,15 +23,18 @@ def atlas(folder):
         end=max((i//width+1 for i,v in enumerate(values) if v),default=0)
         require(len(data)<4096,"atlas offset")
         records.append(len(data)|width<<12|top<<17|end<<21)
-        pitch=(width+3)//4
         for y in range(top,end):
             row=values[y*width:(y+1)*width]
-            data.extend(sum(v<<(i*2) for i,v in enumerate(row)).to_bytes(pitch,"little"))
+            data.append(sum(v<<(i*2) for i,v in enumerate(row)))
     letters=[];ends=[0];widths=[]
     for label in LABELS:
         letters.extend(chars.index(c) for c in label);ends.append(len(letters));widths.append(sum(round(font.getlength(c)) for c in label))
     out=folder/"grafito-font.rs"
-    out.write_text(f"const GLYPHS: &[u32] = &{records};\nconst DATA: &[u8] = &{list(data)};\nconst LETTERS: &[u8] = &{letters};\nconst ENDS: &[u16] = &{ends};\nconst WIDTHS: &[u16] = &{widths};\n","ascii")
+    patterns=sorted(set(data)); require(len(patterns)<=256,"row dictionary")
+    wide=next((i for i,p in enumerate(patterns) if p>65535),len(patterns))
+    rows=[patterns.index(r) for r in data]
+    low=[r&65535 for r in patterns];high=[r>>16 for r in patterns[wide:]]
+    out.write_text(f"const GLYPHS: &[u32] = &{records};\nconst DATA: &[u8] = &{rows};\nconst ROW_LOW: &[u16] = &{low};\nconst ROW_HIGH: &[u16] = &{high};\nconst WIDE: usize = {wide};\nconst LETTERS: &[u8] = &{letters};\nconst ENDS: &[u16] = &{ends};\nconst WIDTHS: &[u16] = &{widths};\n","ascii")
     (folder/"OFL-IBM.txt").write_bytes(source(*SOURCES[3],False))
     return out
 def check(m,case,labels):
@@ -136,8 +139,35 @@ def check(m,case,labels):
         count+=1
         menu=stable()
     require(menu[2]&0xffff==0x302,"Grafito menu opens system")
+    # Two genuinely applied session settings; no simulated switches.
+    contrast=press("f5")
+    require((contrast[2]>>16)&3==1,"graphite background flag")
+    snap("grafito-bmo-matte.png",contrast,2,3)
+    hidden=press("f6")
+    require((hidden[2]>>16)&3==3,"dock hidden flag")
+    snap("grafito-bmo-focus.png",hidden,2,3)
+    with Image.open(case/"grafito-bmo-focus.png") as im:
+        require(im.convert("RGB").getpixel((400,550))==(14,17,24),"matte focus pixels")
+    restored=press("f6")
+    require((restored[2]>>16)&3==1,"dock restored")
+    normal=press("f5")
+    require((normal[2]>>16)&3==0,"aurora restored")
+    press("f3")
+    x,y=50,23
+    for tx,ty,expected in ((600,178,1),(600,275,3),(600,178,2),(600,275,0)):
+        while (x,y)!=(tx,ty):
+            dx=max(-100,min(100,tx-x));dy=max(-100,min(100,ty-y))
+            m.command("input-send-event",events=[dict(type="rel",data=dict(axis=a,value=v)) for a,v in zip(("x","y"),(dx,dy)) if v])
+            count+=1;x+=dx;y+=dy
+            stable()
+        for down in (True,False):
+            m.command("input-send-event",events=[dict(type="btn",data=dict(button="left",down=down))])
+            count+=1
+            clicked=stable()
+        require((clicked[2]>>16)&3==expected,"configuration mouse click")
+        if expected==3:snap("grafito-bmo-config.png",clicked,2,2)
     require(m.memory(H+labels["last_fault"])==0,"fault")
-    return dict(desktop=a,controls=b,spaces=c,grid_click=selected,workspace=d,system=e,pointer=moved,closed=closed,toggled=toggle,popover_closed=popover_closed,hover=hover,menu=menu)
+    return dict(desktop=a,controls=b,spaces=c,grid_click=selected,workspace=d,system=e,pointer=moved,closed=closed,toggled=toggle,popover_closed=popover_closed,hover=hover,menu=menu,contrast=contrast,hidden=hidden,restored=restored,normal=normal,config_mouse=clicked)
 def main():
     where=Path(tempfile.mkdtemp(prefix="grafito-shell-",dir=ROOT/"build/host"))
     print(where,flush=True)

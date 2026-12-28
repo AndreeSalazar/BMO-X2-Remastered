@@ -12,9 +12,9 @@ pub struct Canvas<'a> {
 impl Canvas<'_> {
     #[inline(never)]
     fn span(&mut self, x: i32, end: i32, color: u32) {
-        for i in x.max(0)..end.min(800) {
-            if let Some(px) = self.line.get_mut(i as usize) {
-                *px = color;
+        if let Some(pixels) = self.line.get_mut(x.max(0) as usize..end.min(800) as usize) {
+            for pixel in pixels {
+                *pixel = color;
             }
         }
     }
@@ -68,11 +68,14 @@ impl Canvas<'_> {
             let top = ((g >> 17) & 15) as i32;
             let end = (g >> 21) as i32;
             if (top..end).contains(&row) {
-                let pitch = (w + 3) / 4;
+                let index = DATA.get(off + (row - top) as usize).copied().unwrap_or(0) as usize;
+                let mut bits = u32::from(ROW_LOW.get(index).copied().unwrap_or(0));
+                if index >= WIDE {
+                    bits |= u32::from(ROW_HIGH.get(index - WIDE).copied().unwrap_or(0)) << 16;
+                }
                 for j in 0..w {
-                    let at = off + ((row - top) * pitch + j / 4) as usize;
-                    let shade =
-                        (u32::from(DATA.get(at).copied().unwrap_or(0)) >> ((j & 3) * 2)) & 3;
+                    let shade = bits & 3;
+                    bits >>= 2;
                     if shade != 0 {
                         if let Some(px) = self.line.get_mut((x + j) as usize) {
                             *px = Self::mix(*px, color, if shade == 3 { 4 } else { shade * 2 - 1 });
@@ -95,8 +98,8 @@ impl Canvas<'_> {
     fn background(&mut self) {
         // Static, low-cost graphite aurora. Bounded rows, no blur pass or animation.
         let y = self.y;
-        let c1 = 105 + (y - 275) * (y - 275) / 420 + y / 3;
-        let c2 = 730 - (y - 420) * (y - 420) / 530;
+        let c1 = 115 + y / 3;
+        let c2 = 740 - y / 4;
         for (i, pixel) in self.line.iter_mut().enumerate() {
             let x = i as i32;
             let a = (115 - (x - c1).abs() / 2).max(0) as u32;
@@ -108,7 +111,6 @@ impl Canvas<'_> {
         match i {
             0 => {
                 self.diamond(x + 16, y + 15, 12, CYAN);
-                self.diamond(x + 16, y + 15, 11, CYAN);
                 self.diamond(x + 16, y + 15, 8, INK);
             }
             1 => {
@@ -119,10 +121,8 @@ impl Canvas<'_> {
                 }
             }
             2 => {
-                self.rect(x + 4, y + 4, 24, 2, INK);
-                self.rect(x + 4, y + 25, 24, 2, INK);
-                self.rect(x + 4, y + 4, 2, 23, INK);
-                self.rect(x + 26, y + 4, 2, 23, INK);
+                self.rounded(x + 4, y + 4, 24, 23, INK);
+                self.rounded(x + 6, y + 6, 20, 19, CHROME);
                 self.rect(x + 12, y + 29, 10, 2, CYAN);
             }
             _ => {
@@ -135,7 +135,11 @@ impl Canvas<'_> {
     }
     #[inline(never)]
     pub fn draw(&mut self, d: &Desk) {
-        self.background();
+        if d.style & 1 != 0 {
+            self.span(0, 800, BG);
+        } else {
+            self.background();
+        }
         let hover = d.hover();
         // Top matte graphite bar, exact workspace and controls hitboxes.
         self.rect(0, 0, 800, 48, CHROME);
@@ -144,7 +148,6 @@ impl Canvas<'_> {
             self.rounded(12, 8, 100, 32, CARD);
         }
         self.diamond(25, 23, 12, CYAN);
-        self.diamond(25, 23, 11, CYAN);
         self.diamond(25, 23, 7, VIOLET);
         self.word(0, 46, 16, CHROME, INK);
         self.word(1, 128, 16, CHROME, MUTED);
@@ -183,9 +186,7 @@ impl Canvas<'_> {
         // A real, event-selected panel; no invented sensors or GPU values.
         if d.panel == 0 || d.panel == 2 {
             self.diamond(400, 251, 42, CYAN);
-            self.diamond(400, 251, 41, CYAN);
             self.diamond(400, 251, 29, VIOLET);
-            self.diamond(400, 251, 28, VIOLET);
             self.diamond(400, 251, 18, INK);
             self.word(17, 400 - i32::from(WIDTHS[17]) / 2, 309, 0x14171e, INK);
             self.word(18, 400 - i32::from(WIDTHS[18]) / 2, 331, 0x14171e, MUTED);
@@ -236,7 +237,11 @@ impl Canvas<'_> {
                     self.capsule(x, y, 326, 42, CARD);
                     self.rounded(x + 10, y + 10, 6, 20, if i == 1 { VIOLET } else { CYAN });
                     self.word(19 + i as usize, x + 23, y + 13, CARD, INK);
-                    let id = 23 + i as usize;
+                    let id = match i {
+                        1 if d.style & 1 != 0 => 31,
+                        3 if d.style & 2 != 0 => 32,
+                        _ => 23 + i as usize,
+                    };
                     self.word(
                         id,
                         x + 312 - i32::from(WIDTHS[id]),
@@ -256,35 +261,37 @@ impl Canvas<'_> {
             }
         }
         // Dock with four real panel switches. No fake launchers.
-        self.rounded(204, 515, 392, 75, 0x10131c);
-        self.capsule(208, 515, 384, 70, CHROME);
-        self.rect(308, 529, 1, 43, RIM);
-        for i in 0..4 {
-            let x = 216 + i as i32 * 92;
-            let bg = if i as u8 == d.panel { 0x25424d } else { CHROME };
-            self.rounded(
-                x + 23,
-                520,
-                42,
-                36,
+        if d.style & 2 == 0 {
+            self.rounded(204, 515, 392, 75, 0x10131c);
+            self.capsule(208, 515, 384, 70, CHROME);
+            self.rect(308, 529, 1, 43, RIM);
+            for i in 0..4 {
+                let x = 216 + i as i32 * 92;
+                let bg = if i as u8 == d.panel { 0x25424d } else { CHROME };
+                self.rounded(
+                    x + 23,
+                    520,
+                    42,
+                    36,
+                    if i as u8 == d.panel {
+                        0x25424d
+                    } else if hover == i as u8 + 12 {
+                        RIM
+                    } else {
+                        CARD
+                    },
+                );
+                self.icon(i, x + 27, 524);
+                self.word(
+                    13 + i,
+                    x + 44 - i32::from(WIDTHS[13 + i]) / 2,
+                    558,
+                    bg,
+                    if i as u8 == d.panel { CYAN } else { INK },
+                );
                 if i as u8 == d.panel {
-                    0x25424d
-                } else if hover == i as u8 + 12 {
-                    RIM
-                } else {
-                    CARD
-                },
-            );
-            self.icon(i, x + 27, 524);
-            self.word(
-                13 + i,
-                x + 44 - i32::from(WIDTHS[13 + i]) / 2,
-                558,
-                bg,
-                if i as u8 == d.panel { CYAN } else { INK },
-            );
-            if i as u8 == d.panel {
-                self.rect(x + 36, 576, 14, 2, CYAN);
+                    self.rect(x + 36, 576, 14, 2, CYAN);
+                }
             }
         }
         // Small two-tone pointer with hotspot at the event coordinate.

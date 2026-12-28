@@ -12,6 +12,8 @@ version visual con hardware, composicion acelerada ni metal.
 
 | 0.1.4 | Paleta grafito, cabecera centrada, cierre coral a la izquierda, cierre exterior, version visible; estado y tema separados del dibujo; mezcla directa del pixel | QEMU, lector 7123/7168 B, pila 328 B, clic real y capturas |
 
+| 0.1.5 | Configuracion real de fondo y dock por clic/atajo, cuatro combinaciones de sesion; diccionario de filas tipograficas sin perdida, iconos simplificados | QEMU, lector 7102/7168 B, pila 352 B, teclado y cuatro clics con flags/pixeles cotejados |
+
 Referencias oficiales: [Diseno para macOS](https://developer.apple.com/design/human-interface-guidelines/designing-for-macos),
 [Materiales](https://developer.apple.com/design/human-interface-guidelines/materials),
 [Escritorio, barra y Dock](https://support.apple.com/guide/mac-help/desktop-menu-bar-and-dock-mchlws12345m2/mac).

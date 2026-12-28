@@ -1,21 +1,24 @@
 {
-  "version": "0.1.4",
+  "version": "0.1.5",
   "state": "qemu",
   "metal": false,
   "network": false,
   "scope": "native scanline VGA, no DRM/KMS/Wayland/Vulkan",
   "ring0_integrated_bytes_added": 0,
-  "reader_bytes": 7123,
-  "stack_bytes": 328,
-  "image_sha256": "e3dba238f4a5d1fb4bcbe61c2ebe73056f5280b20c12ab8855ba227073ab480f",
-  "atlas_sha256": "d42c3b8eb0309f6d598c256672ceb835351e7c79ad1c1751d298d59685b2295b",
+  "reader_bytes": 7102,
+  "stack_bytes": 352,
+  "image_sha256": "9960b4ec5252739e60c50ed6aa5a0ae74e0b19ebcd11e106d9d0694934c26ad6",
+  "atlas_sha256": "22e10c1f21006f78d7146786be96a35b922fe2b427682e28fffa088390d74b74",
   "captures": {
-    "grafito-bmo-control.png": "0babe02c19c46c6997ac765629f85da593e6fff5f979ee7f4ac5b87b0018f0fe",
-    "grafito-bmo-desktop.png": "d27c66520d2e75a474eb34dfd39fdd35ddf83aaaad5d59a7ce3e1170b78d1645",
-    "grafito-bmo-hover.png": "49951b57aa736e6df78e2497b9054f75442748ee7504521d5051654a0c2a5c9b",
-    "grafito-bmo-spaces.png": "6fbda1ccecbe6702e3e9a6620e391c27113670dff7cc155d0b33d68853443a43",
-    "grafito-bmo-system.png": "1b279e7025e827dd1ada6252ca997ad5132c46ca308e9e47e4a84c0d5eb473c1",
-    "grafito-bmo-workspace3.png": "64469934c42d6a09ad5de06698b6ad082249f370277a3c7b7652bff43407e033"
+    "grafito-bmo-config.png": "8f203b91cf469c27f7cd24ce01fcc39d6d49fcbf4e62c15327c407e2f9929787",
+    "grafito-bmo-control.png": "5b190437277d55dbc0de7ab83bda1ce813b30f57f42785ca67cef66facecf886",
+    "grafito-bmo-desktop.png": "0ff2c3068ae1e19526d45efe7ad7e433c2fd0946dd290d37f32ad9c1083f035b",
+    "grafito-bmo-focus.png": "f6eacb54343cf508b27d3e0e58eebd1dcff8086e6894e9d9b47d016943e3eee7",
+    "grafito-bmo-hover.png": "611ac37ae3b2d7467d4bc2bd483dababa31142f88ecc5e7e9c1b47d0c2242c31",
+    "grafito-bmo-matte.png": "44273cb782f2e9bac28076f468bd515287fabc313da0c1ece0338774d3296367",
+    "grafito-bmo-spaces.png": "50ef4f815a5bbd7a91f2ae921dc0f15268886d48e60beb32c29244b5c3fb6cc9",
+    "grafito-bmo-system.png": "0e4e3080f574adfe85d888d1aa3a1bca4e425d39bfbc923f3d8c1c69d5827ece",
+    "grafito-bmo-workspace3.png": "5d23741df4047e308f5020dd0814008043c82ec4d3c561f625e1ffa5e20bd86b"
   },
   "receipts": {
     "desktop": [
@@ -137,15 +140,65 @@
       0,
       0,
       0
+    ],
+    "contrast": [
+      44,
+      0,
+      128849085186,
+      1507378,
+      600,
+      0,
+      0,
+      0
+    ],
+    "hidden": [
+      46,
+      0,
+      133144183554,
+      1507378,
+      600,
+      0,
+      0,
+      0
+    ],
+    "restored": [
+      48,
+      0,
+      137439019778,
+      1507378,
+      600,
+      0,
+      0,
+      0
+    ],
+    "normal": [
+      50,
+      0,
+      141733921538,
+      1507378,
+      600,
+      0,
+      0,
+      0
+    ],
+    "config_mouse": [
+      69,
+      0,
+      201863463426,
+      18023000,
+      600,
+      0,
+      0,
+      0
     ]
   },
   "source_hashes": {
-    "tools/desktop/grafito_shell.py": "1fd275f9208da1c1658585d455821e2de273f8426e767ba7e42298928e3b10ca",
+    "tools/desktop/grafito_shell.py": "2595e7c89485dd5cd7833af3e296cfa54ce55e491a1113b774e6eb1a93fb5042",
     "tools/input/input_contract.py": "67b6c1d8c01439e8ca6596fa4d605628a2d038ec18d45fcd5c5cc199fb384ad1",
-    "ring3/desktop/grafito/live.rs": "4bcb4e66c0ca7602249ad0c8888221c6c634492778db195ce822589d1a4daf3a",
-    "ring3/desktop/grafito/scene.rs": "9fe0b5e835f5e6536d8014b0a5f973e448eb00316771940decb9218410bf7731",
-    "ring3/desktop/grafito/state.rs": "8fe5e748d15f89d6ad9b8a7d5453902b88582f16115017be55c6592068ceebc9",
+    "ring3/desktop/grafito/live.rs": "2977e7c810f03a31c65b872bebc486b0f19736f4e49246772dcd3af96a77eb41",
+    "ring3/desktop/grafito/scene.rs": "197ba8bcf102cdfb8a8d24c227690105c47b9b0e4047ae9279637effb3d7387c",
+    "ring3/desktop/grafito/state.rs": "c751de2a4a6279cdc92110e42bb7ec7d61b8203229e8d4dfc7684e61bfb16c55",
     "ring3/desktop/grafito/theme.rs": "759dd04fcb12080574de762fd62163a46390290f16f55f595a7aa356a277cdc3",
-    "ring3/desktop/grafito/VERSION": "8a3dad16d348c163566a456fcf650d85d7aeeda5e53d01ee1fa8dc15212915a7"
+    "ring3/desktop/grafito/VERSION": "800cf1c0392b24de7c0a1c6ea6778ecb433dec71c49a150bce96a98477527b2f"
   }
 }
