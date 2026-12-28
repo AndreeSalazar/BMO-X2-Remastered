@@ -5,7 +5,7 @@ fuentes probadas individualmente, no un ELF de producto.
 
 El nombre de entrada se toma de [arranque_principal.conf](../LABORATORIO/QEMU/kernel/boot/arranque_principal.conf).
 La [entrada del escritorio](../LABORATORIO/QEMU/Sistema/README.md) y el candidato
-[unified](../LABORATORIO/QEMU/CANDIDATO_UNIFIED.md) pertenecen a LABORATORIO:
+[unified](../LABORATORIO/QEMU/CANDIDATOS/UNIFIED.md) pertenecen a LABORATORIO:
 su evidencia es QEMU, no un mismo arranque fisico con Grafito, REDZ y
 servicios.
 

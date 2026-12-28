@@ -4,7 +4,7 @@ Indice generado con `python -B -m SQGrafo.audit_tree --index`.
 Las rutas de evidencia permanecen estables. Una captura no certifica METAL.
 Consultar el estado y la huella dentro de cada informe.
 
-Recibos e imagenes registrados: **264**.
+Recibos e imagenes registrados: **267**.
 
 ## Arranque, memoria y contratos (24)
 
@@ -143,8 +143,9 @@ Recibos e imagenes registrados: **264**.
 - [usb15.json](usb15.json)
 - [usb16.json](usb16.json)
 
-## Grafito y escritorio (56)
+## Grafito y escritorio (57)
 
+- [Mantenimiento/grafito-rebind-20261228.json](Mantenimiento/grafito-rebind-20261228.json)
 - [apps-bars.png](apps-bars.png)
 - [apps-baseline.json](apps-baseline.json)
 - [apps-pixel.png](apps-pixel.png)
@@ -293,6 +294,8 @@ Recibos e imagenes registrados: **264**.
 - [ryzen-survey.png](ryzen-survey.png)
 - [ryzen.json](ryzen.json)
 
-## Otros recibos (revisar) (1)
+## Otros recibos (revisar) (3)
 
+- [Mantenimiento/physical-desktop-migration-20261228.json](Mantenimiento/physical-desktop-migration-20261228.json)
 - [Mantenimiento/terminal-candidate-20261228.json](Mantenimiento/terminal-candidate-20261228.json)
+- [Mantenimiento/terminal-migrated-20261228.json](Mantenimiento/terminal-migrated-20261228.json)

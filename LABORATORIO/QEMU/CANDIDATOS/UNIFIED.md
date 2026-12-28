@@ -5,8 +5,8 @@ unified, no copias de las fuentes ni una nueva imagen instalada.
 
 - [Ring 0](RING0.md): 25 archivos identificados por el depfile NASM y el linker.
 - [Ring 3](RING3.md): 9 fuentes del driver, lector y servicios del ELF.
-- [Candado de fuentes](sources.lock.json): ruta, SHA-256 y hash del ELF.
-- [Candidatos separados](CANDIDATOS.md): no incorporados a este ELF.
+- [Candado de fuentes](../sources.lock.json): ruta, SHA-256 y hash del ELF.
+- [Candidatos separados](README.md): no incorporados a este ELF.
 
 La clausura contiene 3446 lineas de los 18151 de kernel (25/158 archivos)
 y 1249 de las 17161 de ring3 (9/147 archivos). Los archivos completos

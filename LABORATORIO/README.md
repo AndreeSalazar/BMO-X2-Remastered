@@ -5,8 +5,8 @@ ring3, REDZ, tools, Doc, Reports, SQGrafo, Sistema, Actualizaciones,
 third_party y build en una sola raiz de trabajo.
 
 - [Gestion inteligente de carpetas](GESTION/README.md).
-- [Candidato unified](QEMU/CANDIDATO_UNIFIED.md).
-- [Otros candidatos](QEMU/CANDIDATOS.md).
+- [Candidato unified](QEMU/CANDIDATOS/UNIFIED.md).
+- [Otros candidatos](QEMU/CANDIDATOS/README.md).
 - [OFICIAL METAL](../OFICIAL/README.md), separado y de solo evidencia fisica.
 - [Ensayo previo de migracion](QEMU/Reports/Mantenimiento/maintenance-migration-trial-20261228.json).
 

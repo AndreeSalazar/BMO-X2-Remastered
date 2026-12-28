@@ -117,7 +117,7 @@ def main():
     for p in (where/"live").glob("redz-terminal*.png"):
         captures[p.name]=sha256(p.read_bytes())
         # Captures remain under the isolated live directory.
-    paths=["tools/desktop/terminal_live.py","ring3/desktop/terminal/live_terminal.rs","REDZ/console/src/commands.rs","tools/input/input_contract.py"]
+    paths=["tools/desktop/terminal_live.py","ring3/desktop/apps/terminal/live_terminal.rs","REDZ/console/src/commands.rs","tools/input/input_contract.py"]
     record=dict(state="qemu",metal=False,network=False,ring0_integrated_bytes_added=0,reader_bytes=len(clients["reader"]),stack_bytes=json.loads(sites)["user"]["stack_bytes"],image_sha256=sha256(image),atlas_sha256=sha256(atlas),captures=captures,receipts=evidence,source_hashes={p:sha256((ROOT/p).read_bytes().replace(b"\r\n",b"\n")) for p in paths})
     record["dependencies"]=dependency_sets[0]
     record["repeat"]=True

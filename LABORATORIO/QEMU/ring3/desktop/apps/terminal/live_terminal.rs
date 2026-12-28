@@ -1,14 +1,14 @@
 //! BMO terminal Q35 reader. Native CPL3 field, REDZ console and scanline IPC.
 #![no_std]
-#[path = "../../input/call.rs"]
+#[path = "../../../input/call.rs"]
 #[allow(dead_code)]
 mod call;
-#[path = "../../../REDZ/console/src/commands.rs"]
+#[path = "../../../../REDZ/console/src/commands.rs"]
 #[allow(dead_code)]
 mod commands;
-#[path = "../../input/text/src/field.rs"]
+#[path = "../../../input/text/src/field.rs"]
 mod field;
-#[path = "../../input/text/src/keyboard.rs"]
+#[path = "../../../input/text/src/keyboard.rs"]
 #[allow(dead_code)]
 mod keyboard;
 use call::{Reply, expect, request};

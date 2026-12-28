@@ -34,5 +34,5 @@ if(Test-Path -LiteralPath $path){
         [IO.File]::WriteAllText($path,$text,[Text.UTF8Encoding]::new($false))
     }
 }else{[IO.File]::WriteAllText($path,$text,[Text.UTF8Encoding]::new($false))}
-[pscustomobject]@{estado='sincronizado';revision=$a.revision;git=$a.git_total;indexados=$a.indexados;grupos=$r.groups;accesos=$r.verified;creados=$r.created;fuentes_movidas=0;personalizacion=$a.personalizacion}|ConvertTo-Json
+[pscustomobject]@{estado='sincronizado';revision=$a.revision;git=$a.git_total;indexados=$a.indexados;grupos=$r.groups;accesos=$r.verified;creados=$r.created;reconectados=$r.reconnected;fuentes_movidas=0;personalizacion=$a.personalizacion}|ConvertTo-Json
 exit 0

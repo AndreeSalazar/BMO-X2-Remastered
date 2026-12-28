@@ -81,6 +81,29 @@ Prueba del 28 de diciembre: 30 grupos y 39 accesos reales verificados.
 Segunda ejecucion: 0 nuevos, 39 intactos. Fixture aislado: 36 accesos,
 simulacion sin escrituras y colision denegada sin sobrescribir.
 
+## Jerarquia fisica aplicada (no accesos)
+
+Dentro de QEMU los documentos de candidatos y las aplicaciones del
+escritorio comienzan a separarse en carpetas reales:
+
+    LABORATORIO/QEMU/
+      CANDIDATOS/                 cinco documentos, sin duplicados
+      ring3/desktop/
+        apps/
+          terminal/              README y lector Rust reales
+        grafito/                 compositor
+        cabina/                  telemetria
+
+La nueva ruta de Terminal se verifico en QEMU: mismo ELF, mismos
+cuatro PNG y recibos que el corte anterior. Grafito conserva sus tres
+ELF exactos mediante reconstruccion HOST; las capturas QEMU historicas
+permanecen intactas. Los documentos de OFICIAL solo cambian enlaces a
+candidatos, no su candado ni fuentes historicas.
+
+El gestor reconecta un acceso generado unicamente cuando su destino
+anterior coincide exactamente con el inventario. Un acceso manual o
+modificado se conserva y bloquea la sustitucion.
+
 ## Ensayo de migracion y reconexion
 
     .\BMO.ps1 gestion --ensayar ORIGEN=DESTINO

@@ -153,7 +153,7 @@ def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False
                     flags += ["--cfg","workspace_breeze"]
                     env["BMO_WORKSPACE_CURSOR"]=os.path.relpath(session_cursor,ROOT/"ring3/desktop/qemu").replace("\\","/")
             if terminal_atlas is not None:
-                source="ring3/desktop/terminal/live_terminal.rs"
+                source="ring3/desktop/apps/terminal/live_terminal.rs"
                 flags += ["-Cjump-tables=no"]
                 env=dict(os.environ,BMO_TERMINAL_FONT=os.path.relpath(terminal_atlas,(ROOT/source).parent).replace("\\","/"))
             if grafito_shell_atlas is not None:

@@ -49,6 +49,7 @@
     "cursor_shape": "tools.desktop.cursor_shape",
     "desktop_preview": "tools.desktop.desktop_preview",
     "display_bench": "tools.desktop.display_bench",
+    "grafito_rebind": "tools.desktop.grafito_rebind",
     "grafito_render_service": "tools.desktop.grafito_render_service",
     "grafito_shell": "tools.desktop.grafito_shell",
     "grafito_windows": "tools.desktop.grafito_windows",
@@ -687,6 +688,13 @@
       "tools.input.usb_bench"
     ],
     "tools.desktop.display_contract": [
+      "tools.platform.platform_contract"
+    ],
+    "tools.desktop.grafito_rebind": [
+      "tools.desktop.grafito_shell",
+      "tools.desktop.grafito_windows",
+      "tools.desktop.refresh",
+      "tools.input.input_contract",
       "tools.platform.platform_contract"
     ],
     "tools.desktop.grafito_render_service": [
@@ -2227,6 +2235,7 @@
     "tools.doom.doom_heap",
     "tools.doom.doom_iwad",
     "tools.desktop.test_cabina_delegate",
+    "tools.desktop.grafito_rebind",
     "tools.desktop.live_surface",
     "tools.desktop.surface_ipc",
     "tools.desktop.surface_rows",

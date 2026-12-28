@@ -1,0 +1,24 @@
+{
+  "state": "host_qemu_migration",
+  "metal": false,
+  "ring0_integrated_bytes_added": 0,
+  "before": "7150786",
+  "relocations": {
+    "terminal": "ring3/desktop/apps/terminal",
+    "candidates": "CANDIDATOS"
+  },
+  "real_files_moved": 7,
+  "terminal": {
+    "image_sha256": "39a5e27e6f012960fca715c4d3033dfff05db0694ee67c5e697e36c41e72d29e",
+    "captures_identical": true,
+    "new_qemu_run": true
+  },
+  "grafito": {
+    "grafito-bmo-shell.json": "9b702e273d0aa8c8b79157eff51ba65bededfb81611e4cc106867876c55861cf",
+    "grafito-windows.json": "15de9b104bd0582eb22dfa613ddf3d8abfc136d9f51331594064d5b1f21d8a48",
+    "grafito-render-service.json": "cbcf6101a372c796fccac31fbe4fe2b5c0d0730b7a95bd0059a0f82d9a62dd92"
+  },
+  "grafito_qemu_boot_executed": false,
+  "historical_receipts_preserved": true,
+  "physical_media_modified": false
+}

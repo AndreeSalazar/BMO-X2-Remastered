@@ -10,7 +10,9 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORTS = ROOT / "Reports"
-TERMINAL = "Mantenimiento/terminal-candidate-20261228.json"
+TERMINAL = "Mantenimiento/terminal-migrated-20261228.json"
+GRAFITO_REBIND = "Mantenimiento/grafito-rebind-20261228.json"
+GRAFITO = {"grafito-bmo-shell.json","grafito-windows.json","grafito-render-service.json"}
 SUITE = "Mantenimiento/redz-suite-20261228.json"
 CRATES = ("", "console", "control", "http", "layers", "navigation", "profiles", "routes")
 COMPONENTS = {
@@ -65,6 +67,28 @@ def verify_captures(root, captures, rgb=False):
     return len(captures)
 
 
+def revalidated_sources(root,name,report,data):
+    """QEMU historic capture + exact host reconstruction, not a new QEMU boot."""
+    if name not in GRAFITO:
+        return verify_pins(root,data["source_hashes"])
+    bridge=json.loads(file_under(root/"Reports",GRAFITO_REBIND).read_bytes())
+    if (bridge["state"]!="host_reconstruction" or bridge["metal"] is not False
+            or bridge["ring0_integrated_bytes_added"]!=0
+            or bridge["verifier_sha256"]!=sha(file_under(root,"tools/desktop/grafito_rebind.py").read_bytes().replace(b"\r\n",b"\n"))):
+        raise ValueError("Recibo de reconstruccion invalido")
+    evidence=bridge["profiles"][name]
+    old=data["source_hashes"]; current=evidence["source_hashes"]
+    changed={p for p in old if current.get(p)!=old[p]}
+    if (set(old)!=set(current) or changed!={"tools/input/input_contract.py"}
+            or evidence["changed_sources"]!=sorted(changed)
+            or evidence["evidence_sha256"]!=sha(report.read_bytes().replace(b"\r\n",b"\n"))
+            or evidence["image_sha256"]!=data["image_sha256"]
+            or evidence["repeat"] is not True or evidence["qemu_boot_executed"] is not False):
+        raise ValueError("La reconstruccion no acredita la misma imagen")
+    verify_pins(root,evidence["dependencies"],normalized=False)
+    return verify_pins(root,current)
+
+
 def inspect(root, name, state):
     report = file_under(root / "Reports", name)
     data = json.loads(report.read_bytes())
@@ -72,7 +96,7 @@ def inspect(root, name, state):
         raise ValueError("Estado fuera del laboratorio: " + name)
     if data.get("ring0_integrated_bytes_added") != 0:
         raise ValueError("Cambio CORE no admitido: " + name)
-    count = verify_pins(root, data["source_hashes"])
+    count = revalidated_sources(root,name,report,data)
     deps = data.get("dependencies")
     if deps is not None:
         verify_pins(root, deps, normalized=False)
@@ -91,7 +115,8 @@ def inspect(root, name, state):
                 or any(row["tests"] <= 0 or row["clippy"] != "pass" for row in rows.values())):
             raise ValueError("Suite REDZ incompleta")
     return {"report": name, "sha256": sha(report.read_bytes().replace(b"\r\n", b"\n")),
-            "sources": count, "dependencies": len(deps or {}), "captures": len(captures)}
+            "sources": count, "dependencies": len(deps or {}), "captures": len(captures),
+            "host_reconstruction": name in GRAFITO}
 
 
 def gate(root=ROOT):

@@ -84,6 +84,7 @@ foreach ($id in ($groups.Keys | Sort-Object)) {
 # Entradas explicitas que el indice de fuentes puede omitir por estar ignoradas.
 Add-Link (Join-Path $out '00 README BMO.lnk') (Join-Path $root 'README.md')
 Add-Link (Join-Path $paths['01'] 'ARRANQUE PRINCIPAL - pendiente METAL.lnk') (Join-Path $root 'OFICIAL\ARRANQUE_PRINCIPAL.md')
+Add-Link (Join-Path $paths['02.00'] 'Candidatos - documentos.lnk') (Join-Path $root 'LABORATORIO\QEMU\CANDIDATOS')
 Add-Link (Join-Path $paths['02.00'] 'Recursos externos - third_party.lnk') (Join-Path $root 'LABORATORIO\QEMU\third_party')
 foreach($extra in @(
     @{folder='01';name='Fuentes METAL - archivo ZIP.lnk';target='OFICIAL\FUENTES-METAL.zip'},
@@ -95,6 +96,7 @@ foreach($extra in @(
 }
 # La entrada raiz apunta al arbol, sin crear una copia de las fuentes.
 $entry=Assert-Local (Join-Path $root 'BMO - EXPLORER.lnk')
+if(-not $seen.Add($entry)){throw "Colision de entrada raiz"}
 $plan.Add([pscustomobject]@{link=$entry;target=$out})
 if ($PlanOnly) {
     $plan | ConvertTo-Json -Depth 3
@@ -102,26 +104,46 @@ if ($PlanOnly) {
 }
 if (-not $IsWindows -and $PSVersionTable.PSEdition -eq 'Core') { throw 'Windows requerido para .lnk' }
 
-# Preflight: preservar todo acceso existente que no sea identico al plan.
+# A previously generated shortcut can be reconnected only if its exact
+# old destination still matches the owned inventory and no args were added.
+$oldLinks=@{}
+$manifest=Assert-Local (Join-Path $out 'inventario.json')
+if(Test-Path -LiteralPath $manifest){
+    $old=Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json
+    if($old.schema -ne 1 -or $old.mode -ne 'shortcuts' -or $old.source_files_moved -ne 0){throw 'Inventario no reconocido'}
+    foreach($row in $old.links){
+        $link=Assert-Local (Join-Path $root $row.link.Replace('/','\'))
+        $target=Assert-Local (Join-Path $root $row.target.Replace('/','\'))
+        if($link -ne $entry -and -not $link.StartsWith($out+'\',[StringComparison]::OrdinalIgnoreCase)){throw 'Acceso fuera de gestion'}
+        if($oldLinks.ContainsKey($link)){throw 'Inventario duplicado'}
+        $oldLinks[$link]=$target
+    }
+}
+$rebind=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 $shell=New-Object -ComObject WScript.Shell
 function Assert-Shortcut($row) {
     if (Test-Path -LiteralPath $row.link) {
         if (-not (Test-Path -LiteralPath $row.link -PathType Leaf)) { throw "Colision de carpeta: $($row.link)" }
         $null=Assert-Local $row.link
         $shortcut=$shell.CreateShortcut($row.link)
-        if ($shortcut.TargetPath -ne $row.target -or $shortcut.Arguments) { throw "Acceso existente distinto; conservado: $($row.link)" }
-        return $true
+        if($shortcut.Arguments){throw "Acceso modificado; conservado: $($row.link)"}
+        if($shortcut.TargetPath -eq $row.target){return $true}
+        if($oldLinks.ContainsKey($row.link) -and $shortcut.TargetPath -eq $oldLinks[$row.link]){
+            $null=$rebind.Add($row.link)
+            return $false
+        }
+        throw "Acceso existente distinto; conservado: $($row.link)"
     }
     return $false
 }
 foreach ($row in $plan) { $null=Assert-Shortcut $row }
-$created=0; $same=0
+$created=0; $same=0; $reconnected=0
 foreach ($row in $plan) {
     if (Assert-Shortcut $row) { $same++; continue }
     $parent=Assert-Local (Split-Path -Parent $row.link)
     [IO.Directory]::CreateDirectory($parent) | Out-Null
     $null=Assert-Local $parent
-    if (Test-Path -LiteralPath $row.link) { throw "Colision al generar: $($row.link)" }
+    if ((Test-Path -LiteralPath $row.link) -and -not $rebind.Contains($row.link)) { throw "Colision al generar: $($row.link)" }
     $shortcut=$shell.CreateShortcut($row.link)
     $shortcut.TargetPath=$row.target
     $shortcut.Arguments=''
@@ -129,7 +151,7 @@ foreach ($row in $plan) {
     $shortcut.Description='BMO - vista Explorer; el archivo real conserva su ruta.'
     $shortcut.Save()
     if(-not (Assert-Shortcut $row)){throw "No se pudo verificar $($row.link)"}
-    $created++
+    if($rebind.Contains($row.link)){$reconnected++}else{$created++}
 }
 $manifest=Assert-Local (Join-Path $out 'inventario.json')
 $relative=@($plan | ForEach-Object {
@@ -142,9 +164,10 @@ if (-not (Test-Path -LiteralPath $manifest)) {
 } else {
     $old=Get-Content -LiteralPath $manifest -Raw
     if ((($old | ConvertFrom-Json) | ConvertTo-Json -Depth 5 -Compress) -ne ($record | ConvertTo-Json -Depth 5 -Compress)) {
-        # Keep previous inventory and report stale links rather than delete them.
-        Write-Warning 'Perfil distinto; inventario anterior conservado. Revisar accesos obsoletos.'
+        $stale=@($oldLinks.Keys|Where-Object {-not $seen.Contains($_)})
+        if($stale.Count){Write-Warning 'Accesos obsoletos conservados; revisar inventario anterior.'}
+        else{[IO.File]::WriteAllText($manifest,$text,[Text.UTF8Encoding]::new($false))}
     }
 }
-[pscustomobject]@{mode='shortcuts';groups=$groups.Count;created=$created;unchanged=$same;verified=$plan.Count;source_files_moved=0;folder=$out} | ConvertTo-Json
+[pscustomobject]@{mode='shortcuts';groups=$groups.Count;created=$created;reconnected=$reconnected;unchanged=$same;verified=$plan.Count;source_files_moved=0;folder=$out} | ConvertTo-Json
 exit 0

@@ -43,7 +43,8 @@ El primer comando es de solo lectura: si cambia una huella, ese carril
 pasa a REVIEW y la admision permanece falsa. Los otros generan evidencia
 nueva en build o cotejan atlas. Los recibos historicos permanecen intactos.
 
-- [Terminal candidato](../../Reports/Mantenimiento/terminal-candidate-20261228.json).
+- [Terminal migrado](../../Reports/Mantenimiento/terminal-migrated-20261228.json).
+  [Recibo anterior](../../Reports/Mantenimiento/terminal-candidate-20261228.json).
   Repite la imagen y las cuatro capturas del banco anterior exactamente.
 - [Suite REDZ](../../Reports/Mantenimiento/redz-suite-20261228.json).
   Ocho crates comprobados offline, 73 archivos fijados.
@@ -55,3 +56,5 @@ nueva en build o cotejan atlas. Los recibos historicos permanecen intactos.
 Primera iteracion de integracion: reutilizar las concesiones de ventana
 y el protocolo de superficie sin cambiar el CORE. No declarar un
 terminal general ni un transporte real hasta que el banco los demuestre.
+
+[Reconstruccion exacta Grafito](../../Reports/Mantenimiento/grafito-rebind-20261228.json): el cambio de ruta de Terminal no modifica los tres ELF Grafito; no es una nueva prueba QEMU.
