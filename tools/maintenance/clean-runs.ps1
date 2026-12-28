@@ -1,6 +1,86 @@
 # Solo ejecuciones efimeras del banco. Ejecutar sin pruebas concurrentes.
 [CmdletBinding()]
-param([switch]$Apply,[switch]$Intermediates)
+param([switch]$Apply,[switch]$Intermediates,[switch]$Duplicates)
+if ($Duplicates -and $Intermediates) { throw 'Choose one mode' }
+if ($Duplicates) {
+$ErrorActionPreference = 'Stop'
+$root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+$base = (Resolve-Path (Join-Path $root 'build\host')).Path
+if ($base -ne (Join-Path $root 'build\host')) { throw 'Unexpected build root' }
+foreach ($checked in @((Join-Path $root 'build'),$base)) { if ((Get-Item -LiteralPath $checked).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Reparse root' } }
+if (Get-Process -Name 'qemu*' -ErrorAction SilentlyContinue) { throw 'QEMU active; no cleanup' }
+$tracked = @(git -C $root ls-files -- build)
+if ($LASTEXITCODE -ne 0 -or $tracked.Count) { throw 'Tracked build files or Git failure' }
+$revision = git -C $root rev-parse HEAD
+if ($LASTEXITCODE -ne 0) { throw 'Git HEAD unavailable' }
+$referenceLines = (git -C $root grep -I -n -E '(doom-usb-live|audio-pair|doom-iwad|doom-guest|display|grafito-shell|terminal-proof)-[a-z0-9_]{8}' --) -join "`n"
+if ($LASTEXITCODE -gt 1) { throw 'Git reference scan failed' }
+$families = @('doom-usb-live','audio-pair','doom-iwad','doom-guest','display','grafito-shell','terminal-proof')
+$extensions = @('.o','.a','.rlib','.elf','.bin','.fd','.efi','.wad')
+$timer = [Diagnostics.Stopwatch]::StartNew()
+$rows = [Collections.Generic.List[object]]::new()
+$inventory = [int64]0
+$candidateBytes = [int64]0
+$removedBytes = [int64]0
+$removedCount = 0
+foreach ($family in $families) {
+    $dirs = @(Get-ChildItem -LiteralPath $base -Directory -Filter "$family-*" |
+        Where-Object { $_.Name -match ('^' + [regex]::Escape($family) + '-[a-z0-9_]{8}$') } |
+        Sort-Object LastWriteTimeUtc -Descending)
+    $seen = @{}
+    for ($index=0; $index -lt $dirs.Count; $index++) {
+        $dir = $dirs[$index]
+        if ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
+        $full = (Resolve-Path -LiteralPath $dir.FullName).Path
+        if (![string]::Equals([IO.Path]::GetDirectoryName($full), $base, 'OrdinalIgnoreCase')) { throw 'Outside build root' }
+        $protected = $index -lt 2 -or $referenceLines.Contains($dir.Name) -or $dir.LastWriteTimeUtc -gt [DateTime]::UtcNow.AddMinutes(-3)
+        if (Get-ChildItem -LiteralPath $full -Recurse -Directory | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint } | Select-Object -First 1) { continue }
+        foreach ($file in Get-ChildItem -LiteralPath $full -Recurse -File) {
+            $inventory += $file.Length
+            if ($file.Length -lt 1MB -or $extensions -notcontains $file.Extension.ToLowerInvariant() -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) { continue }
+            $relative = $file.FullName.Substring($full.Length+1)
+            $key = "$relative/$($file.Length)"
+            $sha = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
+            $key += "/$sha"
+            if (!$seen.ContainsKey($key)) { $seen[$key] = $file.FullName; continue }
+            if ($protected) { continue }
+            $resolved = (Resolve-Path -LiteralPath $file.FullName).Path
+            if (!$resolved.StartsWith($full + '\',[StringComparison]::OrdinalIgnoreCase) -or !$resolved.StartsWith($base + '\',[StringComparison]::OrdinalIgnoreCase)) { throw 'Unsafe path' }
+            if (!(Test-Path -LiteralPath $seen[$key] -PathType Leaf)) { throw 'Canonical copy missing' }
+            $row = [pscustomobject]@{family=$family; path=$resolved.Substring($base.Length+1); retained=$seen[$key].Substring($base.Length+1); sha256=$sha; bytes=$file.Length; removed=$false}
+            $candidateBytes += $file.Length
+            if ($Apply) {
+                if (Get-Process -Name 'qemu*' -ErrorAction SilentlyContinue) { throw 'QEMU started; stopped' }
+                if ((Get-FileHash -LiteralPath $seen[$key] -Algorithm SHA256).Hash -ne $sha) { throw 'Retained copy changed' }
+                if ((Get-FileHash -LiteralPath $resolved -Algorithm SHA256).Hash -ne $sha) { throw 'Candidate changed' }
+                Remove-Item -LiteralPath $resolved -ErrorAction Stop
+                if (Test-Path -LiteralPath $resolved) { throw 'Deletion not confirmed' }
+                $removedBytes += $row.bytes
+                $removedCount++
+                $row.removed=$true
+            }
+            $rows.Add($row)
+        }
+    }
+    Write-Host "Audited $family ($($dirs.Count) runs); duplicate MiB: $([math]::Round($candidateBytes/1MB,1))"
+}
+$report = [ordered]@{
+    revision=$revision
+    apply=[bool]$Apply
+    inventory_bytes=$inventory
+    duplicate_bytes=$candidateBytes
+    duplicate_percent=if($inventory){[math]::Round(100.0*$candidateBytes/$inventory,2)}else{0}
+    removed_files=$removedCount
+    removed_bytes=$removedBytes
+    seconds=[math]::Round($timer.Elapsed.TotalSeconds,2)
+    candidates=$rows
+}
+$report | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $root 'build\host-cleanup-report.json') -Encoding utf8
+$report.Remove('candidates')
+$report | ConvertTo-Json -Depth 3
+
+    return
+}
 $ErrorActionPreference = 'Stop'
 $root = (Get-Item -LiteralPath "$PSScriptRoot\..\..").FullName
 $base = Join-Path $root 'build\host'

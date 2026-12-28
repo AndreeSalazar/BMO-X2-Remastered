@@ -1,0 +1,22 @@
+{
+  "state": "host",
+  "revision": "7bb98f0a9db19c3a0f1452d15a7db1929f52971d",
+  "scope": "seven generated build/host families, identical SHA256, same relative filename and size",
+  "initial_all_temporary_gib": 36.911,
+  "remaining_all_temporary_gib": 24.988,
+  "remaining_temp_dirs": 2199,
+  "inventory_bytes": 27436781534,
+  "duplicate_percent_scanned": 46.7,
+  "removed_files": 858,
+  "removed_bytes": 12814348124,
+  "seconds": 87.92,
+  "verified_removed_and_retained": 858,
+  "detailed_report_sha256": "90edfd1327ab1f37fb6e29d94cba62fe529372faab39a080a6aa416fc84f9531",
+  "super_grafo_commit": "1722e86",
+  "super_grafo_ms": 364,
+  "git_commits": 271,
+  "visible_files": 1112,
+  "manual_review_candidates": 174,
+  "manual_review_weight_percent": 3.02,
+  "source_files_deleted": 0
+}

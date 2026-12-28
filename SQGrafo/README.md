@@ -73,3 +73,23 @@ La sincronizacion hace tres consultas de continuidad, una al catalogo y
 una por plan existente. Actualizar el paso usa otra consulta. No cambia
 bytes de Ring 0, permisos ni estados de metal.
 La ruta de cierre se mantiene en [CIERRE-V1](../Doc/Arquitectura/CIERRE-V1.md).
+## Limpieza por evidencia Git y SHA-256
+
+SUPER GRAFO ofrece la consulta de solo lectura fantasmas: cruza indice,
+referencias lexicas y tiempo Git. No equivale a demostrar que algo sobra.
+En BMO, 174 candidatos (3,02% del peso indexado) requieren revision;
+se conservan todos los archivos de fuente por defecto.
+
+Banco temporal: usar desde la raiz, sin QEMU activo:
+
+    powershell -File tools/maintenance/clean-runs.ps1 -Duplicates
+
+El modo anterior solo informa. Agregar -Apply para retirar copias
+identicas SHA-256 del mismo archivo relativo en siete familias concretas,
+dentro de build/host; conserva las dos ejecuciones recientes, las
+referenciadas por Git y las de menos de tres minutos. No toca fuentes,
+backups, Reports, ni bitacoras; conserva al menos una copia por hash.
+No usar para paquetes del usuario. El recibo detallado local es
+build/host-cleanup-report.json; el corte aplicado se resume en
+Reports/maintenance-duplicates.json. Se mide longitud logica de archivos,
+no el espacio fisico del volumen ni madurez del codigo.
