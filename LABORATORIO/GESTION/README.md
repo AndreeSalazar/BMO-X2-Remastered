@@ -83,7 +83,7 @@ simulacion sin escrituras y colision denegada sin sobrescribir.
 
 ## Ensayo de migracion y reconexion
 
-    .\BMO.ps1 gestion --ensayar LABORATORIO/QEMU/ring3/desktop/terminal=LABORATORIO/QEMU/ring3/desktop/terminal_bmo
+    .\BMO.ps1 gestion --ensayar ORIGEN=DESTINO
 
 SUPER GRAFO (commit ad0cc54) copia los archivos versionados a un
 laboratorio temporal, reconecta las rutas unicas que comprende, coteja
