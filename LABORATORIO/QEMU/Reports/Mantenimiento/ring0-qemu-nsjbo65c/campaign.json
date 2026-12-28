@@ -58,6 +58,45 @@
       "reference_sha256": "f26dc0047a580207f33d8a895b78699684a400e82a8a384f58b7b8545f9d4354",
       "source": "arena19-bv7mgkb8",
       "origin": "adopted_lab_receipt"
+    },
+    "usb13": {
+      "profile": "usb13",
+      "image": "7d1afc108829059ea36a0bfae2c7ab31980a44b0c8289a29ac7ffdae792c3d49",
+      "cases": 33,
+      "denied": 0,
+      "controls": 0,
+      "report": "usb13.json",
+      "sha256": "13891401d99bc1b4569c9761766c2c790ee21a2c8bae8d99aabcdcb3eca49e44",
+      "reference": "usb13.json",
+      "reference_sha256": "13891401d99bc1b4569c9761766c2c790ee21a2c8bae8d99aabcdcb3eca49e44",
+      "source": "usb13-a9_m00il",
+      "origin": "adopted_lab_receipt"
+    },
+    "core_retire": {
+      "profile": "usb13",
+      "image": "7d1afc108829059ea36a0bfae2c7ab31980a44b0c8289a29ac7ffdae792c3d49",
+      "cases": 1,
+      "denied": 0,
+      "controls": 14,
+      "report": "core_retire.json",
+      "sha256": "339bf86a07385faf756dc33c0aaf32ac268baa30a2860f8e83f987fe30c9581f",
+      "reference": "core-retire.json",
+      "reference_sha256": "ff3d23881134c9f8f2ce883ee7002fac358e46c636d6805ea82a4b906f976b19",
+      "source": "core-retire-y89dvj6d",
+      "origin": "adopted_lab_receipt"
+    },
+    "route02": {
+      "profile": "usb16",
+      "image": "62484e0536a3c5eecccae67d4e472187d36678640adf9460cf802f54f38ee696",
+      "cases": 3,
+      "denied": 0,
+      "controls": 16,
+      "report": "route02.json",
+      "sha256": "727e87ac22c24a2439552efbc1a3e02d35003bf006af1be2cc6d8c93c1357f14",
+      "reference": "route02.json",
+      "reference_sha256": "c7260bdb14bfe01456d57914375f734dbede325483a0659cc6a08b0c32f577b8",
+      "source": "route02-t6j661ln",
+      "origin": "adopted_lab_receipt"
     }
   },
   "failures": {},
@@ -99,7 +138,7 @@
         "arena19",
         "usb13"
       ],
-      "qemu_candidate": "pending",
+      "qemu_candidate": "verified_in_separate_profiles",
       "metal": "not_tested"
     },
     {
@@ -108,7 +147,7 @@
       "banks": [
         "usb13"
       ],
-      "qemu_candidate": "pending",
+      "qemu_candidate": "verified_in_separate_profiles",
       "metal": "not_tested"
     },
     {
@@ -118,7 +157,7 @@
         "core_retire",
         "usb16"
       ],
-      "qemu_candidate": "pending",
+      "qemu_candidate": "verified_in_separate_profiles",
       "metal": "not_tested"
     },
     {
