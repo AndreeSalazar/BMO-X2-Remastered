@@ -1,11 +1,13 @@
 {
-  "version": "0.1.11",
+  "version": "0.1.12",
+  "protocol_host_tests": 3,
+  "private_cache_verified": true,
   "state": "qemu",
   "metal": false,
   "network": false,
   "scope": "two synthetic clients with independent CPL3 handles, not general apps",
   "ring0_integrated_bytes_added": 0,
-  "reader_bytes": 7164,
+  "reader_bytes": 7104,
   "stack_bytes": 600,
   "cache_bytes": 192,
   "cache_end": "0x402d80",
@@ -23,7 +25,7 @@
     8,
     4
   ],
-  "image_sha256": "83067bba2ecb1640a30e097e72cd41f09aa32e3b1c4c5794dc45e413ff508071",
+  "image_sha256": "15de9b104bd0582eb22dfa613ddf3d8abfc136d9f51331594064d5b1f21d8a48",
   "pointer_detail_sha256": "f98342245b38a39ba3d4619e53e640b4436e1d6ecba160b4f28a17fe56d9bf25",
   "captures": {
     "grafito-windows-closed.png": "2fd6ba6809604c3df17a457b408450e57ac524cd7765f0e695f62e3e458c659b",
@@ -374,10 +376,15 @@
     ]
   },
   "source_hashes": {
-    "tools/desktop/grafito_windows.py": "45dd47ad7ac004ccb12e8d8e609849979757154410fc8c4d31ff7556c989fe84",
+    "ring3/desktop/grafito/window_render.rs": "2c14297c1784c1d73bda73dba682ea6bd23e688ba5b171a4916c5d2dd8cd952a",
+    "ring3/desktop/grafito/surface_cache.rs": "7f8d8d40eb01f7eaba8a7717e13a798bb4b707beddc80b1ed262d453ae83addf",
+    "ring3/desktop/grafito/surface_worker.rs": "ef6849c07734558f549d20baf97fe99802cbe1d1a1924bdd85ce797f63913fa2",
+    "ring3/desktop/grafito/surface_protocol.rs": "27b44eacd79e84eeab31d90d1ae5bb68548c798e529befe62bce5b4914f2ed01",
+    "ring3/desktop/grafito/VERSION": "0a6c8dc4148eed841498d2c2be544947a62f8f50c381b2e64bcd7ce40461cf34",
+    "tools/desktop/grafito_windows.py": "10d4f3dfa41a77462bb1e92dd7621f5dad6cc239e2fb03b9979f8b8f075c3356",
     "tools/desktop/grafito_shell.py": "3f727919b6438c33bf50271920347cb8a896dfb8bc57abd1875b678ca2bf4670",
-    "tools/input/input_contract.py": "7b32d8c23d201175e40dd20a01b98e70a010723eef14c9ca0c25be45cafcc830",
-    "ring3/desktop/grafito/live_windows.rs": "b5562256e48fa596a0beafcba2f631e6ba2df7762bbee5d3ea1f6c821c9bc97d",
+    "tools/input/input_contract.py": "b3b9b10c01f7e3d4ae6ed1908de3e14f387923ede70cb8123e7650269c6b3404",
+    "ring3/desktop/grafito/live_windows.rs": "18e8341446fc697dec78c68755fca813f1a9986b9b3de4a80bc3fa4d994b5a42",
     "ring3/desktop/grafito/windows.rs": "38d3effcafbf2893f513a3989ccbc04d0c3e6132fe559e720b0486d5a3596543",
     "ring3/desktop/grafito/scene.rs": "1fcef2e81522e06c08762bcfac46b03156032fc4664bec34bd837568df18964a",
     "ring3/desktop/grafito/theme.rs": "759dd04fcb12080574de762fd62163a46390290f16f55f595a7aa356a277cdc3",

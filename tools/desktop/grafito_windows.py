@@ -2,14 +2,14 @@
 import json,re,struct,tempfile,time,shutil
 from pathlib import Path
 from PIL import Image
-from tools.desktop.grafito_shell import atlas
+from tools.desktop.grafito_shell import atlas, VERSION
 from tools.desktop.icon_shape import shape as icon_shape
 from tools.desktop.refresh import unchanged_kernel
 from tools.input.input_contract import assemble,analyze,dependencies
 from tools.input.input_bench import boot,configure
-from tools.platform.platform_contract import ROOT,H,PAGE,require,sha256
+from tools.platform.platform_contract import ROOT,H,PAGE,require,sha256,run
 
-LABELS=("GRAFITO","","","","","Cliente A","Cliente B",""," "," ","efecto","")+(" ",)*21
+LABELS=("GRAFITO","","","","","Cliente A","Cliente B",""," "," ","efecto")
 
 def check(m,case,labels):
     def regs():return m.command("human-monitor-command",**{"command-line":"info registers"})
@@ -61,6 +61,11 @@ def check(m,case,labels):
     require(a[5]!=0 and a[6]==0 and a[7]==1,"A independent")
     b=key("f2")
     require(b[5]==a[5] and b[6]!=0 and b[6]!=b[5] and b[7]==0x101 and b[2]&255==1,f"B independent {b}")
+    def cache():
+        m.command("pmemsave",val=base+20*PAGE+0xcc0,size=192,filename="cache.bin")
+        return (case/"cache.bin").read_bytes()
+    both=cache()
+    require(both[:3]==bytes([133,66,33]) and both[96:99]==bytes([144,57,91]),"both private caches")
     first=snap("two",[((175,161),(33,66,133)),((465,275),(91,57,144))])
     with Image.open(case/"grafito-windows-two.png") as im:
         yy,xx=next((y,x) for y,bits in enumerate(icon_shape("SCREEN")) for x in range(16) if bits>>(2*x)&3==1)
@@ -78,6 +83,8 @@ def check(m,case,labels):
     drag=snap("drag",[((175,161),(42,66,133)),((505,245),(91,57,144))])
     move(451,212);button(True);closed=button(False)
     require(closed[5]==a[5] and closed[6]==0 and closed[7]==2,"close B only")
+    cleared=cache()
+    require(cleared[:3]==bytes([133,66,42]) and cleared[96:]==bytes(96),"only closed cache cleared")
     close=snap("closed",[((175,161),(42,66,133))])
     reopened=key("f2")
     require(reopened[5]==a[5] and reopened[6]!=b[6] and reopened[6]!=0 and reopened[7]==0x102,"generation renewed")
@@ -183,6 +190,10 @@ def check(m,case,labels):
 
 def main():
     where=Path(tempfile.mkdtemp(prefix="grafito-windows-",dir=ROOT/"build/host"))
+    test=where/"surface-protocol-test.exe"
+    run("rustc","--test","--edition=2024","-Dwarnings","ring3/desktop/grafito/surface_protocol.rs","-o",test)
+    host=run(test)
+    require("3 passed; 0 failed" in host,"protocol host tests")
     font=atlas(where,LABELS)
     witnesses=[]
     for name in ("image","repeat"):
@@ -206,7 +217,7 @@ def main():
             detail.paste(im.convert("RGB").crop((735,475,775,515)).resize((240,240),Image.Resampling.NEAREST),(240*i,0))
     detail_path=ROOT/"Reports/grafito-pointer-detail.png"
     detail.save(detail_path)
-    paths=["tools/desktop/grafito_windows.py","tools/desktop/grafito_shell.py","tools/input/input_contract.py","ring3/desktop/grafito/live_windows.rs","ring3/desktop/grafito/windows.rs","ring3/desktop/grafito/scene.rs","ring3/desktop/grafito/theme.rs","ring3/desktop/grafito/cursor.rs","tools/desktop/cursor_shape.py","ring3/desktop/grafito/icons.rs","tools/desktop/icon_shape.py"]
-    report=dict(version="0.1.11",state="qemu",metal=False,network=False,scope="two synthetic clients with independent CPL3 handles, not general apps",ring0_integrated_bytes_added=0,reader_bytes=len(clients["reader"]),stack_bytes=stack,cache_bytes=192,cache_end="0x402d80",pointer_rows=20,edge_coverage="half",animation_timeout_frames=2,minimize_restore_frames=2,max_area=[16,60,768,464],tile_size=[8,4],image_sha256=sha256(image),pointer_detail_sha256=sha256(detail_path.read_bytes()),captures=captures,receipts=data,source_hashes={p:sha256((ROOT/p).read_bytes().replace(b"\r\n",b"\n")) for p in paths})
+    paths=["ring3/desktop/grafito/"+x for x in ("window_render.rs","surface_cache.rs","surface_worker.rs","surface_protocol.rs","VERSION")]+["tools/desktop/grafito_windows.py","tools/desktop/grafito_shell.py","tools/input/input_contract.py","ring3/desktop/grafito/live_windows.rs","ring3/desktop/grafito/windows.rs","ring3/desktop/grafito/scene.rs","ring3/desktop/grafito/theme.rs","ring3/desktop/grafito/cursor.rs","tools/desktop/cursor_shape.py","ring3/desktop/grafito/icons.rs","tools/desktop/icon_shape.py"]
+    report=dict(version=VERSION,protocol_host_tests=3,private_cache_verified=True,state="qemu",metal=False,network=False,scope="two synthetic clients with independent CPL3 handles, not general apps",ring0_integrated_bytes_added=0,reader_bytes=len(clients["reader"]),stack_bytes=stack,cache_bytes=192,cache_end="0x402d80",pointer_rows=20,edge_coverage="half",animation_timeout_frames=2,minimize_restore_frames=2,max_area=[16,60,768,464],tile_size=[8,4],image_sha256=sha256(image),pointer_detail_sha256=sha256(detail_path.read_bytes()),captures=captures,receipts=data,source_hashes={p:sha256((ROOT/p).read_bytes().replace(b"\r\n",b"\n")) for p in paths})
     (ROOT/"Reports/grafito-windows.json").write_text(json.dumps(report,indent=2)+"\n","ascii")
 if __name__=="__main__":main()

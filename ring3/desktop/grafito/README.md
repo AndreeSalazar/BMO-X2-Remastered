@@ -58,13 +58,13 @@ mantiene una referencia a la pagina del trabajador al cruzar IPC.
 - Cache entre 0x402cc0 y 0x402d80, fin de scanline exactamente en 0x402cc0.
   El verificador mide la pila y exige al menos 32 B de distancia.
   Se corrigio una colision cache/pila antes de aprobar el banco.
-- Lector 7164/7168 B, pila 600 B, margen cache/pila 32 B.
+- Lector 7104/7168 B, pila 600 B, margen cache/pila 32 B.
   No se amplio Ring 0, ni se activo DMA, ni se uso DRM/KMS/Vulkan.
 
     python -B -m tools.desktop.grafito_windows
 
 Evidencia: Reports/grafito-windows.json y dieciseis capturas reales y detalle ampliado sin interpolacion.
-El shell 0.1.11 conserva los ajustes de 0.1.5; integrar las ventanas
+El shell 0.1.12 conserva los ajustes de 0.1.5; integrar las ventanas
 con su dock, espacios y configuraciones es el siguiente trabajo.
 
 ## Puntero y movimiento (0.1.8)
@@ -150,6 +150,54 @@ para los dos clientes sinteticos, sin sugerir aplicaciones ajenas.
 - Sin biblioteca grafica, dependencias nuevas en Ring 3 ni recursos
   de terceros. Referencia de convenciones: https://develop.kde.org/hig/style/icons/
   Los dos perfiles estan al limite: no agregar subsistemas residenciales.
+
+## Frontera raster y control (0.1.12)
+
+Tres responsabilidades en el banco de ventanas: surface_worker.rs produce
+el mosaico de cada aplicacion; surface_cache.rs valida el recibo y copia
+el prestamo; window_render.rs pinta filas Rust sin unsafe, handles ni
+INVOKE. surface_protocol.rs centraliza los comandos y secuencias 1..255
+con pruebas HOST exhaustivas (0..255 x 0..256, opcodes validos e invalidos,
+255 valores XRGB de relleno mas cero). Se comprueba en QEMU la limpieza
+de exactamente 96 bytes del cliente cerrado, sin tocar el vecino.
+
+Perfil adicional, no reemplaza el shell refinado:
+
+    python -B -m tools.desktop.grafito_render_service
+
+El coordinador CPL3 atiende entrada, mantiene geometria y selecciona
+filas sucias. Un segundo contexto CPL3 recibe una palabra de 38 bits
+(fila, pagina, panel, estilo, x, y), sin punteros ni permisos de pantalla.
+Valida los limites, dibuja una fila de 800 XRGB en su prestamo privado,
+devuelve la palabra exacta y queda suspendido. El coordinador copia
+3200 B antes de pedir otra fila y solo el coordinador puede presentar.
+Las dos instancias comparten el RX de plantilla (no ejecutables
+independientes aun); tienen datos privados y una concesion por turno.
+No hay nuevo byte supervisor, DMA, DRM/KMS ni aceleracion grafica.
+
+F7, solo en el perfil de diagnostico, solicita una fila imposible (1023).
+El trabajador falla (-6), el token anterior se rechaza (-2), el
+coordinador crea una generacion nueva y repinta conservando estado.
+La prueba comprueba que el cuadro recuperado es identico byte por byte
+en RGB, la copia de la fila coincide y el puntero repinta 60/600 filas.
+Reposo sin cuadros durante 200 ms. El perfil no abre aplicaciones
+generales; el banco original conserva su apariencia y las dos ventanas.
+
+Medida: lector raster 7052/7168 B, pila 440 B; banco de ventanas
+7104/7168 B (60 B recuperados) y shell 7136/7168 B.
+Cada perfil se enlazo dos veces con resultado identico.
+
+Coste: 600 INVOKE al raster por cuadro completo, 1920000 bytes copiados,
+mas los 600 INVOKE de salida. Este es un banco de separacion, no una
+optimizacion de FPS. QMP mide tiempo extremo a extremo en QEMU,
+no input lag fisico ni cadencia de pantalla. No activarlo como shell
+principal. Errores inesperados del renderizador aun detienen al lector;
+recuperacion automatica acotada y publicacion atomica quedan pendientes.
+
+Siguiente frontera: agrupar filas en franjas o tiles con recibos y cuota,
+comparar el coste con el camino directo, y exigir capacidad documentada
+para un mapa distinto antes de cargar servicios con RX independientes.
+No ampliar el CORE para maquillar el limite de 7168 B.
 
 ## Evidencia del shell
 

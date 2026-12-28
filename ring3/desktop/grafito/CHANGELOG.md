@@ -26,6 +26,8 @@ version visual con hardware, composicion acelerada ni metal.
 
 | 0.1.11 | Atlas vectorial propio de cuatro iconos, dock a 32 px y clientes a 16 px, efecto clicable | QEMU: shell 7136 B, ventanas 7164 B; pixeles y ajustes cotejados |
 
+| 0.1.12 | Productor, transporte y render de ventanas separados; perfil raster CPL3 adicional con recuperacion de generacion y escena compacta | HOST 3/3, QEMU: shell 7136 B, ventanas 7104 B, raster 7052 B; misma imagen RGB tras fallo |
+
 Referencias oficiales: [Diseno para macOS](https://developer.apple.com/design/human-interface-guidelines/designing-for-macos),
 [Materiales](https://developer.apple.com/design/human-interface-guidelines/materials),
 [Escritorio, barra y Dock](https://support.apple.com/guide/mac-help/desktop-menu-bar-and-dock-mchlws12345m2/mac).

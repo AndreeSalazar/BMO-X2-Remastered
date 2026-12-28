@@ -50,7 +50,7 @@ def resume_map(role,blob,end):
 def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False, live=False, apps=False,
              apps_recovery=False, apps_doom_preview=False, live_surface=False, apps_surface_ipc=False,
              apps_surface_rows=False, live_doom_input=False, live_text=False, live_cabina=False, cabina_theme="neon", cabina_hardware=False, cabina_tabs=False,
-             cabina_audio=None, cabina_delegate=None, text_atlas=None, night=False, graphite_atlas=None, desktop_session=None, session_cursor=None, terminal_atlas=None, probe11=False, probe12=False, probe13=False, probe15=False, probe16=False, grafito_shell_atlas=None, grafito_windows_atlas=None):
+             cabina_audio=None, cabina_delegate=None, text_atlas=None, night=False, graphite_atlas=None, desktop_session=None, session_cursor=None, terminal_atlas=None, probe11=False, probe12=False, probe13=False, probe15=False, probe16=False, grafito_shell_atlas=None, grafito_windows_atlas=None, grafito_render_service=False):
     if probe16:
         probe15 = True
     require(not (probe13 and probe15),"perfiles de laboratorio incompatibles")
@@ -85,6 +85,7 @@ def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False
             "terminal solo en banco apps aislado")
     require(grafito_shell_atlas is None or (apps and not any((text_atlas,night,desktop_session,terminal_atlas,apps_recovery,apps_doom_preview,apps_surface_ipc,apps_surface_rows))),
             "Grafito shell solo en banco apps aislado")
+    require(not grafito_render_service or grafito_shell_atlas is not None, "raster service requires Grafito atlas")
     require(grafito_windows_atlas is None or (apps and not any((grafito_shell_atlas,text_atlas,night,desktop_session,terminal_atlas,apps_recovery,apps_doom_preview,apps_surface_ipc,apps_surface_rows))),
             "Grafito ventanas solo en banco apps aislado")
     ld=LLVM/"ld.lld.exe"
@@ -156,7 +157,7 @@ def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False
                 flags += ["-Cjump-tables=no"]
                 env=dict(os.environ,BMO_TERMINAL_FONT=os.path.relpath(terminal_atlas,(ROOT/source).parent).replace("\\","/"))
             if grafito_shell_atlas is not None:
-                source="ring3/desktop/grafito/live.rs"
+                source="ring3/desktop/grafito/live_render_service.rs" if grafito_render_service else "ring3/desktop/grafito/live.rs"
                 flags += ["-Cjump-tables=no"]
                 env=dict(os.environ,BMO_GRAFITO_FONT=os.path.relpath(grafito_shell_atlas,ROOT/"ring3/desktop/grafito").replace("\\","/"))
             if grafito_windows_atlas is not None:
