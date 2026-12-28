@@ -14,6 +14,8 @@ version visual con hardware, composicion acelerada ni metal.
 
 | 0.1.5 | Configuracion real de fondo y dock por clic/atajo, cuatro combinaciones de sesion; diccionario de filas tipograficas sin perdida, iconos simplificados | QEMU, lector 7102/7168 B, pila 352 B, teclado y cuatro clics con flags/pixeles cotejados |
 
+| 0.1.6 | Banco separado de dos clientes CPL3, foco, arrastre, copia de superficie y retiro; rechazo de handle caduco y fallo controlado recuperable | QEMU, 5872/7168 B, pila 464 B, 288 filas en arrastre; A conserva estado al cerrar y recuperar B |
+
 Referencias oficiales: [Diseno para macOS](https://developer.apple.com/design/human-interface-guidelines/designing-for-macos),
 [Materiales](https://developer.apple.com/design/human-interface-guidelines/materials),
 [Escritorio, barra y Dock](https://support.apple.com/guide/mac-help/desktop-menu-bar-and-dock-mchlws12345m2/mac).

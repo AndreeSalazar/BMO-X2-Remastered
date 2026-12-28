@@ -11,20 +11,20 @@ pub struct Canvas<'a> {
 }
 impl Canvas<'_> {
     #[inline(never)]
-    fn span(&mut self, x: i32, end: i32, color: u32) {
+    pub(crate) fn span(&mut self, x: i32, end: i32, color: u32) {
         if let Some(pixels) = self.line.get_mut(x.max(0) as usize..end.min(800) as usize) {
             for pixel in pixels {
                 *pixel = color;
             }
         }
     }
-    fn rect(&mut self, x: i32, y: i32, w: i32, h: i32, color: u32) {
+    pub(crate) fn rect(&mut self, x: i32, y: i32, w: i32, h: i32, color: u32) {
         if ((self.y - y) as u32) < h as u32 {
             self.span(x, x + w, color)
         }
     }
     #[inline(never)]
-    fn rounded(&mut self, x: i32, y: i32, w: i32, h: i32, color: u32) {
+    pub(crate) fn rounded(&mut self, x: i32, y: i32, w: i32, h: i32, color: u32) {
         let d = self.y - y;
         if (d as u32) < h as u32 {
             let inset = match d.min(h - 1 - d) {
@@ -38,7 +38,7 @@ impl Canvas<'_> {
         }
     }
     #[inline(never)]
-    fn capsule(&mut self, x: i32, y: i32, w: i32, h: i32, color: u32) {
+    pub(crate) fn capsule(&mut self, x: i32, y: i32, w: i32, h: i32, color: u32) {
         self.rounded(x, y, w, h, RIM);
         self.rounded(x + 1, y + 1, w - 2, h - 2, color);
     }
@@ -48,7 +48,7 @@ impl Canvas<'_> {
             | ((((bg & 0xff00) * n + (fg & 0xff00) * a) >> 2) & 0xff00)
     }
     #[inline(never)]
-    fn word(&mut self, label: usize, mut x: i32, y: i32, _bg: u32, color: u32) {
+    pub(crate) fn word(&mut self, label: usize, mut x: i32, y: i32, _bg: u32, color: u32) {
         let row = self.y - y;
         if !(0..16).contains(&row) {
             return;
@@ -87,7 +87,7 @@ impl Canvas<'_> {
         }
     }
     #[inline(never)]
-    fn diamond(&mut self, cx: i32, cy: i32, r: i32, color: u32) {
+    pub(crate) fn diamond(&mut self, cx: i32, cy: i32, r: i32, color: u32) {
         let d = r - (self.y - cy).abs();
         if d >= 0 {
             self.span(cx - d, cx - d + 1, color);
@@ -95,7 +95,7 @@ impl Canvas<'_> {
         }
     }
     #[inline(never)]
-    fn background(&mut self) {
+    pub(crate) fn background(&mut self) {
         // Static, low-cost graphite aurora. Bounded rows, no blur pass or animation.
         let y = self.y;
         let c1 = 115 + y / 3;

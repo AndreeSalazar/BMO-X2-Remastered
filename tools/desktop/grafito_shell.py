@@ -9,10 +9,10 @@ from tools.desktop.refresh import unchanged_kernel
 from tools.platform.platform_contract import ROOT,H,PAGE,require,sha256
 VERSION=(ROOT/"ring3/desktop/grafito/VERSION").read_text("ascii").strip()
 LABELS=("GRAFITO","BMO-X2","RING 3",*(f"{i:02}" for i in range(1,10)),"Controles","Inicio","Espacios","Control","Sistema",f"Grafito-BMO {VERSION}","Escritorio nativo","Pantalla","Fondo","Red","Dock","800x600","Aurora","REDZ / sin red","Visible","Terminal BMO","Perfil separado","Compositor","CPL3 / VGA","Grafito","Oculto")
-def atlas(folder):
+def atlas(folder,labels=LABELS):
     raw=source(*SOURCES[2],False)
     font=ImageFont.truetype(io.BytesIO(raw),16)
-    chars=sorted(set("".join(LABELS)));data=[];records=[]
+    chars=sorted(set("".join(labels)));data=[];records=[]
     for c in chars:
         width=round(font.getlength(c))
         require(0<width<=16,"glyph width")
@@ -27,7 +27,7 @@ def atlas(folder):
             row=values[y*width:(y+1)*width]
             data.append(sum(v<<(i*2) for i,v in enumerate(row)))
     letters=[];ends=[0];widths=[]
-    for label in LABELS:
+    for label in labels:
         letters.extend(chars.index(c) for c in label);ends.append(len(letters));widths.append(sum(round(font.getlength(c)) for c in label))
     out=folder/"grafito-font.rs"
     patterns=sorted(set(data)); require(len(patterns)<=256,"row dictionary")

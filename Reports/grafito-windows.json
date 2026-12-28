@@ -1,0 +1,136 @@
+{
+  "version": "0.1.6",
+  "state": "qemu",
+  "metal": false,
+  "network": false,
+  "scope": "two synthetic clients with independent CPL3 handles, not general apps",
+  "ring0_integrated_bytes_added": 0,
+  "reader_bytes": 5872,
+  "stack_bytes": 464,
+  "cache_bytes": 256,
+  "cache_end": "0x402dc0",
+  "tile_size": [
+    8,
+    4
+  ],
+  "image_sha256": "b02d9f0c3841826368b99127c80db292687061d3ca251cb49b469b3fd9eef7a7",
+  "captures": {
+    "grafito-windows-closed.png": "a748ebf6bae8083b9d43c6e9093e3e4dd69b59eb2ee76acd8013070808511ab1",
+    "grafito-windows-drag.png": "b27cfffd7f28bfe721e22cdb98b4625018cab41882f93badf7e7e0168360f811",
+    "grafito-windows-focus-a.png": "5c129ca767552f2fc240810cad73573e0ed7d4b2a0fce1da426252d8f4451468",
+    "grafito-windows-isolated-fault.png": "a748ebf6bae8083b9d43c6e9093e3e4dd69b59eb2ee76acd8013070808511ab1",
+    "grafito-windows-recovered.png": "4ab665010b534856ad3912e8db0d6aae671e75b57a618d15b5fa7ac4f6dc851b",
+    "grafito-windows-reopened.png": "4ab665010b534856ad3912e8db0d6aae671e75b57a618d15b5fa7ac4f6dc851b",
+    "grafito-windows-two.png": "74bc021bcd50a5f4af87f28034697edd22e35157c3d1643675adef328ec318b1"
+  },
+  "receipts": {
+    "initial": [
+      3,
+      0,
+      4294967296,
+      19661200,
+      600,
+      0,
+      0,
+      0
+    ],
+    "a": [
+      5,
+      0,
+      8589934592,
+      19661200,
+      600,
+      65552,
+      0,
+      1
+    ],
+    "b": [
+      7,
+      0,
+      12884901889,
+      19661200,
+      600,
+      65552,
+      65553,
+      257
+    ],
+    "focused": [
+      11,
+      0,
+      25769803776,
+      12452040,
+      600,
+      65552,
+      65553,
+      258
+    ],
+    "dragged": [
+      17,
+      0,
+      47244640257,
+      13435420,
+      288,
+      65552,
+      65553,
+      258
+    ],
+    "closed": [
+      20,
+      0,
+      55834574848,
+      13894083,
+      600,
+      65552,
+      0,
+      2
+    ],
+    "reopened": [
+      22,
+      0,
+      60129542145,
+      13894083,
+      600,
+      65552,
+      131089,
+      258
+    ],
+    "faulted": [
+      24,
+      0,
+      64424509440,
+      13894083,
+      600,
+      65552,
+      0,
+      4423816314882
+    ],
+    "recovered": [
+      26,
+      0,
+      68719476737,
+      13894083,
+      600,
+      65552,
+      196625,
+      258
+    ],
+    "captures": [
+      "74bc021bcd50a5f4af87f28034697edd22e35157c3d1643675adef328ec318b1",
+      "5c129ca767552f2fc240810cad73573e0ed7d4b2a0fce1da426252d8f4451468",
+      "b27cfffd7f28bfe721e22cdb98b4625018cab41882f93badf7e7e0168360f811",
+      "a748ebf6bae8083b9d43c6e9093e3e4dd69b59eb2ee76acd8013070808511ab1",
+      "4ab665010b534856ad3912e8db0d6aae671e75b57a618d15b5fa7ac4f6dc851b",
+      "a748ebf6bae8083b9d43c6e9093e3e4dd69b59eb2ee76acd8013070808511ab1",
+      "4ab665010b534856ad3912e8db0d6aae671e75b57a618d15b5fa7ac4f6dc851b"
+    ]
+  },
+  "source_hashes": {
+    "tools/desktop/grafito_windows.py": "57aef21d2d9545a968e4958cd1f1c116d949fdedc7c74fb172880399df3dcbdf",
+    "tools/desktop/grafito_shell.py": "8ecd1e6cb9a2339e83f616d558425e66e93925ba7c9c97f4a0779bf62bd3cd83",
+    "tools/input/input_contract.py": "7b32d8c23d201175e40dd20a01b98e70a010723eef14c9ca0c25be45cafcc830",
+    "ring3/desktop/grafito/live_windows.rs": "8d3f82e121208475d04a292a914f856b879ab3657089a333badd8713c9fa1a93",
+    "ring3/desktop/grafito/windows.rs": "b043f407fb3da64437a48db1ad97cc3d487a8ee451ccff8ed6d8ba2e180d8ab4",
+    "ring3/desktop/grafito/scene.rs": "3bb0cff55e5783b94a0343bd2e0422c1d409212b44ff8ec4e4c45f975386485b",
+    "ring3/desktop/grafito/theme.rs": "759dd04fcb12080574de762fd62163a46390290f16f55f595a7aa356a277cdc3"
+  }
+}

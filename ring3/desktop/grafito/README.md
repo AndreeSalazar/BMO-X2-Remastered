@@ -37,7 +37,37 @@ rasterizada en el anfitrion, con atlas compacto de cobertura de 2 bits.
 - El panel Sistema indica que el terminal BMO es un perfil separado.
   No simula ejecutar aplicaciones, ni presenta CPU/GPU/red falsos.
 
-## Evidencia
+## Banco de ventanas independientes (0.1.6)
+
+Perfil QEMU separado del shell de escritorio. Comparte tema y raster
+de texto, no hereda una aplicacion ficticia. Dos clientes sinteticos
+tienen handles y estado CPL3 propios; no son aplicaciones generales.
+La composicion trabaja sobre copias privadas de dos superficies 8x4
+XRGB (256 B total), prestadas por el protocolo apps existente. No se
+mantiene una referencia a la pagina del trabajador al cruzar IPC.
+
+- F1/F2 o Abrir A/B: crear y enfocar. Clic sobre ventana: enfocar;
+  en el contenido: actualizar solo su cliente. Arrastrar cabecera:
+  mover sin enviar otra solicitud al cliente. Boton coral o F3: cerrar.
+- Reabrir B crea otra generacion, los handles viejos devuelven -2.
+- F7, exclusivamente en este banco: comando intencionalmente invalido
+  para el cliente enfocado; se verifica -6, retirada y nuevo arranque
+  de B sin reiniciar al gestor ni cambiar A.
+- Un desplazamiento de 40x30 px repinto 288/600 filas, sin actualizar
+  las superficies. En reposo se espera la entrada, no hay cuadros nuevos.
+- Cache entre 0x402cc0 y 0x402dc0, fin de scanline exactamente en 0x402cc0.
+  El verificador mide la pila y exige al menos 32 B de distancia.
+  Se corrigio una colision cache/pila antes de aprobar el banco.
+- Lector 5872/7168 B, pila 464 B, margen cache/pila 104 B.
+  No se amplio Ring 0, ni se activo DMA, ni se uso DRM/KMS/Vulkan.
+
+    python -B -m tools.desktop.grafito_windows
+
+Evidencia: Reports/grafito-windows.json y siete capturas reales.
+El shell 0.1.6 conserva los ajustes de 0.1.5; integrar las ventanas
+con su dock, espacios y configuraciones es el siguiente trabajo.
+
+## Evidencia del shell
 
 ```powershell
 python -B -m tools.desktop.grafito_shell
@@ -53,7 +83,8 @@ Reports/grafito-bmo-shell.json. Resolucion 800x600; no fingir 1080p.
 ## Evolucion
 
 0.1.5: configuracion de sesion, compresion de filas del atlas, sin crecer el lector.
-Siguiente: particionar los servicios de UI en clientes independientes; limite RX casi lleno.
+Siguiente: integrar el banco de clientes independientes con el shell,
+  ampliar la presentacion propia y probar ventanas de aplicaciones reales.
 0.2: backend de presentacion nativo de BMO con mayor resolucion,
   mediciones de limites y pruebas separadas (no DRM/KMS).
 0.3: integrar superficies/apps reales y ciclo de vida de ventanas;
