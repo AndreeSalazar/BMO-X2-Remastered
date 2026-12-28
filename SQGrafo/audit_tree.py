@@ -68,7 +68,9 @@ def layout_issues(paths):
     errors = []
     critical = {
         "OFICIAL/README.md",
-        "OFICIAL/sources.lock.json",
+        "OFICIAL/metal.lock.json",
+        "OFICIAL/ARRANQUE_PRINCIPAL.md",
+        "LABORATORIO/QEMU/sources.lock.json",
         "OFICIAL/verify.py",
         "Doc/Mantenimiento/README.md",
         "Doc/Mantenimiento/MADURACION.md",

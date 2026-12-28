@@ -54,7 +54,7 @@ coverage and observed authorized DMA plus verified drain and invalidation.
 
 ## Repository map
 
-- [OFICIAL/](OFICIAL/README.md) pins the integrated QEMU candidate and its exact source closure.
+- [OFICIAL/](OFICIAL/README.md) contains only source revisions admitted by physical METAL evidence; [LABORATORIO/QEMU/](LABORATORIO/QEMU/README.md) pins the integrated QEMU candidate.
 - [kernel/](kernel/) contains Ring 0 and the Ryzen profiles.
 - [ring3/](ring3/) contains clients and services; the [desktop map](ring3/desktop/README.md)
   points to Cabina, rendering, workspaces, surfaces and the QEMU/Doom clients.

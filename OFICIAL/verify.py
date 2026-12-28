@@ -1,90 +1,143 @@
-"""Verificador del candidato integrado; nunca instala ni promueve a METAL."""
+"""Catalogo de fuentes de sondas METAL. No instala ni integra sus ELF."""
 import argparse
 import hashlib
+import io
 import json
-import tempfile
+import subprocess
+import zipfile
 from pathlib import Path
 
-from tools.input.input_contract import dependencies
-from tools.services.unified_bench import build
-from tools.core.core_lock import check_image
-
 ROOT = Path(__file__).resolve().parents[1]
-LOCK = ROOT/"OFICIAL/sources.lock.json"
+LOCK = ROOT/"OFICIAL/metal.lock.json"
+ARCHIVE = ROOT/"OFICIAL/FUENTES-METAL.zip"
+
+# Una ruta exacta, no todos los ELF presentes en el medio. La sonda 14
+# conserva la etiqueta usb_b en su informe, pero se observo segment14.
+ADMITTED = (
+    ("metal-0e8dd33", "usb14", "EFI/BMO-X2/segment14.elf"),
+    ("metal-182a99e", "ryzen_revoke", "EFI/BMO-X2/revoke09.elf"),
+    ("metal-377bee4", "ryzen_retire", "EFI/BMO-X2/retire06.elf"),
+    ("metal-4e53616", "ryzen_rust", "entry.elf"),
+    ("metal-5d0b3ae", "ryzen_survey", "entry.elf"),
+    ("metal-65b8eb4", "ryzen_branch", "EFI/BMO-X2/branch07.elf"),
+    ("metal-839d0ab", "ryzen_active", "EFI/BMO-X2/active10.elf"),
+    ("metal-86baba7", "ryzen_route", "EFI/BMO-X2/route17.elf"),
+    ("metal-c47a325", "arena19", "EFI/BMO-X2/arena19.elf"),
+    ("metal-dd39524", "ryzen_ap", "entry.elf"),
+    ("metal-e007276", "usb_b", "entry.elf"),
+    ("metal-e8fa91a", "metal_probe", "entry.elf"),
+    ("metal-f80698e", "ryzen_owner", "EFI/BMO-X2/owner08.elf"),
+    ("metal-ff64e32", "ryzen_ipi", "entry.elf"),
+)
+EXCLUDED = {
+    "metal-677ffd5": "Arranque visual observado; manifiesto antiguo sin cierre completo de fuentes.",
+    "metal-d23af90": "Sonda 04 original rechazada; 04B es la evidencia positiva.",
+    "metal18-observation": "Foto original no materializada: falta huella de foto.",
+    "active20": "Solo QEMU; sin arranque fisico confirmado.",
+    "unified": "Solo QEMU; no hay integracion METAL del CORE con Ring 3.",
+}
 
 
-def digest(data):
+def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def checked_sources(lock, dependency_map):
-    if set(lock) != {"schema","profile","state","installable","image_sha256","sources"}:
-        raise ValueError("Formato de manifiesto OFICIAL")
-    if (lock["schema"],lock["profile"],lock["state"],lock["installable"]) != (1,"unified","qemu",False):
-        raise ValueError("Alcance OFICIAL: solo candidato QEMU")
-    sources = lock["sources"]
-    if set(sources) != {"ring0","ring3"} or any(not isinstance(v,dict) for v in sources.values()):
-        raise ValueError("Carriles desconocidos")
-    for area,prefix in (("ring0","kernel/"),("ring3","ring3/")):
-        if not sources[area] or any(not p.startswith(prefix) or ".." in Path(p).parts for p in sources[area]):
-            raise ValueError("Fuente fuera de su carril")
-    if (sources["ring0"] | sources["ring3"]) != dependency_map:
-        raise ValueError("Dependencias OFICIAL distintas de los inputs del compilador")
+def git_show(rev,path):
+    return subprocess.check_output(["git","show",rev+":"+path],cwd=ROOT)
 
 
-def summary(lock, manifest, report, image):
-    check_image("unified",image)
-    pin=manifest["unified"]
-    if digest(image)!=lock["image_sha256"] or lock["image_sha256"]!=pin["image_sha256"]:
-        raise ValueError("Imagen OFICIAL distinta de CORE")
-    return dict(profile="unified",state="qemu",installable=False,metal=False,
-                image_sha256=digest(image),image_bytes=len(image),
-                ring0_rx_bytes=pin["bytes"],ring0_data_bytes=pin["data_bytes"],
-                ring0_sources=len(lock["sources"]["ring0"]),ring3_sources=len(lock["sources"]["ring3"]),
-                lock_sha256=digest(LOCK.read_bytes().replace(b"\r\n",b"\n")),
-                qemu_boot_executed=False,
-                note="Reconstruccion HOST del candidato QEMU; no integra otros perfiles.")
+def check_evidence(report,pin,selected,photo_hash):
+    if (report.get("state")!="metal" or report.get("outcome")=="rejected"
+            or not report.get("scope")):
+        raise ValueError("No es una sonda METAL admitida")
+    if report.get("photo_sha256") != photo_hash:
+        raise ValueError("Foto no coincide")
+    if report.get("files_checked_after_boot",{}).get(selected)!=pin.get("sha256"):
+        raise ValueError("ELF observado no coincide con el manifiesto")
+    if not pin.get("dependencies"):
+        raise ValueError("Falta clausura de fuentes")
 
 
-def stage(image, receipt):
-    # Un solo ELF, ignorado por Git. Nunca borrar ni sobrescribir una
-    # imagen diferente o seguir enlaces hacia una ubicacion externa.
-    parent=ROOT/"build"
-    if parent.resolve()!=parent or parent.is_symlink():
-        raise ValueError("build no es un directorio local")
-    target=parent/"official"
-    target.mkdir(exist_ok=True)
-    if target.resolve()!=target or target.is_symlink():
-        raise ValueError("Destino OFICIAL no local")
-    for name, content in (("entry.elf",image),
-                          ("receipt.json",(json.dumps(receipt,indent=2)+"\n").encode("ascii"))):
-        file=target/name
-        if file.is_symlink() or (file.exists() and file.resolve()!=file):
-            raise ValueError("Artefacto fuera de OFICIAL")
-        if file.exists():
-            if file.read_bytes()!=content:
-                raise ValueError("Artefacto diferente; conservar y revisar antes de reemplazar")
-        else:
-            with file.open("xb") as output:
-                output.write(content)
+def collect():
+    profiles=[]
+    versions={}
+    archive_files={}
+    for evidence,key,selected in ADMITTED:
+        path=ROOT/"Reports"/(evidence+".json")
+        raw=path.read_bytes()
+        report=json.loads(raw)
+        commit=report["commit"]
+        if len(commit)!=40 or any(c not in "0123456789abcdef" for c in commit):
+            raise ValueError("Revision invalida")
+        manifest=json.loads(git_show(commit,"kernel/manifest.json"))
+        pin=manifest[key]
+        photo=Path(report["photo"])
+        if len(photo.parts)!=1:
+            raise ValueError("Ruta de foto invalida")
+        check_evidence(report,pin,selected,sha((ROOT/"Reports"/photo).read_bytes()))
+        sources={}
+        for name,expected in sorted(pin["dependencies"].items()):
+            p=Path(name)
+            if p.is_absolute() or ".." in p.parts or p.parts[0] not in ("kernel","ring3"):
+                raise ValueError("Fuente fuera de Ring 0/Ring 3")
+            k=(commit,name)
+            if k not in versions:
+                versions[k]=git_show(commit,name)
+            b=versions[k]
+            if sha(b)!=expected:
+                raise ValueError("Fuente historica distinta: "+name)
+            sources[name]=expected
+            archive_files[f"{key}-{commit[:7]}/{name}"]=b
+        profiles.append(dict(profile=key,commit=commit,evidence=path.relative_to(ROOT).as_posix(),
+                             evidence_sha256=sha(raw.replace(b"\r\n",b"\n")),
+                             photo=photo.name,photo_sha256=report["photo_sha256"],scope=report["scope"],
+                             result=report.get("final","Observacion de placa, solo dentro del alcance"),
+                             selected_elf=selected,elf_sha256=pin["sha256"],sources=sources))
+    lock=dict(schema=1,state="metal_evidence",integrated=False,installable=False,
+              profiles=profiles,excluded=EXCLUDED)
+    return lock,archive_files
+
+
+def export(lock,files):
+    # Archivo determinista de solo fuentes historicas por perfil; no ejecutables.
+    mem=io.BytesIO()
+    with zipfile.ZipFile(mem,"w",compression=zipfile.ZIP_DEFLATED) as z:
+        rows={"metal.lock.json":(json.dumps(lock,indent=2,ensure_ascii=True)+"\n").encode("ascii"),**files}
+        for name,content in sorted(rows.items()):
+            info=zipfile.ZipInfo(name,date_time=(2026,12,28,0,0,0))
+            z.writestr(info,content,compress_type=zipfile.ZIP_DEFLATED)
+    data=mem.getvalue()
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        if z.testzip() is not None or any(sha(z.read(name))!=sha(b) for name,b in files.items()):
+            raise ValueError("Archivo de fuentes invalido")
+    if ARCHIVE.exists():
+        if ARCHIVE.is_symlink() or ARCHIVE.read_bytes()!=data:
+            raise ValueError("Exportacion anterior distinta; conservar y revisar")
+    else:
+        with ARCHIVE.open("xb") as out:
+            out.write(data)
+    return len(data),sha(data)
 
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--stage",action="store_true",help="Guardar ELF QEMU verificado en build/official")
+    parser.add_argument("--init",action="store_true",help="Crear candado inicial; nunca sobrescribir")
+    parser.add_argument("--export",action="store_true",help="Exportar fuentes historicas exactas")
     args=parser.parse_args()
-    lock=json.loads(LOCK.read_bytes())
-    manifest=json.loads((ROOT/"kernel/manifest.json").read_bytes())
-    # El verificador existente coteja dos ensamblados y el contrato binario.
-    with tempfile.TemporaryDirectory(dir=ROOT/"build/host",prefix="official-") as tmp:
-        folder=Path(tmp)
-        report,image,_,_=build(folder,manifest)
-        deps=dependencies(folder/"first")
-        checked_sources(lock,deps)
-        receipt=summary(lock,manifest,report,image)
-        if args.stage:
-            stage(image,receipt)
-    print(json.dumps(receipt,indent=2,ensure_ascii=True))
+    lock,files=collect()
+    if args.init:
+        with LOCK.open("x",encoding="ascii",newline="\n") as f:
+            f.write(json.dumps(lock,indent=2,ensure_ascii=True)+"\n")
+    if json.loads(LOCK.read_bytes())!=lock:
+        raise ValueError("Candado METAL distinto; revisar")
+    unique={(name,h) for p in lock["profiles"] for name,h in p["sources"].items()}
+    current=sum((ROOT/name).is_file() and sha((ROOT/name).read_bytes())==h for name,h in unique)
+    report=dict(profiles=len(lock["profiles"]),sources_per_profile=sum(len(p["sources"]) for p in lock["profiles"]),
+                unique_versions=len(unique),current_identical=current,older_versions=len(unique)-current,
+                integrated=False,installable=False)
+    if args.export:
+        report["archive_bytes"],report["archive_sha256"]=export(lock,files)
+    print(json.dumps(report,indent=2))
 
 
 if __name__=="__main__":

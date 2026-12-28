@@ -48,7 +48,8 @@ class AuditTreeTests(unittest.TestCase):
             self.assertEqual(result["groups"]["Doc/Mantenimiento"]["files"], 1)
 
     def test_layout_rejects_mixed_folders(self):
-        valid = ["OFICIAL/README.md", "OFICIAL/sources.lock.json", "OFICIAL/verify.py",
+        valid = ["OFICIAL/README.md", "OFICIAL/metal.lock.json", "OFICIAL/ARRANQUE_PRINCIPAL.md",
+                 "LABORATORIO/QEMU/sources.lock.json", "OFICIAL/verify.py",
                  "Doc/Mantenimiento/README.md", "Doc/Mantenimiento/MADURACION.md",
                  "Doc/Mantenimiento/AUDITORIA-CARPETAS.md", "Reports/README.md",
                  "SQGrafo/tests/__init__.py", "Reports/Mantenimiento/maintenance-a.json",

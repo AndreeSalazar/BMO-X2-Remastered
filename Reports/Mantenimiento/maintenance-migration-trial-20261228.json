@@ -1,0 +1,20 @@
+{
+  "state": "host",
+  "trial_only": true,
+  "exact_worktree_bytes": true,
+  "baseline_dependencies": 222,
+  "direct_move_rejected": true,
+  "direct_move_reason": "Grafito VERSION path missing after moving only kernel/ring3/REDZ",
+  "whole_workshop_dependency_check_passed": true,
+  "whole_workshop_remaining_validation": [
+    "Git history",
+    "SUPER GRAFO external store",
+    "complete ELF reconstruction",
+    "build and maintenance paths",
+    "owner entry points"
+  ],
+  "original_roots_moved": false,
+  "literal_kernel_refs": 3383,
+  "literal_ring3_refs": 1281,
+  "literal_redz_refs": 234
+}
