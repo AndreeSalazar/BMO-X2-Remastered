@@ -16,7 +16,7 @@ La evidencia QEMU apoya la integración virtual, no acredita el perfil físico. 
 
 ## Integridad del repositorio
 
-La carpeta OFICIAL no presenta diferencias de trabajo respecto a HEAD. Durante el cotejo se observaron borrados sin consolidar de informes históricos, una modificación de SQGrafo y fuentes/informes experimentales aún no registrados. No se mezclan esos cambios ni se restauran sin esclarecer su procedencia. El presente documento registra solo los cotejos de identidad realizados en lectura.
+La carpeta OFICIAL no presenta diferencias de trabajo respecto a HEAD. El entorno de lectura inicialmente mostró borrados aparentes de informes históricos por falta de acceso. Una segunda consulta con permisos de lectura adecuados confirmó que no existen esos borrados. Quedan una modificación de SQGrafo y fuentes/informes experimentales aún no registrados; no se mezclan con esta auditoría. El presente documento registra solo los cotejos de identidad realizados en lectura.
 ## Dependencias observadas durante la compilación
 
 Se conservaron dos archivos `asm.d` generados por NASM durante el banco. Presentan 27 entradas; el texto de dependencias coincide íntegramente tras sustituir únicamente los nombres de los directorios temporales de overlay (`candidate` y `repeat`). Incluye dependencias generadas y clientes binarios, además de las fuentes compartidas. Huellas crudas: candidato `af21a5bcde411a3ce34abdef7beb369a81e8811a8fccf7f229dd8c671f172ab3`; repetición `dbdc01e7fe8e85d3a66b819d94f2d4f37dfa1e3da7b1a060ff1f62d91fa23971`. No se observó un archivo de dependencias separado del enlazador; no atribuir a NASM cobertura del enlazado o del generador. Este cotejo complementa al grafo léxico y no modifica ni amplía el perfil.
