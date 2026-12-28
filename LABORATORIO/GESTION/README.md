@@ -12,7 +12,7 @@ capturas o binarios.
 - **02.01 Ring 0:** [CORE, MASTER, memoria, arranque y entrada](../QEMU/kernel/README.md).
 - **02.02 Ring 3:** [clientes](../QEMU/ring3/README.md), Grafito,
   Terminal, Cabina, render, audio, transporte, drivers, entrada y IPC.
-- **02.03 REDZ:** [politica, control, visita y HTTP](../QEMU/REDZ/README.md).
+- **02.02.03.01 REDZ (Ring 3):** [politica, control, visita y HTTP](../QEMU/REDZ/README.md).
 - **02.04 HOST:** herramientas y compilador.
 - **02.05 Documentacion**, **02.06 Evidencias**, **02.07 SUPER GRAFO**,
   **02.08 Sistema**, **02.09 preparacion de versiones**.
@@ -47,7 +47,7 @@ arbol local se genera en EXPLORER, desde el mismo perfil de SUPER GRAFO.
             04 Render/
           02 Audio/
           03 Red - Transporte/
-        03 REDZ - Politica/
+            01 REDZ - Politica/
         04 HOST - Pruebas/
         05 Documentacion/
         06 Evidencia QEMU e historica/
@@ -145,3 +145,9 @@ Las aristas cruzadas son indicios lexicos, no prueba de rotura.
 
 La promocion sigue la [puerta fisica](../../OFICIAL/ARRANQUE_PRINCIPAL.md)
 y el [carril de maduracion](../QEMU/Doc/Mantenimiento/CARRIL-ESCRITORIO.md).
+
+## Carriles estrictos del kernel
+
+`.\BMO.ps1 gestion --carriles` verifica las 158 fichas por ruta, motivo y huella.
+
+[Reglas heredadas OSOO](../QEMU/Doc/Arquitectura/OSOO-REGLAS-HEREDADAS.md) y [catalogo](../QEMU/SQGrafo/carriles-ring0.json). La opcion `--freeze` se deniega hasta una futura admision real.

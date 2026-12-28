@@ -26,6 +26,12 @@ Proyecto independiente x86-64 de Eddi Andreé Salazar Matos, con AMD Ryzen 5 560
 
 [Reglas del orquestador](LABORATORIO/QEMU/Doc/REGLAS.md) · [Ring 0](LABORATORIO/QEMU/Doc/Rule-RING0.md) · [Ring 3](LABORATORIO/QEMU/Doc/Rule-RING3.md) · [Guardianes](LABORATORIO/QEMU/Doc/GUARDIANES.md) · [ABI](LABORATORIO/QEMU/Doc/ABI.md) · [MASTER y GPU](LABORATORIO/QEMU/Doc/CPU/CPU-GPU.md)
 
+### Leyes heredadas del BMO-X original
+
+El [libro de reglas OSOO](LABORATORIO/QEMU/Doc/Arquitectura/OSOO-REGLAS-HEREDADAS.md) reúne FUERO, los 20 maestros, carriles L6g/L6h, coste de fallo, riesgos, consumo y los cinco ejes de medición. Su [inventario](LABORATORIO/QEMU/Reports/Mantenimiento/herencia-bmo-x-20261228.json) fija 190 documentos históricos con hashes. El [catálogo de carriles](LABORATORIO/QEMU/SQGrafo/carriles-ring0.json) clasifica 158/158 fuentes del árbol kernel sin modificar sus bytes; el guardián documental se ejecuta con `.\BMO.ps1 gestion --carriles`.
+
+SUPER GRAFO detectó cero ciclos de dependencias en los grafos auditados del original y de Remastered; no equivale a ausencia de deadlocks ni a conocer los ciclos de CPU. Las medidas físicas nuevas por camino siguen pendientes. Un carril rojo de código puede tener evidencia verde QEMU: no se confunden riesgo, alcance de prueba y estado de congelación.
+
 ## Entradas y evidencias
 
 | Carril | Estado | Entrada |

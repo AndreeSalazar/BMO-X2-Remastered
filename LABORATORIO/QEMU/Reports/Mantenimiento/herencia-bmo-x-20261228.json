@@ -1,0 +1,1639 @@
+{
+  "source_repo": "https://github.com/AndreeSalazar/BMO-X-x86-64",
+  "source_commit": "6076bdefefc67877419ca53633c6e40cb45fc92d",
+  "source_role": "historical BMO-X; document inventory and thematic reading, not a proof of Remastered",
+  "source_docs": 190,
+  "docs_by_family": {
+    "root": 4,
+    "FUERO": 5,
+    "CENSO_DE_EJES.md": 1,
+    "METAS.md": 1,
+    "README.md": 1,
+    "arte": 1,
+    "componente": 6,
+    "evidencia": 1,
+    "identidad": 13,
+    "maestro": 20,
+    "metal": 43,
+    "plan": 94
+  },
+  "super_grafo": {
+    "original": {
+      "indexed": 3831,
+      "read": 2320,
+      "edges": 4056,
+      "unresolved_local_refs": 8904,
+      "cycles": 0,
+      "truncated": false
+    },
+    "remastered_qemu": {
+      "indexed": 1195,
+      "read": 635,
+      "edges": 1267,
+      "unresolved_local_refs": 2242,
+      "cycles": 0,
+      "truncated": false
+    }
+  },
+  "documents": [
+    {
+      "path": "ARQUITECTURA.md",
+      "sha256": "b5e1698d734f60a6d1b8416a137c6a6493f1bcc074b6c9b98f206136e8f750cc",
+      "lines": 588,
+      "title": "BMO-X -- Technical Reference",
+      "headings": 26,
+      "rule_markers": {}
+    },
+    {
+      "path": "AVANCES.md",
+      "sha256": "cf48d6c022f7b40c7437e9532f58ea75c6f57df8b7079ca3b2aec68af6201648",
+      "lines": 1844,
+      "title": "AVANCES -- estado de BMO-X para retomar el trabajo",
+      "headings": 52,
+      "rule_markers": {}
+    },
+    {
+      "path": "BITACORA.md",
+      "sha256": "325cedb314f483dc47b4f0e3bfce76d19e7b9020fd0492cd8c4ee2c00c158e4a",
+      "lines": 4691,
+      "title": "Bitacora de guerra -- BMO-X en hardware real",
+      "headings": 248,
+      "rule_markers": {
+        "cuesta": 3,
+        "riesgo": 3,
+        "carril": 6
+      }
+    },
+    {
+      "path": "FUERO/EL_FUERO.md",
+      "sha256": "3511d74b0cd32c4d9b57f5192df1b5a4634b0e1de5cf89a2b89661cc7740777e",
+      "lines": 307,
+      "title": "EL FUERO DE BMO-X",
+      "headings": 20,
+      "rule_markers": {}
+    },
+    {
+      "path": "FUERO/META-APP_HARD.md",
+      "sha256": "36ed0267c92112b37c926bfe67ae77177072a14e3df2ca342ea438a71fc66d48",
+      "lines": 268,
+      "title": "META-APP HARD",
+      "headings": 22,
+      "rule_markers": {}
+    },
+    {
+      "path": "FUERO/META-KERNEL_HARD.md",
+      "sha256": "583ce23d2118c8404958f5d092af556b1a72feba71e85695bdb33a0805915e20",
+      "lines": 1711,
+      "title": "META-KERNEL HARD",
+      "headings": 40,
+      "rule_markers": {
+        "MEDIDO": 19,
+        "SILICIO": 13,
+        "LITERATURA": 4,
+        "cuesta": 8,
+        "riesgo": 6,
+        "carril": 6,
+        "consumo": 4
+      }
+    },
+    {
+      "path": "FUERO/META-SDK_HARD.md",
+      "sha256": "15ee3e5078970f9ee8164e0893884c46a4264b81634041d90e8f4040b54c954f",
+      "lines": 326,
+      "title": "META-SDK HARD",
+      "headings": 21,
+      "rule_markers": {}
+    },
+    {
+      "path": "FUERO/README.md",
+      "sha256": "676f9da7313b18764322e583f3b81a2db9a8b9554e535388b0a7df5dfb4ae486",
+      "lines": 98,
+      "title": "FUERO -- lo que BMO-X CONCEDE y lo que EXIGE a cambio",
+      "headings": 6,
+      "rule_markers": {}
+    },
+    {
+      "path": "README.md",
+      "sha256": "7f9b9b864e3f34de6436a475e8d92400c7c134d42ee9204e96b31e1622556a52",
+      "lines": 440,
+      "title": "On the real machine",
+      "headings": 17,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/CENSO_DE_EJES.md",
+      "sha256": "60fc39e4458ea2048cc027168312c4ad4136aada795d49fcd0c0cf86bcf4e02e",
+      "lines": 496,
+      "title": "CENSO DE EJES -- que parte de BMO-X gasta que recurso",
+      "headings": 23,
+      "rule_markers": {
+        "MEDIDO": 14
+      }
+    },
+    {
+      "path": "docs/METAS.md",
+      "sha256": "ca40e96942763a57b945d22998dab19257cddeffd0f205f4751b8807b1478903",
+      "lines": 214,
+      "title": "METAS -- lo que BMO-X quiere ser, por categoria: lo abierto y lo cerrado CON MOTIVO",
+      "headings": 12,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/README.md",
+      "sha256": "8d62eb22254c67058098148181856211181453c3e8d288f52474f81fea00e26e",
+      "lines": 511,
+      "title": "docs/ -- el indice, y la regla de donde va cada cosa",
+      "headings": 19,
+      "rule_markers": {
+        "LITERATURA": 1
+      }
+    },
+    {
+      "path": "docs/arte/receta_nya.md",
+      "sha256": "136f35a7fad4fa0c686616b2dbf43649a31c14aead2124deee361eda97ee6f1a",
+      "lines": 208,
+      "title": "La receta del NYA (y del resto del gato)",
+      "headings": 14,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/componente/BMO_C_POR_DENTRO.md",
+      "sha256": "e03439ecd82908dbf885f2c57a34a0856a0a7fd555e3d8429be11bdff119bbde",
+      "lines": 493,
+      "title": "BMO C POR DENTRO -- el vehiculo, y los dos jueces que no se hablan",
+      "headings": 28,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/componente/EL_COMPOSITOR_Y_EL_ESCANER.md",
+      "sha256": "9c8a54783b8db986c81bb6ce96bfe41429b9b943398132cc231a501d49011ce6",
+      "lines": 205,
+      "title": "EL COMPOSITOR CONTRA EL ESCANER",
+      "headings": 11,
+      "rule_markers": {
+        "MEDIDO": 1
+      }
+    },
+    {
+      "path": "docs/componente/EL_DISCO_EXIGE.md",
+      "sha256": "d83176bf14c5338fad0d46e7f75d3983cc8890d0059649472d3cf5ba794ecf9b",
+      "lines": 724,
+      "title": "EL DISCO EXIGE",
+      "headings": 35,
+      "rule_markers": {
+        "MEDIDO": 8,
+        "LITERATURA": 3
+      }
+    },
+    {
+      "path": "docs/componente/EL_TECLADO_EXIGE.md",
+      "sha256": "50492191a6ebe9e29af306ef2fbb145f820e5a8011b28cffaa129bc5cf0bf625",
+      "lines": 809,
+      "title": "EL TECLADO EXIGE",
+      "headings": 37,
+      "rule_markers": {
+        "MEDIDO": 1
+      }
+    },
+    {
+      "path": "docs/componente/LA_MAQUETA_EXIGE.md",
+      "sha256": "e90f850f008ca5e59429f28b19d1e02cc81bd782603234d73c088e39a463fa19",
+      "lines": 997,
+      "title": "LA MAQUETA EXIGE",
+      "headings": 41,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/componente/LA_PUERTA_POR_DENTRO.md",
+      "sha256": "b8d02f9cba9acaee5263732495e6ac249d0237f8d7b8273c158982913db22191",
+      "lines": 593,
+      "title": "LA PUERTA POR DENTRO -- todos los elementos, en CICLOS",
+      "headings": 23,
+      "rule_markers": {
+        "MEDIDO": 6
+      }
+    },
+    {
+      "path": "docs/evidencia/README.md",
+      "sha256": "a4204d3b8958758bd5b12c2bc9d2fa94f2953b717fb7586aa2a7672ecd61b999",
+      "lines": 421,
+      "title": "Evidence -- BMO-X on real hardware",
+      "headings": 21,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/identidad/EL_AISLAMIENTO.md",
+      "sha256": "a286e6d504a617c64c55439f25f50d64f81e1bde32658575942a647101c47433",
+      "lines": 332,
+      "title": "EL AISLAMIENTO -- por que una app que revienta no es lo mismo que una pantalla azul",
+      "headings": 21,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/identidad/EL_CONTRATO_DE_CARGA.md",
+      "sha256": "d506e7435271b1bb0c8677315fc2e734af5b58df8fa4c7b7c8c89bc529f774b4",
+      "lines": 512,
+      "title": "EL CONTRATO DE CARGA",
+      "headings": 29,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/identidad/EL_NEUTRO.md",
+      "sha256": "7e64a9a3e7ec27c010b9ad23d0eeba6bde7fce2ad2a8fe0987536309930361cf",
+      "lines": 199,
+      "title": "EL NEUTRO -- lo que el orquestador NO orquesta",
+      "headings": 13,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/identidad/EL_ORQUESTAL.md",
+      "sha256": "8cbce118d9564856da50d158b6a0f46f3ba59bef063daea605e2530d194a0b35",
+      "lines": 173,
+      "title": "EL ORQUESTAL -- la palabra, y por que el orquestador es CELOSO",
+      "headings": 9,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/identidad/EL_REINO_FUNGI.md",
+      "sha256": "b8f5b08992b7c89d1ec3089476cfd86347939f2d891da69bff692d5926522ce3",
+      "lines": 178,
+      "title": "EL REINO FUNGI -- BMO-X se inspira en el HONGO, y el kernel es su LENTE",
+      "headings": 11,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/identidad/ENTRAR_EN_SU_ECOSISTEMA.md",
+      "sha256": "ae9f8e03374949f4d006544dd1ba38380be4059701ef8b84017ea1674f19e323",
+      "lines": 194,
+      "title": "ENTRAR EN SU ECOSISTEMA -- las tres estrategias, y sus listas",
+      "headings": 15,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/identidad/LA_COMPATIBILIDAD.md",
+      "sha256": "a4dcb4323de23d1a75b2cef5fb54687d1c5c06dec506374430b50bc52be90d19",
+      "lines": 356,
+      "title": "LA COMPATIBILIDAD -- las tablas de lo que no se puede romper",
+      "headings": 17,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/identidad/LA_RAM.md",
+      "sha256": "de7d3bf84b2809f9a02f5a214f6f94964ab62a7bcafd510203a82cac886d8bc7",
+      "lines": 1168,
+      "title": "LA RAM NO ES UNA BODEGA",
+      "headings": 65,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/identidad/LA_RUTA.md",
+      "sha256": "4eb3511549bea063b5aa78fb37975b3074197481168098fc43dca73ae58de8e4",
+      "lines": 325,
+      "title": "LA RUTA -- se paga en la puerta una vez, y despues no hay puerta",
+      "headings": 25,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/identidad/LIDERES.md",
+      "sha256": "472dca5a3a446d03036d6d8c602bef3dd2ba4db130e39501a02996fa7f2fb734",
+      "lines": 247,
+      "title": "Los LIDERES: un servidor por aparato exclusivo",
+      "headings": 16,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/identidad/LIENZO.md",
+      "sha256": "e34f66b873791262015f39f9e3435e88006799a855336890ebf1df8c04bf5186",
+      "lines": 364,
+      "title": "LIENZO -- como una app tiene su ventana sin robar la pantalla",
+      "headings": 21,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/identidad/LOS_TRES_VERTICES.md",
+      "sha256": "555a55baf0ae888e74ca99e3928861b0b74955d4e7eeb7b13cdc9cf4f38a6c93",
+      "lines": 259,
+      "title": "LOS TRES VERTICES -- de que esta hecho BMO-X, y por que esos tres",
+      "headings": 20,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/identidad/QUE_DESBLOQUEA.md",
+      "sha256": "f760126db7ec8e200403161f434f11a809aa53a5e8655b5252f0101b5109c26f",
+      "lines": 573,
+      "title": "QUE DESBLOQUEA QUE -- el censo de lo que BMO-X puede correr",
+      "headings": 30,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/maestro/AUDIO_MAESTRO.md",
+      "sha256": "20a84ac2616dcfc562414a33a6e7a0f9556054e34026dd8002ca19f2253df039",
+      "lines": 285,
+      "title": "AUDIO MAESTRO -- del silencio a los gatitos, sin inventar un driver",
+      "headings": 18,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/maestro/AUTOCURACION_MAESTRO.md",
+      "sha256": "6c5d52de4995617e76db98090879f27d07861e9c16bc32d93af5ccdf9e0895e0",
+      "lines": 222,
+      "title": "AUTOCURACION MAESTRO -- perfilar el FALLO como se perfila el CPU",
+      "headings": 16,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/maestro/AXION_MAESTRO.md",
+      "sha256": "6313a3a1755842ed8c37b361ea1f18450bf3c6fcde823e8f3373747eb5320bdc",
+      "lines": 382,
+      "title": "AXION MAESTRO -- el mando de los nucleos, por PERFIL",
+      "headings": 25,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/maestro/D3D12_MAESTRO.md",
+      "sha256": "574749d3b13646a8d3d3182442930f9960af57481b1c50037868b8410045faba",
+      "lines": 335,
+      "title": "D3D12 MAESTRO -- el ABI de DirectX 12 en la casa, medido y no recordado",
+      "headings": 7,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/maestro/DMA_MAESTRO.md",
+      "sha256": "2228de7dd4110d0bada500d18f7b3984c88f70dd8c634aed0625473cde028ed9",
+      "lines": 122,
+      "title": "DMA MAESTRO -- la disciplina del CUANDO, y que mitad del mundo copiar",
+      "headings": 9,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/maestro/EFICIENCIA_MAESTRO.md",
+      "sha256": "fc5e98f8136eecb24a8c560ed6d1423d0bab0f926b58c4cc06bf6bfe4e73cce7",
+      "lines": 501,
+      "title": "EFICIENCIA MAESTRO -- que todo lo que no hace nada, no gaste",
+      "headings": 32,
+      "rule_markers": {
+        "SILICIO": 2,
+        "MEDIDO": 1,
+        "LITERATURA": 2,
+        "consumo": 1
+      }
+    },
+    {
+      "path": "docs/maestro/GENERACION_OM.md",
+      "sha256": "434ae9b582a09066c6d8d87875119190b8a2d262b99de174c1cc0b3819b5e2bc",
+      "lines": 101,
+      "title": "GENERACION OM -- BMO-X2, el hijo que hereda lo bueno del padre",
+      "headings": 6,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/maestro/GPU_NVIDIA_MAESTRO.md",
+      "sha256": "8b61b4ca7670c53246000fce698ce59a5a840820b957ff757f9947bc32c18914",
+      "lines": 305,
+      "title": "GPU NVIDIA MAESTRO -- traducir en vez de reconstruir?",
+      "headings": 16,
+      "rule_markers": {
+        "MEDIDO": 2
+      }
+    },
+    {
+      "path": "docs/maestro/INTI_MAESTRO.md",
+      "sha256": "141d0ef5b508e0bff245f2920e587bbb68d746a9d075f37f50aef1849a6159d2",
+      "lines": 2258,
+      "title": "INTI MAESTRO -- el lenguaje de BMO-X",
+      "headings": 100,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/maestro/INTI_Y_LA_GPU.md",
+      "sha256": "ee75c1daebec79d3feb0a4250369643e765b0cf35e33713123e8db851cfa58e2",
+      "lines": 321,
+      "title": "INTI Y LA GPU -- por que la unidad no es el REGISTRO, y que si lo es",
+      "headings": 21,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/maestro/IOMMU_MAESTRO.md",
+      "sha256": "57b0da7a05b574986212ca8128e0561b6bb0c4bdfabab41e6053a5e34ce4336c",
+      "lines": 165,
+      "title": "IOMMU MAESTRO -- la disciplina del DONDE, y su letra chica",
+      "headings": 13,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/maestro/IPC_MAESTRO.md",
+      "sha256": "864de13e282fc98b4b87845eebc94867226254b0701ccfcf8cab0255a58ef777",
+      "lines": 187,
+      "title": "IPC MAESTRO -- como se hablan dos programas, y donde acaba un mensaje",
+      "headings": 13,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/maestro/NVIDIA_HISTORIA.md",
+      "sha256": "9e3264acb68f49f756ba6bef2f0e9de7cab0ba1ad8480deab5d4b60bab8235dc",
+      "lines": 129,
+      "title": "NVIDIA, SU HISTORIA -- por que la 3060 es como es, y que le toca a BMO-X",
+      "headings": 10,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/maestro/OPTIMIZACION_MAESTRO.md",
+      "sha256": "b01ffbbfc3d001781161ea0501de8d34d5cf58c4bfc3fc9b9eedbb1d779cd583",
+      "lines": 289,
+      "title": "OPTIMIZACION MAESTRO -- la regla es que es LO ULTIMO, y el respeto es saber por que",
+      "headings": 22,
+      "rule_markers": {
+        "MEDIDO": 2
+      }
+    },
+    {
+      "path": "docs/maestro/PYTHON_MAESTRO.md",
+      "sha256": "ecf355bb929abef6b35719f0092bbbae861bd681ac7d644093a7bf7aec607590",
+      "lines": 1061,
+      "title": "PYTHON MAESTRO -- que hace falta para que Python corra en BMO-X",
+      "headings": 35,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/maestro/RED_MAESTRO.md",
+      "sha256": "517acf89d5c6565c771e4f108c1800b404c9109324bcd36a40f5f0166c3b9255",
+      "lines": 330,
+      "title": "RED MAESTRO -- perfilar la LATENCIA como se perfila el CPU",
+      "headings": 24,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/maestro/RING3_MAESTRO.md",
+      "sha256": "21171d3a6671cdaf27ab612e20bcb4f31f2013726536986804c12b32b1e3745c",
+      "lines": 331,
+      "title": "RING 3 MAESTRO -- el censo de lo que corre con privilegio, y que baja",
+      "headings": 27,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/maestro/SEGURIDAD_MAESTRO.md",
+      "sha256": "78905689d45536155e8aa31e132c2c3971fe498043b054d27f8e63667c98bbce",
+      "lines": 259,
+      "title": "SEGURIDAD MAESTRO -- de que copiar la confianza, y de que seria un error",
+      "headings": 19,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/maestro/SMP_MAESTRO.md",
+      "sha256": "f142f55af3110233bb11e1938861124642a7dc351020708f0d8bbb5aeee6735a",
+      "lines": 232,
+      "title": "SMP MAESTRO -- perfilar el PARALELISMO como se perfila el CPU",
+      "headings": 15,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/maestro/TITAN_MAESTRO.md",
+      "sha256": "c86f53cfbd3a9c28dfbe1b2cfcbfca774443d7d49b480946d794eeca35969690",
+      "lines": 2078,
+      "title": "TITAN++ MAESTRO -- el lenguaje para CONSTRUIR sobre BMO-X",
+      "headings": 68,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/metal/CONTRASTE_ULTRA_BMO_G0_2026-10-20.md",
+      "sha256": "815ee26ca0d1a1cafda659bdb8f0228e93ea15f1029cdf42e6c34a87dc423189",
+      "lines": 80,
+      "title": "Contraste ULTRA LinuX / BMO-X -- G0, 20-10-2026",
+      "headings": 5,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/metal/CONTRATO_OPENRM_615_2026-10-21.md",
+      "sha256": "f213a506d35cc84c977e9cea7bf9cf1191162077cfc4edea9a7ddbc461b57257",
+      "lines": 87,
+      "title": "Contraste y contrato de carga OpenRM 615 -- 21-10-2026",
+      "headings": 5,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/metal/F2B_615_INICIAL_2026-10-20.md",
+      "sha256": "159d59c22e661fb51a1afac8dded0889d2fdc210ce0a1b6262200e5294a7f8ae",
+      "lines": 107,
+      "title": "F2b: transporte e inicializacion 615 -- 20-10-2026",
+      "headings": 6,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/metal/F2B_LENTE_COLAS_2026-10-21.md",
+      "sha256": "bb8ae3a52a27d285a2ec0a1ecdd59fc5c75b852ed438be7e32d786258d38fb43",
+      "lines": 67,
+      "title": "F2b 615: observar el intervalo entre envio y respuesta",
+      "headings": 4,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/metal/G0_2026-10-20_05A482C51.md",
+      "sha256": "49656cf42bdfa29c9e0acb8888b987afb32f657c736a2cc03951de68505ed8a8",
+      "lines": 58,
+      "title": "G0 en metal -- 20-10-2026, build 05A482C51",
+      "headings": 3,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/metal/G0_2026-10-20_202B6F2A1.md",
+      "sha256": "3798fd2e0768f9a77a2b6ad5097b053b6a1e11cd3303a6dc70f09887edc6b946",
+      "lines": 61,
+      "title": "G0 mixto y frontera de cola -- build 202B6F2A1, 20-10-2026",
+      "headings": 3,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/metal/G0_2026-10-21_0D214540D.md",
+      "sha256": "b9a582a27ae7a31a205c19404a2c3d98b142642fe225f726c8cf3e35f1910c68",
+      "lines": 57,
+      "title": "Metal del 21-10-2026: 0x15 antes de GSP_INIT",
+      "headings": 3,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/metal/G0_2026-10-21_5A1C419F9.md",
+      "sha256": "51f3629ce4321896093790290b8691481f8d7ec1d23cd89e1c0aaaff16b20498",
+      "lines": 37,
+      "title": "Metal 5A1C419F9: cuatro paradas previas a GSP_INIT",
+      "headings": 1,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/metal/HS_ARGUMENTOS_ANTES_STARTCPU_2026-10-21.md",
+      "sha256": "aac093864d67ede0dcf6ceb6e7e84d0aede18da526d193d5821130c706017ed4",
+      "lines": 77,
+      "title": "HS: leer argumentos escritos antes de STARTCPU",
+      "headings": 4,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/metal/HS_ARGUMENTOS_METAL_2026-10-21_AA25256BE.md",
+      "sha256": "4c011a8fa829ae1505fad6aab41725ced60189cb6b16544457ff63807dd4ab26",
+      "lines": 34,
+      "title": "Argumentos HS en metal: AA25256BE, 21-10-2026",
+      "headings": 1,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/metal/LENTE_CRUDA_2026-10-16.md",
+      "sha256": "ba4ebc38848a12322813664759716c29a625ea86e8b965cbe4c18d4df1095eb0",
+      "lines": 45,
+      "title": "Lente cruda -- tanda pendiente del 16-10",
+      "headings": 4,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/metal/LENTE_HS_2026-10-21.md",
+      "sha256": "50725507bfadb9de5340b0df1bdd28512e97ae5644ad634339af2a7523682c32",
+      "lines": 107,
+      "title": "Lente externo HS de BMO -- 21-10-2026",
+      "headings": 5,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/metal/LENTE_HS_METAL_2026-10-21_4A1437648.md",
+      "sha256": "e7bca2d3b044ae9ffe38c18c9456837cd72ed3bbbb0d741d08e141b1767a2187",
+      "lines": 70,
+      "title": "Lente HS en metal: 4A1437648, 21-10-2026",
+      "headings": 4,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/metal/LISTA_DEL_METAL.md",
+      "sha256": "8c3f30d71cb1c5ea53613582c3aab4ee07024e9637a5d2ac26b5fad6cf488a0a",
+      "lines": 135,
+      "title": "La lista del metal",
+      "headings": 8,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/metal/MAPA_GPU_OPCIONES_2026-10-21.md",
+      "sha256": "f7864287dc27fdc3bf1f89b2fa6a9e86876f37b8e9f5f0c43cc4ac7b00a88758",
+      "lines": 213,
+      "title": "Mapa de opciones GPU y PROTON-X, 21-10-2026",
+      "headings": 9,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/metal/METAL_2026-08-08.md",
+      "sha256": "dada274273bba7774357e8a213e086501bfe6ab1543e236a3da9ceb8f177d49b",
+      "lines": 261,
+      "title": "VERIFICACION EN METAL -- la sesion del 2026-08-08",
+      "headings": 14,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/metal/METAL_2026-08-09.md",
+      "sha256": "a394136224835dfc39fd7dc2d21a693cd4017f15447ff99b0efe2787790f6624",
+      "lines": 175,
+      "title": "VERIFICACION EN METAL -- la sesion del 2026-08-09",
+      "headings": 9,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/metal/METAL_2026-08-10.md",
+      "sha256": "fb7e4179102d4afff42aa4cfe35040c4229c70d890fb9b0a27342b66c2ad6842",
+      "lines": 165,
+      "title": "PRUEBA EN METAL -- que mirar en el arranque del 2026-08-10",
+      "headings": 14,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/metal/METAL_2026-08-12.md",
+      "sha256": "a9df063f178ed18be94113d8159787ebe2966135f7884023782e8ce205e6931f",
+      "lines": 665,
+      "title": "PRUEBA EN METAL -- el arranque del 2026-08-12",
+      "headings": 43,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/metal/METAL_2026-08-13.md",
+      "sha256": "270d522f716b67df4746eab28d201f2a55fa2aabfd44ac55c2a59597ccd8d93c",
+      "lines": 439,
+      "title": "PRUEBA EN METAL -- el arranque del 2026-08-13",
+      "headings": 26,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/metal/METAL_2026-08-23.md",
+      "sha256": "8fd2dde8994389f564cc9672f54662f050e5e2c74dc17f77cc618a774a965811",
+      "lines": 313,
+      "title": "PRUEBA EN METAL -- la tanda del 2026-08-23",
+      "headings": 25,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/metal/METAL_2026-08-24.md",
+      "sha256": "f5c6811e73f29bb7213aa4c3f879d1d89ba6b47d686c755e3d24c11fecc1c82a",
+      "lines": 159,
+      "title": "LO QUE DIJO EL RYZEN -- 2026-08-24",
+      "headings": 11,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/metal/METAL_2026-08-25.md",
+      "sha256": "54c9fa22a118daf0d54e2cdda35753a00aedfe85ec02969f54dde8f3fb133c85",
+      "lines": 791,
+      "title": "QUE TECLEAR EN EL RYZEN -- tanda del 2026-08-25",
+      "headings": 45,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/metal/METAL_2026-09-07.md",
+      "sha256": "4150d5f79cb4f9720130fd59bc31ed2b3c6261565fe86829f0166d669dfa14e2",
+      "lines": 546,
+      "title": "QUE TECLEAR EN EL RYZEN -- tanda del 2026-09-07",
+      "headings": 34,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/metal/METAL_2026-09-10.md",
+      "sha256": "a4f5468c5a4905e562eaae642b622cf042490eed88545b16918d1dc0fa146cd2",
+      "lines": 560,
+      "title": "QUE TECLEAR EN EL RYZEN -- tanda del 2026-09-10",
+      "headings": 24,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/metal/METAL_2026-09-11.md",
+      "sha256": "b5386add7beb2cf26337dfbc3f1b229c6783040632a192ce2964019a107ad3dc",
+      "lines": 551,
+      "title": "METAL 2026-09-11 -- la semana de los vatios, y nada de esto lo ha ejecutado un CPU",
+      "headings": 34,
+      "rule_markers": {
+        "consumo": 1,
+        "riesgo": 1
+      }
+    },
+    {
+      "path": "docs/metal/METAL_2026-09-13.md",
+      "sha256": "33725509a660175fdca5961fe071a985aa29f5c4a552b7d7a42536141b1e02ea",
+      "lines": 138,
+      "title": "QUE TECLEAR EN EL RYZEN -- tanda del 2026-09-13",
+      "headings": 8,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/metal/METAL_2026-09-18.md",
+      "sha256": "49ce630c83a981b81b06ddf9ac41c6fe9412f02751e75fc3867109bed702b346",
+      "lines": 639,
+      "title": "QUE TECLEAR EN EL RYZEN -- tanda preparada el 2026-09-18",
+      "headings": 18,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/metal/METAL_2026-09-25.md",
+      "sha256": "b225082385854d3558da2924090466d032f7bf32eecf7ef9536e08e46ce61257",
+      "lines": 824,
+      "title": "LA 3060, EN EL METAL -- bitacora del 24-09 y tanda del 25-09",
+      "headings": 36,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/metal/METAL_2026-10-07.md",
+      "sha256": "adc19a8869ef4fc3a70a6cdaf9bbab651690a714edd2b52f3f2aea4b35ade7bc",
+      "lines": 109,
+      "title": "CYBERPUNK 2077 EN EL METAL -- bitacora del 07-10",
+      "headings": 6,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/metal/METAL_2026-10-08.md",
+      "sha256": "5a7a40ccc7571ab46c7c539a4c9a118bc689a73ad3c88049e0affb73d57ffcb1",
+      "lines": 189,
+      "title": "TITAN++ EN EL METAL -- el primer programa, 08-10",
+      "headings": 9,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/metal/METAL_2026-10-11.md",
+      "sha256": "8ec44ae76a06baa412aafe75613ba44d03f7cefbc2e46a2301fed49e5fdd52ff",
+      "lines": 302,
+      "title": "ESTUDIO, COMPLETAR Y LA COMA FLOTANTE EN EL METAL -- bitacora del 11-10",
+      "headings": 12,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/metal/METAL_2026-10-12.md",
+      "sha256": "97a47a40daa37c32645abff21c03284373fd249c810d5f2b7d4ed5a4f8b081f3",
+      "lines": 308,
+      "title": "INFORME, DATOS-COMPONENTES Y `smp all` SIN REINICIAR -- bitacora del 12-10",
+      "headings": 15,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/metal/METAL_2026-10-13.md",
+      "sha256": "03b68d49d04cee3b574743721f3cc4988ccbd5cbc39133887c403922f2150d18",
+      "lines": 334,
+      "title": "CYBERPUNK 2077 POR LA 3060 -- que correr y que traer (13-10)",
+      "headings": 17,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/metal/METAL_2026-10-16.md",
+      "sha256": "31ee15bc20e3332c5c19bd187e6762c45dfda1586e07ede6897436031548f88e",
+      "lines": 294,
+      "title": "Metal 16-10 -- GSP arriba, VERRANO igual y la lente leyendo el fichero",
+      "headings": 10,
+      "rule_markers": {
+        "MEDIDO": 15
+      }
+    },
+    {
+      "path": "docs/metal/METAL_2026-10-17.md",
+      "sha256": "c5ee5b567618128eb5cfe9945f454de38fcdc3996dd3fba361816503e37b67ed",
+      "lines": 69,
+      "title": "Metal 17-10 -- el primer parte con su build, y otro 0x15",
+      "headings": 4,
+      "rule_markers": {
+        "MEDIDO": 5
+      }
+    },
+    {
+      "path": "docs/metal/METAL_RED_PASO_1.md",
+      "sha256": "57c98da8253354566bc932a9171cea5cf9f61fc47335eb455841793ae4f26c7c",
+      "lines": 357,
+      "title": "LA FOTO DEL PASO 1 -- que BMO-X imprima bytes que mando otro ordenador",
+      "headings": 26,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/metal/PRUEBAS_DX12_EN_EL_RYZEN.md",
+      "sha256": "e39ba75abf50640221a7e3dd3b853641b9cc30d2682dec9c8226668a4e84966b",
+      "lines": 119,
+      "title": "LAS PRUEBAS DE DX12 EN EL RYZEN -- la hoja para el metal (05-10)",
+      "headings": 5,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/metal/PRUEBAS_EN_WINDOWS.md",
+      "sha256": "d098fbfeb8ef3bd2438fe27b19ef1b9b68719cbbd4ee78b38eda4dd1e0709469",
+      "lines": 241,
+      "title": "LAS PRUEBAS EN WINDOWS -- la lista larga (06-10)",
+      "headings": 11,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/metal/QEMU_OPENRM_2026-10-20.md",
+      "sha256": "72281f248f9490907561cf55497d4e92397c45dc7a935e7da87044a506c27219",
+      "lines": 65,
+      "title": "QEMU y referencia Linux Reconstruido -- 20-10-2026",
+      "headings": 4,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/metal/REGRESION_FWSEC_2026-10-21_43DB9E231.md",
+      "sha256": "f5329a4222fe600787152f963b4ea5c515b9d77916f89c929d4a3099f1abb83c",
+      "lines": 48,
+      "title": "Regresion FWSEC del build 43DB9E231 -- 21-10-2026",
+      "headings": 3,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/metal/WPR_AUDITORIA_2026-10-21.md",
+      "sha256": "4a6158e7784ce46253d70049456a7b243a0690b5d84ec1a25ec02412c6b2a967",
+      "lines": 91,
+      "title": "WPR: la memoria apuntada por el buzon, antes del booter",
+      "headings": 4,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/metal/mesa_nak/INFORME_NAK.md",
+      "sha256": "e350f483b939e3c1705795ab8fce2175a459fe27f532e6910ebf64e71eb3ce94",
+      "lines": 1074,
+      "title": "INFORME NAK - SASS SM80/SM86 (Ampere, GA106 / RTX 3060)",
+      "headings": 52,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/ABIERTO.md",
+      "sha256": "2169775f4304df4762a0063773c87d61bfa7e5c4c0d0950ccf5f7f8c1cce4b2c",
+      "lines": 757,
+      "title": "LO QUE FALTA -- las casillas abiertas de los 92 planes",
+      "headings": 84,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/EL_FOCO.md",
+      "sha256": "4c053f6351472b94f2528e8884ebf489282af0b78f71c82d630b3d9c0b80463c",
+      "lines": 1781,
+      "title": "EL FOCO -- estado vigente y orden de trabajo",
+      "headings": 22,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/EL_ORDEN.md",
+      "sha256": "25820d957ac21d1238b9ff42e997f85fdd7e15d5bc58353f76794a076004b64d",
+      "lines": 313,
+      "title": "EL ORDEN -- que va primero entre veintidos planes, y por que",
+      "headings": 19,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_AUDIO.md",
+      "sha256": "192038df6343a2d871680d1d72805ab4e2a32d26e2d1a5a700e3b750792c3fbb",
+      "lines": 685,
+      "title": "PLAN AUDIO -- las casillas de su MAESTRO, medidas contra el codigo",
+      "headings": 36,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_AUTOCURACION.md",
+      "sha256": "a4d39001a01462f9c501a51366b06f22b0d0c09123c07246da1f82e035234347",
+      "lines": 184,
+      "title": "El plan de la AUTO-CURACION: de informar a actuar",
+      "headings": 9,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_AYNI.md",
+      "sha256": "2549d593a0139daffd03eef5e09db15b6904cc45190d009b0b8bb3e335038c9e",
+      "lines": 464,
+      "title": "PLAN AYNI -- que la GPU gaste MENOS, con un cerebro chico en la CPU",
+      "headings": 12,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_BANK_CAT.md",
+      "sha256": "a2fcf06440abc8c7afceba70cd464476a42878e5279189d66008391c45edb148",
+      "lines": 125,
+      "title": "PLAN BANK CAT -- la cartera de CAB, llevada por COBOL (F5)",
+      "headings": 5,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_BEF_NATIVO.md",
+      "sha256": "e43caa4dc637e0420c146a217b4855bbf99d5ea4108436ce91562e3311df7173",
+      "lines": 288,
+      "title": "PLAN: BEF nativo -- un formato de BMO-X x86-64, no un ELF con otro nombre",
+      "headings": 11,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_BMO_ATENTO.md",
+      "sha256": "e5014b24101e523f3c583430614c66d836ce6c61145454afc59ac971596e252e",
+      "lines": 63,
+      "title": "PLAN BMO ATENTO -- el sistema que se fija en lo que haces, y se adelanta",
+      "headings": 5,
+      "rule_markers": {
+        "consumo": 1
+      }
+    },
+    {
+      "path": "docs/plan/PLAN_CLOUD_LOCAL.md",
+      "sha256": "c77cbc05a6a15a2279fbf15549bddfb11e842cba5ba22b185ba0dca1ec35eff3",
+      "lines": 1368,
+      "title": "PLAN CLOUD LOCAL -- el movil es la ANTENA, BMO-X es la pantalla",
+      "headings": 57,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_COBOL_MAESTRO.md",
+      "sha256": "df4d57dd89d99425cdb707bc05ffd6757dbbe5d76e1113afdca68e3615111c52",
+      "lines": 187,
+      "title": "PLAN COBOL MAESTRO -- un FRONTEND bien hecho, y el x86-64 aparte",
+      "headings": 7,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_CODEGEN.md",
+      "sha256": "278aad5ecc1161f878c8236ad012d33f93092d1b4ba0b1ffaf777872d53d9322",
+      "lines": 170,
+      "title": "PLAN DEL CODEGEN DE BMO C -- el censo, los cortes y el numero que los ordena",
+      "headings": 7,
+      "rule_markers": {
+        "carril": 1,
+        "cuesta": 2,
+        "riesgo": 1
+      }
+    },
+    {
+      "path": "docs/plan/PLAN_CRAFTPHO.md",
+      "sha256": "42f63e46e1639e69713806520c5aff461fee928433da906debc3c83bbe8ea65f",
+      "lines": 142,
+      "title": "PLAN CRAFTPHO -- pintar y retocar en BMO-X, con capas, en la 3060",
+      "headings": 6,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_DIRECTOR.md",
+      "sha256": "4e63614286b77ee251fd8739236bcac5133c0379e20a11dbb2c2ff632c4b48a6",
+      "lines": 1218,
+      "title": "DIRECTOR -- de compositor a administrador",
+      "headings": 65,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_DIRECTOR_CENSO.md",
+      "sha256": "e75fa52cf87eae56971bb071e65a5c4d640124e9a286e9a838336c6bac7caa36",
+      "lines": 286,
+      "title": "PLAN DEL DIRECTOR -- el censo, lo que gasta, y por que",
+      "headings": 12,
+      "rule_markers": {
+        "consumo": 3,
+        "cuesta": 4,
+        "carril": 2,
+        "riesgo": 2
+      }
+    },
+    {
+      "path": "docs/plan/PLAN_ECCE.md",
+      "sha256": "ad5af0198cf5aed192694d0143d26893d730020e7e0a8157464e7f82797a84fd",
+      "lines": 420,
+      "title": "PLAN ECCE -- escribir en BMO-X: guiones al nivel de Final Draft, y todo lo demas",
+      "headings": 10,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_EL_AISLAMIENTO.md",
+      "sha256": "08dbdb9c4b9ea309b8e6b2aa67f24bce8fc9baee9689b8ed7689ffe8cef9132f",
+      "lines": 197,
+      "title": "PLAN EL AISLAMIENTO -- cada GPU con su emisor, su juez y su puerta",
+      "headings": 9,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_EL_BUS_APARTE.md",
+      "sha256": "cedf509b2537456b7d7d52167884f63b3205bf61a9f4a31b9c658382fc5f1f00",
+      "lines": 175,
+      "title": "PLAN EL BUS APARTE -- el USB en su propio nucleo, y lo que hay que pagar antes",
+      "headings": 8,
+      "rule_markers": {
+        "consumo": 1
+      }
+    },
+    {
+      "path": "docs/plan/PLAN_EL_CENTAURO.md",
+      "sha256": "82486005f2178388cb3ad72eb4e65f90473849f6a631ce9d1a47b75e533b1ced",
+      "lines": 216,
+      "title": "PLAN EL CENTAURO -- TITAN++ nivel 11: `gpu fn` a la 3060",
+      "headings": 18,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_EL_COMPAS.md",
+      "sha256": "17bf5b20675bca68814ff8abfa2acc07110d51d82e3cd9f2f4d831d5b9970211",
+      "lines": 435,
+      "title": "PLAN EL COMPAS -- el quantum se retira, y el turno se CONCEDE",
+      "headings": 10,
+      "rule_markers": {
+        "riesgo": 1
+      }
+    },
+    {
+      "path": "docs/plan/PLAN_EL_CUBO.md",
+      "sha256": "fa905c8392e4620d17dc9f052b0ca6e41951033071f443de266729ee85e8cb86",
+      "lines": 225,
+      "title": "PLAN EL CUBO -- lo que salio de estudiar Direct3D, y por que era inesperado",
+      "headings": 10,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_EL_ENLAZADOR.md",
+      "sha256": "e726ef71ce128d9d241406ccdc4ab6595e75f84ceff70867d2e783cbc63bb71b",
+      "lines": 404,
+      "title": "PLAN EL ENLAZADOR -- la pieza que madura a CINCO lenguajes a la vez",
+      "headings": 8,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_EL_ESPEJO.md",
+      "sha256": "cb090cc4ddc48fb8610e1153697f517a16acf4d32243847ec94eff6d0dd014c3",
+      "lines": 143,
+      "title": "PLAN EL ESPEJO -- lo que Windows le contesta a Cyberpunk, apuntado en Windows",
+      "headings": 12,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_EL_HUD.md",
+      "sha256": "9c48f2009934a2bd67964f16ac3d73e6097b6863e91b44b573e2fe92ce70ff2b",
+      "lines": 393,
+      "title": "PLAN EL HUD -- el escritorio como Hyprland, con UN motivo por pieza",
+      "headings": 12,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_EL_KERNEL_DE_LA_APP.md",
+      "sha256": "0ac3ea3c8ef4e5ac4edb4a75e3ff41fc802a843fb5c0b11e679699df6a4f4b72",
+      "lines": 190,
+      "title": "PLAN EL KERNEL DE LA APP -- cada app se administra sola; el kernel principal arbitra",
+      "headings": 8,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_EL_LIBRETO.md",
+      "sha256": "7ccc51f65e75a00832eedf7dc07407581cb66091832fa68cb5ff4c005dd5171e",
+      "lines": 777,
+      "title": "PLAN EL LIBRETO -- Cyberpunk 2077 entra por VERRANO",
+      "headings": 20,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_EL_NEUTRO_VIGILADO.md",
+      "sha256": "25943dc78b78bc2291b3308033e2ad1edcbc99a5990460082de6f7bb156a5a42",
+      "lines": 547,
+      "title": "PLAN EL NEUTRO VIGILADO -- que algo procese el DMA aunque la CPU no mire",
+      "headings": 13,
+      "rule_markers": {
+        "cuesta": 5,
+        "riesgo": 4
+      }
+    },
+    {
+      "path": "docs/plan/PLAN_EL_PIXEL.md",
+      "sha256": "9d5315ad14c5ffbb7b3a8419085087bb6e6e025fd0e11501d2955e0336955821",
+      "lines": 229,
+      "title": "PLAN EL PIXEL -- las reglas de lo que se pinta, y donde estan los milisegundos",
+      "headings": 20,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_EL_PLAZO.md",
+      "sha256": "106905d90f647ac68f772c0e47ffea8ec014063c97016132cd3b453de5219e06",
+      "lines": 172,
+      "title": "PLAN EL PLAZO -- V-Sync, VBlank y la deuda de planificacion",
+      "headings": 9,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_EL_SEMAFORO_COMPLETO.md",
+      "sha256": "4fa29e618996c2938f684588e2af88aea9856bb4d9c48ec9f660ee7cffe53b39",
+      "lines": 203,
+      "title": "PLAN -- EL SEMAFORO COMPLETO: donde el arbol todavia no dice de que color es",
+      "headings": 12,
+      "rule_markers": {
+        "carril": 2,
+        "cuesta": 1,
+        "riesgo": 1
+      }
+    },
+    {
+      "path": "docs/plan/PLAN_EL_SILICIO.md",
+      "sha256": "f2c5cc4d9ca1367d011e1c5182c41a1c38ec05ff2b1b4705ebe2c0fe430c1b62",
+      "lines": 821,
+      "title": "PLAN EL SILICIO",
+      "headings": 36,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_EL_SOMBREADOR.md",
+      "sha256": "d0fbc5b2ee70ae0a9eb41fd600b4106fcaf2cbcdc10a8fe672a3f2f0968d4bd0",
+      "lines": 464,
+      "title": "PLAN EL SOMBREADOR -- SPIR-V a x86-64, en el anfitrion y en el Ryzen",
+      "headings": 19,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_EL_SONIDO.md",
+      "sha256": "5049e99f4f89c893d7dc3e908c1257c923738fac37dc422a4ba65155d63a0779",
+      "lines": 1288,
+      "title": "PLAN EL SONIDO -- mono, estereo, 5.1, 7.1 y 3D, con sus tablas",
+      "headings": 53,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_EL_TOQUE.md",
+      "sha256": "fb058cce4565f7b6b433e7d182216d5fc816cd4f961c3914965a2c112b32e43a",
+      "lines": 162,
+      "title": "PLAN EL TOQUE -- la RAM se llena al USAR, y se vacia sola lo que dejo de usarse",
+      "headings": 7,
+      "rule_markers": {
+        "carril": 1,
+        "consumo": 1,
+        "riesgo": 1
+      }
+    },
+    {
+      "path": "docs/plan/PLAN_EL_TROQUEL.md",
+      "sha256": "fd556e95ec8af2ca15aeebe65e040a3dac95a42cdde88edd0f612c68c6b1da37",
+      "lines": 601,
+      "title": "PLAN EL TROQUEL -- la geometria de los registros, estampada de un golpe",
+      "headings": 24,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_EL_VIDEO.md",
+      "sha256": "946ea5c988cdef21d04ff4a9271350035a6a2cbf2d0bf757ac50b4861c102f6f",
+      "lines": 99,
+      "title": "PLAN EL VIDEO -- ver video en BMO-X con la 3060, y la plataforma como pala",
+      "headings": 12,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_EXPRIMIR_EL_DISCO.md",
+      "sha256": "9effdff8d0ad4fbcca60b98ffb451ea9db7796b1fcb893b3d12b4c6551a5bcec",
+      "lines": 290,
+      "title": "PLAN: EXPRIMIR EL DISCO -- por el PERFIL, no por la caja",
+      "headings": 11,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_FASE.md",
+      "sha256": "977b447b0f5dd875da320566ff2f2692fdc1a6d36787a01da7eac9db4ba2ac22",
+      "lines": 226,
+      "title": "PLAN FASE -- el escritorio que se TRANSFORMA",
+      "headings": 10,
+      "rule_markers": {
+        "consumo": 1
+      }
+    },
+    {
+      "path": "docs/plan/PLAN_GPU_COMO_LINUX.md",
+      "sha256": "39ef3ae0b124397b883106f9e66620b4c951d6633c9a293e800250e4d779805c",
+      "lines": 410,
+      "title": "PLAN GPU COMO LINUX -- la 3060 con el firmware que ya arranca en ULTRA LinuX",
+      "headings": 11,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_GSP_CONTROL_BMO.md",
+      "sha256": "6f0bbf66a6a10efe842e3069d9feb7eaa0b348c886731573d57e2d72e9f039a5",
+      "lines": 239,
+      "title": "PLAN GSP-CONTROL-BMO -- HS ejecuta lo privilegiado, BMO gobierna la RTX",
+      "headings": 14,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_HERMES.md",
+      "sha256": "e13b24aa70b433db772dc86e3aa4c6ac4e0e79734c91bed521ba2aa567fcb03b",
+      "lines": 609,
+      "title": "PLAN HERMES -- F3 de BMO-X: dos BMO-X que se hablan, sin servidor de nadie",
+      "headings": 18,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_ILLAPA.md",
+      "sha256": "4cba3ada645732baa7937ca8349061c0f8b9b1e06153a80ab64aa2b730aea57c",
+      "lines": 445,
+      "title": "PLAN ILLAPA -- el motor de CGI en tiempo real de BMO-X: motor grafico + Houdini propio, en TITAN++",
+      "headings": 22,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_INTI_SAMURAI.md",
+      "sha256": "890904bf8a06bac76d9c0ef37c2a03c2284380cc4ac2a2aa9900c434b913750c",
+      "lines": 311,
+      "title": "PLAN INTI SAMURAI -- INTI corta para la CPU; las apps se van a TITAN++",
+      "headings": 12,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_LAS_LIBRERIAS.md",
+      "sha256": "e25d9d64c3f263f3a0f16ef43165502809ca5411033e52e01457f89e45db3a67",
+      "lines": 1682,
+      "title": "PLAN LAS LIBRERIAS -- TITAN++, el modelo general; cada GPU, una libreria (la primera: SM86, la RTX 3060 12G)",
+      "headings": 29,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_LAS_PUERTAS_PROFUNDAS.md",
+      "sha256": "b0e7ca893dada6e694039380c3e20e7f0f7b1732f4f35c9401652001662e3669",
+      "lines": 256,
+      "title": "PLAN LAS PUERTAS PROFUNDAS -- que la CPU hable mas directo, porque el kernel lo deja",
+      "headings": 8,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_LAS_RAMAS.md",
+      "sha256": "2bd4af488b066ecae335e52986ea157c1f4078e82bf62c14bbe1b86ec5532546",
+      "lines": 273,
+      "title": "PLAN LAS RAMAS -- ESTRATOS como Git: guias, plantillas, ramas y mezcla por NODOS",
+      "headings": 14,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_LAS_TRES_GRANDES.md",
+      "sha256": "047c89f83b89f0ccd1d98d9c03ef7414c9a3ba38cf145321e625aa7e9a040e40",
+      "lines": 1582,
+      "title": "PLAN LAS TRES GRANDES -- D3D12 de juego, el sonido del juego y varios nucleos",
+      "headings": 28,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_LA_3060.md",
+      "sha256": "9948dddf8fbb2602372180cb9419e4baad19898ae113929e911572d30010f8db",
+      "lines": 2770,
+      "title": "PLAN LA 3060 -- la grafica que ya hay, de la sonda al GSP",
+      "headings": 21,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_LA_3060_AFINADA.md",
+      "sha256": "ed6b29c5890a3b7e0f3d3980fd91c2140ebbcd0bfa134e97ba3273a8ec4a4fa0",
+      "lines": 757,
+      "title": "PLAN LA 3060 AFINADA -- aislar mas, medir, y solo entonces optimizar",
+      "headings": 39,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_LA_ANTENA_AOT.md",
+      "sha256": "24c027f9b1f8b87f42caadf453fc586a9ed29d54cb67737d1aaff174c280cdf8",
+      "lines": 183,
+      "title": "PLAN LA ANTENA AOT -- el HONOR, optimizado al extremo y en un lenguaje de verdad nativo",
+      "headings": 8,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_LA_BANDEJA.md",
+      "sha256": "b18dff2d2022929192e6447ec490bedde6e0ee65d616bdc021eaa1ecf7e63407",
+      "lines": 210,
+      "title": "PLAN LA BANDEJA -- F2 donde viven TODOS los archivos, F12 el volumen, F1 todo nodos",
+      "headings": 11,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_LA_CARA_VIAJA.md",
+      "sha256": "9608f98f7e9f8ad72e613aaa86dcf4bd4e40501c4dca206df4713bc070858aaa",
+      "lines": 338,
+      "title": "PLAN: LA CARA VIAJA",
+      "headings": 22,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_LA_CASA_ESCONDIDA.md",
+      "sha256": "056ca4bc94f587bf00cff0204be69c9f698acc4d20c03b387d49158e7be620b8",
+      "lines": 165,
+      "title": "PLAN LA CASA ESCONDIDA -- una red que cambia, para que la IP de casa no se vea",
+      "headings": 7,
+      "rule_markers": {
+        "consumo": 1
+      }
+    },
+    {
+      "path": "docs/plan/PLAN_LA_DEUDA.md",
+      "sha256": "cd0eb593c515b7281c834f2e472d4153ce2d132dd5a498954345898f4ba902e8",
+      "lines": 207,
+      "title": "PLAN LA DEUDA -- lo que el arbol debe, medido el 2026-09-17",
+      "headings": 10,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_LA_EDICION_AMD.md",
+      "sha256": "79db6cba28fcfb98ad707465b486a32d17aa3354868b17c22652d82895a042f5",
+      "lines": 95,
+      "title": "PLAN LA EDICION AMD -- BMO-X x86-64 AMD EXCLUSIVE: el kernel con la CPU y la GPU",
+      "headings": 9,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_LA_ENTRADA.md",
+      "sha256": "6051af3e94dc19321c90052c608d03d81f0f3f89dcdbd3fa706c4da1f4947306",
+      "lines": 168,
+      "title": "PLAN LA ENTRADA -- TITAN++ lee de fuera, y una parte del programa corre de verdad",
+      "headings": 12,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_LA_ESCALERA_PROTON_X.md",
+      "sha256": "cf317f46c2ba44305113ea10b007e42a7ca459853616f97b766966975dd044aa",
+      "lines": 798,
+      "title": "PLAN LA ESCALERA DE PROTON-X -- de HelloWindow a Cyberpunk, una capa por escalon",
+      "headings": 18,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_LA_LENGUA_DE_LA_3060.md",
+      "sha256": "7b99e3ad9662098c04135a68092be42e072309e011bdbf729616bd31a61c230a",
+      "lines": 1168,
+      "title": "PLAN LA LENGUA DE LA 3060 -- SPIR-V a SM86, con un juez que no calla",
+      "headings": 17,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_LA_LENTE.md",
+      "sha256": "4eb73fbf401328deb02365eec6bd0cc33cc3f214bee76df1dd5b1a1badb2b807",
+      "lines": 86,
+      "title": "PLAN -- LA LENTE: BMO-X lee cada programa y dice que es y por que",
+      "headings": 4,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_LA_LENTE_BINARIA.md",
+      "sha256": "4ae15b740d4b165bf52f3b8c8ba0b51712b4120a2a197f987345f3db7a82859a",
+      "lines": 329,
+      "title": "PLAN LA LENTE BINARIA -- CABINA y LENTE hablan el binario, y lo dicen en castellano",
+      "headings": 19,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_LA_LUDOTECA.md",
+      "sha256": "439cd1e68bf6619d6ae1995a4e28dd4e14579d02d192949e1d9246b5d61e90e3",
+      "lines": 1616,
+      "title": "PLAN LA LUDOTECA -- los juegos que compraste, en BMO-X, y por donde NO",
+      "headings": 31,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_LA_MESA.md",
+      "sha256": "35d6ff1a2e90e8032db45e4a6ef6c30a7a704afb1c73593ca27db72e88c2f3a0",
+      "lines": 359,
+      "title": "PLAN LA MESA -- el control de sonido de BMO-X, como app de ventana",
+      "headings": 20,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_LA_PILA_HUERFANA.md",
+      "sha256": "931a285d87194ad1f394ccae23dba745583c458743bc1280c80053f9f4d9129a",
+      "lines": 170,
+      "title": "PLAN: LA PILA HUERFANA",
+      "headings": 7,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_LA_PUERTA_SE_PARTE.md",
+      "sha256": "959b6664c977f15238db091a58f103b1fb924ab75c7b2d11ea76e0c1dbf99e1f",
+      "lines": 649,
+      "title": "PLAN LA PUERTA SE PARTE -- dividir lo que no se puede abaratar",
+      "headings": 25,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_LA_RAM_SALE_DEL_KERNEL.md",
+      "sha256": "3cdfaca993c8e54148910ce2b8e281d9d1af7d4dc9a606f8b5a9db6b708023f8",
+      "lines": 165,
+      "title": "LA RAM SALE DEL KERNEL -- que parte es agnostica, medido",
+      "headings": 9,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_LA_RED_SOLA.md",
+      "sha256": "28bc57189468ab9d9b2285b12f3c5b595c14be0ef9b1430c33b212058376cff7",
+      "lines": 354,
+      "title": "PLAN LA RED SOLA -- la red que sabe, que se maneja y que avisa, sin Google",
+      "headings": 8,
+      "rule_markers": {
+        "consumo": 1
+      }
+    },
+    {
+      "path": "docs/plan/PLAN_LA_TINTA.md",
+      "sha256": "491a4369342d8c1330c5844e9d6c305b521805da2e7636d00f1efb1e1ddd4a28",
+      "lines": 546,
+      "title": "PLAN LA TINTA -- ADOBE GENERAL + CLIP STUDIO PAINT, con libros y manga en total",
+      "headings": 32,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_LA_VIDA_UTIL.md",
+      "sha256": "304d4c5b5b2793b9d9799df527a58d3a34cf6ddf7e0b10eebdbeb276f1dff0a3",
+      "lines": 357,
+      "title": "PLAN: LA VIDA UTIL",
+      "headings": 17,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_LISTAS_Y_MAPAS.md",
+      "sha256": "88bfed686f66b6487803078afff944d3cebe29df8d60a301d08d4e4913cc9210",
+      "lines": 185,
+      "title": "PLAN LISTAS Y MAPAS -- lo que CRECE mientras el programa corre",
+      "headings": 13,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_LOS_DATOS.md",
+      "sha256": "f81ad3d4b5dd409292903d2a65f803b43e9164ec3d2ca26ed007182c14b6400b",
+      "lines": 300,
+      "title": "PLAN LOS DATOS -- ESTRATOS ya es la base de datos; TITAN++ la administra",
+      "headings": 15,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_LOS_DOCE_DIRECTORES.md",
+      "sha256": "85e04ad82207743eaa1b1fc487d641b7ffcbadb71aad2f8e27bf6e35b6b472af",
+      "lines": 550,
+      "title": "PLAN LOS DOCE DIRECTORES -- PROTON-X aprende a usar TODO el Ryzen",
+      "headings": 12,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_MAQUETA.md",
+      "sha256": "4796817bb48ef38e7e0d194ad95c529ae7676909950d8399bed45074b23257d4",
+      "lines": 864,
+      "title": "PLAN MAQUETA",
+      "headings": 40,
+      "rule_markers": {
+        "consumo": 1
+      }
+    },
+    {
+      "path": "docs/plan/PLAN_MAQUETA_3.md",
+      "sha256": "3de30c7660689d2c4679695669d420b41d3d23c8da50d0fb08d97c59bfb69a7a",
+      "lines": 212,
+      "title": "PLAN MAQUETA 3 -- lo que le falta a un `.maqueta` para escribir lo que escribe CSS, y MEJOR",
+      "headings": 13,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_MEDIOS.md",
+      "sha256": "8b005e0566cd054ae01d5e4d02e5738eec952d84412fe8438bebf82d4517215e",
+      "lines": 301,
+      "title": "PLAN MEDIOS -- VLC como objetivo, medido contra lo que hay",
+      "headings": 21,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_MUNDO.md",
+      "sha256": "4ac8b93131561971204d993a9d67873207546614dd364114b673488cb9625851",
+      "lines": 242,
+      "title": "PLAN MUNDO -- el Minecraft propio, en TITAN++, por VERRANO",
+      "headings": 6,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_NAVEGAR.md",
+      "sha256": "2124f4fa279f524383d32b3929110f0e764ce40fff9e12c87bbab88fc906e28c",
+      "lines": 623,
+      "title": "PLAN NAVEGAR -- la propuesta maestra de la app que navega sin ser navegador",
+      "headings": 17,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_NUNCA_ADIVINA.md",
+      "sha256": "a11d10fed6ad0d0406cd313b5643445f94fcb2383f57d4c3dce2b7ef6bb463ed",
+      "lines": 190,
+      "title": "PLAN -- NUNCA ADIVINA: lo que el compilador no puede saber, no lo supone",
+      "headings": 12,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_PROTON_X.md",
+      "sha256": "9dc1f6c53a557e356028c4987e53cd53996a0e662510a838887a3d0f0eb320fb",
+      "lines": 2307,
+      "title": "PLAN PROTON-X -- un `.exe` de Windows en BMO-X, SOLO x86-64, y medido",
+      "headings": 21,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_RED_TX.md",
+      "sha256": "887ea40a35a8e080448d6efa374db63838dcdc694b077b1f53e8d22fdaccf2aa",
+      "lines": 194,
+      "title": "PLAN RED TX -- transmitir, con el DMA contado y el cable detras de un grifo",
+      "headings": 7,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_REX.md",
+      "sha256": "1facb9a9883b9ac5d21527ed1a999d2237ac22050971b8e4568a6d4c30219654",
+      "lines": 563,
+      "title": "REX -- la puerta de los terceros, ORDENADA",
+      "headings": 37,
+      "rule_markers": {
+        "carril": 2,
+        "cuesta": 4,
+        "riesgo": 3
+      }
+    },
+    {
+      "path": "docs/plan/PLAN_SEGURIDAD.md",
+      "sha256": "6e429259c57786899f1b51e9a54546aac81fcd81282116c08b87071ddafc6e4c",
+      "lines": 1066,
+      "title": "PLAN SEGURIDAD -- las casillas que faltan, medidas contra el codigo",
+      "headings": 53,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_TALLER.md",
+      "sha256": "b08c07ce3350ae3f00ffeb8183bd96b84fb2fc429aab1788abcd55569ba25051",
+      "lines": 1270,
+      "title": "PLAN DEL TALLER -- F1 de BMO-X",
+      "headings": 37,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_TITAN_AFINADO.md",
+      "sha256": "c00fc5913efdb245b5aa9b9f051791d5a053091fa496d39f9f1c3cf172747131",
+      "lines": 713,
+      "title": "PLAN TITAN AFINADO -- TITAN++ a la altura de C, sin aprender de CPU",
+      "headings": 11,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_VATIOS.md",
+      "sha256": "f321365d08a239af71a1f0a1d6fb405c809f4e5b95d34ed6351a253e7bb9383c",
+      "lines": 428,
+      "title": "PLAN_VATIOS -- lo que gasta el CPU en reposo, y por que",
+      "headings": 24,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/PLAN_VERRANO.md",
+      "sha256": "523d33925bfe22e8aaafb39aa50af19da53e91f49ebe3a53cc29d8554d386b27",
+      "lines": 1488,
+      "title": "PLAN VERRANO -- la API de dibujo de BMO-X, con el BSF debajo",
+      "headings": 18,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/en_pausa/PLAN_AUTOHOSPEDAJE.md",
+      "sha256": "dd6758286270c263d63d21d89daa41a28f3d92acba4ced583bd72d6eccf13a45",
+      "lines": 318,
+      "title": "PLAN DEL AUTOHOSPEDAJE -- que BMO-X compile SOBRE SI MISMO",
+      "headings": 15,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/en_pausa/PLAN_DOCUMENTOS.md",
+      "sha256": "f3c2f4a1f8882dc05111d48c0b52b527c9a318ec5bbaf9f7dc406f15b6c6ce19",
+      "lines": 401,
+      "title": "PLAN DE LOS DOCUMENTOS -- el escritorio deja de listar PROGRAMAS y lista lo que abres",
+      "headings": 20,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/en_pausa/PLAN_EL_ASISTENTE.md",
+      "sha256": "cafd40fe00f487df486660f21cffc226f53a9e3e5ab45ce146c5a86f3d234878",
+      "lines": 847,
+      "title": "PLAN EL ASISTENTE -- un ayudante que corre DENTRO de BMO-X",
+      "headings": 51,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/en_pausa/PLAN_EL_CODEGEN.md",
+      "sha256": "59f58a207fa51f52873c5c86cce9f19d0ae89938fb8af5dec1ebf9de179b94fa",
+      "lines": 217,
+      "title": "PLAN EL CODEGEN -- 35 instrucciones para escribir 8 bytes",
+      "headings": 8,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/en_pausa/PLAN_EL_GUARDIAN.md",
+      "sha256": "04b9b896b45acd24fe0cb533e4bc0572b86dce48f764185ad55d93b9f913739b",
+      "lines": 150,
+      "title": "PLAN EL GUARDIAN -- BMO-X como aparato, no como invitado",
+      "headings": 12,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/terminado/PLAN_ALMACENAMIENTO.md",
+      "sha256": "1c2f8411d2f7abdcc1fecbe2b865ca66a941d55b48d3703bf5ddb7f6230eb3f0",
+      "lines": 207,
+      "title": "PLAN DE ALMACENAMIENTO -- repartir la pila de disco",
+      "headings": 17,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/terminado/PLAN_DOOM.md",
+      "sha256": "c3b408fb489ff48ed3db4543a346257bfeca31728273417e0ac222c344e856f4",
+      "lines": 1163,
+      "title": "El plan largo: de \"BMO C compila 69 de 81\" a \"DOOM se juega en el Ryzen\"",
+      "headings": 51,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/terminado/PLAN_EL_PERFIL_TOTAL.md",
+      "sha256": "589775fd25a0d137c5049dd2f7949fa556787784dadce2956fb7242edfbed5d3",
+      "lines": 613,
+      "title": "PLAN EL PERFIL TOTAL -- todo lo que ESTA maquina puede dar sin comprar nada",
+      "headings": 36,
+      "rule_markers": {}
+    },
+    {
+      "path": "docs/plan/terminado/PLAN_SUELO_RING3.md",
+      "sha256": "face65bdeed5fcc4d10c56c88d40e23e58a1ab799399f67ddd3b3f1424745066",
+      "lines": 318,
+      "title": "PLAN SUELO RING 3 -- las tres cosas que hay que construir antes de bajar nada",
+      "headings": 28,
+      "rule_markers": {}
+    }
+  ]
+}

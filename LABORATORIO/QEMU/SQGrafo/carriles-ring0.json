@@ -1,0 +1,3594 @@
+{
+  "schema": 1,
+  "source_revision": "9e09c0efe1284a65cc1390e2bcd00473c4b34773",
+  "policy": "initial conservative classification, not a claim of all runtime paths",
+  "records": [
+    {
+      "path": "kernel/abi/authorize.inc",
+      "sha256": "0a2d2a87610e3a99daced1ef62aac8cc76b6216cf9f03c41c6721a1adec1efc9",
+      "scope": "supervisor_o_frontera",
+      "family": "ABI/capacidades",
+      "carril": "ROJO",
+      "cuesta": "PUERTA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Valida ofertas, handles o numeracion de las llamadas; un cambio altera la autoridad. Puerta o concesion: cotejar contrato, denegacion y retorno.",
+      "source_hint": "RAX=selector, RDI=token, RSI=operacion o plazo, RDX=argumento.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/abi/first_client.inc",
+      "sha256": "ff49f83f7193101f97cec36b7ee95ee17557c8caf04c381da813173a4e6009f2",
+      "scope": "supervisor_o_frontera",
+      "family": "ABI/capacidades",
+      "carril": "ROJO",
+      "cuesta": "PUERTA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Valida ofertas, handles o numeracion de las llamadas; un cambio altera la autoridad.",
+      "source_hint": "Solo BSP, IF=DF=0, RSP=stack_top. Marco de 40 bytes, sin retorno.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "HLT",
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/abi/grants.inc",
+      "sha256": "e6dc12c1ac5e8facbd03cdba8531a67da828bcb10c44404bfc1410842cc11bd4",
+      "scope": "supervisor_o_frontera",
+      "family": "ABI/capacidades",
+      "carril": "ROJO",
+      "cuesta": "PUERTA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Valida ofertas, handles o numeracion de las llamadas; un cambio altera la autoridad. Puerta o concesion: cotejar contrato, denegacion y retorno.",
+      "source_hint": "Claves opacas de 64 bits. Tres concesiones, slot local reciclable por generacion.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/apps/gate.inc",
+      "sha256": "a339d4d7a202e45c33ff3834acbd9c350d5ad4cdf54bb97f15a8cf0a81e1fae9",
+      "scope": "supervisor_o_frontera",
+      "family": "Entrada de aplicaciones",
+      "carril": "ROJO",
+      "cuesta": "PUERTA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla entrada y retorno de clientes; no interpreta comandos de aplicacion. Puerta o concesion: cotejar contrato, denegacion y retorno.",
+      "source_hint": "Q35 directo. Nueve instancias, un solo turno y un prestamo visible.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.asm",
+      "sha256": "ea1f00fb5f07e6feb46ecc8168a9ac6fa7ee4fa36f3a551bc1fd9bbf60afd754",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "Ensayo MP aislado. Un solo escritor del directorio y una pila por LAPIC.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/bootstrap/boot.ld",
+      "sha256": "2289c676b69332f4a427d50f2ab2d7ed31e2774fe570f7cfc5428915372526fb",
+      "scope": "enlace_perfil",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "ESPEJO",
+        "UNICO"
+      ],
+      "motivo": "Enlazador de perfil boot: determina segmentos, rangos y alineacion; cambios de disposicion requieren revisar el ELF.",
+      "source_hint": "ENTRY(_start)",
+      "consumo": "NADA_ESTATICO",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/diagnostics/master_ap.inc",
+      "sha256": "892f60d2e12d9fffc887c46d7d065bfd25e1f7141f13ee2ce3c6357a7687c147",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "Sonda 02. BSP unico escritor del panel. IF=DF=0, mapa WB de entrega.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "HLT",
+        "POLL"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/diagnostics/retire.inc",
+      "sha256": "dc9d9171976836648ffc6f3f66d559c352fd44e4392dc47c4f59ff0db1c25fb6",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "Sonda 06. IF=0, sin IPI. Un solo prestamo de supervisor, sin reciclaje.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "HLT",
+        "POLL"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/diagnostics/survey.inc",
+      "sha256": "80bc52d4909d432f8fb72a957be1307b567f48e0598e8ace9ed76ad34266fd77",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "Solo BSP, IF=DF=0. Mapa de entrega, pila propia, sin peticion MP.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/diagnostics/survey.ld",
+      "sha256": "45c81364c0a08659e2443a4895ffb18667c38d22841cb51fee47cd332577441d",
+      "scope": "enlace_perfil",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "ESPEJO",
+        "UNICO"
+      ],
+      "motivo": "Enlazador de perfil survey: determina segmentos, rangos y alineacion; cambios de disposicion requieren revisar el ELF.",
+      "source_hint": "ENTRY(_start)",
+      "consumo": "NADA_ESTATICO",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/diagnostics/timing.inc",
+      "sha256": "55c3ff7d418c120357a379b8c0985b5b1a66248d87908a51a7b444036ddeee35",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "Sonda separada. IF=0, sin IRQ, DMA, cambios de reloj ni MSR.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "POLL",
+        "TSC"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/diagnostics/timing_data.inc",
+      "sha256": "8282de0f697487e2a36feac12dddf83fb7b994aedc7acfc61cc5843414cf78ae",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "AMARILLO",
+      "cuesta": "NADA",
+      "riesgo": [
+        "SILENCIO",
+        "ESPEJO"
+      ],
+      "motivo": "Almacena contadores del perfil de medida; un valor mal interpretado engana. Si se mueve el layout o cruza un limite, vuelve a rojo.",
+      "source_hint": "section .data align=8",
+      "consumo": "NADA_ESTATICO",
+      "execution_hints": [
+        "POLL"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/diagnostics/timing_wait.inc",
+      "sha256": "632d12656e7035e1eb3dd4083ed878fae4bfbf6e80c8547fa5a52823e7a3023a",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "Solo despues de recibir una orden de reserva. COMMAND tiene su linea propia.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "POLL"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/diagnostics/work.inc",
+      "sha256": "d03893ca3befb2160dc468205b6209945b0e190c2d562322edb989a3e2abf7ca",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "El BSP cede la entrada a once AP tras completar el directorio.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "HLT",
+        "POLL",
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/identity/profile.inc",
+      "sha256": "2a3312ffb4e2c384f9f9891cf636486084844155975bf74514a082d92b80b2a6",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "Perfil fijo. Solo para AMD_MASTER bajo Limine MP y memoria WB.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/ipi/local.inc",
+      "sha256": "803cc17a0eeb12659a5cbce710e8a593f19ba43c69b88ed2228a4a3728f1a596",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "R8D ID, R9 puesto, R10 xAPIC, R11 tope de pila. IF=0 en la transicion.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "HLT",
+        "POLL"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/ipi/memory.inc",
+      "sha256": "ede0cca91282c89dd84fc92cdf15009ccc9766ee20b714d9a84b80dfafd7560d",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "Sonda 03. Paginas 1..12 privadas por ID, 13..16 tablas del MASTER.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "POLL",
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/ipi/rounds.inc",
+      "sha256": "0d598024a586fd0310751ebcf350c66bd174364612a786519ca26c51bb5171e0",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "Solo BSP, IF=0. EBP ronda, EDI ID, RSI puesto. Un envio pendiente.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "POLL"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/local/coherence.inc",
+      "sha256": "3081a791f6bd18b9e3568cd9172fbc1aefeb881aad44ec25c48015cc585fcae5",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "BSP cambia la hoja alineada y publica despues los buzones.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "POLL"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/local/layout.inc",
+      "sha256": "fb9acb96843b8f4d86732a70a75612de196cb9183baa4c0022fdbb3c329e0dca",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "Solo banco Q35, una pagina por ejecutor. Direcciones relativas a R9.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/local/map.inc",
+      "sha256": "3d9b4e2919cd5d97ef642fa22d1738e53109df903d2a9aa0e07037956fc59702",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "Q35 TCG. R8D LAPIC y R9 registro propio permanecen fijos. IF=DF=0.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "POLL",
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/local/switch.inc",
+      "sha256": "93f3f2ba58962a548e24cbcc410f000429a3a75eb22699ac41c9c294cfbc3acb",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "Dos tareas de prueba de confianza. Marcos de 15 GPR y 5 qwords IST.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "POLL"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/local/tables.inc",
+      "sha256": "8be1b74aebdc1a3dcd239ab786467f48ea93033dde756238099e5910094f865d",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "Cada CPU instala su propio CR3 (misma raiz), GDT, TSS e IDT.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "POLL"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/local/timer.inc",
+      "sha256": "739ecf0f79154b342a0132c8e5e3b2c1ef13aa5ff2a43dd53308121dce9ac38c",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "Solo Q35 TCG. Referencia de 100 MHz y MSI de difusion cada 5 ms.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "HLT"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/local/traps.inc",
+      "sha256": "ba2bc0a36280544b68dede9fc33b5c7b2dec5a6cef9797ffef2e13572778836c",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "IF=0. Las tres pruebas conservan R8/R9/R10. IST1 normal, IST2 doble.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/pair/audio_output.inc",
+      "sha256": "c9c5209ed3a065773e4755fb2db00aabcff26d9f31c02a6a74bdc9e8d6d8bec0",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "Q35 TCG. Un lote finito del servicio Rust, no audio de placa.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "POLL",
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/pair/audio_output_restart.inc",
+      "sha256": "73b9d7d827140ceb82d85a689a2437e144b58c956ee5a8d72b79d8f7de36350a",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "Recrear solo el mezclador B. Doom conserva su CR3, pila y estado.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/pair/barrier.inc",
+      "sha256": "efd6c6b8bd2f983bf72ae7d74c94a4bf736fc680e8167c201775c89fd638b3e8",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "Estado supervisor. Cada CPU escribe una vez cada acuse numerado.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "POLL",
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/pair/boot.ld",
+      "sha256": "ff8e40dff29a670a775168899bc99e2e95ae7e2c3de90a069946d77772e2e9f0",
+      "scope": "enlace_perfil",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "ESPEJO",
+        "UNICO"
+      ],
+      "motivo": "Enlazador de perfil boot: determina segmentos, rangos y alineacion; cambios de disposicion requieren revisar el ELF.",
+      "source_hint": "ENTRY(_start)",
+      "consumo": "NADA_ESTATICO",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/pair/channel.inc",
+      "sha256": "93935c9907c7488a317bebf2545b0d0266536421e86fbfd275e24e7e0278a200",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "Solo politica escalar. R9 supervisor queda fijo. RAX,RDX,RCX,R11 volatiles.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/pair/context.inc",
+      "sha256": "bed04e1ad7d2dd65b4807d69c3b76a9ec8f53a88e850f4cca2b9f93da53fdbf2",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "Tras calibrar, BSP autoriza el inicio. Solo dos LAPIC pueden entrar.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/pair/entry.inc",
+      "sha256": "6edb678a77dbf5c1c5cd623efa1c11c5d51a3a80824252b20629df6d62b3e856",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "Huecos del perfil sin rondas MASTER ni retirada NMI. WB, palabra alineada.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "HLT",
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/pair/gate.inc",
+      "sha256": "c2e43885c790ac558e7406464cd861c9c921950dda8c51922493ace136d94541",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "PUERTA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores. Puerta o concesion: cotejar contrato, denegacion y retorno.",
+      "source_hint": "Una LSTAR por CPU autorizada. IF=DF=0 por FMASK. Pila de hasta 40 B.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/pair/mailbox.inc",
+      "sha256": "195f2060c320ca51f18bc77e4112669d02bd19f2c1fc857f97bbf5ba6c53beca",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "R9 local y R11 par ya verificados. Solo RAX,RCX,RDX,R11 volatiles.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/pair/memory.inc",
+      "sha256": "b8234e94f459a52ddd039484264680b4c214e28036513d0bc37223e35f882a44",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "Solo BSP antes de enviar AP. RBX base fisica. IF=DF=0, sin pila.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "POLL",
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/pair/recover.inc",
+      "sha256": "679bd0f099947a4b4bba02fd265810561853c851188338eb67ef5f863fc2f746",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "BSP despues de doce recargas. Sin llamadas, IF=0. RAX/RBX/RCX/RSI",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/pair/reopen.inc",
+      "sha256": "91f8d304dba5d122c53ed24a926299a6b001c1eef8aa02e9c41182e364e95bac",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "BSP, IF=0. Los doce ejecutores confirmaron la baja. No hay sesion",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/pair/surface.inc",
+      "sha256": "f798bc6865fb53dfc06f45959abbb4cca37e3560f5b03749d4839cc1d84020db",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "Solo Q35. Token dedicado por proceso y apertura. IF=DF=0.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/pair/surface.ld",
+      "sha256": "11bf318ea5b989c12e77864a64b84c4a938437d5474b3fffa53d24dfd4500844",
+      "scope": "enlace_perfil",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "ESPEJO",
+        "UNICO"
+      ],
+      "motivo": "Enlazador de perfil surface: determina segmentos, rangos y alineacion; cambios de disposicion requieren revisar el ELF.",
+      "source_hint": "ENTRY(_start)",
+      "consumo": "NADA_ESTATICO",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/pair/wake.inc",
+      "sha256": "161f653b11cc5915585587f223fb79a9e2e7c9bbac1cfdacf1aadf26251212a4",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "IF=0. R9 y R11 son puestos supervisores, solo 2 y 4. RAX,RCX,R11",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "HLT"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/services/board.inc",
+      "sha256": "5e2f1f84d2606db46caac6173b940bdb4984f3e4a48b615ee0bbc3f400eddd2b",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "Solo BSP, mapa de entrega. R9/R10 mapa Limine validado. Sin pila.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "POLL"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/services/clock.inc",
+      "sha256": "9a04d2078df4243decb42e5d9df70435a8a065a9a0cdbbbc7133dc8c62305667",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "Sonda 04. R9 puesto y R10 LAPIC. IF=0. Sin MSI ni rutas de dispositivo.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "POLL"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/services/entry.inc",
+      "sha256": "5afac31cd0fea883fbb435a9cabcc9400013ab92017346fb6501b25f057f4a46",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "Sonda 04. BSP con IF=DF=0. Validar GOP antes de inventario.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "HLT",
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/services/recovery.inc",
+      "sha256": "4f171454af9c1224c003f4f94e454ccb071ac2b615213dd115cb64be95eb3bcd",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "BSP solamente. RDI = historial A, RSI = puesto A. IF=0. Sin pila.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/services/state.inc",
+      "sha256": "fd49723394774b87c8e9662e1199d0a90f0804cb02cb3b96506a9160b7108d46",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "Solo prefijos antes del estado privado en las paginas 1..4.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/smp/master.inc",
+      "sha256": "295ca9e5f30770d8a263b5aab7e6e273930959bb96d2febf883b62ea081f3736",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "%ifdef AMD_IDLE",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "HLT",
+        "POLL",
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/smp/worker.inc",
+      "sha256": "80744088c161cb3bef2f76f47918f4946835b06d8b91189832dffe33f9bc68a7",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "AP. R8D LAPIC, R9 pagina propia, R12D siguiente generacion. Solo AMD_LOCAL usa CALL.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "POLL"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/topology/parked.inc",
+      "sha256": "fe121b062383275794c37af6f44932de9c93677fb59b958969b959df807454cd",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "Solo variante unified Q35. IF=DF=0. EAX/EBX/ECX/EDX volatiles.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/amd/ryzen_5_5600x/topology/topology.inc",
+      "sha256": "7016de8ae888044d7c026ec517b4fc704dcd3d4a7c51175eedf352dd2a90aec8",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "RDI descriptor de Limine. Validar indice y puntero antes de elegir pila.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/early_tables.inc",
+      "sha256": "96a9db7b7c1dbf9323cbc5b0ce2eaf0f35d09f94d2570ba17c418c8b50ef4a39",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "Solo BSP, IF=0, RSP=stack_top. La instalacion entra por salto y",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": true,
+      "evidence_color": "VERDE_QEMU_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/cpu/extended.inc",
+      "sha256": "88362152185e0820ab553e4b446baecba1b0011803d5892529178acd72b72c41",
+      "scope": "supervisor_o_frontera",
+      "family": "CPU / MASTER",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla topologia, contexto, identidad, memoria local o coordinacion entre procesadores.",
+      "source_hint": "Perfil x87/MMX/SSE2. IF=DF=0, sin pila adicional. Antes de CPL3",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/display/boot.asm",
+      "sha256": "10daa3e22d8125532ee7a8c1906eac3a17bd2d4504e85bf078c48fb5cfc30c50",
+      "scope": "supervisor_o_frontera",
+      "family": "Puerta grafica",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla prestamos, mapeos y presentacion supervisor; la UI vive en Ring 3.",
+      "source_hint": "BSP unico Q35. No liberar AP. Sin retorno a Limine ni direcciones de placa.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/display/cpu.inc",
+      "sha256": "96d6f25ef167cef0a4f2536505ebad300ab278c4d5b6fd958b274e1b606f2d89",
+      "scope": "supervisor_o_frontera",
+      "family": "Puerta grafica",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla prestamos, mapeos y presentacion supervisor; la UI vive en Ring 3.",
+      "source_hint": "IDT R NX bajo el mapa propio. IST2 solo para #DF. Sin datos de CPL3.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "POLL",
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/display/display.ld",
+      "sha256": "a2bc6370cd250d59e38e689d274b3c7fe503a039f5450049b472facb7044e38e",
+      "scope": "enlace_perfil",
+      "family": "Puerta grafica",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "ESPEJO",
+        "UNICO"
+      ],
+      "motivo": "Enlazador de perfil display: determina segmentos, rangos y alineacion; cambios de disposicion requieren revisar el ELF.",
+      "source_hint": "ENTRY(_start)",
+      "consumo": "NADA_ESTATICO",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/display/layout.inc",
+      "sha256": "044256bf81c2ea30a75f716e43b13604f9373d476e8f85bd6ee2b979a940d24a",
+      "scope": "supervisor_o_frontera",
+      "family": "Puerta grafica",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla prestamos, mapeos y presentacion supervisor; la UI vive en Ring 3.",
+      "source_hint": "Contrato de la sonda de escritorio. Limites exclusivos.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/display/loan.inc",
+      "sha256": "6d2df9e374140d0b86167fa8184d768056fdcc1431453c37d0d3e4f068d5eec7",
+      "scope": "supervisor_o_frontera",
+      "family": "Puerta grafica",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla prestamos, mapeos y presentacion supervisor; la UI vive en Ring 3.",
+      "source_hint": "IF=DF=0. R14 base de imagen. Verificar tipo 7, formato y prestamo",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "POLL"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/display/map.inc",
+      "sha256": "ebc8db561163dffa092fad0868bffbb99e264c4a9584032ade484ba189f1376e",
+      "scope": "supervisor_o_frontera",
+      "family": "Puerta grafica",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla prestamos, mapeos y presentacion supervisor; la UI vive en Ring 3.",
+      "source_hint": "Ocho tablas propias. BSP, IF=DF=0, sin llamadas. R14 = base fisica.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "POLL"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/display/present.inc",
+      "sha256": "ef97d80b4979656cfe0129f8bf51ad0105a998f3a0caaf9c6c788540ab850597",
+      "scope": "supervisor_o_frontera",
+      "family": "Puerta grafica",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla prestamos, mapeos y presentacion supervisor; la UI vive en Ring 3.",
+      "source_hint": "Desde IST o puerta, IF=0. Retirar bloque y cuadro antes de exponer. Al terminar retirar todo CPL3.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "HLT",
+        "POLL",
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/display/read_asset.inc",
+      "sha256": "8a1bfb29ebe7314dda7a4ffe0922fa80186f56a677b4efb5806b75673339784d",
+      "scope": "supervisor_o_frontera",
+      "family": "Puerta grafica",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla prestamos, mapeos y presentacion supervisor; la UI vive en Ring 3.",
+      "source_hint": "Prestamo opcional del perfil aislado Q35. Nunca se mapea MMIO ni W.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "POLL"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/display/state.inc",
+      "sha256": "368b0645ac052dd23a275316ce1c68ff5b1f4c8224cba8e18544dc6e97f14f59",
+      "scope": "supervisor_o_frontera",
+      "family": "Puerta grafica",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla prestamos, mapeos y presentacion supervisor; la UI vive en Ring 3.",
+      "source_hint": "section .data align=16",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/display/turn.inc",
+      "sha256": "9126bc28758293374505b97e97c6a1403402f6dd4bd9f891026e6b52524605e4",
+      "scope": "supervisor_o_frontera",
+      "family": "Puerta grafica",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Controla prestamos, mapeos y presentacion supervisor; la UI vive en Ring 3.",
+      "source_hint": "IF=DF=0. RSP=KSP. Cada entrada recibe una clave nueva y una pila vacia.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "POLL"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/doom_guest/boot.asm",
+      "sha256": "6c2d25f4de1056a8054830d080e67f3d25758570260f4a902fe529166f51e868",
+      "scope": "supervisor_o_frontera",
+      "family": "Supervisor de ensayo Doom",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Define entrada, secciones y aislamiento del invitado; no es el motor del juego.",
+      "source_hint": "Banco BSP QEMU sin syscalls, DMA ni presentacion. No usar en metal.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "HLT",
+        "POLL",
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/doom_guest/boot.ld",
+      "sha256": "e99b559b5bf202eccd4aed745e5fabed937d5bfef32e4075c3a1c26f19e5547e",
+      "scope": "enlace_perfil",
+      "family": "Supervisor de ensayo Doom",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "ESPEJO",
+        "UNICO"
+      ],
+      "motivo": "Enlazador de perfil boot: determina segmentos, rangos y alineacion; cambios de disposicion requieren revisar el ELF.",
+      "source_hint": "/* Variante Doom de QEMU. Las tablas por proceso no son parte del RX. */",
+      "consumo": "NADA_ESTATICO",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/doom_usb/doom_ac97.inc",
+      "sha256": "74d98f189dc9f6b49ad2782a8225c87ae609d4938df98076de8db02e300a641c",
+      "scope": "supervisor_o_frontera",
+      "family": "Dispositivos del ensayo Doom",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "RELOJ",
+        "ESPEJO"
+      ],
+      "motivo": "Controla recursos del banco USB/AC97 o sus recibos; los errores pueden exceder el dominio.",
+      "source_hint": "Variante Q35 TCG de un clip. Ni puerto ni PA provienen de CPL3.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "POLL",
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/doom_usb/doom_ac97_revoke.inc",
+      "sha256": "e7d151479775b2618856a667f803ff5215005ad2fc0161ce2e1134f767b6e1b7",
+      "scope": "supervisor_o_frontera",
+      "family": "Dispositivos del ensayo Doom",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "RELOJ",
+        "ESPEJO"
+      ],
+      "motivo": "Controla recursos del banco USB/AC97 o sus recibos; los errores pueden exceder el dominio.",
+      "source_hint": "Variante Q35: ninguna hoja se devuelve sin Completion Wait.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "POLL"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/doom_usb/doom_hud_receipt.inc",
+      "sha256": "1b7705b38ad956394cc43b4576dae6f2c17bf253c14276d47c127ebd57349fdf",
+      "scope": "supervisor_o_frontera",
+      "family": "Dispositivos del ensayo Doom",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "RELOJ",
+        "ESPEJO"
+      ],
+      "motivo": "Controla recursos del banco USB/AC97 o sus recibos; los errores pueden exceder el dominio.",
+      "source_hint": "Solo la ultima fila admitida devuelve la marca despues de la copia.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/doom_usb/doom_usb_map.inc",
+      "sha256": "19cf7cf5db8a622f8e08c3e511bb8f32756b454707c2380368879815b9a5b2ad",
+      "scope": "supervisor_o_frontera",
+      "family": "Dispositivos del ensayo Doom",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "RELOJ",
+        "ESPEJO"
+      ],
+      "motivo": "Controla recursos del banco USB/AC97 o sus recibos; los errores pueden exceder el dominio.",
+      "source_hint": "Q35 de prueba: el driver conserva su PD; Doom tiene otra PD en CPL3.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "POLL"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/doom_usb/doom_usb_payload.inc",
+      "sha256": "6bf43290ded065ce799548c9c30fd54c3b8eea6b3430d55d63b51146a4f9fd6a",
+      "scope": "supervisor_o_frontera",
+      "family": "Dispositivos del ensayo Doom",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "RELOJ",
+        "ESPEJO"
+      ],
+      "motivo": "Controla recursos del banco USB/AC97 o sus recibos; los errores pueden exceder el dominio.",
+      "source_hint": "section .doom_tables nobits alloc write align=4096",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/entry/entry.asm",
+      "sha256": "6e1d28f6f08a2f4734a0143c699ff6527e375d8e69bbc1026e7d2a58715ddbe8",
+      "scope": "supervisor_o_frontera",
+      "family": "Arranque/entrega",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "UNICO"
+      ],
+      "motivo": "Interpreta la entrega del cargador, mapa, o marcas de entrada; no debe asumir firmware.",
+      "source_hint": "bits 64",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "HLT",
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/entry/limine.inc",
+      "sha256": "f051bf2adbf2e6c56f63de48bd13cd4326b60ce21b88d691f7e1372ebe8eff3b",
+      "scope": "supervisor_o_frontera",
+      "family": "Arranque/entrega",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "UNICO"
+      ],
+      "motivo": "Interpreta la entrega del cargador, mapa, o marcas de entrada; no debe asumir firmware.",
+      "source_hint": "Layout de la entrega Limine v3. Direcciones virtuales del cargador.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": true,
+      "evidence_color": "VERDE_QEMU_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/entry/marker.inc",
+      "sha256": "4621372d365a69cd2fc2aba7bfec49d5620a8e8cfe14af9149ca73202f3fbc0a",
+      "scope": "supervisor_o_frontera",
+      "family": "Arranque/entrega",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "UNICO"
+      ],
+      "motivo": "Interpreta la entrega del cargador, mapa, o marcas de entrada; no debe asumir firmware.",
+      "source_hint": "Entrada RAX: descriptor ofrecido por Limine. DF=0 desde _start.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/entry/q35.inc",
+      "sha256": "d4e46a40a8d56d1f1165cd954f465d7aeace54e3b2bbaaa61cb16cdfb1d9375b",
+      "scope": "supervisor_o_frontera",
+      "family": "Arranque/entrega",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "UNICO"
+      ],
+      "motivo": "Interpreta la entrega del cargador, mapa, o marcas de entrada; no debe asumir firmware.",
+      "source_hint": "%include \"entry/limine.inc\"",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": true,
+      "evidence_color": "VERDE_QEMU_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/entry/requests.inc",
+      "sha256": "32a8e59e4612b7d00fb842686f68393682de5f2f51061477512c6860719882af",
+      "scope": "supervisor_o_frontera",
+      "family": "Arranque/entrega",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "UNICO"
+      ],
+      "motivo": "Interpreta la entrega del cargador, mapa, o marcas de entrada; no debe asumir firmware.",
+      "source_hint": "Limine base 4. El RSDP es virtual. Los enlaces de XSDT son fisicos.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": true,
+      "evidence_color": "VERDE_QEMU_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/fault/early_faults.inc",
+      "sha256": "3a25c4dde962d807a77abdcf1e196d5e6092a874f209c45e2e69e20b9f2ba4a7",
+      "scope": "supervisor_o_frontera",
+      "family": "Excepciones",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Comprueba contexto de fallo y retorno; no recupera un marco arbitrario.",
+      "source_hint": "Sondas CPL0. #UD y #GP usan la pila BSP. #PF entra por IST1 y #DF por IST2.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "HLT",
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/fault/peer.inc",
+      "sha256": "c16d02367c92c357a464d25289d049d492bf77d3cbf53a8d7ceb65e6f10d6a39",
+      "scope": "supervisor_o_frontera",
+      "family": "Excepciones",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Comprueba contexto de fallo y retorno; no recupera un marco arbitrario.",
+      "source_hint": "Perfil cerrado de prueba. IF=DF=0, sin memoria nueva en la pila BSP.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/fault/sender.inc",
+      "sha256": "2b22f48a96672861630cdea1ce34e51966cf9a2733e1c8abc2050f484bf82aea",
+      "scope": "supervisor_o_frontera",
+      "family": "Excepciones",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Comprueba contexto de fallo y retorno; no recupera un marco arbitrario.",
+      "source_hint": "IF=DF=0, DL=vector, RAX=RIP, RCX=error o cero, RSI=0.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/guards/resident.inc",
+      "sha256": "a16b07645d17c088ab441e51fa78abe1a8c0c12204e51dbc660a8fa6897ad53d",
+      "scope": "supervisor_o_frontera",
+      "family": "Guardianes",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "ESPEJO",
+        "SILENCIO"
+      ],
+      "motivo": "Coteja limites y autoridad; un veredicto erroneo puede permitir un cambio critico.",
+      "source_hint": "Guardianes del banco amd_dispatch residente. Sin instrucciones de arranque.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/input/acpi.inc",
+      "sha256": "8c525e5954383ac81c4cd00da690bf7dd7cc3d84fc45a17d22eff0d0f4b8d1ce",
+      "scope": "supervisor_o_frontera",
+      "family": "Frontera de entrada",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "RELOJ",
+        "ESPEJO"
+      ],
+      "motivo": "Admite recursos de xHCI/PCI, colas, IRQ, memoria o retorno; no implementa el driver general aqui.",
+      "source_hint": "Limine v4, BSP IF=DF=0. Antes de CR3. R13/R14 y RSP preservados.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "POLL",
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": true,
+      "evidence_color": "VERDE_QEMU_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/input/boot.asm",
+      "sha256": "ea474bf0319eafab882ea2dcfd84194e41696e95f74f675d3bf76e799350479b",
+      "scope": "supervisor_o_frontera",
+      "family": "Frontera de entrada",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "RELOJ",
+        "ESPEJO"
+      ],
+      "motivo": "Admite recursos de xHCI/PCI, colas, IRQ, memoria o retorno; no implementa el driver general aqui.",
+      "source_hint": "Entrada de integracion solo Q35. Una CPU. Sin HHDM tras publicar CR3.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": true,
+      "evidence_color": "VERDE_QEMU_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/input/boot.ld",
+      "sha256": "33f1ed8d7d9be44d700b00c47f9b8585e76e77ccdaaf427c556d8a244ff4ad75",
+      "scope": "enlace_perfil",
+      "family": "Frontera de entrada",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "ESPEJO",
+        "UNICO"
+      ],
+      "motivo": "Enlazador de perfil boot: determina segmentos, rangos y alineacion; cambios de disposicion requieren revisar el ELF.",
+      "source_hint": "ENTRY(_start)",
+      "consumo": "NADA_ESTATICO",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": true,
+      "evidence_color": "VERDE_QEMU_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/input/branch15.inc",
+      "sha256": "65dd955cd50dd56a1844069e9afa54bef0885095c1de481b65db3a91d1ec1e81",
+      "scope": "supervisor_o_frontera",
+      "family": "Frontera de entrada",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "RELOJ",
+        "ESPEJO"
+      ],
+      "motivo": "Admite recursos de xHCI/PCI, colas, IRQ, memoria o retorno; no implementa el driver general aqui.",
+      "source_hint": "Q35 virtual. BSP IF=DF=0. No conceder ni reiniciar la rama observada.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/input/bridge.inc",
+      "sha256": "4909b7f4fc5b8f57cb4bed0f1231a71d4c03377d22a3c33554286e183faef380",
+      "scope": "supervisor_o_frontera",
+      "family": "Frontera de entrada",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "RELOJ",
+        "ESPEJO"
+      ],
+      "motivo": "Admite recursos de xHCI/PCI, colas, IRQ, memoria o retorno; no implementa el driver general aqui.",
+      "source_hint": "Solo Q35. BSP, IF=DF=0 antes de CR3. R9..R11, R13 y R14 intactos.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": true,
+      "evidence_color": "VERDE_QEMU_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/input/clock.inc",
+      "sha256": "dfbb50d3967b13d25e88979135ac20073804660b4e8a98b3cf1e09b3ca64a195",
+      "scope": "supervisor_o_frontera",
+      "family": "Frontera de entrada",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "RELOJ",
+        "ESPEJO"
+      ],
+      "motivo": "Admite recursos de xHCI/PCI, colas, IRQ, memoria o retorno; no implementa el driver general aqui.",
+      "source_hint": "Un BSP, IF=0. APIC y HPET UC/RW/NX. Preserva R13/R14 y pila.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "HLT",
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": true,
+      "evidence_color": "VERDE_QEMU_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/input/gate.inc",
+      "sha256": "40525dbb2da48a3f26f614d0d5eeeb551979a9ecf1229b9e99579f9c691785e6",
+      "scope": "supervisor_o_frontera",
+      "family": "Frontera de entrada",
+      "carril": "ROJO",
+      "cuesta": "PUERTA",
+      "riesgo": [
+        "AJENO",
+        "RELOJ",
+        "ESPEJO"
+      ],
+      "motivo": "Admite recursos de xHCI/PCI, colas, IRQ, memoria o retorno; no implementa el driver general aqui. Puerta o concesion: cotejar contrato, denegacion y retorno.",
+      "source_hint": "IF=DF=0 por FMASK. Dos marcos de 128 B a distancias de 512 B.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": true,
+      "evidence_color": "VERDE_QEMU_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/input/irq.inc",
+      "sha256": "2a92ba9021e030be2ace17625632413068bf66e6fb6ecb00a932a6f2c5aa4402",
+      "scope": "supervisor_o_frontera",
+      "family": "Frontera de entrada",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "RELOJ",
+        "ESPEJO"
+      ],
+      "motivo": "Admite recursos de xHCI/PCI, colas, IRQ, memoria o retorno; no implementa el driver general aqui.",
+      "source_hint": "INTx via PIC ExtINT. Un reloj independiente sigue activo al dormir.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "HLT",
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": true,
+      "evidence_color": "VERDE_QEMU_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/input/lifetime.inc",
+      "sha256": "4d80def26a4ca723cc0cb78030dd2a2d09bc84a86a0b14181f72e5741b7903a6",
+      "scope": "supervisor_o_frontera",
+      "family": "Frontera de entrada",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "RELOJ",
+        "ESPEJO"
+      ],
+      "motivo": "Admite recursos de xHCI/PCI, colas, IRQ, memoria o retorno; no implementa el driver general aqui.",
+      "source_hint": "Contrato cerrado de prueba. Un reinicio, dos generaciones, sin vuelta a cero.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "POLL",
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": true,
+      "evidence_color": "VERDE_QEMU_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/input/pci.inc",
+      "sha256": "3f822271bccd5950de578cd5987f618f7ab888617091adb31287b3da5409d8ff",
+      "scope": "supervisor_o_frontera",
+      "family": "Frontera de entrada",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "RELOJ",
+        "ESPEJO"
+      ],
+      "motivo": "Admite recursos de xHCI/PCI, colas, IRQ, memoria o retorno; no implementa el driver general aqui.",
+      "source_hint": "BSP IF=DF=0, antes de CR3. R13/R14 preservados. R9..11 del inventario.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "POLL",
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": true,
+      "evidence_color": "VERDE_QEMU_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/input/queue.inc",
+      "sha256": "cc7e498e6112b0ecff486706275f298acf9e729e1b73f1136c9a40f2e011ff5a",
+      "scope": "supervisor_o_frontera",
+      "family": "Frontera de entrada",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "RELOJ",
+        "ESPEJO"
+      ],
+      "motivo": "Admite recursos de xHCI/PCI, colas, IRQ, memoria o retorno; no implementa el driver general aqui.",
+      "source_hint": "Canal de una palabra. BSP IF=DF=0. Sin pila ni cambio de contexto.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": true,
+      "evidence_color": "VERDE_QEMU_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/input/rebuild.inc",
+      "sha256": "537a77355046525077297e6afadaf51dbf9b07a17d6bc60060d966c958cc5ab7",
+      "scope": "supervisor_o_frontera",
+      "family": "Frontera de entrada",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "RELOJ",
+        "ESPEJO"
+      ],
+      "motivo": "Admite recursos de xHCI/PCI, colas, IRQ, memoria o retorno; no implementa el driver general aqui.",
+      "source_hint": "BSP IF=DF=0, sin pila. Perder al lector invalida la sesion completa.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": true,
+      "evidence_color": "VERDE_QEMU_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/input/remote.inc",
+      "sha256": "be7fc40e89fc1525098587d2bcc2ad2702386d926f5583e36cb3107fa8970ee1",
+      "scope": "supervisor_o_frontera",
+      "family": "Frontera de entrada",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "RELOJ",
+        "ESPEJO"
+      ],
+      "motivo": "Admite recursos de xHCI/PCI, colas, IRQ, memoria o retorno; no implementa el driver general aqui.",
+      "source_hint": "Q35 fijo. Limine de confianza. Una ronda por arranque, sin rearmar AP.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "HLT",
+        "POLL"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/input/reset.inc",
+      "sha256": "f4f47472f00beac1de68087fd02801ada16f11f6a3e7b459653be7a2130f65ec",
+      "scope": "supervisor_o_frontera",
+      "family": "Frontera de entrada",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "RELOJ",
+        "ESPEJO"
+      ],
+      "motivo": "Admite recursos de xHCI/PCI, colas, IRQ, memoria o retorno; no implementa el driver general aqui.",
+      "source_hint": "BSP IF=DF=0. R13=PML4, R14=base fisica. Conserva ambos y RSP.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": true,
+      "evidence_color": "VERDE_QEMU_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/input/route.inc",
+      "sha256": "76f0e25b6cd91c6b63b55a4e9892eac2fa051fa8b7f9afeb121000a6597a0626",
+      "scope": "supervisor_o_frontera",
+      "family": "Frontera de entrada",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "RELOJ",
+        "ESPEJO"
+      ],
+      "motivo": "Admite recursos de xHCI/PCI, colas, IRQ, memoria o retorno; no implementa el driver general aqui.",
+      "source_hint": "Antes de CR3. RAX=BAR, EBX=selector hijo, IF=DF=0. Sin anidar CALL.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": true,
+      "evidence_color": "VERDE_QEMU_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/input/schedule.inc",
+      "sha256": "0933b3afc7554dd29dbd5dcae5363211aba3fcc756d5d70492884592566d2da4",
+      "scope": "supervisor_o_frontera",
+      "family": "Frontera de entrada",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "RELOJ",
+        "ESPEJO"
+      ],
+      "motivo": "Admite recursos de xHCI/PCI, colas, IRQ, memoria o retorno; no implementa el driver general aqui.",
+      "source_hint": "BSP, IF=0, IST3 con marco externo de 40 B. Guardar los 15 registros",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": true,
+      "evidence_color": "VERDE_QEMU_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/input/state.inc",
+      "sha256": "9e87e2f4d9d27091c9dd102d701ad9915e6a899ff30addcb2d009575818c0adc",
+      "scope": "supervisor_o_frontera",
+      "family": "Frontera de entrada",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "RELOJ",
+        "ESPEJO"
+      ],
+      "motivo": "Admite recursos de xHCI/PCI, colas, IRQ, memoria o retorno; no implementa el driver general aqui.",
+      "source_hint": "Solo supervisor. La direccion del contexto no se acepta como argumento.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": true,
+      "evidence_color": "VERDE_QEMU_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/input/transfer.inc",
+      "sha256": "df41b76d44e3a8b585a5a59124e2cc341cf60cd365712c2f7540b3f4f0322744",
+      "scope": "supervisor_o_frontera",
+      "family": "Frontera de entrada",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "RELOJ",
+        "ESPEJO"
+      ],
+      "motivo": "Admite recursos de xHCI/PCI, colas, IRQ, memoria o retorno; no implementa el driver general aqui.",
+      "source_hint": "PT unica. El alias supervisor H[11] solo admite escrituras desde CPL0.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": true,
+      "evidence_color": "VERDE_QEMU_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/link/entry.ld",
+      "sha256": "6159534401dc3c91947835565e431bc446e275e7d6a4eb07e14b540af931f6e8",
+      "scope": "enlace_perfil",
+      "family": "Enlace",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "ESPEJO",
+        "UNICO"
+      ],
+      "motivo": "Enlazador de perfil entry: determina segmentos, rangos y alineacion; cambios de disposicion requieren revisar el ELF.",
+      "source_hint": "ENTRY(_start)",
+      "consumo": "NADA_ESTATICO",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/live/scanline.inc",
+      "sha256": "726fe1d084e203c3eb72d97590d855da4d20389b127d9c758fea72c103c306b6",
+      "scope": "supervisor_o_frontera",
+      "family": "Presentacion de banco",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Copia o presenta datos con limites supervisados y no concede framebuffer general.",
+      "source_hint": "Solo owner 2 tras salvar el marco. IF=DF=0. Una linea por INVOKE.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/live/video.inc",
+      "sha256": "96ddda7416522781e91e94c0a2561cb331bf8da2c8b62b1f7e9282f9739e636c",
+      "scope": "supervisor_o_frontera",
+      "family": "Presentacion de banco",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Copia o presenta datos con limites supervisados y no concede framebuffer general.",
+      "source_hint": "Q35 directo. IF=DF=0. Mapa Limine ordenado y sin solapes ya validado",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "POLL",
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/memory/boot_stack.inc",
+      "sha256": "fe0e4af0dca35fe65a24b7811414debd4193c2f38fdc48ac3d958c2a642b8e78",
+      "scope": "supervisor_o_frontera",
+      "family": "Memoria",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Construye raiz, permisos o pila; un marco o alias incorrecto rompe el aislamiento.",
+      "source_hint": "Marcos del ELF desde la pagina 2. La pila BSP conserva su VA.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": true,
+      "evidence_color": "VERDE_QEMU_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/memory/domain.inc",
+      "sha256": "570e1446ec5ff27383eff8e27749c119a727ea834257b1da444dc302e3f3bfb9",
+      "scope": "supervisor_o_frontera",
+      "family": "Memoria",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Construye raiz, permisos o pila; un marco o alias incorrecto rompe el aislamiento.",
+      "source_hint": "Sonda Q35 cerrada. BSP, IF=DF=0. R14=base PA, R13=PML4.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "HLT",
+        "POLL",
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": true,
+      "evidence_color": "VERDE_QEMU_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/memory/paging_root.inc",
+      "sha256": "ce892d1a0b2fa6b2647b18f021b106f1bc8e1c0af091de11696ba7afbe42b7be",
+      "scope": "supervisor_o_frontera",
+      "family": "Memoria",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Construye raiz, permisos o pila; un marco o alias incorrecto rompe el aislamiento.",
+      "source_hint": "BSP, IF=DF=0, sin llamadas. Conserva RSP. Destruye RAX, RCX, RDX,",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "HLT",
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": true,
+      "evidence_color": "VERDE_QEMU_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/metal/acpi.inc",
+      "sha256": "52dd432129c424aee3684100222854b12d4e85e6e5b479a37cdfbc95221b5db9",
+      "scope": "supervisor_o_frontera",
+      "family": "Diagnostico fisico",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "SILENCIO",
+        "UNICO"
+      ],
+      "motivo": "Observa o prepara el perfil fisico; su resultado no autoriza automaticamente recursos.",
+      "source_hint": "R9/R10 mapa, R11 HHDM. Solo accesos a regiones ACPI declaradas.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "POLL"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/metal/arena19.asm",
+      "sha256": "dec710f80857d891ccaead299c8f1c10bcd410f4d620bfeabfea0e200d7d6e41",
+      "scope": "supervisor_o_frontera",
+      "family": "Diagnostico fisico",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "SILENCIO",
+        "UNICO"
+      ],
+      "motivo": "Observa o prepara el perfil fisico; su resultado no autoriza automaticamente recursos.",
+      "source_hint": "Independent loader-reserved DTE arena probe. No PCI, DMA, IRQ or MMIO except GOP.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "HLT",
+        "POLL",
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/metal/arena19.ld",
+      "sha256": "51c62ac76656eb55a03e6329759bdbe65b7cb68ae45d41a9b2fb396f2add664c",
+      "scope": "enlace_perfil",
+      "family": "Diagnostico fisico",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "ESPEJO",
+        "UNICO"
+      ],
+      "motivo": "Enlazador de perfil arena19: determina segmentos, rangos y alineacion; cambios de disposicion requieren revisar el ELF.",
+      "source_hint": "ENTRY(_start)",
+      "consumo": "NADA_ESTATICO",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/metal/boot.asm",
+      "sha256": "86e215e207a5e95fbc66f60776653478ea85cb9e19843681e129dcb42312c42e",
+      "scope": "supervisor_o_frontera",
+      "family": "Diagnostico fisico",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "SILENCIO",
+        "UNICO"
+      ],
+      "motivo": "Observa o prepara el perfil fisico; su resultado no autoriza automaticamente recursos.",
+      "source_hint": "BSP, sin CPL3 salvo CPU_ACTIVE. DF=IF=0 en todo el perfil. Solo diagnostico sin concesiones.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "HLT",
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/metal/boot.ld",
+      "sha256": "910804a9fe6c7eb1bc860d6840abb2f695c9d892f139361249fdc47b9f432d51",
+      "scope": "enlace_perfil",
+      "family": "Diagnostico fisico",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "ESPEJO",
+        "UNICO"
+      ],
+      "motivo": "Enlazador de perfil boot: determina segmentos, rangos y alineacion; cambios de disposicion requieren revisar el ELF.",
+      "source_hint": "ENTRY(_start)",
+      "consumo": "NADA_ESTATICO",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/metal/branch.inc",
+      "sha256": "57d4fc2c9a84a037f0e5ea2af8004c9fd646f59a00187ddaf1e8296e6d0263c0",
+      "scope": "supervisor_o_frontera",
+      "family": "Diagnostico fisico",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "SILENCIO",
+        "UNICO"
+      ],
+      "motivo": "Observa o prepara el perfil fisico; su resultado no autoriza automaticamente recursos.",
+      "source_hint": "R15 rama 0/1, R14 resumen de 16 B, R13 RID actual, RBX ventana UC.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/metal/devices.inc",
+      "sha256": "a40045659eed2a62c7857ae693363ce1755f290afdddd9c49723266c4c772ffb",
+      "scope": "supervisor_o_frontera",
+      "family": "Diagnostico fisico",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "SILENCIO",
+        "UNICO"
+      ],
+      "motivo": "Observa o prepara el perfil fisico; su resultado no autoriza automaticamente recursos.",
+      "source_hint": "RBX=ventana. Resto volatil. Cotejar capacidad AMD-Vi antes de leer EFR.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/metal/display.inc",
+      "sha256": "94747566842eb2629e4c14e4e23176d19a7fac300980d385286fb9b00cf27e8d",
+      "scope": "supervisor_o_frontera",
+      "family": "Diagnostico fisico",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "SILENCIO",
+        "UNICO"
+      ],
+      "motivo": "Observa o prepara el perfil fisico; su resultado no autoriza automaticamente recursos.",
+      "source_hint": "Restaurado CR3 de entrega. Abandonar marcos de error sin RET parcial.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "POLL"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/metal/font.inc",
+      "sha256": "03f8ed72132b00e5c1f89729a5077d7b92ed5853f318b49b93fb9732a5c02837",
+      "scope": "supervisor_o_frontera",
+      "family": "Diagnostico fisico",
+      "carril": "AMARILLO",
+      "cuesta": "NADA",
+      "riesgo": [
+        "SILENCIO"
+      ],
+      "motivo": "Datos de glifos y rotulos de evidencia; un texto incorrecto puede convencer. Cualquier cambio de longitud o seccion vuelve a rojo.",
+      "source_hint": "%ifndef CPU_SURVEY",
+      "consumo": "NADA_ESTATICO",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/metal/irq.inc",
+      "sha256": "03cdff50391eada40bf3041be9ca7c70fb0471849dcdb7095871b41aea537d71",
+      "scope": "supervisor_o_frontera",
+      "family": "Diagnostico fisico",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "SILENCIO",
+        "UNICO"
+      ],
+      "motivo": "Observa o prepara el perfil fisico; su resultado no autoriza automaticamente recursos.",
+      "source_hint": "RBX hueco temporal. Leer la entrada candidata sin armar ni enmascarar.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/metal/paging.inc",
+      "sha256": "540a9cb2d6e3d8936450e949aa8b52209a9aac7ce8aec51f42c7de59cf0774d4",
+      "scope": "supervisor_o_frontera",
+      "family": "Diagnostico fisico",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "SILENCIO",
+        "UNICO"
+      ],
+      "motivo": "Observa o prepara el perfil fisico; su resultado no autoriza automaticamente recursos.",
+      "source_hint": "R9/R10 conservan mapa. Solo se admiten ventanas sin solape con RAM,",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "POLL",
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/metal/profiles.inc",
+      "sha256": "cbad706a66420d01c81f2fb17860c3006f17b8dab1a0abb30f979bc64b52a054",
+      "scope": "supervisor_o_frontera",
+      "family": "Diagnostico fisico",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "SILENCIO",
+        "UNICO"
+      ],
+      "motivo": "Observa o prepara el perfil fisico; su resultado no autoriza automaticamente recursos.",
+      "source_hint": "Cuerpos exactos sin cabeceras OEM. Solo perfiles conocidos.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/metal/prt.inc",
+      "sha256": "9e47f9823b9757a89492ed3947589d602f01b00959f92c624aa424713db30620",
+      "scope": "supervisor_o_frontera",
+      "family": "Diagnostico fisico",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "SILENCIO",
+        "UNICO"
+      ],
+      "motivo": "Observa o prepara el perfil fisico; su resultado no autoriza automaticamente recursos.",
+      "source_hint": "Solo el formato conocido del Ryzen. Leer la DSDT en RAM ACPI, sin AML",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/platform/blocked.inc",
+      "sha256": "8dafefd30f456cf928171e0eaa50dbf05588d5c3574372457da5b6472ddebfde",
+      "scope": "supervisor_o_frontera",
+      "family": "Plataforma/tiempo",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "RELOJ",
+        "ESPEJO"
+      ],
+      "motivo": "Valida plataforma, reloj, expiracion, tablas y retorno en un perfil independiente.",
+      "source_hint": "WAIT de A con B2 listo. BSP, IF=0, RSP=stack_top-64. La alarma ya corre.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/platform/boot.asm",
+      "sha256": "2d6dd14a70ed75d1953788aaa346e0a23c21dca4c15c0205b4fdd325b68aa17c",
+      "scope": "supervisor_o_frontera",
+      "family": "Plataforma/tiempo",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "RELOJ",
+        "ESPEJO"
+      ],
+      "motivo": "Valida plataforma, reloj, expiracion, tablas y retorno en un perfil independiente.",
+      "source_hint": "bits 64",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/platform/boot.ld",
+      "sha256": "fac9fd0bbea905898a209b9ffba0f6881b201404ff03f7e9afeb8572b5abedb1",
+      "scope": "enlace_perfil",
+      "family": "Plataforma/tiempo",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "ESPEJO",
+        "UNICO"
+      ],
+      "motivo": "Enlazador de perfil boot: determina segmentos, rangos y alineacion; cambios de disposicion requieren revisar el ELF.",
+      "source_hint": "ENTRY(_start)",
+      "consumo": "NADA_ESTATICO",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/platform/gate.inc",
+      "sha256": "8d31bedf0831c33a86ece36d762e8ab95dcca9a75b20bfba1a5dd7989070b2a6",
+      "scope": "supervisor_o_frontera",
+      "family": "Plataforma/tiempo",
+      "carril": "ROJO",
+      "cuesta": "PUERTA",
+      "riesgo": [
+        "AJENO",
+        "RELOJ",
+        "ESPEJO"
+      ],
+      "motivo": "Valida plataforma, reloj, expiracion, tablas y retorno en un perfil independiente. Puerta o concesion: cotejar contrato, denegacion y retorno.",
+      "source_hint": "Dos clientes cerrados. BSP. IF=DF=0. Sin FX heredado ni pila de usuario en CPL0.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "HLT",
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/platform/map.inc",
+      "sha256": "7fedd22eb5de5c28460c6d1ddbf8d378b104d1734a77ac0c87e7bded99ece055",
+      "scope": "supervisor_o_frontera",
+      "family": "Plataforma/tiempo",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "RELOJ",
+        "ESPEJO"
+      ],
+      "motivo": "Valida plataforma, reloj, expiracion, tablas y retorno en un perfil independiente.",
+      "source_hint": "Framebuffer prestado. Una franja supervisora para seis bloques de 48x24.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "POLL"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/platform/peer.inc",
+      "sha256": "6162e86e2a64bff67c6f2deaca47dbaea48be9eb0ad01fc2ac875254be19ba4b",
+      "scope": "supervisor_o_frontera",
+      "family": "Plataforma/tiempo",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "RELOJ",
+        "ESPEJO"
+      ],
+      "motivo": "Valida plataforma, reloj, expiracion, tablas y retorno en un perfil independiente.",
+      "source_hint": "Dos espacios fijos, un BSP, IF=0. CR4 sin PCID ni PGE.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/platform/schedule.inc",
+      "sha256": "f7f771cf165669eee2c19497ea43eaa9f2e133d3139aaf00b3bc846ddca305c5",
+      "scope": "supervisor_o_frontera",
+      "family": "Plataforma/tiempo",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "RELOJ",
+        "ESPEJO"
+      ],
+      "motivo": "Valida plataforma, reloj, expiracion, tablas y retorno en un perfil independiente.",
+      "source_hint": "BSP, IF=0. Dos espacios circulares durante el trabajo de A, sin cola dinamica.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/platform/sleep.inc",
+      "sha256": "c326ea46baeaa8e14c907f6911d65bccc0e4bf383ad4888fb12a9874705156b4",
+      "scope": "supervisor_o_frontera",
+      "family": "Plataforma/tiempo",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "RELOJ",
+        "ESPEJO"
+      ],
+      "motivo": "Valida plataforma, reloj, expiracion, tablas y retorno en un perfil independiente.",
+      "source_hint": "BSP, IF=0. RBX=xAPIC. RAX/RCX/RDX/RSI/RDI volatiles, marco de 64 B.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "HLT",
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/platform/state.inc",
+      "sha256": "9d0a66fd4bb134f0b5973828c68b73ad3d9b1c0ba946a194a59cf1d8ccbe7e3d",
+      "scope": "supervisor_o_frontera",
+      "family": "Plataforma/tiempo",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "RELOJ",
+        "ESPEJO"
+      ],
+      "motivo": "Valida plataforma, reloj, expiracion, tablas y retorno en un perfil independiente.",
+      "source_hint": "Limine base 4. El RSDP es virtual. Los enlaces de XSDT son fisicos.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/platform/tables.inc",
+      "sha256": "b7e955d6f61ee469359e960b20a15a3a6797d56fa1c77edb0d6f957988a67b9b",
+      "scope": "supervisor_o_frontera",
+      "family": "Plataforma/tiempo",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "RELOJ",
+        "ESPEJO"
+      ],
+      "motivo": "Valida plataforma, reloj, expiracion, tablas y retorno en un perfil independiente.",
+      "source_hint": "BSP antes de CR3. Limine es confiable para sus descriptores, no para ACPI.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "POLL",
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/platform/tick.inc",
+      "sha256": "3b0d0cc9a96d8481b64fbf548954efe5cee46713bce1b31c18e382e2f646a30b",
+      "scope": "supervisor_o_frontera",
+      "family": "Plataforma/tiempo",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "RELOJ",
+        "ESPEJO"
+      ],
+      "motivo": "Valida plataforma, reloj, expiracion, tablas y retorno en un perfil independiente.",
+      "source_hint": "BSP xAPIC. Solo evento local de una cuenta. Sin PIC, PIT, IOAPIC ni DMA.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/platform/watch.inc",
+      "sha256": "72a8821316e76e94ceb631ccdd5650f621d1a83ef2161918be67fb7edc9d71eb",
+      "scope": "supervisor_o_frontera",
+      "family": "Plataforma/tiempo",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "RELOJ",
+        "ESPEJO"
+      ],
+      "motivo": "Valida plataforma, reloj, expiracion, tablas y retorno en un perfil independiente.",
+      "source_hint": "Q35, BSP 0, IF=0. Comparador 2 libre, FSB al vector 208. Sin IRQ de linea.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/probes/halt.asm",
+      "sha256": "094d1c9a8dc8d95136082e36563eed15cf42d551d949b251712b7565cf4c14ff",
+      "scope": "supervisor_o_frontera",
+      "family": "Sondas",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "UNICO",
+        "SILENCIO"
+      ],
+      "motivo": "Ejecuta un ensayo de arranque/control supervisor; no atribuirlo a producto integrado.",
+      "source_hint": "v0: parada minima.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "HLT"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/probes/visual.asm",
+      "sha256": "11fbd468ddc28b8f4ee511f585ac742723e03d2ae672bc36815ea451c8bc13c4",
+      "scope": "supervisor_o_frontera",
+      "family": "Sondas",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "UNICO",
+        "SILENCIO"
+      ],
+      "motivo": "Ejecuta un ensayo de arranque/control supervisor; no atribuirlo a producto integrado.",
+      "source_hint": "Perfil visual aislado. Solo NASM, BSP, IF=DF=0. El verificador fija offsets.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "HLT",
+        "POLL",
+        "MMIO_PORT_MSRS",
+        "TSC"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/quarantine/boot.ld",
+      "sha256": "89311ac708b321b31b7d14a1a8844654785542c65e095c972234ba736378e539",
+      "scope": "enlace_perfil",
+      "family": "Cuarentena",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "ESPEJO",
+        "UNICO"
+      ],
+      "motivo": "Enlazador de perfil boot: determina segmentos, rangos y alineacion; cambios de disposicion requieren revisar el ELF.",
+      "source_hint": "ENTRY(_start)",
+      "consumo": "NADA_ESTATICO",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/quarantine/group.inc",
+      "sha256": "cc3b6efe3730fd1cc36886f5dd8381788b498314167c427f7b44f5f5c39827c9",
+      "scope": "supervisor_o_frontera",
+      "family": "Cuarentena",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO",
+        "RELOJ"
+      ],
+      "motivo": "Decide retirada, bloqueo o recuperacion de un grupo; no permite reutilizar sin acuse.",
+      "source_hint": "Laboratorio Q35 marcado. IF=DF=0, RBX ventana UC. Sin CPL3 ni DMA.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/quarantine/recover.inc",
+      "sha256": "c73be068f0b3bb4dd070cdfe5b6bf7a58f51a9c3f29c746c171a70437d6fb3e4",
+      "scope": "supervisor_o_frontera",
+      "family": "Cuarentena",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO",
+        "RELOJ"
+      ],
+      "motivo": "Decide retirada, bloqueo o recuperacion de un grupo; no permite reutilizar sin acuse.",
+      "source_hint": "Mismos registros que quarantine. Sin anidar, map_page usa 8 B.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/ryzen/boot.asm",
+      "sha256": "629d682fc4c114073d44629b29c6720ce0cfaf0e37959ad997d6e66fa948197a",
+      "scope": "supervisor_o_frontera",
+      "family": "Placa Ryzen",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "UNICO",
+        "ESPEJO"
+      ],
+      "motivo": "Inventaria y delimita el perfil fisico de CPU/PCI, usa datos de placa bajo contrato.",
+      "source_hint": "Sonda cerrada del inventario. BSP, IF=0, DF=0, sin llamadas ni retornos.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "HLT",
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/ryzen/boot.ld",
+      "sha256": "217e94cf3ff570e2bb5a4232eaedba7667ad150f6243e6d44d53f3ae1a55f4cd",
+      "scope": "enlace_perfil",
+      "family": "Placa Ryzen",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "ESPEJO",
+        "UNICO"
+      ],
+      "motivo": "Enlazador de perfil boot: determina segmentos, rangos y alineacion; cambios de disposicion requieren revisar el ELF.",
+      "source_hint": "ENTRY(_start)",
+      "consumo": "NADA_ESTATICO",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/ryzen/groups.inc",
+      "sha256": "610dea6e84e2282e902458b9c6c1fa508734b232e7038dc23b79f0bbc0492843",
+      "scope": "supervisor_o_frontera",
+      "family": "Placa Ryzen",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "UNICO",
+        "ESPEJO"
+      ],
+      "motivo": "Inventaria y delimita el perfil fisico de CPU/PCI, usa datos de placa bajo contrato.",
+      "source_hint": "Sin prueba de ACS se conserva toda la rama. RCX limita cada indice.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/ryzen/routes.inc",
+      "sha256": "5338123b55c39715a31d24161a716b1d2eaa429599022f8f776834d3c6cf3dff",
+      "scope": "supervisor_o_frontera",
+      "family": "Placa Ryzen",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "UNICO",
+        "ESPEJO"
+      ],
+      "motivo": "Inventaria y delimita el perfil fisico de CPU/PCI, usa datos de placa bajo contrato.",
+      "source_hint": "Tres registros IVHD de 8 B. Buscar por clase e ID, nunca por posicion.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/ryzen/tables.inc",
+      "sha256": "d981a41b24a83d3b2617c00a69bae4f5f93d053dc04ea839f40a724713ffbfe1",
+      "scope": "supervisor_o_frontera",
+      "family": "Placa Ryzen",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "UNICO",
+        "ESPEJO"
+      ],
+      "motivo": "Inventaria y delimita el perfil fisico de CPU/PCI, usa datos de placa bajo contrato.",
+      "source_hint": "La BSS es privada del ELF. Solo calcular bases fisicas, nunca publicarlas.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "POLL"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/services/boot.asm",
+      "sha256": "5fc8461c12dc53ca40c730bf19560c24cd1a43a0bc3e7f2bd876c5e2ae1c4598",
+      "scope": "supervisor_o_frontera",
+      "family": "Frontera de servicios",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO",
+        "RELOJ"
+      ],
+      "motivo": "Controla canales, mapas, cambios de estado y retirada de servicios.",
+      "source_hint": "Banco de procesos AMD/Q35. Reutiliza la entrada del perfil USB sin su dominio.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/services/boot.ld",
+      "sha256": "506685f14911029458ad1e311790ff6c92471faa8b830698501ca7011047b819",
+      "scope": "enlace_perfil",
+      "family": "Frontera de servicios",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "ESPEJO",
+        "UNICO"
+      ],
+      "motivo": "Enlazador de perfil boot: determina segmentos, rangos y alineacion; cambios de disposicion requieren revisar el ELF.",
+      "source_hint": "ENTRY(_start)",
+      "consumo": "NADA_ESTATICO",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/services/gate.inc",
+      "sha256": "00317fbc6f16524756df73592dc1658144e6cc0b5f5d2a63a6a0cf5670a279a9",
+      "scope": "supervisor_o_frontera",
+      "family": "Frontera de servicios",
+      "carril": "ROJO",
+      "cuesta": "PUERTA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO",
+        "RELOJ"
+      ],
+      "motivo": "Controla canales, mapas, cambios de estado y retirada de servicios. Puerta o concesion: cotejar contrato, denegacion y retorno.",
+      "source_hint": "SYSCALL. RDI=token, RSI=operacion, RDX=dato. El gestor usa dos canales.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/services/map.inc",
+      "sha256": "a31281ec84152d06bd5435567bbdbda5cdb90ea7b3d62d4e5f0496e3f277f904",
+      "scope": "supervisor_o_frontera",
+      "family": "Frontera de servicios",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO",
+        "RELOJ"
+      ],
+      "motivo": "Controla canales, mapas, cambios de estado y retirada de servicios.",
+      "source_hint": "BSP antes de CR3. R9/R10 mapa ordenado, R13 CR3, R14 base del ELF.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "POLL"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/services/recover.inc",
+      "sha256": "c0f73279c15aa659155f7bae0a3f5a237acef258c80165006f23eec5f6c7c602",
+      "scope": "supervisor_o_frontera",
+      "family": "Frontera de servicios",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO",
+        "RELOJ"
+      ],
+      "motivo": "Controla canales, mapas, cambios de estado y retirada de servicios.",
+      "source_hint": "IRQ en IST3 con IF=0. El presupuesto de tiempo sigue corriendo en SYSCALL.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "HLT",
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/services/state.inc",
+      "sha256": "905c6013226c6f725abc9fb0212596fb023c83200b5a41e795c870678c9020f2",
+      "scope": "supervisor_o_frontera",
+      "family": "Frontera de servicios",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO",
+        "RELOJ"
+      ],
+      "motivo": "Controla canales, mapas, cambios de estado y retirada de servicios.",
+      "source_hint": "Estado privado de un BSP. Solo actualizable con IF=DF=0.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/services/switch.inc",
+      "sha256": "9929ec32e18f69fe31d60abc75edb9c1d4c7b33bb3de6dd0496bb4a889f370aa",
+      "scope": "supervisor_o_frontera",
+      "family": "Frontera de servicios",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO",
+        "RELOJ"
+      ],
+      "motivo": "Controla canales, mapas, cambios de estado y retirada de servicios.",
+      "source_hint": "IF=DF=0, BSP. Tras CR3 limpiar el pool antes de toda publicacion.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/time/device_irq.inc",
+      "sha256": "f41fe966078aea8c9e165b52a19d0ffd8fd0550ba445aa97a0fd105191b02f3f",
+      "scope": "supervisor_o_frontera",
+      "family": "Tiempo/IRQ",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "RELOJ",
+        "ESPEJO"
+      ],
+      "motivo": "Controla entrega, acuse y expiracion; no permite deducir tiempo de CPU de un contador.",
+      "source_hint": "Q35, INTx via PIC, BSP, IF=0. Se conserva la ruta PCI del firmware.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "HLT",
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": true,
+      "evidence_color": "VERDE_QEMU_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/time/irq.inc",
+      "sha256": "1f65def4d296b3da46ee6c7d365830af89dcaa6b963dbc34018d6830b32a2908",
+      "scope": "supervisor_o_frontera",
+      "family": "Tiempo/IRQ",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "RELOJ",
+        "ESPEJO"
+      ],
+      "motivo": "Controla entrega, acuse y expiracion; no permite deducir tiempo de CPU de un contador.",
+      "source_hint": "Q35, un BSP, dos PIC y PIT. Entradas con IF=0. Solo B corre con IF=1",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "MMIO_PORT_MSRS"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/time/peer.inc",
+      "sha256": "c070587966b235ceab96922b131d104e7744d04dbfc57dc4bf947a2c85689630",
+      "scope": "supervisor_o_frontera",
+      "family": "Tiempo/IRQ",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "RELOJ",
+        "ESPEJO"
+      ],
+      "motivo": "Controla entrega, acuse y expiracion; no permite deducir tiempo de CPU de un contador.",
+      "source_hint": "BSP, IF=DF=0. Dos marcos de 40+88 bytes separados por 512 bytes.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "MMIO_PORT_MSRS",
+        "TSC"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/unified/gate.inc",
+      "sha256": "a1028f171d0780ef492987b39fa33eff8196a8f2ba6660d62e7fdebdc7a1255d",
+      "scope": "supervisor_o_frontera",
+      "family": "Puerta integrada",
+      "carril": "ROJO",
+      "cuesta": "PUERTA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO"
+      ],
+      "motivo": "Concentra las operaciones WAIT/INVOKE del perfil integrado; no agregar peticiones generales. Puerta o concesion: cotejar contrato, denegacion y retorno.",
+      "source_hint": "Un BSP. Solo desde el gestor con su marco de 128 B, IF=DF=0.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": true,
+      "evidence_color": "VERDE_QEMU_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/usb_b/active.inc",
+      "sha256": "d8bfe68d1c57f6d46324a6b96a99d4e62059d3c3c40765d4c914fc9c55ab37cd",
+      "scope": "mixto_supervisor_CPL3",
+      "family": "USB B / aislamiento",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO",
+        "RELOJ"
+      ],
+      "motivo": "Contiene IRETQ y validacion de retorno, ademas de .tasks de CPL3; la carpeta no determina el privilegio. Revisar ambos tramos.",
+      "source_hint": "Sonda 10. Dos tareas de un dominio sin derechos. Solo AP 1 y 2.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "POLL"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/usb_b/active.ld",
+      "sha256": "ce947aeb85c1b2380b78e5bd5cbfe786c33108c2f50a196642f9551180443add",
+      "scope": "enlace_perfil",
+      "family": "USB B / aislamiento",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "ESPEJO",
+        "UNICO"
+      ],
+      "motivo": "Enlazador de perfil active: determina segmentos, rangos y alineacion; cambios de disposicion requieren revisar el ELF.",
+      "source_hint": "ENTRY(_start)",
+      "consumo": "NADA_ESTATICO",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/usb_b/active20/boot.ld",
+      "sha256": "d0f62b68507b764a9d1a43ee1cf4accd93d271955e6a038f73be6a469c244435",
+      "scope": "enlace_perfil",
+      "family": "USB B / aislamiento",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "ESPEJO",
+        "UNICO"
+      ],
+      "motivo": "Enlazador de perfil boot: determina segmentos, rangos y alineacion; cambios de disposicion requieren revisar el ELF.",
+      "source_hint": "ENTRY(_start)",
+      "consumo": "NADA_ESTATICO",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/usb_b/active20/monitor.inc",
+      "sha256": "25d8a92bc991e78415999994188d4f155884c178036138ecdf7a5516aefd8384",
+      "scope": "CPL3_en_arbol_kernel",
+      "family": "USB B / aislamiento",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO",
+        "SILENCIO"
+      ],
+      "motivo": "Cliente CPL3 en .tasks; su recibo es insumo de la decision supervisor. No posee PCI, MMIO, IRQ ni DMA. Decidir contagia coste.",
+      "source_hint": "Ring 3 only. One stack slice per AP inside the same trusted mailbox page.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "POLL"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/usb_b/boot.ld",
+      "sha256": "b89b4448e64ba2ceaec8336977b4e837264523598b842a7a340650da14867a01",
+      "scope": "enlace_perfil",
+      "family": "USB B / aislamiento",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "ESPEJO",
+        "UNICO"
+      ],
+      "motivo": "Enlazador de perfil boot: determina segmentos, rangos y alineacion; cambios de disposicion requieren revisar el ELF.",
+      "source_hint": "ENTRY(_start)",
+      "consumo": "NADA_ESTATICO",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/usb_b/members.inc",
+      "sha256": "41dc29845dee8800a718e131c996d6b8fc6e8feb4f4fc0931929287e2d90519d",
+      "scope": "supervisor_o_frontera",
+      "family": "USB B / aislamiento",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO",
+        "RELOJ"
+      ],
+      "motivo": "Valida grupo, rutas, retorno y retirada; sin permisos por identidad o ubicacion.",
+      "source_hint": "Entrada tras ACS. RBX ECAM RO, R13 RID, EDX indica defecto de ACS.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/usb_b/observe.inc",
+      "sha256": "da012c695d9dba3b37cf593bc08716d8c41fb0ff80635bb1367e2466925009a6",
+      "scope": "supervisor_o_frontera",
+      "family": "USB B / aislamiento",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO",
+        "RELOJ"
+      ],
+      "motivo": "Valida grupo, rutas, retorno y retirada; sin permisos por identidad o ubicacion.",
+      "source_hint": "07. R9/R10 son los del inventario. La ventana queda cerrada por defecto.",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/usb_b/prepare.inc",
+      "sha256": "1f8560619500cbf7eb53201c278fc9e0b964b82658afdb567aae2922b1573aef",
+      "scope": "supervisor_o_frontera",
+      "family": "USB B / aislamiento",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO",
+        "RELOJ"
+      ],
+      "motivo": "Valida grupo, rutas, retorno y retirada; sin permisos por identidad o ubicacion.",
+      "source_hint": "Sin pila, IF=DF=0. No se programa AMD-Vi. El resultado solo indica",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [
+        "POLL"
+      ],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/usb_b/route17.ld",
+      "sha256": "fe202a979e2dd61195479a0fafb0d08f0c210c321ac3e007ff7493d78358ba28",
+      "scope": "enlace_perfil",
+      "family": "USB B / aislamiento",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "ESPEJO",
+        "UNICO"
+      ],
+      "motivo": "Enlazador de perfil route17: determina segmentos, rangos y alineacion; cambios de disposicion requieren revisar el ELF.",
+      "source_hint": "ENTRY(_start)",
+      "consumo": "NADA_ESTATICO",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/usb_b/segment14.inc",
+      "sha256": "835f22df0021b898304caf2c3fa857813d53029322222634783cd1dea177fbc2",
+      "scope": "supervisor_o_frontera",
+      "family": "USB B / aislamiento",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO",
+        "RELOJ"
+      ],
+      "motivo": "Valida grupo, rutas, retorno y retirada; sin permisos por identidad o ubicacion.",
+      "source_hint": "Fase 8 tras preparar DTE privadas. Reutilizar filas solo al terminar",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    },
+    {
+      "path": "kernel/usb_b/state.inc",
+      "sha256": "05c71e07587c3336574ba2e401e4c72de053231fe308001304a284427035d238",
+      "scope": "supervisor_o_frontera",
+      "family": "USB B / aislamiento",
+      "carril": "ROJO",
+      "cuesta": "MAQUINA",
+      "riesgo": [
+        "AJENO",
+        "ESPEJO",
+        "RELOJ"
+      ],
+      "motivo": "Valida grupo, rutas, retorno y retirada; sin permisos por identidad o ubicacion.",
+      "source_hint": "Reserva privada. Los ocho segmentos cubren los indices de la captura,",
+      "consumo": "POR_ACREDITAR",
+      "execution_hints": [],
+      "cycles_per_op": null,
+      "frequency_per_second": null,
+      "unified": false,
+      "evidence_color": "POR_PERFIL",
+      "review": "classification_conservative_not_runtime_proof"
+    }
+  ]
+}
