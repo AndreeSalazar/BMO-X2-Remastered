@@ -1,0 +1,133 @@
+{
+  "grupos": [
+    {
+      "prefijo": "OFICIAL",
+      "nombre": "01 METAL / Evidencia fisica"
+    },
+    {
+      "prefijo": "LABORATORIO",
+      "nombre": "02 Laboratorio / Direccion"
+    },
+    {
+      "prefijo": "LABORATORIO/GESTION",
+      "nombre": "00 Gestion / Jerarquia"
+    },
+    {
+      "prefijo": "LABORATORIO/QEMU",
+      "nombre": "02.00 Taller / Candidatos"
+    },
+    {
+      "prefijo": "LABORATORIO/QEMU/kernel",
+      "nombre": "02.01 Ring 0 / CORE"
+    },
+    {
+      "prefijo": "LABORATORIO/QEMU/kernel/cpu",
+      "nombre": "02.01.01 MASTER / CPU"
+    },
+    {
+      "prefijo": "LABORATORIO/QEMU/kernel/memory",
+      "nombre": "02.01.02 Memoria"
+    },
+    {
+      "prefijo": "LABORATORIO/QEMU/kernel/boot",
+      "nombre": "02.01.03 Arranque"
+    },
+    {
+      "prefijo": "LABORATORIO/QEMU/kernel/input",
+      "nombre": "02.01.04 Entrada y USB"
+    },
+    {
+      "prefijo": "LABORATORIO/QEMU/kernel/usb_b",
+      "nombre": "02.01.04 Entrada y USB"
+    },
+    {
+      "prefijo": "LABORATORIO/QEMU/ring3",
+      "nombre": "02.02 Ring 3 / Clientes"
+    },
+    {
+      "prefijo": "LABORATORIO/QEMU/ring3/desktop",
+      "nombre": "02.02.01 Escritorio"
+    },
+    {
+      "prefijo": "LABORATORIO/QEMU/ring3/desktop/grafito",
+      "nombre": "02.02.01.01 Grafito / Iconos"
+    },
+    {
+      "prefijo": "LABORATORIO/QEMU/ring3/desktop/terminal",
+      "nombre": "02.02.01.02 Terminal"
+    },
+    {
+      "prefijo": "LABORATORIO/QEMU/ring3/desktop/cabina",
+      "nombre": "02.02.01.03 Cabina"
+    },
+    {
+      "prefijo": "LABORATORIO/QEMU/ring3/desktop/render",
+      "nombre": "02.02.01.04 Render"
+    },
+    {
+      "prefijo": "LABORATORIO/QEMU/ring3/audio",
+      "nombre": "02.02.02 Audio"
+    },
+    {
+      "prefijo": "LABORATORIO/QEMU/ring3/network",
+      "nombre": "02.02.03 Red / Transporte"
+    },
+    {
+      "prefijo": "LABORATORIO/QEMU/ring3/drivers",
+      "nombre": "02.02.04 Drivers"
+    },
+    {
+      "prefijo": "LABORATORIO/QEMU/ring3/input",
+      "nombre": "02.02.05 Entrada"
+    },
+    {
+      "prefijo": "LABORATORIO/QEMU/ring3/services",
+      "nombre": "02.02.06 Servicios / IPC"
+    },
+    {
+      "prefijo": "LABORATORIO/QEMU/REDZ",
+      "nombre": "02.03 REDZ / Politica"
+    },
+    {
+      "prefijo": "LABORATORIO/QEMU/REDZ/control",
+      "nombre": "02.03.01 Control y visita"
+    },
+    {
+      "prefijo": "LABORATORIO/QEMU/REDZ/navigation",
+      "nombre": "02.03.01 Control y visita"
+    },
+    {
+      "prefijo": "LABORATORIO/QEMU/REDZ/http",
+      "nombre": "02.03.02 HTTP"
+    },
+    {
+      "prefijo": "LABORATORIO/QEMU/tools",
+      "nombre": "02.04 HOST / Pruebas"
+    },
+    {
+      "prefijo": "LABORATORIO/QEMU/tools/host",
+      "nombre": "02.04.01 Compilador HOST"
+    },
+    {
+      "prefijo": "LABORATORIO/QEMU/Doc",
+      "nombre": "02.05 Documentacion"
+    },
+    {
+      "prefijo": "LABORATORIO/QEMU/Reports",
+      "nombre": "02.06 Evidencia QEMU e historica"
+    },
+    {
+      "prefijo": "LABORATORIO/QEMU/SQGrafo",
+      "nombre": "02.07 SUPER GRAFO / Auditoria"
+    },
+    {
+      "prefijo": "LABORATORIO/QEMU/Sistema",
+      "nombre": "02.08 Entradas de sistema"
+    },
+    {
+      "prefijo": "LABORATORIO/QEMU/Actualizaciones",
+      "nombre": "02.09 Preparacion de versiones"
+    }
+  ],
+  "limite": 40
+}

@@ -4,6 +4,7 @@ El taller completo reside en [QEMU](QEMU/README.md). Se mantienen kernel,
 ring3, REDZ, tools, Doc, Reports, SQGrafo, Sistema, Actualizaciones,
 third_party y build en una sola raiz de trabajo.
 
+- [Gestion inteligente de carpetas](GESTION/README.md).
 - [Candidato unified](QEMU/CANDIDATO_UNIFIED.md).
 - [Otros candidatos](QEMU/CANDIDATOS.md).
 - [OFICIAL METAL](../OFICIAL/README.md), separado y de solo evidencia fisica.

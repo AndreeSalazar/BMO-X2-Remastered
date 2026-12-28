@@ -17,6 +17,12 @@ No existen kernel/ ni ring3/ en la raiz. Los fuentes del laboratorio se
 mantienen juntos para conservar sus dependencias. OFICIAL conserva las
 revisiones exactas probadas, no una mezcla de sondas.
 
+## Gestion de carpetas
+
+[LABORATORIO/GESTION](LABORATORIO/GESTION/README.md) contiene la jerarquia
+virtual de SUPER GRAFO. Ejecutar `.\BMO.ps1 gestion` para ver los grupos
+y cruces, o `.\BMO.ps1 gestion --personalizar` para cargar el perfil local.
+
 ## Verificar desde la raiz
 
 - `python -B -m OFICIAL.verify --export`: cotejar las fuentes METAL.
