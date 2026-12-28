@@ -68,3 +68,38 @@ los bancos independientes.
 
 No cambiar ni borrar imágenes previamente admitidas. No probar discos, PCI
 o dispositivos físicos durante este ciclo.
+
+
+## Resultado de la campaña del 28 de diciembre de 2026
+
+[Recibo maestro reproducible](../../Reports/Mantenimiento/ring0-qemu-nsjbo65c/campaign.json).
+Los doce bancos registrados cubren **198 casos, cinco rechazos adicionales y
+dos capturas de unified** (203 casos en los bancos admitidos, sin contar
+reintentos fallidos ni capturas como casos). Los ocho carriles tienen bancos
+QEMU aprobados en sus perfiles respectivos. Esto todavía **no** congela Ring 0.
+
+El primer intento de unified encontró una contradicción del verificador HOST
+en no-IVRS: se retiraba el AMD-Vi y aun así se exigía una traza de ese aparato.
+El invitado respondió KA! y la traza estaba vacía. La corrección preservó el
+criterio estricto de reinicio AMD-Vi para los demás casos; en no-IVRS exige
+inventario QMP independiente (IOMMU ausente, USB presente), denegación KA!
+y traza vacía. [Recibo](../../Reports/Mantenimiento/no-ivrs-control-20261228.json).
+16 pruebas HOST y la nueva ejecución de los 73 casos de unified pasaron, con
+dos capturas y el mismo ELF sellado.
+
+El banco nuevo cold02 produjo KZ, KZ y, en su primera corrida, KC! antes de
+ejercer el control negativo. El [fallo de reloj](../../Reports/Mantenimiento/cold02-failed-clock-20261228.json)
+registra cero escrituras de dominio AMD-Vi y conserva su log. No se deduce qué
+predicado exacto de calibración falló ni se rebajan las condiciones del reloj.
+La segunda corrida completa produjo KZ, KZ y K!: mismo ELF usb16, 12 vCPU,
+dos arranques fríos y rechazo de acuse previo, cero permisos finales.
+[Recibo](../../Reports/Mantenimiento/ring0-qemu-nsjbo65c/cold02.json).
+No prueba un epoch persistente de handles entre reinicios ni estabilidad física
+o ausencia de fallos intermitentes.
+
+**Siguiente fase**, solo tras autorización del autor para hacer pruebas físicas:
+SONDA20 primero; CPU/SMT; inventario/aislamiento PCI; RID/DTE; DMA; drenaje y
+retirada; IRQ/WAIT; cierre del mismo ELF integrado. Conservar los seis
+bloqueos METAL hasta sus propios recibos. No sumar resultados de ELF distintos
+para declarar un único candidato integrado. Todos los bytes del kernel y
+la primera edición de la Ley permanecieron intactos durante esta campaña.

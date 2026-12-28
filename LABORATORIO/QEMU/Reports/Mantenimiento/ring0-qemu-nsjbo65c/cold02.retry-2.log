@@ -1,0 +1,17 @@
+C:\Users\Salazar\Documents\BMO-X2 Remastered\LABORATORIO\QEMU\build\host\cold02-y_x08ayg
+retire
+C:\Program Files\qemu\qemu-system-x86_64.exe: warning: This family of AMD CPU doesn't support hyperthreading(2). Please configure -smp options properly or try enabling topoext feature.
+activo K
+sin teclado K
+cold_a KZ
+retire
+C:\Program Files\qemu\qemu-system-x86_64.exe: warning: This family of AMD CPU doesn't support hyperthreading(2). Please configure -smp options properly or try enabling topoext feature.
+activo K
+sin teclado K
+cold_b KZ
+stale_ack
+C:\Program Files\qemu\qemu-system-x86_64.exe: warning: This family of AMD CPU doesn't support hyperthreading(2). Please configure -smp options properly or try enabling topoext feature.
+activo K
+sin teclado K
+stale_ack K!
+GREEN Q35 dos arranques frios y rechazo de acuse previo; mismo ELF, 12 CPU.

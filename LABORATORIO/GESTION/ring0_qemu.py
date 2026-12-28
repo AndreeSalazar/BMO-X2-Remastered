@@ -91,7 +91,7 @@ def validate(name, row, past):
         cold.verify(row["cases"])
         require(row["cases"]["cold_a"] == cold.summarize(past["cases"]["retire"])
                 and row["cases"]["stale_ack"] == cold.summarize(past["cases"]["stale_ack"]), "resultado frio")
-        return dict(profile="usb16", image=identity(row), cases=3, denied=1, controls=0)
+        return dict(profile="usb16", image=identity(row), cases=3, denied=0, negative_cases=1, controls=0)
     for field in ("cases", "denied"):
         require(keys(row, field) == keys(past, field), "casos incompletos: " + field)
     require(identity(row) == identity(past), "ELF base distinto")

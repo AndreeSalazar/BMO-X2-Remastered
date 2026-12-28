@@ -157,11 +157,25 @@
       "origin": "coordinator_fresh_run",
       "log": "gsi18.log",
       "log_sha256": "68edf2b3bcc54a4ff065d5df2dd345e074b3e6cd2b36d15017458511d229d956"
+    },
+    "cold02": {
+      "profile": "usb16",
+      "image": "62484e0536a3c5eecccae67d4e472187d36678640adf9460cf802f54f38ee696",
+      "cases": 3,
+      "denied": 0,
+      "controls": 0,
+      "report": "cold02.json",
+      "sha256": "d40dc1eb16bdc3effd443c68af479b4fc4a6e6111da5d4f380082ebbfdf574d1",
+      "reference": "usb16.json",
+      "reference_sha256": "5838e0ee39c86d0e59340f0d8b5467b3d08066b3407165b6d6bdb4dcfd6ccbf6",
+      "source": "cold02-y_x08ayg",
+      "origin": "coordinator_fresh_run",
+      "log": "cold02.retry-2.log",
+      "log_sha256": "54edb1c138f4e1757612755e7d6147b994bd597c9a27ad16674894fe724fd9eb",
+      "negative_cases": 1
     }
   },
-  "failures": {
-    "cold02": "banco no aprobado: cold02"
-  },
+  "failures": {},
   "lanes": [
     {
       "lane": "sonda20",
@@ -241,7 +255,7 @@
         "usb16",
         "cold02"
       ],
-      "qemu_candidate": "pending",
+      "qemu_candidate": "verified_in_separate_profiles",
       "metal": "not_tested"
     }
   ],

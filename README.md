@@ -26,7 +26,7 @@ Proyecto independiente x86-64 de Eddi Andreé Salazar Matos, con AMD Ryzen 5 560
 
 [Reglas del orquestador](LABORATORIO/QEMU/Doc/REGLAS.md) · [Ring 0](LABORATORIO/QEMU/Doc/Rule-RING0.md) · [Ring 3](LABORATORIO/QEMU/Doc/Rule-RING3.md) · [Guardianes](LABORATORIO/QEMU/Doc/GUARDIANES.md) · [ABI](LABORATORIO/QEMU/Doc/ABI.md) · [MASTER y GPU](LABORATORIO/QEMU/Doc/CPU/CPU-GPU.md)
 
-**Método Ring 0 vigente:** [QEMU primero, METAL por candidato](LABORATORIO/QEMU/Doc/Mantenimiento/RING0-QEMU-PRIMERO.md). Los ocho carriles se verifican por separado en laboratorio; los seis bloqueos físicos conservan su estado.
+**Método Ring 0 vigente:** [QEMU primero, METAL por candidato](LABORATORIO/QEMU/Doc/Mantenimiento/RING0-QEMU-PRIMERO.md). Campaña del 28 de diciembre: 8/8 carriles con bancos QEMU aprobados en perfiles separados, 203 casos y dos capturas; los seis bloqueos físicos conservan su estado.
 
 ### Leyes heredadas del BMO-X original
 
