@@ -58,13 +58,13 @@ mantiene una referencia a la pagina del trabajador al cruzar IPC.
 - Cache entre 0x402cc0 y 0x402d80, fin de scanline exactamente en 0x402cc0.
   El verificador mide la pila y exige al menos 32 B de distancia.
   Se corrigio una colision cache/pila antes de aprobar el banco.
-- Lector 6944/7168 B, pila 568 B, margen cache/pila 64 B.
+- Lector 7116/7168 B, pila 584 B, margen cache/pila 48 B.
   No se amplio Ring 0, ni se activo DMA, ni se uso DRM/KMS/Vulkan.
 
     python -B -m tools.desktop.grafito_windows
 
-Evidencia: Reports/grafito-windows.json y diez capturas reales y detalle ampliado sin interpolacion.
-El shell 0.1.8 conserva los ajustes de 0.1.5; integrar las ventanas
+Evidencia: Reports/grafito-windows.json y catorce capturas reales y detalle ampliado sin interpolacion.
+El shell 0.1.9 conserva los ajustes de 0.1.5; integrar las ventanas
 con su dock, espacios y configuraciones es el siguiente trabajo.
 
 ## Puntero y movimiento (0.1.8)
@@ -79,7 +79,7 @@ efecto, con solo 33 filas por cuadro; no hay bucle activo ni animacion
 permanente. Movimiento cancela el halo saliente; F8 desactiva el efecto.
 Se comprobo la ausencia de nuevos cuadros durante 200 ms en reposo,
 con y sin movimiento reducido. El perfil shell esta practicamente al
-limite (36 B libres); la animacion temporizada se valida solo en el banco.
+limite (28 B libres); la animacion temporizada se valida solo en el banco.
 
 Referencias: [Apple Pointing devices](https://developer.apple.com/design/human-interface-guidelines/pointing-devices),
 [Apple Motion](https://developer.apple.com/design/human-interface-guidelines/motion) y
@@ -91,6 +91,26 @@ real, y el halo con cobertura parcial. Durante arrastre el cursor cambia
 a cuatro direcciones con el mismo punto de seleccion; al soltar vuelve
 a la flecha.
 
+## Transicion de ventanas (0.1.9)
+
+- Amarillo minimiza; coral cierra. F5 minimiza el cliente enfocado.
+- El dock Cliente A/B abre o recupera la ventana existente. Un punto
+  amarillo indica cliente minimizado. No se destruye ni recrea el handle.
+- Dos fases acotadas desplazan una miniatura escalada de la superficie
+  RGB24 realmente recibida desde/hacia el dock; no un cuadro inventado.
+  No es el efecto Genie de macOS ni una animacion a 60 Hz.
+- La miniatura usa la misma rutina que el mosaico normal. Un clic no
+  espera a la animacion: completa la transicion y se procesa el input.
+  La superficie minimizada no recibe eventos. F8 elimina la transicion.
+- Prueba: clic en amarillo de B, comprobar dos fases, contenido y
+  generacion, clic en su antiguo espacio sin actualizar B, recuperacion
+  por dock, mismo handle y secuencia, mismos pixeles. F8 prueba ademas
+  minimizar y restaurar sin fases. Persisten los rechazos y recuperacion
+  de fallos del banco anterior.
+
+Movimiento sobre BMO sin animacion permanente; implementacion usando
+los vencimientos de WAIT existentes. No se modifica Ring 0.
+
 ## Evidencia del shell
 
 ```powershell
@@ -100,7 +120,7 @@ python -B -m tools.desktop.grafito_shell
 Dos enlaces identicos, verificador de binario y cotejo de supervisor RX
 contra apps-baseline (solo inmediato del limite de cliente puede variar).
 CPL3 en banco Q35 aislado, sin NIC; RAM/pilas de perfil existentes.
-Lector 7132 de 7168 bytes, pila 360 bytes. No instalacion ni cambio de CORE.
+Lector 7140 de 7168 bytes, pila 360 bytes. No instalacion ni cambio de CORE.
 Capturas reales en Reports/grafito-bmo-*.png y recibos/hashes en
 Reports/grafito-bmo-shell.json. Resolucion 800x600; no fingir 1080p.
 

@@ -20,6 +20,8 @@ version visual con hardware, composicion acelerada ni metal.
 
 | 0.1.8 | Poligono propio sobremuestreado, cobertura parcial de borde y halo; cursor de cuatro direcciones durante arrastre | QEMU: shell 7132 B, ventanas 6944 B; clic, arrastre y pixel interpolado, sin modificar Ring 0 |
 
+| 0.1.9 | Minimizar/recuperar desde un dock funcional, miniatura de superficie real en dos fases y boton amarillo; F8 sin efecto | QEMU, 7116/7168 B, misma generacion/estado; clic en espacio oculto sin entrega |
+
 Referencias oficiales: [Diseno para macOS](https://developer.apple.com/design/human-interface-guidelines/designing-for-macos),
 [Materiales](https://developer.apple.com/design/human-interface-guidelines/materials),
 [Escritorio, barra y Dock](https://support.apple.com/guide/mac-help/desktop-menu-bar-and-dock-mchlws12345m2/mac).

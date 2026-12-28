@@ -146,11 +146,19 @@ impl Canvas<'_> {
     // Rows encode a 14x20 arrow including the diagonal stem.
     #[inline(never)]
     pub(crate) fn pointer(&mut self, x: i32, y: i32, active: bool) {
-        let Some(&mut_bits) = cursor::ROWS.get((self.y - y) as usize) else {
+        let Some(&bits) = cursor::ROWS.get((self.y - y) as usize) else {
             return;
         };
-        let mut bits = mut_bits;
-        let rim = if active { CYAN } else { INK };
+        self.sprite(x, bits, if active { CYAN } else { INK });
+    }
+    #[allow(dead_code)]
+    pub(crate) fn move_pointer(&mut self, x: i32, y: i32) {
+        if let Some(&bits) = cursor::MOVE_ROWS.get((self.y - y + 7) as usize) {
+            self.sprite(x - 7, bits, CYAN);
+        }
+    }
+    #[inline(never)]
+    fn sprite(&mut self, x: i32, mut bits: u32, rim: u32) {
         let mut xx = x;
         while bits != 0 {
             let shade = bits & 3;

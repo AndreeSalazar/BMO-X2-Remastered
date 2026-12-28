@@ -26,6 +26,7 @@ fn note(i: usize, v: u64) {
     unsafe { (0x402000 as *mut u64).add(i).write_volatile(v) }
 }
 
+#[inline(never)]
 fn refresh(i: usize, w: &mut Window) -> u64 {
     let command = if w.seq == 0 { 1 } else { 2 };
     let Reply(status, seq) = request(w.token, 1, command, 1);
@@ -49,11 +50,33 @@ fn refresh(i: usize, w: &mut Window) -> u64 {
     0
 }
 
+#[inline(never)]
+fn remove(m: &mut Manager, i: usize) {
+    m.closed(i);
+    unsafe {
+        let Some(p) = (*CACHE).get_mut(i) else { stop() };
+        p.fill([0; 3]);
+    }
+}
+
+#[inline(never)]
+fn refresh_window(m: &mut Manager, i: usize) {
+    let Some(w) = m.windows.get_mut(i) else {
+        stop()
+    };
+    m.error = refresh(i, w);
+    if m.error != 0 {
+        let _ = request(w.token, 2, 0, 1);
+        remove(m, i);
+    }
+}
+#[inline(never)]
 fn action(m: &mut Manager, a: Action, rx: u64) -> bool {
     match a {
         Action::None => return false,
-        Action::Paint => {}
-        Action::Open(i) => {
+        Action::Paint | Action::Layout => {}
+        Action::Open(slot) => {
+            let i = usize::from(slot);
             m.focus = i;
             let Some(w) = m.windows.get_mut(i) else {
                 stop()
@@ -71,74 +94,70 @@ fn action(m: &mut Manager, a: Action, rx: u64) -> bool {
                     expect(request(w.previous, 1, 1, 1), -2);
                 }
                 w.token = id;
-                m.error = refresh(i, w);
-                if m.error != 0 {
-                    let _ = request(w.token, 2, 0, 1);
-                    m.closed(i);
-                }
+                w.minimized = false;
+                refresh_window(m, i);
+            } else if w.minimized {
+                w.minimized = false;
+                m.motion = if m.reduced { 0 } else { 6 + i as u8 };
             }
         }
-        Action::Update(i) => {
+        Action::Update(slot) => {
+            let i = usize::from(slot);
             let Some(w) = m.windows.get_mut(i) else {
                 stop()
             };
             if w.seq < 255 {
-                m.error = refresh(i, w);
-                if m.error != 0 {
-                    let _ = request(w.token, 2, 0, 1);
-                    m.closed(i);
-                }
+                refresh_window(m, i);
             }
         }
         // Test-only admission: deliberate invalid command to one worker.
-        Action::TestFault(i) => {
+        Action::TestFault(slot) => {
+            let i = usize::from(slot);
             let Some(w) = m.windows.get(i) else { stop() };
             let id = w.token;
             expect(request(id, 1, 0xffff, 1), -6);
             expect(request(id, 1, 2, 1), -2);
-            m.closed(i);
+            remove(m, i);
             m.error = 0x406;
-            unsafe {
-                let Some(p) = (*CACHE).get_mut(i) else { stop() };
-                p.fill([0; 3]);
-            }
         }
-        Action::Close(i) => {
+        Action::Close(slot) => {
+            let i = usize::from(slot);
             let Some(w) = m.windows.get(i) else { stop() };
             let old = w.token;
             expect(request(old, 2, 0, 1), 0);
             expect(request(old, 1, 2, 1), -2);
-            m.closed(i);
-            unsafe {
-                let Some(p) = (*CACHE).get_mut(i) else { stop() };
-                p.fill([0; 3]);
-            }
+            remove(m, i);
         }
     }
     true
 }
 
+#[inline(never)]
+fn tile(c: &mut Canvas<'_>, pixels: &[[u8; 3]; 32], x: i32, y: i32, unit: i32) {
+    let yy = c.y - y;
+    if yy >= 0 && yy < unit * 8 {
+        let row = (yy / (unit * 2)) as usize * 8;
+        for col in 0..8 {
+            let color = pixels
+                .get(row + col)
+                .map(|&[b, g, r]| u32::from_le_bytes([b, g, r, 0]))
+                .unwrap_or(BG);
+            let xx = x + col as i32 * unit;
+            c.span(xx, xx + unit, color);
+        }
+    }
+}
+#[inline(never)]
 fn paint(c: &mut Canvas<'_>, m: &Manager, pixels: &[[[u8; 3]; 32]; 2]) {
     c.background();
     c.rect(0, 0, 800, 48, CHROME);
     c.rect(0, 47, 800, 1, RIM);
     c.diamond(25, 23, 10, CYAN);
     c.word(0, 46, 16, CHROME, INK);
-    c.word(1, 136, 16, CHROME, MUTED);
     c.word(2, 305, 16, CHROME, MUTED);
-    for i in 0..2 {
+    for (i, w) in m.windows.iter().enumerate() {
         let x = 500 + i as i32 * 140;
-        c.capsule(
-            x,
-            8,
-            132,
-            32,
-            if m.windows.get(i).is_some_and(|w| w.token != 0) {
-                CARD
-            } else {
-                CHROME
-            },
-        );
+        c.capsule(x, 8, 132, 32, if w.token != 0 { CARD } else { CHROME });
         c.word(3 + i, x + 20, 16, CHROME, INK);
     }
     for i in [1 - m.focus, m.focus] {
@@ -146,6 +165,24 @@ fn paint(c: &mut Canvas<'_>, m: &Manager, pixels: &[[[u8; 3]; 32]; 2]) {
         if w.token == 0 {
             continue;
         }
+        let Some(pixel_tile) = pixels.get(i) else {
+            continue;
+        };
+        if m.motion >= 2 && usize::from(m.motion & 1) == i {
+            let small = (4..8).contains(&m.motion);
+            let shift = if small { 2 } else { 1 };
+            let tx = 200 + i as i32 * 150;
+            let x = tx + ((w.x - tx) >> shift);
+            let y = 536 + ((w.y - 536) >> shift);
+            c.capsule(x, y, W >> shift, H >> shift, CHROME);
+            let (dx, dy, unit) = if small { (22, 14, 4) } else { (41, 25, 9) };
+            tile(c, pixel_tile, x + dx, y + dy, unit);
+            continue;
+        }
+        if w.minimized {
+            continue;
+        }
+
         let (x, y) = (w.x, w.y);
         let active = i == m.focus;
         c.rounded(x - 5, y - 2, W + 10, H + 10, BG);
@@ -153,24 +190,18 @@ fn paint(c: &mut Canvas<'_>, m: &Manager, pixels: &[[[u8; 3]; 32]; 2]) {
         c.rounded(x + 1, y + 1, W - 2, H - 2, CHROME);
         c.rect(x + 1, y + 42, W - 2, 1, RIM);
         c.rounded(x + 16, y + 15, 14, 14, CLOSE);
+        c.rounded(x + 43, y + 15, 14, 14, 0xe6b978);
         c.word(5 + i, x + 116, y + 15, CHROME, INK);
-        let yy = c.y - y - 55;
-        if (0..152).contains(&yy) {
-            for col in 0..8 {
-                let color = pixels
-                    .get(i)
-                    .and_then(|p| p.get((yy / 38) as usize * 8 + col))
-                    .map(|&[b, g, r]| u32::from_le_bytes([b, g, r, 0]))
-                    .unwrap_or(BG);
-                let j = x + 79 + col as i32 * 19;
-                c.span(j, j + 19, color);
-            }
-        }
-        c.word(7, x + 100, y + 217, CHROME, MUTED);
+        tile(c, pixel_tile, x + 79, y + 55, 19);
     }
     c.capsule(164, 536, 472, 42, CHROME);
-    c.word(8, 184, 549, CHROME, INK);
-    c.word(9, 335, 549, CHROME, MUTED);
+    for (i, w) in m.windows.iter().enumerate() {
+        let x = 184 + i as i32 * 150;
+        c.word(5 + i, x, 549, CHROME, INK);
+        if w.minimized {
+            c.rect(x + 86, 553, 5, 5, 0xe6b978);
+        }
+    }
     c.word(if m.reduced { 11 } else { 10 }, 465, 549, CHROME, MUTED);
     pointer_fx(c, m);
 }
@@ -179,21 +210,7 @@ fn paint(c: &mut Canvas<'_>, m: &Manager, pixels: &[[[u8; 3]; 32]; 2]) {
 fn pointer_fx(c: &mut Canvas<'_>, m: &Manager) {
     // Drag pointer uses the same hotspot as normal selection.
     if m.dragging() {
-        let a = (c.y - m.y).abs();
-        if a <= 8 {
-            c.span(m.x - 1, m.x + 2, CYAN);
-            if a >= 5 {
-                let k = 8 - a;
-                c.span(m.x - k, m.x + k + 1, CYAN);
-            }
-            if a <= 1 {
-                c.span(m.x - 8, m.x + 9, CYAN);
-            }
-            if a <= 3 {
-                c.span(m.x - 8 + a, m.x - 4, CYAN);
-                c.span(m.x + 5, m.x + 9 - a, CYAN);
-            }
-        }
+        c.move_pointer(m.x, m.y);
         return;
     }
     // A coverage-weighted ring, independent of the pointer coordinate.
@@ -230,10 +247,17 @@ fn repaint(m: &Manager, rx: u64, lo: i32, hi: i32) {
     }
     note(4, (hi - lo) as u64);
 }
+#[inline(never)]
 fn stamp(m: &Manager, frame: u64) {
     note(
         2,
-        (frame << 32) | u64::from(m.pulse) << 8 | u64::from(m.reduced) << 16 | m.focus as u64,
+        (frame << 32)
+            | u64::from(m.pulse) << 8
+            | u64::from(m.reduced) << 16
+            | u64::from(m.windows[0].minimized) << 17
+            | u64::from(m.windows[1].minimized) << 18
+            | u64::from(m.motion) << 24
+            | m.focus as u64,
     );
 }
 
@@ -284,6 +308,7 @@ pub extern "C" fn start(reply: u64, cmd: u64) -> ! {
             Reply(0, word) => {
                 let old = (m.x, m.y);
                 let old_focus = m.focus;
+                let old_motion = m.motion;
                 let old_windows = [
                     (m.windows[0].x, m.windows[0].y),
                     (m.windows[1].x, m.windows[1].y),
@@ -304,7 +329,10 @@ pub extern "C" fn start(reply: u64, cmd: u64) -> ! {
                         hi = hi.min(600);
                     }
                     if word == 0x20000
-                        || (word == 0x20100 && a == Action::Paint && m.focus == old_focus)
+                        || (word == 0x20100
+                            && a == Action::Paint
+                            && m.focus == old_focus
+                            && m.motion == old_motion)
                     {
                         lo = (m.y - 13).max(0);
                         hi = (m.y + 20).min(600);
@@ -323,9 +351,20 @@ pub extern "C" fn start(reply: u64, cmd: u64) -> ! {
                 count += 1;
                 note(0, count);
             }
-            Reply(-5, 0) if m.pulse >= 2 => {
-                m.pulse = if m.pulse == 2 { 3 } else { 0 };
-                repaint(&m, rx, (m.y - 13).max(0), (m.y + 20).min(600));
+            Reply(-5, 0) if m.pulse >= 2 || m.motion != 0 => {
+                let (mut lo, mut hi) = ((m.y - 13).max(0), (m.y + 20).min(600));
+                if m.pulse >= 2 {
+                    m.pulse = if m.pulse == 2 { 3 } else { 0 };
+                }
+                if m.motion != 0 {
+                    let Some(w) = m.windows.get(usize::from(m.motion & 1)) else {
+                        stop()
+                    };
+                    lo = lo.min(w.y - 4);
+                    hi = hi.max(578);
+                    m.motion = if m.motion & 2 != 0 { m.motion + 2 } else { 0 };
+                }
+                repaint(&m, rx, lo, hi);
                 frame += 1;
                 stamp(&m, frame);
             }
