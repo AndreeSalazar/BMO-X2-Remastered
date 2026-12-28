@@ -22,6 +22,55 @@ especificidad. Un archivo se cuenta una sola vez. Entrar al grupo no
 cambia la ruta de un archivo ni su identidad. Los documentos del
 laboratorio mantienen sus enlaces y las fuentes selladas sus hashes.
 
+## Vista real de Explorer (Windows)
+
+    .\BMO.ps1 gestion --explorer
+
+Abre el acceso `BMO - EXPLORER` que queda en la raiz de BMO. El
+arbol local se genera en EXPLORER, desde el mismo perfil de SUPER GRAFO.
+
+    EXPLORER/
+      00 Gestion - Jerarquia/
+      01 METAL - Evidencia fisica/
+      02 Laboratorio - Direccion/
+        00 Taller - Candidatos/
+        01 Ring 0 - CORE/
+          01 MASTER - CPU/
+          02 Memoria/
+          03 Arranque/
+          04 Entrada y USB/
+        02 Ring 3 - Clientes/
+          01 Escritorio/
+            01 Grafito - Iconos/
+            02 Terminal/
+            03 Cabina/
+            04 Render/
+          02 Audio/
+          03 Red - Transporte/
+        03 REDZ - Politica/
+        04 HOST - Pruebas/
+        05 Documentacion/
+        06 Evidencia QEMU e historica/
+        07 SUPER GRAFO - Auditoria/
+        08 Entradas de sistema/
+        09 Preparacion de versiones/
+
+Cada carpeta contiene accesos directos Windows (.lnk) a los destinos
+originales. No son junctions ni symlinks, ni copias del codigo.
+El arbol y el acceso raiz son generados localmente e ignorados por Git:
+al clonar BMO se ejecuta el comando de nuevo. Build y ZIP se enlazan
+solo si existen. No se ejecuta el destino cuando se genera el acceso.
+
+La simulacion `explorer.ps1 -PlanOnly` no escribe. Generar dos veces
+el mismo perfil conserva las fechas y no reescribe accesos existentes.
+Si existe un acceso diferente o un enlace de sistema, se detiene sin
+reemplazarlo. Si cambia el perfil, una advertencia conserva el inventario
+anterior para revisar accesos obsoletos; no borra archivos del usuario.
+
+Prueba del 28 de diciembre: 30 grupos y 39 accesos reales verificados.
+Segunda ejecucion: 0 nuevos, 39 intactos. Fixture aislado: 36 accesos,
+simulacion sin escrituras y colision denegada sin sobrescribir.
+
 ## Uso
 
 Desde la raiz de BMO:

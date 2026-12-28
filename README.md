@@ -22,6 +22,8 @@ revisiones exactas probadas, no una mezcla de sondas.
 [LABORATORIO/GESTION](LABORATORIO/GESTION/README.md) contiene la jerarquia
 virtual de SUPER GRAFO. Ejecutar `.\BMO.ps1 gestion` para ver los grupos
 y cruces, o `.\BMO.ps1 gestion --personalizar` para cargar el perfil local.
+Para Explorer ejecutar `.\BMO.ps1 gestion --explorer` y abrir el acceso
+local BMO - EXPLORER en la raiz. Las fuentes conservan sus rutas.
 
 ## Verificar desde la raiz
 
