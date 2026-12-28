@@ -196,7 +196,8 @@ def build(folder, archive,audio=0,audio_gain=100,audio_limit=False,paired=False,
     if audio:
         clock_obj=obj/"audio_ring3.o"
         run("cargo","rustc","--offline","--locked","--release","--lib",
-            "--manifest-path",ROOT/"ring3/Cargo.toml","--target-dir",obj/"cargo-target",
+            "--manifest-path",ROOT/"ring3/Cargo.toml","--target-dir",ROOT/"build/cache/cargo-doom-audio-guest",
+            "--config","build.incremental=false",
             "-p","bmo-ring3-audio","--features","doom-ffi","--target","x86_64-unknown-none",
             "--","-Dwarnings","-Cpanic=abort","-Copt-level=2","-Cno-redzone=yes",
             "-Crelocation-model=static",f"--emit=obj={clock_obj.resolve()}")

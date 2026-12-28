@@ -100,3 +100,7 @@ valido, los citados en el repositorio y los tres ultimos de cada familia,
 ademas de los tres ultimos con informe. Comprueba el SHA-256 de la imagen
 conservada antes de ofrecer sus intermediarios. Agregar `-Apply` solo con
 los bancos detenidos. No borra directorios en este modo.
+
+Para reiniciar las salidas compiladas sin borrar las fuentes ni dependencias
+offline, usar los bancos de mantenimiento descritos en
+[gestion de build](../Doc/Mantenimiento/README.md#reinicio-profundo-de-build-sin-perder-fuentes).

@@ -1,0 +1,62 @@
+{
+  "state": "host",
+  "revision": "17fa36f838f56025243324fe4015a54f84c27c2e",
+  "cutoff_utc": "2026-12-27T22:21:15.3709096Z",
+  "eligible_runs": 1364,
+  "kept_runs": 179,
+  "removed_files": 41081,
+  "removed_bytes": 14141123682,
+  "removed_items": 34680,
+  "verified_absent_before_rebuild": 34680,
+  "source_files_deleted": 0,
+  "report_files_deleted": 0,
+  "build_after": {
+    "files": 101414,
+    "bytes": 10767861435,
+    "host": {
+      "files": 101023,
+      "bytes": 10723951901
+    },
+    "cache": {
+      "files": 44,
+      "bytes": 4237665
+    },
+    "skipped": 0
+  },
+  "rebuild": {
+    "doom": [
+      {
+        "hash": "16bba8469fd62043c46f292f6c383b7333b32edae252d7df716ceac31fe7830e",
+        "object_bytes": 1170640,
+        "units": 95
+      },
+      {
+        "hash": "16bba8469fd62043c46f292f6c383b7333b32edae252d7df716ceac31fe7830e",
+        "object_bytes": 1170640,
+        "units": 95
+      }
+    ],
+    "host_audio_contract_runs": 2,
+    "cache_paths": [
+      "build/cache/cargo-audio-host",
+      "build/cache/cargo-doom-audio-guest"
+    ],
+    "ephemeral_run_clean": true
+  },
+  "closure": {
+    "state": "qemu",
+    "recorded_cases_verified": 73,
+    "actual_qemu_boot": false,
+    "document_review": "maintenance-closure-doc-20261228.json",
+    "frozen": false
+  },
+  "tests": 35,
+  "firmware_duplicates": {
+    "removed_files": 2131,
+    "removed_bytes": 3011141632,
+    "verified_absent": 2131,
+    "canonical_sources_verified": 2
+  },
+  "total_removed_files": 43212,
+  "total_removed_bytes": 17152265314
+}

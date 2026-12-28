@@ -44,3 +44,33 @@ original; no reescribir evidencia historica para simular un nuevo ensayo.
 Auditar la jerarquia por niveles: `python -B -m SQGrafo.audit_tree --depth 2 --layout --graph`.
 El control de layout detecta tests y recibos fuera de su carril, faltantes
 de gestion y salidas build versionadas. No mueve ni elimina automaticamente.
+
+## Reinicio profundo de build, sin perder fuentes
+
+- `tools/maintenance/reset-build.ps1`: simula el retiro de resultados de
+  compilacion de bancos viejos y caches Cargo comprobadas. `-Apply` activa
+  el retiro. Conserva el banco mas nuevo de cada familia, las referencias
+  Git, las ultimas 12 horas y las carpetas desconocidas o protegidas.
+- `tools/maintenance/dedupe-firmware.ps1`: simula copias antiguas de
+  code.fd y BOOTX64.EFI con SHA-256 identico a QEMU/Limine originales.
+  Conservar originales, vars.fd, capturas, respaldos y sondas.
+- No borrar build entero. Limine, archivos fuente de DoomGeneric,
+  toolchains descargados, Python offline, instaladores y rollback no son
+  caches de compilacion. Los datos locales restantes no se eliminan por
+  extension desconocida.
+- Cargo HOST de audio: build/cache/cargo-audio-host. Cargo audio CPL3:
+  build/cache/cargo-doom-audio-guest. Caches separadas, incremental
+  desactivado, objetos de invitado exclusivos de cada banco.
+  Los ejecutables de pruebas de audio HOST se generan y se retiran en
+  un directorio temporal de alcance controlado.
+- [Recibo del reset y reconstruccion](../../Reports/Mantenimiento/maintenance-deep-clean-20261228.json).
+  Dos compilaciones Doom C/Rust (95 unidades) produjeron el mismo SHA-256.
+  Se cotejo el contrato integrado NASM/Rust con los 73 casos QEMU
+  registrados; no se abrio QEMU ni se hizo un ensayo METAL nuevo.
+
+La reconstruccion tambien detecto una huella documental anterior, del
+contrato CIERRE-V1, que quedo desactualizada al registrar SONDA19 sin
+promover DMA. El [recibo documental](../../Reports/Mantenimiento/maintenance-closure-doc-20261228.json)
+declara esa unica revision por separado. Reports/closure.json y la
+historia del avance 0.1 se conservan byte por byte. No se marca METAL ni
+se eliminan bloqueos.

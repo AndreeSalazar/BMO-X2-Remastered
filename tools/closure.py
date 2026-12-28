@@ -25,6 +25,19 @@ def read(name):
     return json.loads((ROOT/"Reports"/(name+".json")).read_bytes())
 
 
+def reviewed_closure(recorded, review, base_sha):
+    """Admite solo la revision documental del cierre historico."""
+    require(set(review)=={"base_sha256","contract","old_sha256","new_sha256","source_commit"},
+            "recibo documental invalido")
+    name = "Arquitectura/CIERRE-V1.md"
+    require(review["base_sha256"]==base_sha and review["contract"]==name
+            and recorded["contracts"][name]==review["old_sha256"]
+            and recorded["state"]=="qemu" and recorded["frozen"] is False,
+            "recibo documental ajeno al cierre historico")
+    require(review["new_sha256"]!=review["old_sha256"],"revision documental vacia")
+    return dict(recorded,contracts={**recorded["contracts"],name:review["new_sha256"]})
+
+
 def check_qemu_scope(run,image):
     # El informe unified v0.1 anterior no declara "profile". La huella
     # se compara contra el manifiesto, nunca contra otro campo del informe.
@@ -200,7 +213,13 @@ def main():
         result = assess(control,manifest,report)
     if args.record:
         OUT.write_text(json.dumps(result,indent=2)+"\n","ascii",newline="\n")
-    require(result==read("closure"),"actualizar evidencia de cierre")
+    expected=read("closure")
+    if not args.record and result!=expected:
+        review_path=ROOT/"Reports/Mantenimiento/maintenance-closure-doc-20261228.json"
+        if review_path.is_file():
+            review=json.loads(review_path.read_bytes())
+            expected=reviewed_closure(expected,review,sha256(OUT.read_bytes().replace(b"\r\n",b"\n")))
+    require(result==expected,"actualizar evidencia de cierre")
     print("GREEN v0.1 QEMU contrato unified",result["qemu_cases"],"casos")
     print("ROJO congelacion v1.0"," ".join(result["blockers"]))
     if args.require_frozen and (not result["frozen"] or result["blockers"]):
