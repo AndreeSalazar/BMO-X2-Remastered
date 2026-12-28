@@ -1,0 +1,46 @@
+# Gestion de carpetas y mantenimiento de BMO
+
+La estructura sigue las responsabilidades, no el tipo de archivo por separado.
+
+| Carpeta | Dueno y proposito | Politica |
+| --- | --- | --- |
+| kernel | Ring 0 NASM, perfiles, reglas e imagen | Protegida: mantener rutas, includes y huellas |
+| ring3 | Servicios, drivers, UI y clientes | Protegida: cambios por carril y pruebas |
+| REDZ | Lenguaje, reglas y perfiles de red | Congelada; sin mezclar con HOST |
+| tools | Construccion, verificacion y bancos HOST | Conservar comandos y mapa de dependencias |
+| SQGrafo | Sincronizacion, continuidad y auditoria | Codigo separado de tests |
+| SQGrafo/tests | Casos unitarios de continuidad | Descubrimiento recursivo estable |
+| Doc/Arquitectura | Contratos, decisiones y cierre de versiones | No mover rutas de reglas sin verificar |
+| Doc/Metal | Sondas fisicas y candidatos | No confundir con QEMU |
+| Doc/Mantenimiento | Inventario, retencion y organizacion | Documentos de gestion, no contratos de ABI |
+| Reports | Evidencia operativa con rutas estables | No mover informes referenciados por bancos |
+| Reports/Mantenimiento | Recibos de limpieza y gobierno | Versionar resumen; detalle grande en build |
+| build | Salidas temporales, caches y respaldos | Nunca versionar; proteger backups/rollback |
+| Sistema y Actualizaciones | Entrada del propietario y estado de entregas | No sustituir scripts ni imagen sin permiso |
+
+## Migracion controlada del 28 de diciembre
+
+- [Maduracion](MADURACION.md) y [auditoria](AUDITORIA-CARPETAS.md).
+- Tres recibos de mantenimiento en [Reports/Mantenimiento](../../Reports/Mantenimiento/).
+- Cinco pruebas en [SQGrafo/tests](../../SQGrafo/tests/). El comando
+  `python -B -m unittest discover -s SQGrafo` sigue funcionando.
+- [Catalogo completo](../../Reports/README.md), que conserva las rutas nuevas.
+
+SUPER GRAFO no detecto consumidores de compilacion para los diez archivos.
+Git y los enlaces Markdown se revisaron aparte. Los registros historicos,
+por ejemplo Reports/resources.json, conservan las rutas de su revision
+original; no reescribir evidencia historica para simular un nuevo ensayo.
+
+## Antes de mover otro archivo
+
+1. Examinar referencias Git, SUPER GRAFO, manifiestos, includes y comandos.
+2. Si es una ruta de arranque, ABI, evidencia activa o dato externo,
+   mantenerla y registrar el motivo hasta tener un plan de migracion.
+3. Mover por familia con Git, comprobar SHA-256 del contenido, ajustar
+   enlaces relativos y comprobar dependencias.
+4. Ejecutar las pruebas pertinentes y comprobar que no haya enlaces rotos.
+5. Resincronizar SQGrafo; no promover pruebas HOST/QEMU a METAL.
+
+Auditar la jerarquia por niveles: `python -B -m SQGrafo.audit_tree --depth 2 --layout --graph`.
+El control de layout detecta tests y recibos fuera de su carril, faltantes
+de gestion y salidas build versionadas. No mueve ni elimina automaticamente.

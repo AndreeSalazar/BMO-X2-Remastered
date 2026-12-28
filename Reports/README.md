@@ -203,9 +203,9 @@ Recibos e imagenes registrados: **258**.
 
 ## Mantenimiento y herramientas (4)
 
-- [maintenance-20261228.json](maintenance-20261228.json)
-- [maintenance-duplicates.json](maintenance-duplicates.json)
-- [maintenance-retention-20261228.json](maintenance-retention-20261228.json)
+- [Mantenimiento/maintenance-20261228.json](Mantenimiento/maintenance-20261228.json)
+- [Mantenimiento/maintenance-duplicates.json](Mantenimiento/maintenance-duplicates.json)
+- [Mantenimiento/maintenance-retention-20261228.json](Mantenimiento/maintenance-retention-20261228.json)
 - [toolchain.json](toolchain.json)
 
 ## Metal y sondas (77)

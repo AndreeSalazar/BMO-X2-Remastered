@@ -1,13 +1,13 @@
 # Maduracion de BMO-X2_R con SUPER GRAFO
 
 **Corte de partida: Ring 0 v0.1 en QEMU. Trabajo activo: 0.2.**
-La [linea de llegada](CIERRE-V1.md) define los requisitos de Ring 0.
+La [linea de llegada](../Arquitectura/CIERRE-V1.md) define los requisitos de Ring 0.
 El [informe de cierre](../../Reports/closure.json) identifica el ELF y sus
 bloqueos. Una etiqueta Git, un arranque de un juego y la foto de otra
 sonda no cambian el estado del candidato.
 
-Los [avances numerados](AVANCES.md) separan la 0.2.9 de QEMU y el
-estudio 0.3.4 de HOST, con [reserva fisica separada](../Metal/SONDA-19.md). El [banco de aislamiento](AISLAMIENTO-02-03.md)
+Los [avances numerados](../Arquitectura/AVANCES.md) separan la 0.2.9 de QEMU y el
+estudio 0.3.4 de HOST, con [reserva fisica separada](../Metal/SONDA-19.md). El [banco de aislamiento](../Arquitectura/AISLAMIENTO-02-03.md)
 documenta el coste y los controles negativos de cada uno.
 
 ## Como retomar el trabajo
@@ -30,7 +30,7 @@ instalacion de la 0.2. Confirmar la unidad antes de usar esa opcion.
 
 ## Versiones de Ring 0
 
-Antes de ampliar la 0.2, revisar el [presupuesto por perfil](PRESUPUESTO-02.md).
+Antes de ampliar la 0.2, revisar el [presupuesto por perfil](../Arquitectura/PRESUPUESTO-02.md).
 El plan muestra el espacio libre de cada carga RX. Comparar los bytes
 utiles y las paginas reservadas antes de decidir una excepcion.
 
@@ -49,7 +49,7 @@ de aplicaciones se controlan por separado.
 
 ### Siguiente decision de la 0.2
 
-[Topologia y retirada](TOPOLOGIA-02.md) distingue el BSP activo de los AP
+[Topologia y retirada](../Arquitectura/TOPOLOGIA-02.md) distingue el BSP activo de los AP
 en reposo. Las pruebas locales con USB y los acuses de la sonda 05 cubren
 ELF distintos. La [sonda 06](../Metal/SONDA-06.md) ya reune las doce
 identidades y una retirada en [metal](../../Reports/metal-377bee4.json)
@@ -89,7 +89,7 @@ el candidato GSI 39 sin entrega. Falta el arranque fisico de la 18.
 El [banco SMT](../../Reports/smt02.json) prueba el cierre con parejas de
 identidades ausentes o acuses anteriores solo en Q35. No cambia la EFI.
 El banco combinado 0.2.7 conserva el ELF y rechaza cuatro fallos dobles.
-El contrato 0.3.2 de [arena DTE](ARENA-DTE-03.md) verifica la reserva
+El contrato 0.3.2 de [arena DTE](../Arquitectura/ARENA-DTE-03.md) verifica la reserva
 completa en HOST; la reserva separada sigue pendiente de decision.
 Falta verificar en placa la traduccion con segmentacion
 real, entrega exclusiva y acuses en la misma imagen fisica. En unified

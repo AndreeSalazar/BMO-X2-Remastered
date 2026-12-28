@@ -56,7 +56,7 @@ Q35 con el manifiesto, las cuotas y los intervalos de los modulos.
 Una discrepancia detiene el plan. Para reconstruir los ELF y revisar una
 posible ampliacion, seguir el [presupuesto de la 0.2](../Doc/Arquitectura/PRESUPUESTO-02.md).
 
-[Decisiones y criterios de maduracion](../Doc/Arquitectura/MADURACION.md)
+[Decisiones y criterios de maduracion](../Doc/Mantenimiento/MADURACION.md)
 
 ## Verificacion
 
@@ -91,7 +91,7 @@ referenciadas por Git y las de menos de tres minutos. No toca fuentes,
 backups, Reports, ni bitacoras; conserva al menos una copia por hash.
 No usar para paquetes del usuario. El recibo detallado local es
 build/host-cleanup-report.json; el corte aplicado se resume en
-Reports/maintenance-duplicates.json. Se mide longitud logica de archivos,
+Reports/Mantenimiento/maintenance-duplicates.json. Se mide longitud logica de archivos,
 no el espacio fisico del volumen ni madurez del codigo.
 
 ## Inventario y gobierno de carpetas
@@ -120,4 +120,10 @@ copia EFI tiene ruta original y ELF retenido del mismo hash. Para repetir
 una ejecucion antigua se puede copiar ese ELF a su ruta original previa
 comprobacion de SHA-256. Los objetos de compilacion se regeneran con el
 banco correspondiente. El resumen versionado es
-[retencion 2026-12-28](../Reports/maintenance-retention-20261228.json).
+[retencion 2026-12-28](../Reports/Mantenimiento/maintenance-retention-20261228.json).
+
+## Organizacion de la carpeta
+
+Las pruebas unitarias viven en `SQGrafo/tests`; las funciones de trabajo
+viven en la raiz de SQGrafo. Los recibos de limpieza estan separados en
+`Reports/Mantenimiento`. Ver [reglas de gestion](../Doc/Mantenimiento/README.md).

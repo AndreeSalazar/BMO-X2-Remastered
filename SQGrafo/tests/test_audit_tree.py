@@ -1,7 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
-from SQGrafo.audit_tree import area, build_inventory, inventory, report_index
+from SQGrafo.audit_tree import area, build_inventory, inventory, report_index, layout_issues
 
 
 class AuditTreeTests(unittest.TestCase):
@@ -37,3 +37,21 @@ class AuditTreeTests(unittest.TestCase):
         self.assertIn("Otros recibos", report)
         self.assertEqual(area("grafito-test.png"), "Grafito y escritorio")
         self.assertEqual(area("usb16.json"), "Dispositivos y entrada")
+
+
+    def test_nested_families(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "Doc/Mantenimiento").mkdir(parents=True)
+            (root / "Doc/Mantenimiento/a.md").write_bytes(b"x")
+            result = inventory(root, ["Doc/Mantenimiento/a.md"], depth=2)
+            self.assertEqual(result["groups"]["Doc/Mantenimiento"]["files"], 1)
+
+    def test_layout_rejects_mixed_folders(self):
+        valid = ["Doc/Mantenimiento/README.md", "Doc/Mantenimiento/MADURACION.md",
+                 "Doc/Mantenimiento/AUDITORIA-CARPETAS.md", "Reports/README.md",
+                 "SQGrafo/tests/__init__.py", "Reports/Mantenimiento/maintenance-a.json",
+                 "SQGrafo/tests/test_a.py", "kernel/boot/file.asm"]
+        self.assertEqual(layout_issues(valid), [])
+        bad = layout_issues(valid + ["SQGrafo/test_a.py", "Reports/maintenance-old.json", "build/a.o"])
+        self.assertEqual(len(bad), 3)

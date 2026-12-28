@@ -1,6 +1,6 @@
 # Cuando ampliar Ring 0 en la 0.2
 
-[Maduracion](MADURACION.md) | [Regla de Ring 0](../Rule-RING0.md) | [Plan](../../SQGrafo/README.md)
+[Maduracion](../Mantenimiento/MADURACION.md) | [Regla de Ring 0](../Rule-RING0.md) | [Plan](../../SQGrafo/README.md)
 
 **Decision de diseno.** Conservar el contrato de los perfiles actuales.
 Estudiar una ampliacion local cuando un servicio concreto necesite una

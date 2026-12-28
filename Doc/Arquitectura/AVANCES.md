@@ -1,6 +1,6 @@
 # Avances numerados de BMO-X2_R
 
-[Maduracion](MADURACION.md) | [Registro](../../Reports/advances.json) | [Pruebas de aislamiento](AISLAMIENTO-02-03.md)
+[Maduracion](../Mantenimiento/MADURACION.md) | [Registro](../../Reports/advances.json) | [Pruebas de aislamiento](AISLAMIENTO-02-03.md)
 
 El numero global identifica el orden de registro en el proyecto. La
 tercera cifra cuenta avances dentro de cada etapa. La version de Ring 0

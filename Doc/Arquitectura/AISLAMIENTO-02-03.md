@@ -1,6 +1,6 @@
 # BMO-X2_R. Aislamiento de entrada y tablas de E/S
 
-[Plan de maduracion](MADURACION.md) | [Criterios de cierre](CIERRE-V1.md)
+[Plan de maduracion](../Mantenimiento/MADURACION.md) | [Criterios de cierre](CIERRE-V1.md)
 
 Los avances mantienen el candidato unified en 0.1 QEMU. El coste
 adicional en el kernel es 0 B. Los ELF de laboratorio, el ABI y las

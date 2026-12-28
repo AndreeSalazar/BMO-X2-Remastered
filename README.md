@@ -59,6 +59,8 @@ coverage and observed authorized DMA plus verified drain and invalidation.
   points to Cabina, rendering, workspaces, surfaces and the QEMU/Doom clients.
 - [tools/](tools/) contains host builds and test commands;
   [Reports/](Reports/) contains their evidence and [Doc/](Doc/) the design notes.
+- [Maintenance](Doc/Mantenimiento/README.md) documents folder ownership,
+  retention and validated migrations; [SQGrafo/tests/](SQGrafo/tests/) contains its tests.
 
 **Planned network architecture:** [RED MAESTRO](Doc/Ring3/RED-MAESTRO.md)
 separates transport, HTTP, policy, coordination and hardware authority.

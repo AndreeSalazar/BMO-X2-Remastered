@@ -154,5 +154,5 @@ se midio en laboratorio con una sola retirada. Mantener las cuotas actuales.
 | Archivos | Guardar en un medio de prueba, reiniciar y recuperar el contenido. |
 
 Estas integraciones se siguen por separado del cierre de Ring 0.
-La [guia de mantenimiento](../Doc/Arquitectura/MADURACION.md) indica
+La [guia de mantenimiento](../Doc/Mantenimiento/MADURACION.md) indica
 que artefactos conservar. Los informes y las fuentes mantienen sus rutas.

@@ -38,7 +38,9 @@ def tracked(root):
     return [p for p in raw.decode("utf-8").split("\0") if p]
 
 
-def inventory(root, paths):
+def inventory(root, paths, depth=1):
+    if not 1 <= depth <= 4:
+        raise ValueError("Profundidad fuera de rango (1..4)")
     result = collections.defaultdict(lambda: {"files": 0, "bytes": 0})
     unavailable = []
     for name in paths:
@@ -53,12 +55,37 @@ def inventory(root, paths):
         except (OSError, ValueError):
             unavailable.append(name)
             continue
-        group = rel.parts[0] if len(rel.parts) > 1 else "(raiz)"
+        group = "/".join(rel.parts[:-1][:depth]) if len(rel.parts) > 1 else "(raiz)"
         result[group]["files"] += 1
         result[group]["bytes"] += info.st_size
     return {"tracked": len(paths), "groups": dict(sorted(result.items())),
             "unavailable": unavailable,
             "bytes": sum(v["bytes"] for v in result.values())}
+
+
+def layout_issues(paths):
+    """Reglas de gestion HOST; no impone cambios a las fuentes soberanas."""
+    errors = []
+    critical = {
+        "Doc/Mantenimiento/README.md",
+        "Doc/Mantenimiento/MADURACION.md",
+        "Doc/Mantenimiento/AUDITORIA-CARPETAS.md",
+        "Reports/README.md",
+        "SQGrafo/tests/__init__.py",
+    }
+    known = set(paths)
+    errors.extend(f"Falta {name}" for name in sorted(critical - known))
+    for name in sorted(known):
+        rel = Path(name)
+        if len(rel.parts) == 2 and rel.parts[0] == "SQGrafo" and rel.name.startswith("test_"):
+            errors.append(f"Test fuera de SQGrafo/tests: {name}")
+        if name.startswith("Reports/maintenance-") and name.endswith(".json"):
+            errors.append(f"Recibo fuera de Reports/Mantenimiento: {name}")
+        if name in ("Doc/Arquitectura/MADURACION.md", "Doc/Arquitectura/AUDITORIA-CARPETAS.md"):
+            errors.append(f"Gestion fuera de Doc/Mantenimiento: {name}")
+        if rel.parts and rel.parts[0] in ("build", ".git"):
+            errors.append(f"Salida generada versionada: {name}")
+    return errors
 
 
 def build_inventory(root):
@@ -113,12 +140,16 @@ def main():
     parser.add_argument("--build", action="store_true", help="Medir artefactos generados")
     parser.add_argument("--graph", action="store_true", help="Consultar SUPER GRAFO con memoria BMO")
     parser.add_argument("--index", action="store_true", help="Emitir catalogo Markdown")
+    parser.add_argument("--depth", type=int, choices=range(1,5), default=1, help="Profundidad de carpetas 1..4")
+    parser.add_argument("--layout", action="store_true", help="Verificar separacion de gestion")
     args = parser.parse_args()
     paths = tracked(ROOT)
     if args.index:
         print(report_index(paths), end="")
         return
-    result = inventory(ROOT, paths)
+    result = inventory(ROOT, paths, args.depth)
+    if args.layout:
+        result["layout_issues"] = layout_issues(paths)
     result["revision"] = subprocess.check_output(
         ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     if args.build:
@@ -130,6 +161,8 @@ def main():
         result["ghosts"] = {"git": g["git"], "candidatos": g["candidatos_revision"],
                             "dias_minimos": g["dias_minimos"]}
     print(json.dumps(result, indent=2, ensure_ascii=True))
+    if args.layout and result["layout_issues"]:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

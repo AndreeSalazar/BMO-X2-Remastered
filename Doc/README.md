@@ -4,14 +4,14 @@
 
 ## Por donde empezar
 
-- [Auditoria integral del 28 de diciembre](Arquitectura/AUDITORIA-CARPETAS.md).
+- [Auditoria integral del 28 de diciembre](Mantenimiento/AUDITORIA-CARPETAS.md).
 - [Catalogo de evidencias por familia](../Reports/README.md).
 - [Auditoria de carpetas y artefactos](../SQGrafo/README.md#inventario-y-gobierno-de-carpetas).
 
 - [Sistema](../Sistema/README.md) para abrir el escritorio o DOOM en QEMU.
 - [Actualizaciones](../Actualizaciones/README.md) para consultar la ultima prueba fisica y los requisitos pendientes.
 
-[Plan de maduracion, limpieza y versiones con SUPER GRAFO](Arquitectura/MADURACION.md)
+[Plan de maduracion, limpieza y versiones con SUPER GRAFO](Mantenimiento/MADURACION.md)
 
 1. Revisar la [evidencia del Ryzen](Metal/SONDA-RUST.md). La foto
    corresponde a una sonda de dos sesiones, sin dispositivos.
