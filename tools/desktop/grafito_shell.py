@@ -4,12 +4,13 @@ from pathlib import Path
 from PIL import Image,ImageDraw,ImageFont
 from tools.input.text_fonts import SOURCES,source
 from tools.desktop.cursor_shape import rows as cursor_rows
+from tools.desktop.icon_shape import shape as icon_shape,NAMES as ICON_NAMES
 from tools.input.input_contract import assemble,analyze,dependencies
 from tools.input.input_bench import boot,configure
 from tools.desktop.refresh import unchanged_kernel
 from tools.platform.platform_contract import ROOT,H,PAGE,require,sha256
 VERSION=(ROOT/"ring3/desktop/grafito/VERSION").read_text("ascii").strip()
-LABELS=("GRAFITO","BMO-X2","RING 3",*(f"{i:02}" for i in range(1,10)),"Controles","Inicio","Espacios","Control","Sistema",f"Grafito-BMO {VERSION}","","Pantalla","Fondo","Red","Dock","800x600","Aurora","REDZ / sin red","Visible","Terminal BMO","Perfil separado","Compositor","CPL3 / VGA","Grafito","Oculto")
+LABELS=("GRAFITO","BMO-X2","RING 3",*(f"{i:02}" for i in range(1,10)),"Controles","Inicio","Espacios","Control","Sistema",f"Grafito-BMO {VERSION}","","Pantalla","Fondo","Red","Dock","800x600","Aurora","REDZ / sin red","Visible","Terminal","Perfil separado","Compositor","CPL3 / VGA","Grafito","Oculto")
 def atlas(folder,labels=LABELS):
     raw=source(*SOURCES[2],False)
     font=ImageFont.truetype(io.BytesIO(raw),16)
@@ -72,6 +73,12 @@ def check(m,case,labels):
                 require(im.convert("RGB").getpixel(close)==(230,125,120),"close control material")
         print(name,flush=True)
     a=stable();snap("grafito-bmo-desktop.png",a,0,0)
+    with Image.open(case/"grafito-bmo-desktop.png") as im:
+        rgb=im.convert("RGB")
+        for i,name in enumerate(ICON_NAMES):
+            yy,xx=next((y,x) for y,bits in enumerate(icon_shape(name)) for x in range(16) if bits>>(2*x)&3==1)
+            expected=(118,222,237) if i==0 else (232,238,245)
+            require(rgb.getpixel((244+i*92+2*xx,522+2*yy))==expected,"icon "+name)
     b=press("f3");snap("grafito-bmo-control.png",b,0,2)
     c=press("f2");snap("grafito-bmo-spaces.png",c,0,1)
     # Actual USB mouse click in the center workspace tile selects 05.
@@ -193,7 +200,7 @@ def main():
     captures={}
     for p in (where/"live").glob("grafito-bmo-*.png"):
         captures[p.name]=sha256(p.read_bytes());shutil.copy2(p,ROOT/"Reports"/p.name)
-    paths=["tools/desktop/grafito_shell.py","tools/input/input_contract.py","ring3/desktop/grafito/live.rs","ring3/desktop/grafito/scene.rs","ring3/desktop/grafito/state.rs","ring3/desktop/grafito/theme.rs","ring3/desktop/grafito/VERSION","ring3/desktop/grafito/cursor.rs","tools/desktop/cursor_shape.py"]
+    paths=["tools/desktop/grafito_shell.py","tools/input/input_contract.py","ring3/desktop/grafito/live.rs","ring3/desktop/grafito/scene.rs","ring3/desktop/grafito/state.rs","ring3/desktop/grafito/theme.rs","ring3/desktop/grafito/VERSION","ring3/desktop/grafito/cursor.rs","tools/desktop/cursor_shape.py","ring3/desktop/grafito/icons.rs","tools/desktop/icon_shape.py"]
     report=dict(version=VERSION,state="qemu",metal=False,network=False,scope="native scanline VGA, no DRM/KMS/Wayland/Vulkan",ring0_integrated_bytes_added=0,reader_bytes=len(clients["reader"]),stack_bytes=stack,image_sha256=sha256(image),atlas_sha256=sha256(font.read_bytes()),captures=captures,receipts=evidence,source_hashes={p:sha256((ROOT/p).read_bytes().replace(b"\r\n",b"\n")) for p in paths})
     (ROOT/"Reports/grafito-bmo-shell.json").write_text(json.dumps(report,indent=2)+"\n","ascii")
 if __name__=="__main__":main()

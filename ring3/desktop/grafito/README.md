@@ -58,13 +58,13 @@ mantiene una referencia a la pagina del trabajador al cruzar IPC.
 - Cache entre 0x402cc0 y 0x402d80, fin de scanline exactamente en 0x402cc0.
   El verificador mide la pila y exige al menos 32 B de distancia.
   Se corrigio una colision cache/pila antes de aprobar el banco.
-- Lector 7064/7168 B, pila 600 B, margen cache/pila 32 B.
+- Lector 7164/7168 B, pila 600 B, margen cache/pila 32 B.
   No se amplio Ring 0, ni se activo DMA, ni se uso DRM/KMS/Vulkan.
 
     python -B -m tools.desktop.grafito_windows
 
 Evidencia: Reports/grafito-windows.json y dieciseis capturas reales y detalle ampliado sin interpolacion.
-El shell 0.1.10 conserva los ajustes de 0.1.5; integrar las ventanas
+El shell 0.1.11 conserva los ajustes de 0.1.5; integrar las ventanas
 con su dock, espacios y configuraciones es el siguiente trabajo.
 
 ## Puntero y movimiento (0.1.8)
@@ -79,7 +79,7 @@ efecto, con solo 33 filas por cuadro; no hay bucle activo ni animacion
 permanente. Movimiento cancela el halo saliente; F8 desactiva el efecto.
 Se comprobo la ausencia de nuevos cuadros durante 200 ms en reposo,
 con y sin movimiento reducido. El perfil shell esta practicamente al
-limite (28 B libres); la animacion temporizada se valida solo en el banco.
+limite (32 B libres); la animacion temporizada se valida solo en el banco.
 
 Referencias: [Apple Pointing devices](https://developer.apple.com/design/human-interface-guidelines/pointing-devices),
 [Apple Motion](https://developer.apple.com/design/human-interface-guidelines/motion) y
@@ -131,6 +131,26 @@ los vencimientos de WAIT existentes. No se modifica Ring 0.
 
 Sin ampliar Ring 0. El shell y el banco mantienen perfiles separados.
 
+## Sistema de iconos (0.1.11)
+
+Cuatro simbolos originales con trazo de 1,4 px, esquinas suaves,
+cobertura parcial y proporcion coherente: casa, cuadricula, deslizadores
+y pantalla. Se generan desde geometria vectorial sobre raster 16x16
+con sobremuestreo. En el dock del shell se amplian a 32 px por duplicacion
+de los pares de cobertura, sin otra textura; el color cian identifica
+el panel seleccionado. El banco usa el mismo icono de pantalla a 16 px
+para los dos clientes sinteticos, sin sugerir aplicaciones ajenas.
+
+- El icono de casa abre Inicio; cuadricula, Espacios; deslizadores,
+  Controles; pantalla, Sistema. Sus hitboxes y funciones no cambian.
+- Banco: el ajuste efecto del dock y F8 invocan la misma accion.
+- tools.desktop.icon_shape verifica la regeneracion exacta.
+  QEMU coteja pixeles de los cuatro iconos del shell y ambos del dock
+  del banco, mas los controles y estados de efecto.
+- Sin biblioteca grafica, dependencias nuevas en Ring 3 ni recursos
+  de terceros. Referencia de convenciones: https://develop.kde.org/hig/style/icons/
+  Los dos perfiles estan al limite: no agregar subsistemas residenciales.
+
 ## Evidencia del shell
 
 ```powershell
@@ -140,7 +160,7 @@ python -B -m tools.desktop.grafito_shell
 Dos enlaces identicos, verificador de binario y cotejo de supervisor RX
 contra apps-baseline (solo inmediato del limite de cliente puede variar).
 CPL3 en banco Q35 aislado, sin NIC; RAM/pilas de perfil existentes.
-Lector 7140 de 7168 bytes, pila 360 bytes. No instalacion ni cambio de CORE.
+Lector 7136 de 7168 bytes, pila 360 bytes. No instalacion ni cambio de CORE.
 Capturas reales en Reports/grafito-bmo-*.png y recibos/hashes en
 Reports/grafito-bmo-shell.json. Resolucion 800x600; no fingir 1080p.
 

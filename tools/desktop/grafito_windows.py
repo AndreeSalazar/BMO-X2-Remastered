@@ -3,12 +3,13 @@ import json,re,struct,tempfile,time,shutil
 from pathlib import Path
 from PIL import Image
 from tools.desktop.grafito_shell import atlas
+from tools.desktop.icon_shape import shape as icon_shape
 from tools.desktop.refresh import unchanged_kernel
 from tools.input.input_contract import assemble,analyze,dependencies
 from tools.input.input_bench import boot,configure
 from tools.platform.platform_contract import ROOT,H,PAGE,require,sha256
 
-LABELS=("GRAFITO","","","","","Cliente A","Cliente B",""," "," ","F8 efecto","")+(" ",)*21
+LABELS=("GRAFITO","","","","","Cliente A","Cliente B",""," "," ","efecto","")+(" ",)*21
 
 def check(m,case,labels):
     def regs():return m.command("human-monitor-command",**{"command-line":"info registers"})
@@ -61,6 +62,11 @@ def check(m,case,labels):
     b=key("f2")
     require(b[5]==a[5] and b[6]!=0 and b[6]!=b[5] and b[7]==0x101 and b[2]&255==1,f"B independent {b}")
     first=snap("two",[((175,161),(33,66,133)),((465,275),(91,57,144))])
+    with Image.open(case/"grafito-windows-two.png") as im:
+        yy,xx=next((y,x) for y,bits in enumerate(icon_shape("SCREEN")) for x in range(16) if bits>>(2*x)&3==1)
+        for start in (174,324):
+            require(im.convert("RGB").getpixel((start+xx,548+yy))==(232,238,245),"dock client icon")
+
     move(200,190);button(True);focused=button(False)
     require(focused[2]&255==0 and focused[7]==0x102,"focus routes to A only")
     updated=snap("focus-a",[((175,161),(42,66,133)),((465,275),(91,57,144))])
@@ -167,9 +173,13 @@ def check(m,case,labels):
     motion_done=finish_motion()
     require(motion_done[7]==0x202 and motion_done[6]==recovered[6],"combined geometry state")
     key("f6")
+    move(500,555);button(True);effect_click=button(False)
+    require(effect_click[2]>>16&1==1 and effect_click[7]==0x202,"click effect setting")
+    effect_key=key("f8")
+    require(effect_key[2]>>16&1==0,"keyboard effect parity")
     require(m.memory(H+labels["last_fault"])==0 and "L" not in (case/"debug.log").read_text("ascii"),"reader restarted")
     return dict(initial=initial,a=a,b=b,focused=focused,dragged=dragged,drag_move=drag_move,closed=closed,reopened=reopened,
-                faulted=faulted,recovered=recovered,minimizing=minimizing,minimized=minimized,restoring=restoring,restored=restored,reduced_hide=reduced_hide,reduced_show=reduced_show,maximized=maximized,expanded_update=expanded_update,normal_size=normal_size,keyboard_zoom=keyboard_zoom,zoom_hidden=zoom_hidden,zoom_reopened=zoom_reopened,keyboard_restore=keyboard_restore,motion_hide=motion_hide,motion_done=motion_done,pressed=pressed,released=released,settled=settled,reduced=reduced,captures=[first,updated,drag,close,restart,fault,recovery,cue,resting,held,transition,hidden,returning,visible,expanded,original])
+                faulted=faulted,recovered=recovered,minimizing=minimizing,minimized=minimized,restoring=restoring,restored=restored,reduced_hide=reduced_hide,reduced_show=reduced_show,maximized=maximized,expanded_update=expanded_update,normal_size=normal_size,keyboard_zoom=keyboard_zoom,zoom_hidden=zoom_hidden,zoom_reopened=zoom_reopened,keyboard_restore=keyboard_restore,motion_hide=motion_hide,motion_done=motion_done,effect_click=effect_click,effect_key=effect_key,pressed=pressed,released=released,settled=settled,reduced=reduced,captures=[first,updated,drag,close,restart,fault,recovery,cue,resting,held,transition,hidden,returning,visible,expanded,original])
 
 def main():
     where=Path(tempfile.mkdtemp(prefix="grafito-windows-",dir=ROOT/"build/host"))
@@ -196,7 +206,7 @@ def main():
             detail.paste(im.convert("RGB").crop((735,475,775,515)).resize((240,240),Image.Resampling.NEAREST),(240*i,0))
     detail_path=ROOT/"Reports/grafito-pointer-detail.png"
     detail.save(detail_path)
-    paths=["tools/desktop/grafito_windows.py","tools/desktop/grafito_shell.py","tools/input/input_contract.py","ring3/desktop/grafito/live_windows.rs","ring3/desktop/grafito/windows.rs","ring3/desktop/grafito/scene.rs","ring3/desktop/grafito/theme.rs","ring3/desktop/grafito/cursor.rs","tools/desktop/cursor_shape.py"]
-    report=dict(version="0.1.10",state="qemu",metal=False,network=False,scope="two synthetic clients with independent CPL3 handles, not general apps",ring0_integrated_bytes_added=0,reader_bytes=len(clients["reader"]),stack_bytes=stack,cache_bytes=192,cache_end="0x402d80",pointer_rows=20,edge_coverage="half",animation_timeout_frames=2,minimize_restore_frames=2,max_area=[16,60,768,464],tile_size=[8,4],image_sha256=sha256(image),pointer_detail_sha256=sha256(detail_path.read_bytes()),captures=captures,receipts=data,source_hashes={p:sha256((ROOT/p).read_bytes().replace(b"\r\n",b"\n")) for p in paths})
+    paths=["tools/desktop/grafito_windows.py","tools/desktop/grafito_shell.py","tools/input/input_contract.py","ring3/desktop/grafito/live_windows.rs","ring3/desktop/grafito/windows.rs","ring3/desktop/grafito/scene.rs","ring3/desktop/grafito/theme.rs","ring3/desktop/grafito/cursor.rs","tools/desktop/cursor_shape.py","ring3/desktop/grafito/icons.rs","tools/desktop/icon_shape.py"]
+    report=dict(version="0.1.11",state="qemu",metal=False,network=False,scope="two synthetic clients with independent CPL3 handles, not general apps",ring0_integrated_bytes_added=0,reader_bytes=len(clients["reader"]),stack_bytes=stack,cache_bytes=192,cache_end="0x402d80",pointer_rows=20,edge_coverage="half",animation_timeout_frames=2,minimize_restore_frames=2,max_area=[16,60,768,464],tile_size=[8,4],image_sha256=sha256(image),pointer_detail_sha256=sha256(detail_path.read_bytes()),captures=captures,receipts=data,source_hashes={p:sha256((ROOT/p).read_bytes().replace(b"\r\n",b"\n")) for p in paths})
     (ROOT/"Reports/grafito-windows.json").write_text(json.dumps(report,indent=2)+"\n","ascii")
 if __name__=="__main__":main()

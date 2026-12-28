@@ -118,6 +118,12 @@ impl Manager {
         self.drag = 0;
         Action::Layout
     }
+    fn toggle_effect(&mut self) -> Action {
+        self.reduced = !self.reduced;
+        self.pulse = 0;
+        self.motion = 0;
+        Action::Paint
+    }
     #[inline(never)]
     pub fn input(&mut self, word: u64) -> Action {
         use Action::*;
@@ -161,7 +167,10 @@ impl Manager {
             if !self.reduced {
                 self.pulse = 1;
             }
-            if (536..578).contains(&self.y) && (164..464).contains(&self.x) {
+            if (536..578).contains(&self.y) && (164..636).contains(&self.x) {
+                if self.x >= 464 {
+                    return self.toggle_effect();
+                }
                 return Open(((self.x - 164) / 150) as u8);
             }
             if let Some(i) = self.hit() {
@@ -206,12 +215,7 @@ impl Manager {
             0x1013e => self.minimize(self.focus),
             0x1013f => self.zoom(self.focus),
             0x10140 => TestFault(self.focus as u8),
-            0x10141 => {
-                self.reduced = !self.reduced;
-                self.pulse = 0;
-                self.motion = 0;
-                Paint
-            }
+            0x10141 => self.toggle_effect(),
             _ => None,
         }
     }

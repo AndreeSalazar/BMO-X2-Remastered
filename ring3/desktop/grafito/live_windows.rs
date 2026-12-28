@@ -12,7 +12,7 @@ mod theme;
 mod windows;
 
 use call::{Reply, expect, request};
-use scene::Canvas;
+use scene::{Canvas, icons};
 use theme::*;
 use windows::{Action, H, Manager, Window};
 
@@ -198,7 +198,8 @@ fn paint(c: &mut Canvas<'_>, m: &Manager, pixels: &[[[u8; 3]; 32]; 2]) {
     c.capsule(164, 536, 472, 42, CHROME);
     for (i, w) in m.windows.iter().enumerate() {
         let x = 184 + i as i32 * 150;
-        c.word(5 + i, x, 549, CHROME, INK);
+        c.glyph(&icons::SCREEN, x - 10, 548, INK);
+        c.word(5 + i, x + 14, 549, CHROME, INK);
         if w.minimized {
             c.rect(x + 86, 553, 5, 5, 0xe6b978);
         }

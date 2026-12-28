@@ -24,6 +24,8 @@ version visual con hardware, composicion acelerada ni metal.
 
 | 0.1.10 | Tercer control verde y F6: maximizar/restaurar geometria; hitbox ampliado, dock centralizado, combinacion con minimizar/recuperar | QEMU, lector 7064/7168 B; posicion, cliente y secuencia cotejados |
 
+| 0.1.11 | Atlas vectorial propio de cuatro iconos, dock a 32 px y clientes a 16 px, efecto clicable | QEMU: shell 7136 B, ventanas 7164 B; pixeles y ajustes cotejados |
+
 Referencias oficiales: [Diseno para macOS](https://developer.apple.com/design/human-interface-guidelines/designing-for-macos),
 [Materiales](https://developer.apple.com/design/human-interface-guidelines/materials),
 [Escritorio, barra y Dock](https://support.apple.com/guide/mac-help/desktop-menu-bar-and-dock-mchlws12345m2/mac).

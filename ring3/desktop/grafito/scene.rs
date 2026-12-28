@@ -4,6 +4,9 @@ include!(env!("BMO_GRAFITO_FONT"));
 
 #[path = "cursor.rs"]
 mod cursor;
+#[path = "icons.rs"]
+#[allow(dead_code)]
+pub(crate) mod icons;
 use crate::state::{Desk, panel_bounds};
 use crate::theme::*;
 
@@ -110,30 +113,25 @@ impl Canvas<'_> {
             *pixel = BG + ((a / 12 + b / 5) << 16) + ((a / 5 + b / 12) << 8) + a / 3 + b / 4;
         }
     }
-    fn icon(&mut self, i: usize, x: i32, y: i32) {
-        match i {
-            0 => {
-                self.diamond(x + 16, y + 15, 12, CYAN);
-                self.diamond(x + 16, y + 15, 8, INK);
-            }
-            1 => {
-                for k in 0..2 {
-                    for j in 0..2 {
-                        self.rounded(x + 5 + k * 13, y + 4 + j * 13, 10, 10, VIOLET);
-                    }
-                }
-            }
-            2 => {
-                self.rounded(x + 4, y + 4, 24, 23, INK);
-                self.rounded(x + 6, y + 6, 20, 19, CHROME);
-                self.rect(x + 12, y + 29, 10, 2, CYAN);
-            }
-            _ => {
-                for j in 0..3 {
-                    self.rect(x + 4, y + 6 + j * 9, 24, 1, MUTED);
-                    self.rounded(x + 7 + (j % 2) * 12, y + 3 + j * 9, 5, 6, CYAN);
-                }
-            }
+    #[allow(dead_code)]
+    #[inline]
+    pub(crate) fn glyph(&mut self, rows: &[u32; 16], x: i32, y: i32, color: u32) {
+        if let Some(&bits) = rows.get((self.y - y) as usize) {
+            self.sprite(x, bits, color);
+        }
+    }
+    #[inline(never)]
+    fn expand_pairs(bits: u32) -> u32 {
+        let a = (bits | (bits << 8)) & 0x00ff00ff;
+        let a = (a | (a << 4)) & 0x0f0f0f0f;
+        let a = (a | (a << 2)) & 0x33333333;
+        a | (a << 2)
+    }
+    #[inline(never)]
+    fn glyph_big(&mut self, rows: &[u32; 16], x: i32, y: i32, color: u32) {
+        if let Some(&bits) = rows.get(((self.y - y) as usize) >> 1) {
+            self.sprite(x, Self::expand_pairs(bits & 65535), color);
+            self.sprite(x + 16, Self::expand_pairs(bits >> 16), color);
         }
     }
     #[allow(dead_code)]
@@ -158,7 +156,7 @@ impl Canvas<'_> {
         }
     }
     #[inline(never)]
-    fn sprite(&mut self, x: i32, mut bits: u32, rim: u32) {
+    pub(crate) fn sprite(&mut self, x: i32, mut bits: u32, rim: u32) {
         let mut xx = x;
         while bits != 0 {
             let shade = bits & 3;
@@ -304,7 +302,6 @@ impl Canvas<'_> {
         if d.style & 2 == 0 {
             self.rounded(204, 515, 392, 75, 0x10131c);
             self.capsule(208, 515, 384, 70, CHROME);
-            self.rect(308, 529, 1, 43, RIM);
             for i in 0..4 {
                 let x = 216 + i as i32 * 92;
                 let bg = if i as u8 == d.panel { 0x25424d } else { CHROME };
@@ -321,7 +318,17 @@ impl Canvas<'_> {
                         CARD
                     },
                 );
-                self.icon(i, x + 27, 524);
+                self.glyph_big(
+                    match i {
+                        0 => &icons::HOME,
+                        1 => &icons::GRID,
+                        2 => &icons::SLIDERS,
+                        _ => &icons::SCREEN,
+                    },
+                    x + 28,
+                    522,
+                    if i as u8 == d.panel { CYAN } else { INK },
+                );
                 self.word(
                     13 + i,
                     x + 44 - i32::from(WIDTHS[13 + i]) / 2,
@@ -329,9 +336,6 @@ impl Canvas<'_> {
                     bg,
                     if i as u8 == d.panel { CYAN } else { INK },
                 );
-                if i as u8 == d.panel {
-                    self.rect(x + 36, 576, 14, 2, CYAN);
-                }
             }
         }
         self.pointer(i32::from(d.x), i32::from(d.y), hover != 0);
