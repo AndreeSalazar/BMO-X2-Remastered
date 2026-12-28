@@ -10,7 +10,7 @@ from tools.platform.platform_contract import H, PAGE
 
 from tools.amd.parked_bench import topology
 from tools.amd.topology_gate import check_active, check_branch, check_owner, check_revoke, check_retirement, identities, read
-from tools.input.input_bench import verify_rejection
+from tools.input.input_bench import verify_no_ivrs, verify_rejection
 
 
 class CpuMonitor:
@@ -184,6 +184,20 @@ class TopologyTest(unittest.TestCase):
             with self.subTest(op=op), self.assertRaises(ValueError):
                 verify_rejection(start+"amdvi_"+op+" data\n")
 
+    def test_no_ivrs_requires_inventory_and_rejection(self):
+        good = dict(debug="KA!", authorized=False, iommu_present=False, usb_present=True)
+        verify_no_ivrs("", good)
+        for field, value in (("debug", "K"), ("authorized", True), ("iommu_present", True),
+                             ("usb_present", False), ("completion", {})):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                verify_no_ivrs("", dict(good, **{field: value}))
+        for field in good:
+            incomplete = dict(good)
+            del incomplete[field]
+            with self.assertRaises(ValueError):
+                verify_no_ivrs("", incomplete)
+        with self.assertRaises(ValueError):
+            verify_no_ivrs("amdvi_iotlb_reset IOTLB\n", good)
     def test_each_cpu_must_confirm(self):
         slots = PAGE+480
         ram = bytearray(28*PAGE)

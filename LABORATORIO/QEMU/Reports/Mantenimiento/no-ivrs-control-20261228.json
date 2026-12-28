@@ -1,0 +1,26 @@
+{
+  "scope": "qemu_no_ivrs_fixture_not_metal",
+  "initial_failure": "sin traza AMD-Vi",
+  "initial_trace_bytes": 0,
+  "old_guest_debug": "KA!",
+  "fixed": {
+    "debug": "KA!",
+    "authorized": false,
+    "iommu_present": false,
+    "usb_present": true,
+    "invalidations": 0,
+    "rejected_dma": [],
+    "image_sha256": "7640d61aed2012014085a03f1e657e649f2167796dbb687150af361962e9221f"
+  },
+  "fresh_trace_bytes": 0,
+  "host_tests": 16,
+  "core_bytes_added": 0,
+  "metal_executed": false,
+  "source_sha256_lf": {
+    "tools/input/input_bench.py": "c566affffcfb3f6bf8ef444c4c88e40ccabc25139e8cfb8bc51881fec403174f",
+    "tools/amd/test_topology_gate.py": "584306720b23ff7b0e84dc1b922c89ecb3290f025b44ef06574c76c6f70ea42a",
+    "kernel/manifest.json": "90f8a94d6e5ced21fbbcf3f2469b4b379cafa569f7b813102505b422e9f560d2",
+    "sources.lock.json": "6a9c8c7724982105b7806f5811a67bd1992f6d326921b4066672648f9c343d2e",
+    "Reports/closure.json": "a12b3613b81c33104fe910ef7d09360125cf65a2e278b15a4c2fa2e13addf2c7"
+  }
+}

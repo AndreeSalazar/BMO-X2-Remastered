@@ -174,7 +174,19 @@ def observe(m,case,proc,name,labels):
 
     if name in REJECT:
         require(debug()==REJECT[name] and "HLT=1" in regs(),f"{name}: rechazo inesperado {debug()}")
-        return dict(debug=debug(),authorized=False,**rejected_pci(m,name))
+        result = dict(debug=debug(),authorized=False,**rejected_pci(m,name))
+        if name == "no_ivrs":
+            def functions(devices):
+                for dev in devices:
+                    yield dev
+                    if "pci_bridge" in dev:
+                        yield from functions(dev["pci_bridge"].get("devices", []))
+            devices = [dev for bus in m.command("query-pci") for dev in functions(bus["devices"])]
+            iommu = any((dev["id"]["vendor"], dev["id"]["device"]) == (0x1022, 0x1419) for dev in devices)
+            usb = any(dev.get("qdev_id") == "input_xhci" for dev in devices)
+            require(not iommu and usb, "fixture no_ivrs sin inventario independiente")
+            result.update(iommu_present=iommu, usb_present=usb)
+        return result
     base=int(re.search(r"CR3=([0-9a-fA-F]+)",regs())[1],16)-5*PAGE
     extra=35 if "ryzen_dte" in labels else 3 if "bridge_selector" in labels else 0
     require(0<base<=0xfffe9000-(extra+4*int("service_gate" in labels))*PAGE and not base%PAGE,"CR3 invalido")
@@ -556,10 +568,21 @@ def verify_rejection(trace):
             "actividad de dominio tras rechazo")
 
 
+def verify_no_ivrs(trace,result):
+    # En este control el banco retira deliberadamente el dispositivo AMD-Vi.
+    # El inventario QMP y el rechazo del invitado son obligatorios; una traza
+    # vacia sin ambos recibos NO es prueba. El resto de controles conserva reset.
+    require(result.get("debug")=="KA!" and result.get("authorized") is False
+            and result.get("iommu_present") is False and result.get("usb_present") is True
+            and not trace.strip() and "completion" not in result, "no_ivrs sin rechazo demostrado")
+
 def verify_trace(case,name,result):
     trace=(case/"trace").read_text("ascii")
     if name in REJECT or name=="no_msi":
-        verify_rejection(trace)
+        if name=="no_ivrs":
+            verify_no_ivrs(trace,result)
+        else:
+            verify_rejection(trace)
         result.update(invalidations=0,rejected_dma=[])
         return
     bdf=result["hardware"]["bdf"]
