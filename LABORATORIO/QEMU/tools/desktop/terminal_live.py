@@ -6,7 +6,7 @@ from tools.input.input_bench import boot, configure
 from tools.platform.platform_contract import ROOT, H, PAGE, require, sha256
 from pathlib import Path
 from PIL import Image, ImageFont, ImageDraw
-import tempfile, json, io, re, struct, time, shutil
+import tempfile, json, io, re, struct, time
 
 def check(m, case, labels):
     def regs():
@@ -100,23 +100,31 @@ def main():
     atlas.extend(struct.pack("<210H",*dictionary))
     ascii=where/"terminal-font.bin";ascii.write_bytes(atlas)
     results=[]
+    dependency_sets=[]
     for n in ("image","repeat"):
         stage=where/n;stage.mkdir()
         image,clients,labels=assemble(stage,apps=True,terminal_atlas=ascii)
-        pin,sites=analyze(image,clients,labels,dependencies(stage))
+        deps=dependencies(stage)
+        dependency_sets.append(deps)
+        pin,sites=analyze(image,clients,labels,deps)
         unchanged_kernel(image,json.loads((ROOT/"Reports/apps-baseline.json").read_bytes()))
         results.append((image,labels))
-    require(results[0]==results[1],"reproducibility")
+    require(results[0]==results[1] and dependency_sets[0]==dependency_sets[1],"reproducibility")
     print("reader",len(clients["reader"]),"stack",json.loads(sites)["user"]["stack_bytes"],flush=True)
     def cfg(a,n,b):return configure(a,n,b)+["-nic","none"]
     evidence=boot(where/"live",image,lambda m,c,_:check(m,c,labels),configure_machine=cfg)
     captures={}
     for p in (where/"live").glob("redz-terminal*.png"):
         captures[p.name]=sha256(p.read_bytes())
-        shutil.copy2(p,ROOT/"Reports"/p.name)
+        # Captures remain under the isolated live directory.
     paths=["tools/desktop/terminal_live.py","ring3/desktop/terminal/live_terminal.rs","REDZ/console/src/commands.rs","tools/input/input_contract.py"]
     record=dict(state="qemu",metal=False,network=False,ring0_integrated_bytes_added=0,reader_bytes=len(clients["reader"]),stack_bytes=json.loads(sites)["user"]["stack_bytes"],image_sha256=sha256(image),atlas_sha256=sha256(atlas),captures=captures,receipts=evidence,source_hashes={p:sha256((ROOT/p).read_bytes().replace(b"\r\n",b"\n")) for p in paths})
-    (ROOT/"Reports/redz-terminal-live.json").write_text(json.dumps(record,indent=2)+"\n","ascii")
+    record["dependencies"]=dependency_sets[0]
+    record["repeat"]=True
+    target=where/"redz-terminal-live.json"
+    with target.open("x",encoding="ascii",newline="\n") as out:
+        json.dump(record,out,indent=2);out.write("\n")
+    print(target,flush=True)
 
 if __name__=="__main__":
     main()

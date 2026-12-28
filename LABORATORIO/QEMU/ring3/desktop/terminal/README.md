@@ -16,6 +16,9 @@ credencial de sesion. Permitir solo deja pendiente la ruta remota.
 Deniega youtube.com.evil y no transmite datos.
 
 Prueba: python -B -m tools.desktop.terminal_live
+El nuevo banco guarda cada prueba en build/host/terminal-proof-*/, sin
+sobrescribir el recibo historico. Consultar la
+[puerta de maduracion](../../../Doc/Mantenimiento/CARRIL-ESCRITORIO.md).
 Dos enlaces iguales, verificador binario, sin NIC, tres comandos
 por USB QMP y captura real de 800x600. Reports/redz-terminal-live.json
 registra recibos, hashes y presupuestos; coteja el indicador de politica

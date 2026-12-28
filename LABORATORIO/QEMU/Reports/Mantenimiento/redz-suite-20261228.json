@@ -1,0 +1,118 @@
+{
+  "state": "host",
+  "metal": false,
+  "network": false,
+  "ring0_integrated_bytes_added": 0,
+  "suite_version": "0.5.1",
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "crates": {
+    "": {
+      "tests": 24,
+      "clippy": "pass"
+    },
+    "console": {
+      "tests": 24,
+      "clippy": "pass"
+    },
+    "control": {
+      "tests": 6,
+      "clippy": "pass"
+    },
+    "http": {
+      "tests": 9,
+      "clippy": "pass"
+    },
+    "layers": {
+      "tests": 31,
+      "clippy": "pass"
+    },
+    "navigation": {
+      "tests": 6,
+      "clippy": "pass"
+    },
+    "profiles": {
+      "tests": 6,
+      "clippy": "pass"
+    },
+    "routes": {
+      "tests": 23,
+      "clippy": "pass"
+    }
+  },
+  "bare_metal_compile": "pass",
+  "source_hashes": {
+    "REDZ/.gitignore": "995b509036d7d21638cf022140823e9854661caf34be6d1d747afd79c49c618b",
+    "REDZ/CHANGELOG.md": "370974de3abf32cecbb18b917c698ddfcc8326abf4263b9bcf75fced8df36a43",
+    "REDZ/Cargo.lock": "00706e717b59d5f533c5005e73681df270268b9f525ecc1cf90e6a1ce1a99c95",
+    "REDZ/Cargo.toml": "29d5df1ce2427c4db4dc082f5b5e84aec75f61c9b1f0248c93d3ca20017cef17",
+    "REDZ/README.md": "f0d9077f5e7d5fcadac330e6fb56a2b2dfeda756bc6b0b976d77bccb006a15f6",
+    "REDZ/VERSION": "aba951626c8690ce493cbc8f018205bb468003f61fbf00fd3d3c71cebabc0177",
+    "REDZ/console/.gitignore": "306fd52e74fca6746e12acc750f232de15e71da917756a1270d74c91f5eb7368",
+    "REDZ/console/Cargo.lock": "d41c0ea30439b5054d7cdd4a8393770a3db41fae8e6b6d6781ed9e509bea5415",
+    "REDZ/console/Cargo.toml": "fd472e6c87120827d16ecd95c4ad0b46b4d2dcf1ee0ef19c2c9a02ad8dcaa4e5",
+    "REDZ/console/README.md": "707bcca0e859069b99184fb70705b554b685f1b0deac0ca180ddbc665f88c599",
+    "REDZ/console/guest/probe.rs": "fee30532b2cae78af74078e903dab20c80c43d5bcc234c57ce3a996ef94732ee",
+    "REDZ/console/src/commands.rs": "b97e67a6764629ebe497fdce843e049ca6a4cb39d8097efbf780cc1ae86e2b2f",
+    "REDZ/console/src/lib.rs": "375c93bf7b9fe340562c5a007c46b47a878abaf45c4c67706e971b2a281f5d10",
+    "REDZ/console/src/main.rs": "30304956daaeb6c6d1fea45b4ce7f3a3996ee7e564b86e84b70cc44abc9ddbc9",
+    "REDZ/console/tests/contracts.rs": "a1f9af10b0aceb35e451897edf76f5cd504df88e6015b3cf74353a0ca9a0492c",
+    "REDZ/control/.gitignore": "306fd52e74fca6746e12acc750f232de15e71da917756a1270d74c91f5eb7368",
+    "REDZ/control/Cargo.lock": "f47c7cf18f1bcc6e820586ba0d8a1fe5f4d9f792cc8aa23f664af3630cd202ff",
+    "REDZ/control/Cargo.toml": "e000a4b1bbab510ddd3e676c8d594a47404b9879877500d21b4ed512f469106c",
+    "REDZ/control/README.md": "c66332d03b26fc56f2996bbfe3f57e8b78eaeda2ed452de451f32c7a2d52d22d",
+    "REDZ/control/guest/probe.rs": "508a1434efce86ff0aa25c6c96d2145679f4862b039f07482f26424024518880",
+    "REDZ/control/src/lib.rs": "9d89d3c500f9657e0e028d101ed90e265bc1598d76da5c14d4217635bc0d0f9f",
+    "REDZ/control/tests/contracts.rs": "a718a93bc34065cc37b93b4c9a9c15f348624fa9ddeabf18e0c50a6e8c8b4a8c",
+    "REDZ/examples/cooperation.rs": "8b7696c0b63f987fac98b3b2711cea8735ef101dd2e4ef86f6a3c36bdc92a6c3",
+    "REDZ/examples/deny.redz": "9bb4c0d41ec3a1b7bbb7fe9a8e84de01f3bf1780b7c674ca45f551975638f870",
+    "REDZ/examples/lab.redz": "686ba910f5f1c7c94df0775c24836958ab1592ebee400768c8aaccb87e000eee",
+    "REDZ/http/.gitignore": "306fd52e74fca6746e12acc750f232de15e71da917756a1270d74c91f5eb7368",
+    "REDZ/http/Cargo.lock": "08061f74e24e16dbde1f98020fbc03a4fd2c1054530df1aa4abe836915cfab8b",
+    "REDZ/http/Cargo.toml": "8c9845e14744d29ce77593023fdff9f19a4adc85a1c5e8b1addb8c704f22c8bd",
+    "REDZ/http/README.md": "2462a2bb5a4b98e2316cd32a330ef59031ab1fbfea4e4fa0a307a51108437954",
+    "REDZ/http/RULES.md": "e0d96bfa0167629847fe3285bb0916391ad82845807c483e0dded40b8c8caef1",
+    "REDZ/http/examples/bench.rs": "33c4aa58fc6bf420a078d10b5be54a022ab0da0a2e449e5c2b79480c2e6192e0",
+    "REDZ/http/src/lib.rs": "2cbe9704a2fa07a263d0d9f47451d234474c917b525fb7a0b24e8272c7e1e12c",
+    "REDZ/http/tests/contracts.rs": "603d48e28ee553840e9a34015755ee3b155810908e113355b063b7c1c5c9d76a",
+    "REDZ/layers/.gitignore": "306fd52e74fca6746e12acc750f232de15e71da917756a1270d74c91f5eb7368",
+    "REDZ/layers/Cargo.lock": "d83178984d2e5e50f6378358a9aae65f518bef01a1f1e0e3c7fd35f77e630cd8",
+    "REDZ/layers/Cargo.toml": "bcddd1b445e871ac67c69ff28e568acfab2a02ef3eb6d04e18e4a71e2fb0e729",
+    "REDZ/layers/README.md": "14fe1a76d6ab08f096fee9e90927390cf1f1c63dccfafb0a91f91dc4f1444b4d",
+    "REDZ/layers/guest/probe.rs": "33f819c7858d0ceb5952cdeac028e53c486c36fdc0c1c3a42c1352cccfdfb814",
+    "REDZ/layers/src/gate.rs": "ec6b57e1a438fe61f2cd70c488f7bb762b6c55da755da1a8fa4d608df16fc3dd",
+    "REDZ/layers/src/lib.rs": "078f12548ddda4da757e400e91d546e0bde40d28818c811cfe518c4b149cd435",
+    "REDZ/layers/src/objects.rs": "98ac3fce182a9cf948f56e47a21ad370018074ed367ffb1cbf51191582e1d46e",
+    "REDZ/layers/src/policy.rs": "9fdffed0435e418cbccaeac43cc54763cf6017231618bb23147f22c10f5d5b35",
+    "REDZ/layers/tests/contracts.rs": "23cc06d2e99f8dd2f13304a37f35700fa63a483d9ae8efab20f0e49ac1b3026f",
+    "REDZ/navigation/.gitignore": "306fd52e74fca6746e12acc750f232de15e71da917756a1270d74c91f5eb7368",
+    "REDZ/navigation/Cargo.lock": "a573d82d13bb01e3f8537230e8f5b3285e87a6bda889d34199472204c2b4f7d0",
+    "REDZ/navigation/Cargo.toml": "9e772b3e2450aeb116a8e96a14b4f7562828a9ef8575629131182187a333d4ca",
+    "REDZ/navigation/README.md": "9164e2a95630f67e957dbc061582721113cbffe4ed0f54e663ec3b9baa734a1f",
+    "REDZ/navigation/guest/probe.rs": "1a4b33ff549ad8d1f8b56b337f9f8adf4e82f5b42babe5d54134eaffdcc63a52",
+    "REDZ/navigation/src/lib.rs": "8679af0a43ef41065c38a4ec6a8d7a33e37b45d70ae1aeb5c698514dd7c20a13",
+    "REDZ/navigation/src/main.rs": "51bfcd2cc782d62932b13b09d47388c77d08a1373dc05d63cf85c5bcc41650fb",
+    "REDZ/navigation/tests/contracts.rs": "0fd74420d03b253f4f6f1cb1dc6b7dba1f1a0338f29ad30fe186f2f890b81304",
+    "REDZ/profiles/.gitignore": "306fd52e74fca6746e12acc750f232de15e71da917756a1270d74c91f5eb7368",
+    "REDZ/profiles/Cargo.lock": "b8e7c3d43ab3277a8b1e0630f8467989f109d31c9953e69999761ea41182200b",
+    "REDZ/profiles/Cargo.toml": "6a8c617784b1f5d51dcdcdf6a2b257523c47aa8e687efaeb8b97625a8478c973",
+    "REDZ/profiles/README.md": "6ee4c7fa5de30549191220f0c0bcef561c0e3994dd2992b5b96159e750625330",
+    "REDZ/profiles/guest/probe.rs": "fc981028c3e18855bdc0370576ad99f236bca1455608712d98ff5a082d1783a7",
+    "REDZ/profiles/src/lib.rs": "f7ba2690be814fbcf7824345f5fbcc9f3edb1ae5c2e8231f5e56e5e24585bfd4",
+    "REDZ/profiles/src/main.rs": "9320a3571d44ac9b3a5a69569a8521504d06456ac3e5dce3170446b4d86742c4",
+    "REDZ/profiles/tests/contracts.rs": "6e600936772439afb6d659ec4026728981cf655782da0d99a2fc12fb0a42a7b4",
+    "REDZ/routes/.gitignore": "306fd52e74fca6746e12acc750f232de15e71da917756a1270d74c91f5eb7368",
+    "REDZ/routes/Cargo.lock": "4ca8916898fe46532cc58e8206dfc8a0315a2467f71d30cf9ac7c5a1eae10977",
+    "REDZ/routes/Cargo.toml": "328cbc908b5769189a45389be8545f8b1c24c867c386535c00853e9401914d0f",
+    "REDZ/routes/README.md": "4a0884baec2c4d270b3118239b6c1283071567b24e68eb7af6bf00705ef9ca2d",
+    "REDZ/routes/src/lib.rs": "d5261e0de4b655e7039dd9fce0320689d786a2fc05a3ed889836ad552738a009",
+    "REDZ/routes/tests/contract.rs": "a34c70772c79567c3d9cf3044d6217c8f74925bf18e8d3a27648efa08f29e0b5",
+    "REDZ/src/binary.rs": "76580c8458ec537a8b579c52e4fcfabdfb7af3d4aff0d8f09349c1d42393e728",
+    "REDZ/src/bridge.rs": "4120ce98d591e9358dc0b0c896eac52f6ace4aa389404bdedc547c49592eb10b",
+    "REDZ/src/compiler.rs": "cb0f0a82facb7c35d2847210cbf56e3f39804817d443178fab90e9dd43a8c637",
+    "REDZ/src/gate.rs": "98b39e2351b81257d5bf0421d737cf9d219ae872e59e95031fa15b065528dcff",
+    "REDZ/src/lib.rs": "7b980e4fc3345fc9619976f4dd2816f69bdc669a37d2e3023e89db5887d61975",
+    "REDZ/src/main.rs": "7a54dd2cee5d05dfb39523af1409754bb58c262c442a31942b18d2be89889a28",
+    "REDZ/tests/cooperation.rs": "15cee0aab59f501a9ce40a124a1de534b6d9ce1a5aa59384d0757eefb625624d",
+    "REDZ/tests/policy.rs": "87b73ed70995e65f0e73e641a5ad288aa421044e0f49bd415d337964d871b176"
+  }
+}

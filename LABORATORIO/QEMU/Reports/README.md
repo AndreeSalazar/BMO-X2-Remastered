@@ -4,7 +4,7 @@ Indice generado con `python -B -m SQGrafo.audit_tree --index`.
 Las rutas de evidencia permanecen estables. Una captura no certifica METAL.
 Consultar el estado y la huella dentro de cada informe.
 
-Recibos e imagenes registrados: **262**.
+Recibos e imagenes registrados: **264**.
 
 ## Arranque, memoria y contratos (24)
 
@@ -70,8 +70,9 @@ Recibos e imagenes registrados: **262**.
 - [route02.json](route02.json)
 - [smt02.json](smt02.json)
 
-## Consola y REDZ (32)
+## Consola y REDZ (33)
 
+- [Mantenimiento/redz-suite-20261228.json](Mantenimiento/redz-suite-20261228.json)
 - [red-brave-host.json](red-brave-host.json)
 - [red-brave-host.png](red-brave-host.png)
 - [red-guest.json](red-guest.json)
@@ -291,3 +292,7 @@ Recibos e imagenes registrados: **262**.
 - [ryzen-survey.json](ryzen-survey.json)
 - [ryzen-survey.png](ryzen-survey.png)
 - [ryzen.json](ryzen.json)
+
+## Otros recibos (revisar) (1)
+
+- [Mantenimiento/terminal-candidate-20261228.json](Mantenimiento/terminal-candidate-20261228.json)
