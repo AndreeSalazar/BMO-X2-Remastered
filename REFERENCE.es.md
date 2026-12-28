@@ -5,7 +5,7 @@
 ## ORQUESTADOR
 
 <p align="center">
-  <img src="Avatar%20ciberpunk%20de%20monitor%20ne%C3%B3n.png" width="320" alt="Avatar de BMO-X2_R con rostro de monitor, ojos cian y contorno violeta">
+  <img src="Doc/Assets/bmo-avatar.png" width="320" alt="Avatar de BMO-X2_R con rostro de monitor, ojos cian y contorno violeta">
   <br>
   <strong>BMO-X2_R</strong>
 </p>

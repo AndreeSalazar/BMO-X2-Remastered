@@ -93,3 +93,14 @@ No usar para paquetes del usuario. El recibo detallado local es
 build/host-cleanup-report.json; el corte aplicado se resume en
 Reports/maintenance-duplicates.json. Se mide longitud logica de archivos,
 no el espacio fisico del volumen ni madurez del codigo.
+
+## Inventario y gobierno de carpetas
+
+- `python -B -m SQGrafo.audit_tree`: todos los archivos versionados por
+  familia, longitud logica y rutas ausentes.
+- Agregar `--build` para medir los artefactos locales de build sin seguir
+  enlaces. Agregar `--graph` para cotejar con SUPER GRAFO y Git.
+- `python -B -m SQGrafo.audit_tree --index`: catalogo Markdown de todos
+  los recibos e imagenes versionados. [Catalogo](../Reports/README.md).
+- El indice no elimina ni mueve nada. Los archivos de Reports conservan
+  sus rutas para no romper las huellas y referencias de HOST/QEMU/METAL.

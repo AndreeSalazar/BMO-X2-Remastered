@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="Avatar%20ciberpunk%20de%20monitor%20ne%C3%B3n.png" width="230" alt="BMO's monitor avatar with a cyan face and violet outline">
+  <img src="Doc/Assets/bmo-avatar.png" width="230" alt="BMO's monitor avatar with a cyan face and violet outline">
 </p>
 
 <h1 align="center">BMO-X2_R</h1>

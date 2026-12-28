@@ -1,0 +1,17 @@
+{
+  "state": "host",
+  "revision": "41e96584545b68fcdadb54058a9a53e0b1ab2990",
+  "scope": "seven generated families, identical SHA256 and relative filename",
+  "inventory_bytes": 14701406026,
+  "removed_files": 15,
+  "removed_bytes": 62784736,
+  "duplicate_percent": 0.43,
+  "verified_removed_and_retained": 15,
+  "source_files_deleted": 0,
+  "graph_indexed": 1151,
+  "git_tracked": 1165,
+  "git_commits": 279,
+  "graph_7d_review_candidates": 128,
+  "graph_7d_bytes": 502181,
+  "detailed_report_sha256": "7cf908c3b0f81752aa72b11bb4d7fd00103c00fbb0f9c4dacb84c8974401a64d"
+}

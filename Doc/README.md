@@ -4,6 +4,10 @@
 
 ## Por donde empezar
 
+- [Auditoria integral del 28 de diciembre](Arquitectura/AUDITORIA-CARPETAS.md).
+- [Catalogo de evidencias por familia](../Reports/README.md).
+- [Auditoria de carpetas y artefactos](../SQGrafo/README.md#inventario-y-gobierno-de-carpetas).
+
 - [Sistema](../Sistema/README.md) para abrir el escritorio o DOOM en QEMU.
 - [Actualizaciones](../Actualizaciones/README.md) para consultar la ultima prueba fisica y los requisitos pendientes.
 

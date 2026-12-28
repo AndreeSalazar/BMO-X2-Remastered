@@ -46,8 +46,13 @@
     "dependencies": "tools.dependencies",
     "apps_bench": "tools.desktop.apps_bench",
     "cabina_bench": "tools.desktop.cabina_bench",
+    "cursor_shape": "tools.desktop.cursor_shape",
     "desktop_preview": "tools.desktop.desktop_preview",
     "display_bench": "tools.desktop.display_bench",
+    "grafito_render_service": "tools.desktop.grafito_render_service",
+    "grafito_shell": "tools.desktop.grafito_shell",
+    "grafito_windows": "tools.desktop.grafito_windows",
+    "icon_shape": "tools.desktop.icon_shape",
     "live_bench": "tools.desktop.live_bench",
     "live_surface": "tools.desktop.live_surface",
     "surface_bench": "tools.desktop.surface_bench",
@@ -55,6 +60,7 @@
     "surface_ipc": "tools.desktop.surface_ipc",
     "surface_pair_check": "tools.desktop.surface_pair_check",
     "surface_rows": "tools.desktop.surface_rows",
+    "terminal_live": "tools.desktop.terminal_live",
     "test_cabina_delegate": "tools.desktop.test_cabina_delegate",
     "tile_bench": "tools.desktop.tile_bench",
     "workspace_bench": "tools.desktop.workspace_bench",
@@ -106,9 +112,13 @@
     "usb_b_bench": "tools.metal.usb_b_bench",
     "red_brave_host": "tools.network.red_brave_host",
     "red_console_guest": "tools.network.red_console_guest",
+    "red_control_guest": "tools.network.red_control_guest",
     "red_guest": "tools.network.red_guest",
+    "red_navigation_guest": "tools.network.red_navigation_guest",
+    "red_navigation_host": "tools.network.red_navigation_host",
     "red_onion_guest": "tools.network.red_onion_guest",
     "red_privacy_guest": "tools.network.red_privacy_guest",
+    "red_profiles_guest": "tools.network.red_profiles_guest",
     "red_routes_brave": "tools.network.red_routes_brave",
     "red_routes_live": "tools.network.red_routes_live",
     "red_tcp_guest": "tools.network.red_tcp_guest",
@@ -662,6 +672,7 @@
     "tools.desktop.cabina_ram": [
       "tools.platform.platform_contract"
     ],
+    "tools.desktop.cursor_shape": [],
     "tools.desktop.desktop_preview": [
       "tools.platform.platform_contract"
     ],
@@ -678,10 +689,35 @@
     "tools.desktop.display_contract": [
       "tools.platform.platform_contract"
     ],
+    "tools.desktop.grafito_render_service": [
+      "tools.desktop.grafito_shell",
+      "tools.desktop.refresh",
+      "tools.input.input_bench",
+      "tools.input.input_contract",
+      "tools.platform.platform_contract"
+    ],
+    "tools.desktop.grafito_shell": [
+      "tools.desktop.cursor_shape",
+      "tools.desktop.icon_shape",
+      "tools.desktop.refresh",
+      "tools.input.input_bench",
+      "tools.input.input_contract",
+      "tools.input.text_fonts",
+      "tools.platform.platform_contract"
+    ],
+    "tools.desktop.grafito_windows": [
+      "tools.desktop.grafito_shell",
+      "tools.desktop.icon_shape",
+      "tools.desktop.refresh",
+      "tools.input.input_bench",
+      "tools.input.input_contract",
+      "tools.platform.platform_contract"
+    ],
     "tools.desktop.graphite_font": [
       "tools.input.text_fonts",
       "tools.platform.platform_contract"
     ],
+    "tools.desktop.icon_shape": [],
     "tools.desktop.intro_preview": [
       "tools.platform.platform_contract"
     ],
@@ -751,6 +787,13 @@
       "tools.desktop.refresh",
       "tools.input.input_bench",
       "tools.input.input_contract",
+      "tools.platform.platform_contract"
+    ],
+    "tools.desktop.terminal_live": [
+      "tools.desktop.refresh",
+      "tools.input.input_bench",
+      "tools.input.input_contract",
+      "tools.input.text_fonts",
       "tools.platform.platform_contract"
     ],
     "tools.desktop.test_cabina_delegate": [
@@ -1219,10 +1262,19 @@
       "tools.network.red_routes_live",
       "tools.platform.platform_contract"
     ],
+    "tools.network.red_control_guest": [
+      "tools.network.red_guest",
+      "tools.platform.platform_contract"
+    ],
     "tools.network.red_guest": [
       "tools.input.input_bench",
       "tools.platform.platform_contract"
     ],
+    "tools.network.red_navigation_guest": [
+      "tools.network.red_guest",
+      "tools.platform.platform_contract"
+    ],
+    "tools.network.red_navigation_host": [],
     "tools.network.red_onion_guest": [
       "tools.network.red_guest",
       "tools.platform.platform_contract"
@@ -1230,6 +1282,10 @@
     "tools.network.red_privacy_guest": [
       "tools.network.red_guest",
       "tools.network.red_virtio_live",
+      "tools.platform.platform_contract"
+    ],
+    "tools.network.red_profiles_guest": [
+      "tools.network.red_guest",
       "tools.platform.platform_contract"
     ],
     "tools.network.red_routes_brave": [
@@ -2044,6 +2100,9 @@
     "tools.core.domain_contract",
     "tools.core.fault_contract",
     "tools.core.core_lock",
+    "tools.desktop.cursor_shape",
+    "tools.desktop.icon_shape",
+    "tools.network.red_navigation_host",
     "tools.platform.pci_review",
     "tools.boot.check_boot",
     "tools.input.usb_session",
@@ -2130,7 +2189,9 @@
     "tools.amd.amd_bench",
     "tools.amd.audio_delegate",
     "tools.amd.ryzen_bench",
+    "tools.desktop.grafito_shell",
     "tools.desktop.live_qemu",
+    "tools.desktop.terminal_live",
     "tools.desktop.workspace_bench",
     "tools.input.typing_bench",
     "tools.metal.metal_bench",
@@ -2144,10 +2205,15 @@
     "tools.amd.test_audio_delegate_source",
     "tools.desktop.cabina_delegate",
     "tools.doom.doom_ac97_queue",
+    "tools.desktop.grafito_render_service",
+    "tools.desktop.grafito_windows",
     "tools.desktop.live_bench",
     "tools.desktop.apps_qemu",
     "tools.metal.gsi18",
+    "tools.network.red_control_guest",
+    "tools.network.red_navigation_guest",
     "tools.network.red_onion_guest",
+    "tools.network.red_profiles_guest",
     "tools.network.red_tcp_guest",
     "tools.network.red_virtio_live",
     "tools.amd.parked_bench",
