@@ -178,7 +178,17 @@ def main():
     parser.add_argument("--json",action="store_true")
     parser.add_argument("--personalizar",action="store_true")
     parser.add_argument("--plan",nargs=2,metavar=("ORIGEN","DESTINO"))
+    parser.add_argument("--ensayar",nargs="+",metavar="ORIGEN=DESTINO")
     args=parser.parse_args()
+    if args.ensayar:
+        if args.plan or args.personalizar:
+            parser.error("--ensayar es un carril separado, sin aplicar")
+        cmd=[sys.executable,"-B",SUPER/"python/organizar/ensayar.py","--root",ROOT,
+             "--grafo",binario(),"--anchor","LABORATORIO/QEMU","--include-root","LABORATORIO/QEMU/kernel",
+             "--verify-module","tools","--verify-arg","dependencies"]
+        for pair in args.ensayar:
+            cmd.extend(["--move",pair])
+        return subprocess.call(cmd,cwd=ROOT)
     if args.plan:
         # Planning only; even a valid candidate cannot write from BMO.ps1.
         cmd=[sys.executable,"-B",SUPER/"python/organizar/transfer.py","--root",ROOT,

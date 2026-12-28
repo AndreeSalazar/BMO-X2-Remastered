@@ -81,6 +81,24 @@ Prueba del 28 de diciembre: 30 grupos y 39 accesos reales verificados.
 Segunda ejecucion: 0 nuevos, 39 intactos. Fixture aislado: 36 accesos,
 simulacion sin escrituras y colision denegada sin sobrescribir.
 
+## Ensayo de migracion y reconexion
+
+    .\BMO.ps1 gestion --ensayar LABORATORIO/QEMU/ring3/desktop/terminal=LABORATORIO/QEMU/ring3/desktop/terminal_bmo
+
+SUPER GRAFO (commit ad0cc54) copia los archivos versionados a un
+laboratorio temporal, reconecta las rutas unicas que comprende, coteja
+el mapa Rust antes y despues y ejecuta el verificador de dependencias
+de BMO en la copia. Admite varias parejas ORIGEN=DESTINO coordinadas.
+No modifica el arbol real ni el medio de arranque.
+
+Terminal fue el primer ensayo: 1216 archivos, dos reubicados, cuatro
+referencias reconectadas, 1262 relaciones y cero ciclos dentro del taller.
+El verificador de 222 herramientas quedo verde. Se conservaron dos
+informes historicos sellados: la candidata debe recibir evidencia
+nueva antes de que se considere una migracion fisica. El informe
+distingue referencias pendientes, conflictos y pruebas fallidas.
+La tabla anterior de Explorer sigue intacta.
+
 ## Uso
 
 Desde la raiz de BMO:
