@@ -172,22 +172,50 @@ fn paint(c: &mut Canvas<'_>, m: &Manager, pixels: &[[[u8; 3]; 32]; 2]) {
     c.word(8, 184, 549, CHROME, INK);
     c.word(9, 335, 549, CHROME, MUTED);
     c.word(if m.reduced { 11 } else { 10 }, 465, 549, CHROME, MUTED);
-    // Click cue only; the pointer location itself is never animated or delayed.
+    pointer_fx(c, m);
+}
+
+#[inline(never)]
+fn pointer_fx(c: &mut Canvas<'_>, m: &Manager) {
+    // Drag pointer uses the same hotspot as normal selection.
+    if m.dragging() {
+        let a = (c.y - m.y).abs();
+        if a <= 8 {
+            c.span(m.x - 1, m.x + 2, CYAN);
+            if a >= 5 {
+                let k = 8 - a;
+                c.span(m.x - k, m.x + k + 1, CYAN);
+            }
+            if a <= 1 {
+                c.span(m.x - 8, m.x + 9, CYAN);
+            }
+            if a <= 3 {
+                c.span(m.x - 8 + a, m.x - 4, CYAN);
+                c.span(m.x + 5, m.x + 9 - a, CYAN);
+            }
+        }
+        return;
+    }
+    // A coverage-weighted ring, independent of the pointer coordinate.
     if m.pulse != 0 {
         let radius = if m.pulse == 3 { 12 } else { 8 };
         let dy = (c.y - m.y).abs();
         if dy <= radius {
-            let mut dx = radius;
-            while dx * dx + dy * dy > radius * radius {
-                dx -= 1;
-            }
             let color = match m.pulse {
                 1 => CYAN,
                 2 => 0x709eac,
                 _ => 0x44606e,
             };
+            let mut dx = radius;
+            while dx * dx + dy * dy > radius * radius {
+                dx -= 1;
+            }
             c.span(m.x - dx, m.x - dx + 1, color);
             c.span(m.x + dx, m.x + dx + 1, color);
+            if dx > 1 {
+                c.tint(m.x - dx + 1, color, 2);
+                c.tint(m.x + dx - 1, color, 2);
+            }
         }
     }
     c.pointer(m.x, m.y, m.pulse == 1);
@@ -264,7 +292,7 @@ pub extern "C" fn start(reply: u64, cmd: u64) -> ! {
                 if action(&mut m, a, rx) {
                     let (mut lo, mut hi) = (0, 600);
                     if word >> 16 == 3 {
-                        lo = old.1.min(m.y) - 12;
+                        lo = old.1.min(m.y) - 13;
                         hi = (old.1.max(m.y) + 20).min(600);
                         for (before, after) in old_windows.iter().zip(m.windows.iter()) {
                             if *before != (after.x, after.y) {
@@ -278,7 +306,7 @@ pub extern "C" fn start(reply: u64, cmd: u64) -> ! {
                     if word == 0x20000
                         || (word == 0x20100 && a == Action::Paint && m.focus == old_focus)
                     {
-                        lo = (m.y - 12).max(0);
+                        lo = (m.y - 13).max(0);
                         hi = (m.y + 20).min(600);
                     }
                     repaint(&m, rx, lo, hi);
@@ -297,7 +325,7 @@ pub extern "C" fn start(reply: u64, cmd: u64) -> ! {
             }
             Reply(-5, 0) if m.pulse >= 2 => {
                 m.pulse = if m.pulse == 2 { 3 } else { 0 };
-                repaint(&m, rx, (m.y - 12).max(0), (m.y + 20).min(600));
+                repaint(&m, rx, (m.y - 13).max(0), (m.y + 20).min(600));
                 frame += 1;
                 stamp(&m, frame);
             }

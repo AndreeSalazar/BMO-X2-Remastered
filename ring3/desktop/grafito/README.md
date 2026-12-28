@@ -58,32 +58,38 @@ mantiene una referencia a la pagina del trabajador al cruzar IPC.
 - Cache entre 0x402cc0 y 0x402d80, fin de scanline exactamente en 0x402cc0.
   El verificador mide la pila y exige al menos 32 B de distancia.
   Se corrigio una colision cache/pila antes de aprobar el banco.
-- Lector 6608/7168 B, pila 560 B, margen cache/pila 72 B.
+- Lector 6944/7168 B, pila 568 B, margen cache/pila 64 B.
   No se amplio Ring 0, ni se activo DMA, ni se uso DRM/KMS/Vulkan.
 
     python -B -m tools.desktop.grafito_windows
 
-Evidencia: Reports/grafito-windows.json y nueve capturas reales y detalle ampliado sin interpolacion.
-El shell 0.1.7 conserva los ajustes de 0.1.5; integrar las ventanas
+Evidencia: Reports/grafito-windows.json y diez capturas reales y detalle ampliado sin interpolacion.
+El shell 0.1.8 conserva los ajustes de 0.1.5; integrar las ventanas
 con su dock, espacios y configuraciones es el siguiente trabajo.
 
-## Puntero y movimiento (0.1.7)
+## Puntero y movimiento (0.1.8)
 
-Silueta original de 14x20 px, interior oscuro, contorno claro/cian y
+Silueta vectorial original, raster 16x20 px con muestreo 12x12,
+interior oscuro, contorno claro/cian con cobertura parcial y
 hotspot (0,0) estable. El puntero no interpola su posicion ni se retrasa.
 El shell cambia el contorno en controles interactivos. El banco de
 ventanas tiene un halo de clic: presionar, soltar, expandir y desaparecer.
 Dos vencimientos WAIT ya existentes (~50 ms cada uno) finalizan el
-efecto, con solo 32 filas por cuadro; no hay bucle activo ni animacion
+efecto, con solo 33 filas por cuadro; no hay bucle activo ni animacion
 permanente. Movimiento cancela el halo saliente; F8 desactiva el efecto.
 Se comprobo la ausencia de nuevos cuadros durante 200 ms en reposo,
 con y sin movimiento reducido. El perfil shell esta practicamente al
-limite (12 B libres); la animacion temporizada se valida solo en el banco.
+limite (36 B libres); la animacion temporizada se valida solo en el banco.
 
 Referencias: [Apple Pointing devices](https://developer.apple.com/design/human-interface-guidelines/pointing-devices),
 [Apple Motion](https://developer.apple.com/design/human-interface-guidelines/motion) y
 [KDE Cursor themes](https://develop.kde.org/docs/features/cursor/).
 No se reutilizan imagenes de Apple ni KDE: las filas del cursor son propias.
+El generador tools.desktop.cursor_shape verifica el raster reproducible.
+Se verifica un pixel de borde semitransparente sobre la superficie
+real, y el halo con cobertura parcial. Durante arrastre el cursor cambia
+a cuatro direcciones con el mismo punto de seleccion; al soltar vuelve
+a la flecha.
 
 ## Evidencia del shell
 
@@ -94,7 +100,7 @@ python -B -m tools.desktop.grafito_shell
 Dos enlaces identicos, verificador de binario y cotejo de supervisor RX
 contra apps-baseline (solo inmediato del limite de cliente puede variar).
 CPL3 en banco Q35 aislado, sin NIC; RAM/pilas de perfil existentes.
-Lector 7156 de 7168 bytes, pila 352 bytes. No instalacion ni cambio de CORE.
+Lector 7132 de 7168 bytes, pila 360 bytes. No instalacion ni cambio de CORE.
 Capturas reales en Reports/grafito-bmo-*.png y recibos/hashes en
 Reports/grafito-bmo-shell.json. Resolucion 800x600; no fingir 1080p.
 

@@ -57,6 +57,9 @@ impl Manager {
             drag: None,
         }
     }
+    pub fn dragging(&self) -> bool {
+        self.drag.is_some()
+    }
     pub fn hit(&self) -> Option<usize> {
         [self.focus, 1 - self.focus].into_iter().find(|&i| {
             self.windows

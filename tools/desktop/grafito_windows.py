@@ -64,7 +64,9 @@ def check(m,case,labels):
     move(200,190);button(True);focused=button(False)
     require(focused[2]&255==0 and focused[7]==0x102,"focus routes to A only")
     updated=snap("focus-a",[((175,161),(42,66,133)),((465,275),(91,57,144))])
-    move(500,235);button(True);drag_move=move(540,205);dragged=button(False)
+    move(500,235);button(True);drag_move=move(540,205)
+    held=snap("drag-held",[((540,205),(118,222,237))])
+    dragged=button(False)
     require(dragged[2]&255==1 and dragged[7]==0x102,"drag no app update")
     require(0<drag_move[4]<600,"drag bounded repaint")
     drag=snap("drag",[((175,161),(42,66,133)),((505,245),(91,57,144))])
@@ -83,7 +85,7 @@ def check(m,case,labels):
     # Click in empty background: the cursor stays exactly at the event location.
     move(750,490)
     pressed=button(True)
-    require(pressed[2]>>8&255==1 and pressed[4]<=32,"pressed cue")
+    require(pressed[2]>>8&255==1 and pressed[4]<=33,"pressed cue")
     cue=snap("pointer-press",[((742,490),(118,222,237)),((750,490),(118,222,237))])
     released=button(False)
     require(released[2]>>8&255 in (2,3),"release cue")
@@ -92,8 +94,11 @@ def check(m,case,labels):
         settled=idle()
         if settled[2]>>8&255==0:break
     else:raise ValueError("animation did not settle")
-    require(1<=((settled[2]>>32)-(released[2]>>32))<=2 and settled[4]<=32,"finite timer frames")
+    require(1<=((settled[2]>>32)-(released[2]>>32))<=2 and settled[4]<=33,"finite timer frames")
     resting=snap("pointer-rest",[((750,490),(232,238,245))])
+    with Image.open(case/"grafito-windows-pointer-press.png") as a_im,Image.open(case/"grafito-windows-pointer-rest.png") as b_im:
+        a_rgb=a_im.convert("RGB").getpixel((743,490));b_rgb=b_im.convert("RGB").getpixel((743,490))
+        require(a_rgb==tuple((a+b)//2 for a,b in zip(b_rgb,(118,222,237))),"halo partial coverage")
     time.sleep(.2)
     require(idle()[2]==settled[2],"idle animation redrew")
     reduced=key("f8")
@@ -103,7 +108,7 @@ def check(m,case,labels):
     require(idle()[2]==quiet_release[2] and quiet_release[2]>>8&255==0,"reduced motion stays quiet")
     require(m.memory(H+labels["last_fault"])==0 and "L" not in (case/"debug.log").read_text("ascii"),"reader restarted")
     return dict(initial=initial,a=a,b=b,focused=focused,dragged=dragged,drag_move=drag_move,closed=closed,reopened=reopened,
-                faulted=faulted,recovered=recovered,pressed=pressed,released=released,settled=settled,reduced=reduced,captures=[first,updated,drag,close,restart,fault,recovery,cue,resting])
+                faulted=faulted,recovered=recovered,pressed=pressed,released=released,settled=settled,reduced=reduced,captures=[first,updated,drag,close,restart,fault,recovery,cue,resting,held])
 
 def main():
     where=Path(tempfile.mkdtemp(prefix="grafito-windows-",dir=ROOT/"build/host"))
@@ -130,7 +135,7 @@ def main():
             detail.paste(im.convert("RGB").crop((735,475,775,515)).resize((240,240),Image.Resampling.NEAREST),(240*i,0))
     detail_path=ROOT/"Reports/grafito-pointer-detail.png"
     detail.save(detail_path)
-    paths=["tools/desktop/grafito_windows.py","tools/desktop/grafito_shell.py","tools/input/input_contract.py","ring3/desktop/grafito/live_windows.rs","ring3/desktop/grafito/windows.rs","ring3/desktop/grafito/scene.rs","ring3/desktop/grafito/theme.rs"]
-    report=dict(version="0.1.7",state="qemu",metal=False,network=False,scope="two synthetic clients with independent CPL3 handles, not general apps",ring0_integrated_bytes_added=0,reader_bytes=len(clients["reader"]),stack_bytes=stack,cache_bytes=192,cache_end="0x402d80",pointer_rows=20,animation_timeout_frames=2,tile_size=[8,4],image_sha256=sha256(image),pointer_detail_sha256=sha256(detail_path.read_bytes()),captures=captures,receipts=data,source_hashes={p:sha256((ROOT/p).read_bytes().replace(b"\r\n",b"\n")) for p in paths})
+    paths=["tools/desktop/grafito_windows.py","tools/desktop/grafito_shell.py","tools/input/input_contract.py","ring3/desktop/grafito/live_windows.rs","ring3/desktop/grafito/windows.rs","ring3/desktop/grafito/scene.rs","ring3/desktop/grafito/theme.rs","ring3/desktop/grafito/cursor.rs","tools/desktop/cursor_shape.py"]
+    report=dict(version="0.1.8",state="qemu",metal=False,network=False,scope="two synthetic clients with independent CPL3 handles, not general apps",ring0_integrated_bytes_added=0,reader_bytes=len(clients["reader"]),stack_bytes=stack,cache_bytes=192,cache_end="0x402d80",pointer_rows=20,edge_coverage="half",animation_timeout_frames=2,tile_size=[8,4],image_sha256=sha256(image),pointer_detail_sha256=sha256(detail_path.read_bytes()),captures=captures,receipts=data,source_hashes={p:sha256((ROOT/p).read_bytes().replace(b"\r\n",b"\n")) for p in paths})
     (ROOT/"Reports/grafito-windows.json").write_text(json.dumps(report,indent=2)+"\n","ascii")
 if __name__=="__main__":main()

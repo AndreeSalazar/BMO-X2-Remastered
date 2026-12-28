@@ -18,6 +18,8 @@ version visual con hardware, composicion acelerada ni metal.
 
 | 0.1.7 | Puntero propio de 20 px, contorno contextual, halo de clic finito y F8 movimiento reducido; cache RGB24 sin perdida | QEMU: shell 7156 B, ventanas 6608 B; 32 filas por pulso, dos vencimientos y reposo sin cuadros |
 
+| 0.1.8 | Poligono propio sobremuestreado, cobertura parcial de borde y halo; cursor de cuatro direcciones durante arrastre | QEMU: shell 7132 B, ventanas 6944 B; clic, arrastre y pixel interpolado, sin modificar Ring 0 |
+
 Referencias oficiales: [Diseno para macOS](https://developer.apple.com/design/human-interface-guidelines/designing-for-macos),
 [Materiales](https://developer.apple.com/design/human-interface-guidelines/materials),
 [Escritorio, barra y Dock](https://support.apple.com/guide/mac-help/desktop-menu-bar-and-dock-mchlws12345m2/mac).

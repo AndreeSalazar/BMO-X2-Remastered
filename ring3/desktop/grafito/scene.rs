@@ -2,6 +2,8 @@
 #![forbid(unsafe_code)]
 include!(env!("BMO_GRAFITO_FONT"));
 
+#[path = "cursor.rs"]
+mod cursor;
 use crate::state::{Desk, panel_bounds};
 use crate::theme::*;
 
@@ -42,6 +44,7 @@ impl Canvas<'_> {
         self.rounded(x, y, w, h, RIM);
         self.rounded(x + 1, y + 1, w - 2, h - 2, color);
     }
+    #[inline(never)]
     fn mix(bg: u32, fg: u32, a: u32) -> u32 {
         let n = 4 - a;
         ((((bg & 0xff00ff) * n + (fg & 0xff00ff) * a) >> 2) & 0xff00ff)
@@ -133,15 +136,17 @@ impl Canvas<'_> {
             }
         }
     }
+    #[allow(dead_code)]
+    pub(crate) fn tint(&mut self, x: i32, color: u32, alpha: u32) {
+        if let Some(p) = self.line.get_mut(x as usize) {
+            *p = Self::mix(*p, color, alpha);
+        }
+    }
     // Original silhouette, high-contrast rim and dark interior. Hotspot (0,0).
     // Rows encode a 14x20 arrow including the diagonal stem.
     #[inline(never)]
     pub(crate) fn pointer(&mut self, x: i32, y: i32, active: bool) {
-        const ROWS: [u32; 20] = [
-            1, 5, 25, 105, 425, 1705, 6825, 27305, 109225, 436905, 1747625, 6990505, 22391465,
-            27305, 6505, 25625, 102405, 409600, 327680, 262144,
-        ];
-        let Some(&mut_bits) = ROWS.get((self.y - y) as usize) else {
+        let Some(&mut_bits) = cursor::ROWS.get((self.y - y) as usize) else {
             return;
         };
         let mut bits = mut_bits;
@@ -151,7 +156,11 @@ impl Canvas<'_> {
             let shade = bits & 3;
             if shade != 0 {
                 if let Some(px) = self.line.get_mut(xx as usize) {
-                    *px = if shade == 1 { rim } else { 0x07090d };
+                    *px = match shade {
+                        1 => rim,
+                        2 => 0x07090d,
+                        _ => Self::mix(*px, rim, 2),
+                    };
                 }
             }
             xx += 1;
@@ -214,7 +223,6 @@ impl Canvas<'_> {
             self.diamond(400, 251, 29, VIOLET);
             self.diamond(400, 251, 18, INK);
             self.word(17, 400 - i32::from(WIDTHS[17]) / 2, 309, 0x14171e, INK);
-            self.word(18, 400 - i32::from(WIDTHS[18]) / 2, 331, 0x14171e, MUTED);
         }
         if d.panel != 0 {
             let (x, y, w, h) = panel_bounds(d.panel);

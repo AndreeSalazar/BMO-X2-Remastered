@@ -1,32 +1,34 @@
 {
-  "version": "0.1.7",
+  "version": "0.1.8",
   "state": "qemu",
   "metal": false,
   "network": false,
   "scope": "two synthetic clients with independent CPL3 handles, not general apps",
   "ring0_integrated_bytes_added": 0,
-  "reader_bytes": 6608,
-  "stack_bytes": 560,
+  "reader_bytes": 6944,
+  "stack_bytes": 568,
   "cache_bytes": 192,
   "cache_end": "0x402d80",
   "pointer_rows": 20,
+  "edge_coverage": "half",
   "animation_timeout_frames": 2,
   "tile_size": [
     8,
     4
   ],
-  "image_sha256": "365ef25a46ee27abbeefb90a7887520aec4a6c1c82444827afdcf53d1af18882",
-  "pointer_detail_sha256": "fd8a2ff4b98d62c20a893f6b8a667e3a8a2eb326e737e7dde3d1c055caa8ea5f",
+  "image_sha256": "48f1a7a8772090c641f1f15aa9d7366cef726f1664ac1fb45c4436009d6879ae",
+  "pointer_detail_sha256": "f98342245b38a39ba3d4619e53e640b4436e1d6ecba160b4f28a17fe56d9bf25",
   "captures": {
-    "grafito-windows-closed.png": "c39093564235b4bb721847b4056b109661df99a510318ff4f7b39eb6fddd20c2",
-    "grafito-windows-drag.png": "1026af57f6b4eed2ff40fa0fe622f00f21e521d9b408e193b14c62ca9628176c",
-    "grafito-windows-focus-a.png": "d24cb6fe7096f1f2918ba3b321ef019f5ee4c988c3b36345299a5acccd11d5b0",
-    "grafito-windows-isolated-fault.png": "c39093564235b4bb721847b4056b109661df99a510318ff4f7b39eb6fddd20c2",
-    "grafito-windows-pointer-press.png": "8a7b1e226cce9956cad8338327eec76eaec276bf4fa30874290cc4a109ae4f49",
-    "grafito-windows-pointer-rest.png": "6ed3340cd3631c53359682e8b969c19ac5e6748c0b0e09031dfcf56b0bc49c88",
-    "grafito-windows-recovered.png": "80ce83953d9420af3feeab142aa6f7e31fa42c8e680ad3cf8f106f0de23bea19",
-    "grafito-windows-reopened.png": "80ce83953d9420af3feeab142aa6f7e31fa42c8e680ad3cf8f106f0de23bea19",
-    "grafito-windows-two.png": "ee4ca17c7b291460cd153ed1459088a33cef925025f2be2040416d23d22d0ca7"
+    "grafito-windows-closed.png": "b6eaabba423265d9ef0917f419d7cb701e0f075e88b6fd5ee7720c9755d5b87b",
+    "grafito-windows-drag-held.png": "0539b7b34cb8ed42eed3c40bd05adea800b490e0b3e0607bfc042d9065bfb196",
+    "grafito-windows-drag.png": "7afb16dbc9787d518a51d694cb56fd74e8410fc95bcff78c2280ff6006929e1d",
+    "grafito-windows-focus-a.png": "826565bfb58b287d315b844882c3f9caf94c68799acc74708115344e7fd4949e",
+    "grafito-windows-isolated-fault.png": "b6eaabba423265d9ef0917f419d7cb701e0f075e88b6fd5ee7720c9755d5b87b",
+    "grafito-windows-pointer-press.png": "abb4b5ada95041b689aab53a7386ac585ed253bad9e5646b61bbadc7524045eb",
+    "grafito-windows-pointer-rest.png": "be529b09fda22133eede19226ae476c8c0dae8b0da958210ddb6a1ac189fb08d",
+    "grafito-windows-recovered.png": "034bb060cd26cefe825c1e4f3d32411e8d5d939216d5394f2618ceb309fbcf42",
+    "grafito-windows-reopened.png": "034bb060cd26cefe825c1e4f3d32411e8d5d939216d5394f2618ceb309fbcf42",
+    "grafito-windows-two.png": "c09890c48c835e84fb436d22bc85b3fdc34eef78a700ea3592f991bb172f7929"
   },
   "receipts": {
     "initial": [
@@ -64,7 +66,7 @@
       0,
       30064771584,
       12452040,
-      32,
+      33,
       65552,
       65553,
       258
@@ -74,7 +76,7 @@
       0,
       55834575361,
       13435420,
-      32,
+      33,
       65552,
       65553,
       258
@@ -94,7 +96,7 @@
       0,
       68719477248,
       13894083,
-      32,
+      33,
       65552,
       0,
       2
@@ -134,7 +136,7 @@
       0,
       98784248065,
       32113390,
-      32,
+      33,
       65552,
       196625,
       258
@@ -144,7 +146,7 @@
       0,
       103079215617,
       32113390,
-      32,
+      33,
       65552,
       196625,
       258
@@ -154,7 +156,7 @@
       0,
       111669149697,
       32113390,
-      32,
+      33,
       65552,
       196625,
       258
@@ -170,24 +172,27 @@
       258
     ],
     "captures": [
-      "ee4ca17c7b291460cd153ed1459088a33cef925025f2be2040416d23d22d0ca7",
-      "d24cb6fe7096f1f2918ba3b321ef019f5ee4c988c3b36345299a5acccd11d5b0",
-      "1026af57f6b4eed2ff40fa0fe622f00f21e521d9b408e193b14c62ca9628176c",
-      "c39093564235b4bb721847b4056b109661df99a510318ff4f7b39eb6fddd20c2",
-      "80ce83953d9420af3feeab142aa6f7e31fa42c8e680ad3cf8f106f0de23bea19",
-      "c39093564235b4bb721847b4056b109661df99a510318ff4f7b39eb6fddd20c2",
-      "80ce83953d9420af3feeab142aa6f7e31fa42c8e680ad3cf8f106f0de23bea19",
-      "8a7b1e226cce9956cad8338327eec76eaec276bf4fa30874290cc4a109ae4f49",
-      "6ed3340cd3631c53359682e8b969c19ac5e6748c0b0e09031dfcf56b0bc49c88"
+      "c09890c48c835e84fb436d22bc85b3fdc34eef78a700ea3592f991bb172f7929",
+      "826565bfb58b287d315b844882c3f9caf94c68799acc74708115344e7fd4949e",
+      "7afb16dbc9787d518a51d694cb56fd74e8410fc95bcff78c2280ff6006929e1d",
+      "b6eaabba423265d9ef0917f419d7cb701e0f075e88b6fd5ee7720c9755d5b87b",
+      "034bb060cd26cefe825c1e4f3d32411e8d5d939216d5394f2618ceb309fbcf42",
+      "b6eaabba423265d9ef0917f419d7cb701e0f075e88b6fd5ee7720c9755d5b87b",
+      "034bb060cd26cefe825c1e4f3d32411e8d5d939216d5394f2618ceb309fbcf42",
+      "abb4b5ada95041b689aab53a7386ac585ed253bad9e5646b61bbadc7524045eb",
+      "be529b09fda22133eede19226ae476c8c0dae8b0da958210ddb6a1ac189fb08d",
+      "0539b7b34cb8ed42eed3c40bd05adea800b490e0b3e0607bfc042d9065bfb196"
     ]
   },
   "source_hashes": {
-    "tools/desktop/grafito_windows.py": "0d5f70a7ebc40278b6e3c759653670b2bfc070979a92750a4d83b83079a8e043",
-    "tools/desktop/grafito_shell.py": "4598dfddb2f01983afd1044d70f24be919b5d169cd9a1b4af5bf9a04adfc991f",
+    "tools/desktop/grafito_windows.py": "95147f062310422a1094209f3aa88471a518d9c83554144067232b31362c2b94",
+    "tools/desktop/grafito_shell.py": "2994eace3479684b327408956af2d78861cbf6031428de66dcf996a6a6c23dae",
     "tools/input/input_contract.py": "7b32d8c23d201175e40dd20a01b98e70a010723eef14c9ca0c25be45cafcc830",
-    "ring3/desktop/grafito/live_windows.rs": "3baac0620ab238ac524a44b0ab290ba1d77d224706c73a2beaeedd6ff6bb523d",
-    "ring3/desktop/grafito/windows.rs": "4b69490f942403dbcd5dd97a958b7e6fa5aafc4b5f1d562f4b03fb998a35750f",
-    "ring3/desktop/grafito/scene.rs": "f113b08794db92e689b70067cd79a8f1ddda89582a7ae5575853d8874aebf784",
-    "ring3/desktop/grafito/theme.rs": "759dd04fcb12080574de762fd62163a46390290f16f55f595a7aa356a277cdc3"
+    "ring3/desktop/grafito/live_windows.rs": "1515b10e14f8ec866aa24136afadb1a73c1da01a91a28fd6a48fd31a97d26b90",
+    "ring3/desktop/grafito/windows.rs": "6ea10a676c404c750cb4be01a76fc1d2e854540b8cf4056b8a2efdaadbcc94cc",
+    "ring3/desktop/grafito/scene.rs": "cbf2b5f97069b03e5029d74faebbf452d4cb451f6eb6abeee0f8393e474e4557",
+    "ring3/desktop/grafito/theme.rs": "759dd04fcb12080574de762fd62163a46390290f16f55f595a7aa356a277cdc3",
+    "ring3/desktop/grafito/cursor.rs": "8e8b1e0836564bd8ca18f754a7cb7c21a5d94626b0b55c9c85952ec71ee85cda",
+    "tools/desktop/cursor_shape.py": "36d1ec871242f3c45104183d078f4bf0cdfa1df0f59e60165323f5354d8fadbc"
   }
 }
