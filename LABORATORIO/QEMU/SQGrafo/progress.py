@@ -36,6 +36,17 @@ def git(root,*args):
     return subprocess.check_output(["git",*args],cwd=root)
 
 
+def git_blob(root,commit,path):
+    # Los recibos anteriores a la migracion conservan sus rutas historicas.
+    prefix = git(root,"rev-parse","--show-prefix").decode("utf8").strip()
+    if prefix:
+        try:
+            return subprocess.check_output(["git","show",commit+":"+prefix+path],cwd=root,stderr=subprocess.DEVNULL)
+        except subprocess.CalledProcessError:
+            pass
+    return git(root,"show",commit+":"+path)
+
+
 def read_file(root,path):
     target = (root/path).resolve()
     require(target.is_relative_to(root.resolve()) and target.is_file(),"Ruta no disponible "+path)
@@ -260,7 +271,7 @@ def check(root=ROOT,lane=None,history=False):
     if history:
         @lru_cache(maxsize=None)
         def archived(commit,path):
-            return git(root,"show",commit+":"+path)
+            return git_blob(root,commit,path)
         for entry in index["history"]:
             if entry["lane"] in selected:
                 data = snapshot(entry["lane"],lambda path:archived(entry["commit"],path),entry["version"])
@@ -287,7 +298,7 @@ def draft(lane,root=ROOT):
     commit = git(root,"rev-parse","HEAD").decode("ascii").strip()
     data = snapshot(lane,lambda path:read_file(root,path))
     require(data!=last["data"],"No hay evidencia nueva en "+lane)
-    require(data==snapshot(lane,lambda p:git(root,"show",commit+":"+p)),"Evidencia sin commit")
+    require(data==snapshot(lane,lambda p:git_blob(root,commit,p)),"Evidencia sin commit")
     ordinal = int(last["version"].split(".")[-1])+1
     return dict(advance=len(index["history"])+1,lane=lane,version=f"{lane}.{ordinal}",commit=commit,data=data)
 

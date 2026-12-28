@@ -54,6 +54,8 @@ class AuditTreeTests(unittest.TestCase):
                  "Doc/Mantenimiento/AUDITORIA-CARPETAS.md", "Reports/README.md",
                  "SQGrafo/tests/__init__.py", "Reports/Mantenimiento/maintenance-a.json",
                  "SQGrafo/tests/test_a.py", "kernel/boot/file.asm"]
+        valid = [n if n.startswith(("OFICIAL/", "LABORATORIO/QEMU/")) else "LABORATORIO/QEMU/"+n for n in valid]
         self.assertEqual(layout_issues(valid), [])
-        bad = layout_issues(valid + ["SQGrafo/test_a.py", "Reports/maintenance-old.json", "build/a.o"])
+        bad = layout_issues(valid + ["LABORATORIO/QEMU/"+n for n in ("SQGrafo/test_a.py", "Reports/maintenance-old.json", "build/a.o")])
         self.assertEqual(len(bad), 3)
+        self.assertEqual(len(layout_issues(valid + ["kernel/old.asm"])),1)

@@ -1,1 +1,7 @@
 FUENTES-TALLER.zip
+
+build/
+tools/host/target/
+ring3/target/
+__pycache__/
+*.pyc

@@ -16,8 +16,9 @@ else:
     from plan import roadmap
 
 ROOT = Path(__file__).resolve().parents[1]
-STORE = ROOT.parent / "SQGrafo" / "BMO-X2_R"
-TARGET = ROOT.parent / "SUPER GRAFO" / "ultra-carpetas" / "target"
+REPO = ROOT.parents[1]
+STORE = REPO.parent / "SQGrafo" / "BMO-X2_R"
+TARGET = REPO.parent / "SUPER GRAFO" / "ultra-carpetas" / "target"
 
 
 def query(name, **options):

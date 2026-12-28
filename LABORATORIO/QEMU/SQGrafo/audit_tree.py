@@ -10,6 +10,8 @@ import subprocess
 from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[1]
+REPO = ROOT.parents[1]
+PREFIX = "LABORATORIO/QEMU/"
 AREAS = (
     ("Metal y sondas", r"^(metal|arena19|active20|gsi18|ryzen)(-|\d|\.|$)"),
     ("CPU y MASTER", r"^(amd|cpu02|smt02|combo02|group02|group-claim02|route02)(-|\.|$)"),
@@ -79,8 +81,15 @@ def layout_issues(paths):
         "SQGrafo/tests/__init__.py",
     }
     known = set(paths)
+    critical = {n if n.startswith(("OFICIAL/",PREFIX)) else PREFIX+n for n in critical}
+    for n in sorted(known):
+        if n.split("/",1)[0] in ("kernel","ring3","REDZ","tools","Doc","Reports","Sistema","SQGrafo","Actualizaciones","third_party","build"):
+            errors.append(f"Taller fuera de laboratorio: {n}")
     errors.extend(f"Falta {name}" for name in sorted(critical - known))
-    for name in sorted(known):
+    for full in sorted(known):
+        if not full.startswith(PREFIX):
+            continue
+        name = full.removeprefix(PREFIX)
         rel = Path(name)
         if len(rel.parts) == 2 and rel.parts[0] == "SQGrafo" and rel.name.startswith("test_"):
             errors.append(f"Test fuera de SQGrafo/tests: {name}")
@@ -154,7 +163,7 @@ def main():
         return
     result = inventory(ROOT, paths, args.depth)
     if args.layout:
-        result["layout_issues"] = layout_issues(paths)
+        result["layout_issues"] = layout_issues(tracked(REPO))
     result["revision"] = subprocess.check_output(
         ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     if args.build:

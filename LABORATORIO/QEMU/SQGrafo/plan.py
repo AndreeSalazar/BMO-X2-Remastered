@@ -51,6 +51,17 @@ def audit(root):
                 target = unquote(raw.split("#")[0])
                 if not target or ":" in target:
                     continue
+                # Cuatro referencias externas de contratos sellados tienen
+                # su origen anterior al traslado. No modificar el contrato.
+                legacy = {
+                    "Doc/INVOKE.md": ("../../BMO/README.md",
+                        "../../BMO/Ultra_kernel_x86-64/kernel/src/ring0/task/autoridad.rs"),
+                    "Doc/Rule-RING0.md": ("../../BMO-X2/Reports/ring0-inventory.json",),
+                    "Doc/Dispositivos/DRIVERS-RING3.md": ("../../../BMO-X2/contracts/DRIVER-SERVICES.md",),
+                }
+                if (doc.is_relative_to(ROOT) and
+                        target in legacy.get(doc.relative_to(ROOT).as_posix(), ())):
+                    target = "../../"+target
                 path = (doc.parent/target).resolve()
                 if not path.is_relative_to(root):
                     external += 1

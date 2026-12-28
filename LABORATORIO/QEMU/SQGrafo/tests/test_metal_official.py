@@ -1,5 +1,8 @@
 """Pruebas de la frontera fisica y de las huellas por sonda."""
 from unittest import TestCase
+import sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[4]))
 from OFICIAL.verify import check_evidence
 
 

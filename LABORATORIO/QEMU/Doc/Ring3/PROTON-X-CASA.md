@@ -124,18 +124,18 @@ desarrollo. No son dependencias de construccion de Remastered.
 
 | Proyecto y prueba | Resultado registrado | Limite |
 |---|---|---|
-| [BMO-X en Ryzen, 13 de octubre de 2026](../../../BMO/docs/metal/METAL_2026-10-13.md) | Introduccion de Cyberpunk 2077 a 1280 x 720 mediante CPU, unos 16 segundos por fotograma. | La RTX 3060 dibujo cero lotes del juego en esa corrida. No era jugable. |
-| [BMO-X2, informe QEMU](../../../BMO-X2/Reports/proton-x-ring3-qemu.json) y [runtime](../../../BMO-X2/userspace/runtime/proton-x/README.md) | El EXE de prueba alcanzo la entrada con DLL, ordinal 1, TLS estatico, excepcion de software, reserva de 60 MiB y Sleep. La funcion ausente detuvo la otra muestra antes de entrar. | Un hilo y un perfil acotado. MessageBoxW uso la consola. |
-| [Censo de StarCraft en Windows](../../../BMO-X2/Reports/proton-x-starcraft-census.json) | Se identificaron MessageBoxW y la exportacion ordinal 1 de ClientSdk.dll. El banco de QEMU preparo el mapa del par. | El caso starcraft registro pe_entry_reached en falso. El juego no arranco en ese banco. |
+| [BMO-X en Ryzen, 13 de octubre de 2026](../../../../../BMO/docs/metal/METAL_2026-10-13.md) | Introduccion de Cyberpunk 2077 a 1280 x 720 mediante CPU, unos 16 segundos por fotograma. | La RTX 3060 dibujo cero lotes del juego en esa corrida. No era jugable. |
+| [BMO-X2, informe QEMU](../../../../../BMO-X2/Reports/proton-x-ring3-qemu.json) y [runtime](../../../../../BMO-X2/userspace/runtime/proton-x/README.md) | El EXE de prueba alcanzo la entrada con DLL, ordinal 1, TLS estatico, excepcion de software, reserva de 60 MiB y Sleep. La funcion ausente detuvo la otra muestra antes de entrar. | Un hilo y un perfil acotado. MessageBoxW uso la consola. |
+| [Censo de StarCraft en Windows](../../../../../BMO-X2/Reports/proton-x-starcraft-census.json) | Se identificaron MessageBoxW y la exportacion ordinal 1 de ClientSdk.dll. El banco de QEMU preparo el mapa del par. | El caso starcraft registro pe_entry_reached en falso. El juego no arranco en ese banco. |
 
-El [HOST de BMO-X2](../../../BMO-X2/tools/host/README.md) separaba inventario
-y empaquetado SBEF de la ejecucion compatible. El [cliente de BMO-X](../../../BMO/Ultra_userspace/apps/proton-x/Cargo.toml)
+El [HOST de BMO-X2](../../../../../BMO-X2/tools/host/README.md) separaba inventario
+y empaquetado SBEF de la ejecucion compatible. El [cliente de BMO-X](../../../../../BMO/Ultra_userspace/apps/proton-x/Cargo.toml)
 reunia cargador, CASA, entorno de usuario, monton, diagnostico, reloj,
-texto y graficos. En aquel arbol, [CASA](../../../BMO/platform/shared/proton-x-casa/Cargo.toml)
-dependia del [cargador](../../../BMO/platform/shared/proton-x/Cargo.toml),
+texto y graficos. En aquel arbol, [CASA](../../../../../BMO/platform/shared/proton-x-casa/Cargo.toml)
+dependia del [cargador](../../../../../BMO/platform/shared/proton-x/Cargo.toml),
 que incluia PROMETEO para programas graficos y VERRANO Trama para
 rasterizacion. PROTON-X SM86 aportaba un emisor para la RTX 3060 y
-un simulador de prueba. La [interfaz de CASA](../../../BMO/platform/shared/proton-x-casa/src/lib.rs)
+un simulador de prueba. La [interfaz de CASA](../../../../../BMO/platform/shared/proton-x-casa/src/lib.rs)
 permitia cambiar la Plataforma debajo de las funciones Win64.
 
 Conservar la separacion de responsabilidades y los casos de prueba

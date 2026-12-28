@@ -152,13 +152,13 @@ Potencia y temperatura quedan en `null` sin sensores fiables.
 
 ## Antecedentes verificables
 
-- [VERRANO en BMO-X](../../../BMO/docs/plan/PLAN_VERRANO.md) ya planteaba API,
-  BSF, referencia CPU y destinos GPU. [AYNI](../../../BMO/docs/plan/PLAN_AYNI.md)
+- [VERRANO en BMO-X](../../../../../BMO/docs/plan/PLAN_VERRANO.md) ya planteaba API,
+  BSF, referencia CPU y destinos GPU. [AYNI](../../../../../BMO/docs/plan/PLAN_AYNI.md)
   exploraba cooperacion entre CPU y GPU.
-- [BMO-X2 en Windows](../../../BMO-X2/Reports/verrano-texture-bsf-host.json)
+- [BMO-X2 en Windows](../../../../../BMO-X2/Reports/verrano-texture-bsf-host.json)
   registro 48 cuadros distintos fuera de pantalla con Vulkan y RTX 3060.
   BSF1 contenia dos modulos SPIR-V y cero destinos nativos.
-- [BMO-X2 en QEMU](../../../BMO-X2/Reports/verrano-bsf-qemu.json) verifico
+- [BMO-X2 en QEMU](../../../../../BMO-X2/Reports/verrano-bsf-qemu.json) verifico
   esos modulos en CPL3 y rechazo un bit alterado antes del procesamiento
   de texturas. Uso salida de referencia por software. Conservar los casos
   de prueba sin importar codigo ni atribuirlos a Remastered.

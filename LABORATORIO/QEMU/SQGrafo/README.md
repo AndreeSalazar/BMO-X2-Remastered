@@ -1,6 +1,6 @@
 # SQGrafo para BMO-X2_R
 
-Desde la raiz del repositorio, ejecutar `python -B SQGrafo/sync.py`.
+Desde LABORATORIO/QEMU, ejecutar `python -B SQGrafo/sync.py`.
 Lee la memoria, actualiza el analisis y muestra las marcas y eventos recientes.
 Para sustituir el paso activo, usar por ejemplo
 

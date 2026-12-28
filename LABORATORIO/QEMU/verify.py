@@ -9,8 +9,8 @@ from tools.input.input_contract import dependencies
 from tools.services.unified_bench import build
 from tools.core.core_lock import check_image
 
-ROOT = Path(__file__).resolve().parents[2]
-LOCK = ROOT/"LABORATORIO/QEMU/sources.lock.json"
+ROOT = Path(__file__).resolve().parent
+LOCK = ROOT/"sources.lock.json"
 
 
 def digest(data):

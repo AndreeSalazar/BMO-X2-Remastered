@@ -1,6 +1,6 @@
 import unittest
 
-from LABORATORIO.QEMU.verify import checked_sources
+from verify import checked_sources
 
 
 class OfficialProfileTests(unittest.TestCase):

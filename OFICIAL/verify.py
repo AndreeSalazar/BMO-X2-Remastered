@@ -8,6 +8,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+WORKSHOP = ROOT/"LABORATORIO/QEMU"
 LOCK = ROOT/"OFICIAL/metal.lock.json"
 ARCHIVE = ROOT/"OFICIAL/FUENTES-METAL.zip"
 
@@ -63,7 +64,7 @@ def collect():
     versions={}
     archive_files={}
     for evidence,key,selected in ADMITTED:
-        path=ROOT/"Reports"/(evidence+".json")
+        path=WORKSHOP/"Reports"/(evidence+".json")
         raw=path.read_bytes()
         report=json.loads(raw)
         commit=report["commit"]
@@ -74,7 +75,7 @@ def collect():
         photo=Path(report["photo"])
         if len(photo.parts)!=1:
             raise ValueError("Ruta de foto invalida")
-        check_evidence(report,pin,selected,sha((ROOT/"Reports"/photo).read_bytes()))
+        check_evidence(report,pin,selected,sha((WORKSHOP/"Reports"/photo).read_bytes()))
         sources={}
         for name,expected in sorted(pin["dependencies"].items()):
             p=Path(name)
@@ -88,7 +89,7 @@ def collect():
                 raise ValueError("Fuente historica distinta: "+name)
             sources[name]=expected
             archive_files[f"{key}-{commit[:7]}/{name}"]=b
-        profiles.append(dict(profile=key,commit=commit,evidence=path.relative_to(ROOT).as_posix(),
+        profiles.append(dict(profile=key,commit=commit,evidence=path.relative_to(WORKSHOP).as_posix(),
                              evidence_sha256=sha(raw.replace(b"\r\n",b"\n")),
                              photo=photo.name,photo_sha256=report["photo_sha256"],scope=report["scope"],
                              result=report.get("final","Observacion de placa, solo dentro del alcance"),
@@ -131,7 +132,7 @@ def main():
     if json.loads(LOCK.read_bytes())!=lock:
         raise ValueError("Candado METAL distinto; revisar")
     unique={(name,h) for p in lock["profiles"] for name,h in p["sources"].items()}
-    current=sum((ROOT/name).is_file() and sha((ROOT/name).read_bytes())==h for name,h in unique)
+    current=sum((WORKSHOP/name).is_file() and sha((WORKSHOP/name).read_bytes())==h for name,h in unique)
     report=dict(profiles=len(lock["profiles"]),sources_per_profile=sum(len(p["sources"]) for p in lock["profiles"]),
                 unique_versions=len(unique),current_identical=current,older_versions=len(unique)-current,
                 integrated=False,installable=False)

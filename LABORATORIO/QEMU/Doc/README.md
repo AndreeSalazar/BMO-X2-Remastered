@@ -4,6 +4,8 @@
 
 ## Por donde empezar
 
+- [Referencias externas selladas](Mantenimiento/REFERENCIAS-HISTORICAS.md) tras el traslado.
+
 - [Auditoria integral del 28 de diciembre](Mantenimiento/AUDITORIA-CARPETAS.md).
 - [Catalogo de evidencias por familia](../Reports/README.md).
 - [Auditoria de carpetas y artefactos](../SQGrafo/README.md#inventario-y-gobierno-de-carpetas).

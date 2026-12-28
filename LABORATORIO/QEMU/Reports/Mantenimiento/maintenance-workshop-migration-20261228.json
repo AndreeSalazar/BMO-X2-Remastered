@@ -1,0 +1,114 @@
+{
+  "state": "host_and_qemu",
+  "before": "a85720203e97c4ee591e7669f538f0d70b561c7e",
+  "source_blobs_identical": 481,
+  "root_folders_removed": 11,
+  "tools": 222,
+  "unittest_passed": 42,
+  "broken_local_links": 0,
+  "closure_registered_cases": 73,
+  "unified_reconstructed_sha256": "7640d61aed2012014085a03f1e657e649f2167796dbb687150af361962e9221f",
+  "metal_profiles": 14,
+  "metal_source_versions": 118,
+  "metal_archive_unchanged": true,
+  "physical_media_modified": false,
+  "integrated_metal": false,
+  "super_grafo": {
+    "plans": 6,
+    "marks_preserved": 13,
+    "previous_diary_entries": 905,
+    "cycles": 0
+  },
+  "primary": {
+    "report": {
+      "state": "qemu",
+      "same_boot": true,
+      "entry": "Arranque_Principal",
+      "image_sha256": "44f1a805a0402bc64b78f86f8f731274df53252532cfbd48f5fc8924bf07a822",
+      "cursor": "Menta",
+      "clients": {
+        "driver": {
+          "bytes": 6440,
+          "sha256": "f340bbab4e36f3262b203d630391a78f8d52c0b6b1a163e4297dbbed0ff49305"
+        },
+        "reader": {
+          "bytes": 7128,
+          "sha256": "10a6c8430c6195511e29766b03f708f0536b18d7f4ab66ab1edc86ec09885c1c"
+        }
+      },
+      "stack_bytes": 480,
+      "font_atlas_sha256": "7d8fa5f4308463f7b64e79947fed74ea6411831c67a83107324bff72c0fb4e9f",
+      "hardware": {
+        "rsdp": "0x777e014",
+        "xsdt": "0x777d0e8",
+        "tables": {
+          "APIC": "0x7778000",
+          "HPET": "0x7777000",
+          "IVRS": "0x7775000"
+        },
+        "digest": "ed37a6ee5e8a0c8393821e8923300e4ea00b18b954b9561cc8f15f008853b434",
+        "lapic": "0xfee00000",
+        "hpet": "0xfed00000",
+        "amd": 16,
+        "iommu": "0xfed80000",
+        "rid": 40,
+        "bdf": "00:05.0",
+        "bar": "0xc000000000",
+        "irq": 10
+      },
+      "frames": [
+        98480128
+      ],
+      "pictures": {
+        "02-barras": "ec65d3b9ecc1fd6122b67bfba044a42fb2b7eac531c0cce97065c2633f6ef823",
+        "01-guion-seleccion": "280170ef75b2f3c2642007441b8ed048e63b77ca63ba0624fa2e8c14173b7a6c",
+        "04-guion-bloques": "b8987d8ca18e168b0cc7388c36afd0d2acf2978a3d0bc63a3d464e5adcc98316"
+      },
+      "screens": [
+        "c041b64a76063d2c683af6af34f2bf4e22b52060f6762cd1cbe0dee239a517cf"
+      ],
+      "completion": {
+        "address": "0x5dda1f8",
+        "observed": 32,
+        "stopped_at": 0
+      },
+      "script_blocks": [
+        {
+          "text": "INT. CASA",
+          "kind": 1
+        },
+        {
+          "text": "llueve",
+          "kind": 0
+        },
+        {
+          "text": "ANA",
+          "kind": 2
+        },
+        {
+          "text": "hola",
+          "kind": 3
+        }
+      ],
+      "spanish_input": true,
+      "selection_preserved": true,
+      "blur_cleared_modifier": true,
+      "independent_surfaces": true,
+      "selection_sha256": "f7a73c14707ed14b7b6e0b20c796d8b16c989cb1ce20ab7fd2db2096fc38a732",
+      "neighbor_sha256": "d55fd3b127217e69e69101160325f75bc57a5a5e15a8a6b25d42960427c2d2f5",
+      "seconds": 2.487,
+      "cpu_seconds": 1.5156,
+      "events": 186,
+      "debug": "K",
+      "presentations": 76,
+      "idle_ticks": 34,
+      "sent": 186,
+      "received": 186,
+      "denied": 8,
+      "irq_count": 220,
+      "expired": 0,
+      "last_fault": 0
+    },
+    "report_sha256": "d6558894e411bc39baca38c80c57855597955bed129b4d8b6571fa8b06405de7"
+  }
+}

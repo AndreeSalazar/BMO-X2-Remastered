@@ -3,9 +3,9 @@
 **Estado:** pendiente METAL integrado. No instalar. OFICIAL contiene
 fuentes probadas individualmente, no un ELF de producto.
 
-El nombre de entrada se toma de [arranque_principal.conf](../kernel/boot/arranque_principal.conf).
-La [entrada del escritorio](../Sistema/README.md) y el candidato
-[unified](../LABORATORIO/QEMU/README.md) pertenecen a LABORATORIO:
+El nombre de entrada se toma de [arranque_principal.conf](../LABORATORIO/QEMU/kernel/boot/arranque_principal.conf).
+La [entrada del escritorio](../LABORATORIO/QEMU/Sistema/README.md) y el candidato
+[unified](../LABORATORIO/QEMU/CANDIDATO_UNIFIED.md) pertenecen a LABORATORIO:
 su evidencia es QEMU, no un mismo arranque fisico con Grafito, REDZ y
 servicios.
 
@@ -21,6 +21,6 @@ servicios.
 - Promover solo el alcance demostrado; conservar candidato, prueba
   negativa, rollback y revision anterior.
 
-El [cierre v1](../Doc/Arquitectura/CIERRE-V1.md) mantiene seis bloqueos
+El [cierre v1](../LABORATORIO/QEMU/Doc/Arquitectura/CIERRE-V1.md) mantiene seis bloqueos
 METAL. No instalar el ELF de LABORATORIO automaticamente ni borrar las
 fuentes necesarias para reconstruir los perfiles.

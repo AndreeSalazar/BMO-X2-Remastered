@@ -9,17 +9,17 @@ en destino y ninguna syscall.
 
 ## La leccion de BMO-X
 
-La [captura 35](../../../BMO/docs/evidencia/35-cyberpunk-logo.png) y el
-[registro del 13 de octubre de 2026](../../../BMO/docs/metal/METAL_2026-10-13.md#L88)
+La [captura 35](../../../../../BMO/docs/evidencia/35-cyberpunk-logo.png) y el
+[registro del 13 de octubre de 2026](../../../../../BMO/docs/metal/METAL_2026-10-13.md#L88)
 documentan la intro de Cyberpunk 2077 a las 03:39 en BMO-X. El commit
 `6753ad760` del original conserva la captura y el codigo del panel.
 
-- [CPU](../../../BMO/Ultra_userspace/services/director/src/scene/lateral.rs#L496)
+- [CPU](../../../../../BMO/Ultra_userspace/services/director/src/scene/lateral.rs#L496)
   marcaba 100 %. El panel restaba de 100 el porcentaje entero de reposo
   del BSP. Menos de 1 % de reposo registrado ya daba 100 %. La ocupacion
   de los otros hilos queda desconocida.
 - El panel mostro 50.4 W estimados del paquete en esa muestra. Los
-  [60 grados con interrogacion](../../../BMO/Ultra_userspace/services/director/src/scene/lateral_gsp.rs#L30)
+  [60 grados con interrogacion](../../../../../BMO/Ultra_userspace/services/director/src/scene/lateral_gsp.rs#L30)
   eran una lectura probable de la RTX 3060. Faltan temperatura de CPU,
   frecuencia efectiva y motivo de limitacion para evaluar esa sesion.
 - De 232 lotes, 228 pasaban las comprobaciones previas. Segun el registro,
@@ -35,9 +35,9 @@ el 98 % fuera candidato. Esta evidencia pertenece solo al BMO-X original.
 
 | Evidencia original | Que limita o mide | Que queda sin demostrar |
 |---|---|---|
-| [Trabajador](../../../BMO/Ultra_kernel_x86-64/kernel/src/ring0/plat/smp/obrero.rs) y [espera](../../../BMO/Ultra_kernel_x86-64/kernel/src/ring0/plat/smp/dormir.rs) | El trabajador comprueba si cambio la ronda antes de dormir. La ruta MWAITX fija un plazo de 100000000 ticks TSC. Hay una ruta alternativa de espera activa. | Ese plazo limita una espera. No fija la temperatura, los vatios ni la ocupacion durante un calculo. |
-| [Lector Ryzen](../../../BMO/Ultra_kernel_x86-64/kernel/src/ring0/cpu_vendor/ryzen_5_5600x/power.rs) y [contabilidad](../../../BMO/Ultra_kernel_x86-64/kernel/src/ring0/cpu/power.rs) | Leen energia estimada del paquete y de un nucleo. Las diferencias entre muestras permiten estimar potencia media. | Los lectores no aplican un tope de potencia. Una muestra no determina el consumo de toda la sesion. |
-| [Eficiencia Maestro](../../../BMO/docs/maestro/EFICIENCIA_MAESTRO.md) | Reserva voltajes, limites electricos y ventilacion al hardware y al firmware. Propone explicar el gasto y dormir cuando falta trabajo. | Una regla de diseno no confirma los ajustes de BIOS de aquella sesion. |
+| [Trabajador](../../../../../BMO/Ultra_kernel_x86-64/kernel/src/ring0/plat/smp/obrero.rs) y [espera](../../../../../BMO/Ultra_kernel_x86-64/kernel/src/ring0/plat/smp/dormir.rs) | El trabajador comprueba si cambio la ronda antes de dormir. La ruta MWAITX fija un plazo de 100000000 ticks TSC. Hay una ruta alternativa de espera activa. | Ese plazo limita una espera. No fija la temperatura, los vatios ni la ocupacion durante un calculo. |
+| [Lector Ryzen](../../../../../BMO/Ultra_kernel_x86-64/kernel/src/ring0/cpu_vendor/ryzen_5_5600x/power.rs) y [contabilidad](../../../../../BMO/Ultra_kernel_x86-64/kernel/src/ring0/cpu/power.rs) | Leen energia estimada del paquete y de un nucleo. Las diferencias entre muestras permiten estimar potencia media. | Los lectores no aplican un tope de potencia. Una muestra no determina el consumo de toda la sesion. |
+| [Eficiencia Maestro](../../../../../BMO/docs/maestro/EFICIENCIA_MAESTRO.md) | Reserva voltajes, limites electricos y ventilacion al hardware y al firmware. Propone explicar el gasto y dormir cuando falta trabajo. | Una regla de diseno no confirma los ajustes de BIOS de aquella sesion. |
 
 ## Limites que el planificador debe respetar
 
