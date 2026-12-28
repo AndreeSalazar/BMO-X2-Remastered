@@ -1,4 +1,6 @@
 import unittest
+import tempfile
+from pathlib import Path
 from unittest.mock import patch
 import gestionar
 
@@ -29,6 +31,18 @@ class GestionBMO(unittest.TestCase):
         with patch.object(gestionar,"query",return_value={"modo":"virtual","escritura":False,"recortado":True,"siguiente":None}):
             with self.assertRaises(ValueError):
                 gestionar.audit()
+
+    def test_managed_and_user_override(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp)/"view.json"
+            self.assertIn("guardado",gestionar.managed_profile(p,"a = A"))
+            before=p.stat().st_mtime_ns
+            self.assertIn("sin reescritura",gestionar.managed_profile(p,"a = A"))
+            self.assertEqual(before,p.stat().st_mtime_ns)
+            self.assertIn("actualizado",gestionar.managed_profile(p,"a = A2"))
+            p.write_text('"mi vista"',encoding="ascii")
+            self.assertIn("usuario conservada",gestionar.managed_profile(p,"a = A3"))
+            self.assertEqual(p.read_text("ascii"),'"mi vista"')
 
     def test_real_audit(self):
         try: gestionar.binario()

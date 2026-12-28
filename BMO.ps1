@@ -4,7 +4,7 @@ if ($args.Count -gt 0 -and $args[0] -eq 'gestion') {
     $rest = @($args | Select-Object -Skip 1)
     if ($rest.Count -gt 0 -and $rest[0] -eq '--explorer') {
         if ($rest.Count -ne 1) { throw 'gestion --explorer no admite otros argumentos' }
-        & (Join-Path $PSScriptRoot 'LABORATORIO\GESTION\explorer.ps1')
+        & (Join-Path $PSScriptRoot 'LABORATORIO\GESTION\sincronizar-explorer.ps1')
         exit $LASTEXITCODE
     }
     & python -B (Join-Path $PSScriptRoot 'LABORATORIO\GESTION\gestionar.py') @rest

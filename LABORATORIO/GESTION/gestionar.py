@@ -9,6 +9,7 @@ import re
 import stat
 import subprocess
 import sys
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 GESTION = Path(__file__).resolve().parent
@@ -83,6 +84,8 @@ def audit():
         raise ValueError("Doble contabilidad")
     return {"estado":"vista_virtual","escritura_proyecto":False,"grupos":rows,
             "git_total":len(names),"indexados":sum(row["indexados"] for row in rows),
+            "revision":subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT).decode().strip(),
+            "perfil_sha256":hashlib.sha256(PROFILE.read_bytes().replace(b"\r\n",b"\n")).hexdigest(),
             "nota":"Git incluye ocultos; SUPER GRAFO aplica sus exclusiones. Diferencia no es perdida."}
 
 
@@ -101,8 +104,62 @@ def config_path(root_name):
     return directory/(hashlib.sha256(root_name.encode("utf8")).hexdigest()+".json")
 
 
+def regular(path):
+    if path.exists() or path.is_symlink():
+        info=path.lstat()
+        if not stat.S_ISREG(info.st_mode) or getattr(info,"st_file_attributes",0)&1024:
+            raise ValueError("Configuracion no es archivo regular")
+
+
+def atomic(path,raw,expected=None):
+    regular(path)
+    if expected is None:
+        with path.open("xb") as out:
+            out.write(raw)
+        return
+    if path.read_bytes()!=expected:
+        raise ValueError("Configuracion modificada en paralelo")
+    with tempfile.NamedTemporaryFile(dir=path.parent,delete=False) as out:
+        tmp=Path(out.name)
+        out.write(raw)
+    try:
+        if path.read_bytes()!=expected:
+            raise ValueError("Configuracion modificada en paralelo")
+        os.replace(tmp,path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def managed_profile(path, rules):
+    """Actualizar solo si coincide con la ultima personalizacion gestionada."""
+    marker=path.with_suffix(".managed.json")
+    regular(path);regular(marker)
+    raw=(json.dumps(rules,ensure_ascii=True)+"\n").encode("ascii")
+    mark=(json.dumps({"schema":1,"rules_sha256":hashlib.sha256(rules.encode()).hexdigest()},
+                    ensure_ascii=True)+"\n").encode("ascii")
+    previous=marker.read_bytes() if marker.exists() else None
+    stored=path.read_bytes() if path.exists() else None
+    if stored is not None:
+        current=json.loads(stored)
+        if not isinstance(current,str):
+            raise ValueError("Personalizacion invalida")
+        if current!=rules:
+            old=json.loads(previous) if previous else {}
+            if old!={"schema":1,"rules_sha256":hashlib.sha256(current.encode()).hexdigest()}:
+                return "Personalizacion del usuario conservada"
+            atomic(path,raw,stored)
+            result="Perfil gestionado actualizado"
+        else:
+            result="Perfil activo sin reescritura"
+    else:
+        atomic(path,raw)
+        result="Perfil BMO guardado"
+    if previous!=mark:
+        atomic(marker,mark,previous)
+    return result
+
+
 def personalize():
-    # Use the exact canonical name returned by Rust, including Windows extended path.
     r=query("resumen",{})
     canonical=r["carpeta"]
     if not os.path.samefile(canonical,ROOT):
@@ -113,18 +170,7 @@ def personalize():
         info=parent.lstat()
         if stat.S_ISLNK(info.st_mode) or getattr(info,"st_file_attributes",0)&1024:
             raise ValueError("Configuracion enlazada")
-    raw=(json.dumps(rules_text(perfil()),ensure_ascii=True)+"\n").encode("ascii")
-    if path.exists():
-        if path.is_symlink():
-            raise ValueError("Configuracion enlazada")
-        if json.loads(path.read_bytes())==json.loads(raw):
-            return "Perfil activo sin reescritura"
-        raise ValueError("Hay personalizacion distinta; conservarla y revisar antes de reemplazar")
-    with path.open("xb") as out:
-        out.write(raw)
-    if json.loads(path.read_bytes())!=rules_text(perfil()):
-        raise ValueError("No se guardo el perfil")
-    return "Perfil BMO guardado en SUPER GRAFO"
+    return managed_profile(path,rules_text(perfil()))
 
 
 def main():

@@ -141,7 +141,7 @@ if (-not (Test-Path -LiteralPath $manifest)) {
     [IO.File]::WriteAllText($manifest,$text,[Text.UTF8Encoding]::new($false))
 } else {
     $old=Get-Content -LiteralPath $manifest -Raw
-    if ($old -ne $text) {
+    if ((($old | ConvertFrom-Json) | ConvertTo-Json -Depth 5 -Compress) -ne ($record | ConvertTo-Json -Depth 5 -Compress)) {
         # Keep previous inventory and report stale links rather than delete them.
         Write-Warning 'Perfil distinto; inventario anterior conservado. Revisar accesos obsoletos.'
     }

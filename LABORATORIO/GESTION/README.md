@@ -61,6 +61,16 @@ El arbol y el acceso raiz son generados localmente e ignorados por Git:
 al clonar BMO se ejecuta el comando de nuevo. Build y ZIP se enlazan
 solo si existen. No se ejecuta el destino cuando se genera el acceso.
 
+El comando normal consulta SUPER GRAFO antes de tocar los accesos, valida
+los grupos y deja un estado-grafo.json local con revision, SHA del perfil,
+contabilidad y numero de accesos. Un mapa parcial detiene la sincronizacion.
+El hook post-commit local primero sincroniza el grafo del taller y luego
+actualiza esta vista en Windows. No hay proceso residente. En una copia
+nueva se puede instalar el hook revisando `post-commit.sh`; no instalarlo
+sobre otro hook sin conservar sus acciones. La personalizacion local se
+actualiza solo cuando coincide con la ultima version gestionada; si el
+usuario la cambio manualmente se conserva.
+
 La simulacion `explorer.ps1 -PlanOnly` no escribe. Generar dos veces
 el mismo perfil conserva las fechas y no reescribe accesos existentes.
 Si existe un acceso diferente o un enlace de sistema, se detiene sin
