@@ -1,0 +1,29 @@
+{
+  "scope": "existing_qemu_evidence_identity_only",
+  "passed": true,
+  "elf_files_matched": 10,
+  "elf_files_expected": 10,
+  "case_count": 8,
+  "source_matches": {
+    "exact": 10,
+    "lf_normalized": 1,
+    "different": 0
+  },
+  "assembler_dependencies_match": true,
+  "assembler_dependencies_count": 27,
+  "assembler_depfile_sha256": [
+    "af21a5bcde411a3ce34abdef7beb369a81e8811a8fccf7f229dd8c671f172ab3",
+    "dbdc01e7fe8e85d3a66b819d94f2d4f37dfa1e3da7b1a060ff1f62d91fa23971"
+  ],
+  "rx_bytes": 8093,
+  "rx_limit": 8192,
+  "metal_ready": false,
+  "metal_blockers": [
+    "madt_single_bsp",
+    "pci_group",
+    "rid_and_dte",
+    "dma_and_drain",
+    "irq_delivery",
+    "integrated_metal_cases"
+  ]
+}
