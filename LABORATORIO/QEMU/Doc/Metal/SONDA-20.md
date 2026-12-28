@@ -63,3 +63,9 @@ RID 2B03 modelo 149C1022. BME se registra, no se fuerza.
 En caso de fase 08 conservar el panel. No reiniciar dispositivos.
 Faltan la frontera PCI real y el driver activo en ese mismo ELF;
 la prueba no cierra formalmente 0.2.
+
+## Resultado visual 28 dic 2026
+Fase 09, hoja AMD 8000001E, mascara CPL3 6/6 (AP 1 y 2), doce bajas,
+error 0. BME 108 heredado, grupo denegado. [Transcripcion](../../Reports/active20-metal-20261228.json).
+Foto original en mensaje del propietario, no arranque medido. Sin promocion integrada.
+
