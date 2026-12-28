@@ -1,9 +1,10 @@
 {
   "schema": 1,
+  "hash_encoding": "utf8_lf",
   "base": {
     "kernel/manifest.json": "90f8a94d6e5ced21fbbcf3f2469b4b379cafa569f7b813102505b422e9f560d2",
     "sources.lock.json": "6a9c8c7724982105b7806f5811a67bd1992f6d326921b4066672648f9c343d2e",
-    "Reports/closure.json": "c37ba78b8de73083eb322ab09ac60c2418fe51a4a00aa408e8fd27251ce3a6ed"
+    "Reports/closure.json": "a12b3613b81c33104fe910ef7d09360125cf65a2e278b15a4c2fa2e13addf2c7"
   },
   "reports": {
     "active20": {
@@ -136,7 +137,8 @@
       "scope": "unified y usb16 separados; no ELF fisico integrado",
       "banks": [
         "unified_bench",
-        "usb16"
+        "usb16",
+        "cold02"
       ],
       "qemu_candidate": "pending",
       "metal": "not_tested"

@@ -27,6 +27,7 @@ REFERENCE = {
     "cpu02": ("usb16", "cpu02.json", "report.json"),
     "smt02": ("usb16", "smt02.json", "report.json"),
     "gsi18": (None, "gsi18.json", "report.json"),
+    "cold02": ("usb16", "usb16.json", "report.json"),
 }
 LANES = [
     ("sonda20", ("active20",), "observacion Rust CPL3 y bajas; no PCI concedido"),
@@ -36,7 +37,7 @@ LANES = [
     ("dma", ("usb13",), "transferencia y rechazo DMA en banco virtual"),
     ("retirada", ("core_retire", "usb16"), "retirada local y remota, recibos y reapertura"),
     ("irq_wait", ("route02", "gsi18", "unified_bench"), "rutas inventariadas y servicio virtual; GSI18 no entrega"),
-    ("integracion", ("unified_bench", "usb16"), "unified y usb16 separados; no ELF fisico integrado"),
+    ("integracion", ("unified_bench", "usb16", "cold02"), "unified y usb16 separados; no ELF fisico integrado"),
 ]
 FROZEN = ("kernel/manifest.json", "sources.lock.json", "Reports/closure.json")
 BLOCKERS = ["madt_single_bsp", "pci_group", "rid_and_dte", "dma_and_drain",
@@ -53,11 +54,11 @@ def read(path):
 
 
 def sha(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    return digest(path.read_bytes())
 
 
 def digest(blob):
-    return hashlib.sha256(blob).hexdigest()
+    return hashlib.sha256(blob.replace(b"\r\n", b"\n")).hexdigest()
 
 
 def base():
@@ -82,6 +83,15 @@ def validate(name, row, past):
         require(row.get(field, False) is False, "promocion fuera de alcance: " + field)
     for field in ("permissions_metal",):
         require(row.get(field, []) == [], "permiso METAL inesperado")
+    if name == "cold02":
+        import ring0_qemu_cold as cold
+        require(row.get("scope") == "new_vm_cold_boots_same_elf"
+                and row.get("cross_boot_handle_epoch_verified") is False, "alcance frio")
+        require(identity(row) == identity(past) and row.get("files") == past["files"], "ELF frio")
+        cold.verify(row["cases"])
+        require(row["cases"]["cold_a"] == cold.summarize(past["cases"]["retire"])
+                and row["cases"]["stale_ack"] == cold.summarize(past["cases"]["stale_ack"]), "resultado frio")
+        return dict(profile="usb16", image=identity(row), cases=3, denied=1, controls=0)
     for field in ("cases", "denied"):
         require(keys(row, field) == keys(past, field), "casos incompletos: " + field)
     require(identity(row) == identity(past), "ELF base distinto")
@@ -142,7 +152,7 @@ def summary(rows):
 
 def execute(name, destination):
     # Sin --record: los bancos originales conservan sus recibos historicos.
-    command = [sys.executable, "-B", "-m", "tools", name]
+    command = [sys.executable, "-B", str(Path(__file__).with_name("ring0_qemu_cold.py"))] if name == "cold02" else [sys.executable, "-B", "-m", "tools", name]
     output = destination / (name + ".log")
     attempt = 1
     while output.exists():
@@ -171,7 +181,7 @@ def execute(name, destination):
 def save(destination, rows, initial, failures):
     require(base() == initial, "base sellada cambio durante la campana")
     require(read(REPORTS / "closure.json")["blockers"] == BLOCKERS, "bloqueos fisicos cambiaron")
-    out = dict(schema=1, base=initial, reports=rows, failures=failures,
+    out = dict(schema=1, hash_encoding="utf8_lf", base=initial, reports=rows, failures=failures,
                lanes=summary(rows), physical_blockers=BLOCKERS, frozen=False,
                metal_executed=False, integrated_metal=False)
     path = destination / "campaign.json"
@@ -181,6 +191,7 @@ def save(destination, rows, initial, failures):
 
 def review(destination):
     campaign = read(destination / "campaign.json")
+    require(campaign.get("hash_encoding") == "utf8_lf", "formato de huella")
     require(campaign["base"] == base(), "referencia modificada")
     require(campaign["metal_executed"] is False and campaign["frozen"] is False
             and campaign["integrated_metal"] is False
@@ -203,7 +214,8 @@ class ScopeTests(unittest.TestCase):
     def test_legacy_scope(self):
         for name, (_, file, _) in REFERENCE.items():
             good = read(REPORTS / file)
-            validate(name, good, good)
+            if name != "cold02":
+                validate(name, good, good)
 
     def test_wrong_scope(self):
         good = read(REPORTS / "active20.json")
@@ -220,6 +232,20 @@ class ScopeTests(unittest.TestCase):
         self.assertTrue(all(x["metal"] == "not_tested" for x in rows))
         self.assertTrue(all(x["qemu_candidate"] == "pending" for x in rows[1:]))
 
+    def test_cold_scope(self):
+        import ring0_qemu_cold as cold
+        past = read(REPORTS / "usb16.json")
+        a = cold.summarize(past["cases"]["retire"])
+        b = cold.summarize(past["cases"]["stale_ack"])
+        row = dict(state="qemu", profile="usb16", files=past["files"], image_sha256=identity(past),
+                   cases={"cold_a": a, "cold_b": a, "stale_ack": b},
+                   cross_boot_handle_epoch_verified=False, scope="new_vm_cold_boots_same_elf")
+        validate("cold02", row, past)
+        for bad in (dict(row, cross_boot_handle_epoch_verified=True),
+                    dict(row, cases=dict(row["cases"], cold_b=dict(a, done_final=0))),
+                    dict(row, cases=dict(row["cases"], stale_ack=a))):
+            with self.assertRaises(ValueError):
+                validate("cold02", bad, past)
     def test_external(self):
         with self.assertRaises(ValueError):
             path_for("active20", ROOT)

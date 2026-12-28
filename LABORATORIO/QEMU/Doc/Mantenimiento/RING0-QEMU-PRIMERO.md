@@ -21,12 +21,12 @@ la topología Ryzen, y el modelo de reserva de 2 MiB no programa AMD-Vi.
 | DMA | usb13 | Transferencia al buffer permitido, rechazos fuera del dominio y controles de escritura | Transferencia y denegación del dispositivo físico |
 | Retirada | core_retire, usb16 | Acuses, revocación, invalidación, cierre, reapertura y rechazo de recibos anteriores | Drenaje/invalidación real, propiedad y silencio tras baja |
 | IRQ/WAIT | route02, gsi18, unified_bench | Distinguir rutas, acuse y espera del perfil virtual; GSI18 no entrega | Fuente, entrega, acuse, máscara, silencio y retorno a WAIT físicos |
-| Integración | unified_bench, usb16 | Repetir casos de arranque, entrada y retirada de los perfiles exactos | Mismo ELF integrado, dispositivos y reinicios en Ryzen |
+| Integración | unified_bench, usb16, cold02 | Repetir casos de arranque, entrada y retirada; dos VM frías del mismo ELF usb16 y rechazo de acuse previo | Mismo ELF integrado, dispositivos y reinicios en Ryzen |
 
 Una fila verde virtual significa **bancos de ese carril verificados dentro de
 sus alcances separados**. No significa que el ELF unified admita doce CPU
 activas, que la arena completa esté programada ni que la rama USB B esté
-aislada. Si falta integrar un mecanismo virtual, registrar una nueva variante
+aislada. El banco cold02 no demuestra que una generación de handle se distinga entre reinicios físicos; sí comprueba el estado inicial limpio y el rechazo de un acuse previo en una VM nueva. Si falta integrar un mecanismo virtual, registrar una nueva variante
 experimental y sus pruebas, sin sobrescribir el candado del candidato anterior.
 
 ## Comandos
@@ -47,7 +47,7 @@ Desde la raíz del repositorio:
 
 El coordinador usa una carpeta nueva en Reports/Mantenimiento. Cada banco
 ejecutado por el coordinador guarda la salida íntegra del proceso, informe de
-casos, SHA-256, perfil y referencia histórica. Los recibos adoptados desde una
+casos, SHA-256 de texto normalizado a LF (los ELF conservan hashes de bytes), perfil y referencia histórica. Los recibos adoptados desde una
 corrida previa se distinguen explícitamente de un proceso lanzado por el
 coordinador. El índice mantiene pendientes los carriles incompletos y los seis
 bloqueos METAL; no acepta permisos físicos, una identidad diferente ni una
