@@ -1,0 +1,18 @@
+{
+  "state": "host_qemu_migration",
+  "metal": false,
+  "before": "e3c3bee",
+  "real_files_moved": 5,
+  "reconnections": 13,
+  "topology_identical": true,
+  "origin": "ring3/desktop/cabina",
+  "destination": "ring3/desktop/apps/cabina",
+  "proofs": {
+    "terminal-cabina-migrated-20261228.json": "bc0f7b2b813b6ffa10ce2df84c405742db0a2e99fe973c2c91a40a4a5f324c76",
+    "grafito-cabina-rebind-20261228.json": "999189b53b7ff9209ca5c039e084c63e5d0a107d8a55fca24346d73d5cdd2b3a",
+    "cabina-migrated-20261228.json": "fc1f6f6523ee2aac7c3ba39d00d0c837a1d4c6bbf97fe60f82bf8d1ada08921c",
+    "cabina-tabs-migrated-20261228.json": "b8469c73cec214ec268038bb223b5fa9fa8a276971caae1db3025bfc5dd610f3"
+  },
+  "physical_media_modified": false,
+  "ring0_integrated_bytes_added": 0
+}

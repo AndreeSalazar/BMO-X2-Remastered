@@ -58,3 +58,10 @@ y el protocolo de superficie sin cambiar el CORE. No declarar un
 terminal general ni un transporte real hasta que el banco los demuestre.
 
 [Reconstruccion exacta Grafito](../../Reports/Mantenimiento/grafito-rebind-20261228.json): el cambio de ruta de Terminal no modifica los tres ELF Grafito; no es una nueva prueba QEMU.
+
+## Segundo traslado fisico: Cabina
+
+Cabina vive en `ring3/desktop/apps/cabina/`. SUPER GRAFO reconecto 13 referencias; el catalogo de herramientas mantiene su topologia.
+- [Cabina](../../Reports/Mantenimiento/cabina-migrated-20261228.json) y [pestanas](../../Reports/Mantenimiento/cabina-tabs-migrated-20261228.json): dos pruebas QEMU nuevas.
+- [Terminal](../../Reports/Mantenimiento/terminal-cabina-migrated-20261228.json): mismo ELF y capturas, nueva ejecucion QEMU.
+- [Grafito](../../Reports/Mantenimiento/grafito-cabina-rebind-20261228.json): tres ELF identicos por reconstruccion HOST, no nuevo arranque QEMU.

@@ -1535,11 +1535,11 @@
       "Reports/live.json"
     ],
     "tools.desktop.cabina_bench": [
-      "ring3/desktop/cabina/live_cabina.rs",
-      "ring3/desktop/cabina/cabina.rs",
-      "ring3/desktop/cabina/live_cabina_hw.rs",
-      "ring3/desktop/cabina/cabina_theme.rs",
-      "ring3/desktop/cabina/cabina_journal.rs",
+      "ring3/desktop/apps/cabina/live_cabina.rs",
+      "ring3/desktop/apps/cabina/cabina.rs",
+      "ring3/desktop/apps/cabina/live_cabina_hw.rs",
+      "ring3/desktop/apps/cabina/cabina_theme.rs",
+      "ring3/desktop/apps/cabina/cabina_journal.rs",
       "ring3/desktop/workspace/spaces.rs",
       "ring3/desktop/render/typeface.rs"
     ],

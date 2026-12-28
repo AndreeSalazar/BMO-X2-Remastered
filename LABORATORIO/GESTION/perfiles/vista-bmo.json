@@ -57,7 +57,7 @@
       "nombre": "02.02.01.02 Terminal"
     },
     {
-      "prefijo": "LABORATORIO/QEMU/ring3/desktop/cabina",
+      "prefijo": "LABORATORIO/QEMU/ring3/desktop/apps/cabina",
       "nombre": "02.02.01.03 Cabina"
     },
     {

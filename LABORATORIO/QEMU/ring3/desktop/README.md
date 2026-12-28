@@ -5,7 +5,8 @@ conservan sus comandos y el kernel no cambia de sitio.
 
 | Carpeta | Contenido |
 |---|---|
-| `cabina/` | Panel, inventario, diario y temas. El [contrato v0.1](../../Doc/Ring3/CABINA-V01.md) no cambia. |
+| `apps/cabina/` | Panel, inventario, diario y temas. El [contrato v0.1](../../Doc/Ring3/CABINA-V01.md) no cambia. |
+| `apps/terminal/` | Terminal y controles REDZ. |
 | `render/` | Compositor, tipografía, paisaje, regiones y animación. |
 | `workspace/` | Espacios y estado de las instancias de aplicaciones. |
 | `surface/` | Búferes, regiones modificadas, comprobantes de presentación y transporte de superficies. |

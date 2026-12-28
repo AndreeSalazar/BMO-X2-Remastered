@@ -104,7 +104,7 @@ def assemble(folder, bridge=False, unified=False, parked=False, workspaces=False
             require(not (bridge or unified or parked or workspaces),"perfil de escritorio directo")
             source = "ring3/desktop/qemu/live_surface.rs" if live_surface else "ring3/desktop/qemu/live.rs"
             if live_cabina:
-                source = "ring3/desktop/cabina/live_cabina_hw.rs" if cabina_hardware else "ring3/desktop/cabina/live_cabina.rs"
+                source = 'ring3/desktop/apps/cabina/live_cabina_hw.rs' if cabina_hardware else 'ring3/desktop/apps/cabina/live_cabina.rs'
                 if cabina_tabs:
                     flags += ["--cfg","cabina_tabs"]
                     if cabina_audio is not None:

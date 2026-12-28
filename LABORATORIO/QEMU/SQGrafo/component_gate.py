@@ -10,8 +10,8 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORTS = ROOT / "Reports"
-TERMINAL = "Mantenimiento/terminal-migrated-20261228.json"
-GRAFITO_REBIND = "Mantenimiento/grafito-rebind-20261228.json"
+TERMINAL = "Mantenimiento/terminal-cabina-migrated-20261228.json"
+GRAFITO_REBIND = "Mantenimiento/grafito-cabina-rebind-20261228.json"
 GRAFITO = {"grafito-bmo-shell.json","grafito-windows.json","grafito-render-service.json"}
 SUITE = "Mantenimiento/redz-suite-20261228.json"
 CRATES = ("", "console", "control", "http", "layers", "navigation", "profiles", "routes")
