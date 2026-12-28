@@ -3,6 +3,7 @@ from collections import Counter
 import re
 
 PLANS = {
+    "bmo-22-integrated":['kernel/input/pci.inc', 'kernel/memory/domain.inc', 'kernel/entry/requests.inc', 'kernel/input/boot.ld', 'kernel/input/acpi.inc', 'kernel/input/irq.inc', 'kernel/input/lifetime.inc', 'kernel/input/remote.inc', 'tools/input/arena22.py', 'tools/input/arena22_check.inc', 'tools/input/arena22_runtime.py'],
     "bmo-02-cpu":["kernel/input/remote.inc","tools/input/cpu02.py","tools/input/group02.py"],
     "bmo-02-smt":["kernel/input/remote.inc","tools/input/smt02.py","tools/input/usb16.py"],
     "bmo-02-route":["kernel/input/branch15.inc","tools/input/route02.py","tools/metal/metal_status.py"],
