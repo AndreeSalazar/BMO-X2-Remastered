@@ -41,7 +41,7 @@ pub extern "C" fn start(reply: u64) -> ! {
                     let (mut lo, mut hi) = if word >> 16 == 3 {
                         (
                             old.y.min(desk.y) as usize,
-                            (old.y.max(desk.y) as usize + 13).min(600),
+                            (old.y.max(desk.y) as usize + 20).min(600),
                         )
                     } else {
                         (0, 600)

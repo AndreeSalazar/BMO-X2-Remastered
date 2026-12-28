@@ -8,7 +8,7 @@ from tools.input.input_bench import boot,configure
 from tools.desktop.refresh import unchanged_kernel
 from tools.platform.platform_contract import ROOT,H,PAGE,require,sha256
 VERSION=(ROOT/"ring3/desktop/grafito/VERSION").read_text("ascii").strip()
-LABELS=("GRAFITO","BMO-X2","RING 3",*(f"{i:02}" for i in range(1,10)),"Controles","Inicio","Espacios","Control","Sistema",f"Grafito-BMO {VERSION}","Escritorio nativo","Pantalla","Fondo","Red","Dock","800x600","Aurora","REDZ / sin red","Visible","Terminal BMO","Perfil separado","Compositor","CPL3 / VGA","Grafito","Oculto")
+LABELS=("GRAFITO","BMO-X2","RING 3",*(f"{i:02}" for i in range(1,10)),"Controles","Inicio","Espacios","Control","Sistema",f"Grafito-BMO {VERSION}","Escritorio","Pantalla","Fondo","Red","Dock","800x600","Aurora","REDZ / sin red","Visible","Terminal BMO","Perfil separado","Compositor","CPL3 / VGA","Grafito","Oculto")
 def atlas(folder,labels=LABELS):
     raw=source(*SOURCES[2],False)
     font=ImageFont.truetype(io.BytesIO(raw),16)
@@ -85,7 +85,10 @@ def check(m,case,labels):
     m.command("input-send-event",events=[dict(type="rel",data=dict(axis="x",value=30)),dict(type="rel",data=dict(axis="y",value=40))])
     count+=1
     moved=stable()
-    require(moved[3]==430|(340<<16) and moved[4]==53,"partial pointer repaint")
+    require(moved[3]==430|(340<<16) and moved[4]==60,"partial pointer repaint")
+    m.command("screendump",filename="grafito-bmo-pointer.png",format="png")
+    with Image.open(case/"grafito-bmo-pointer.png") as im:
+        require(im.convert("RGB").getpixel((430,340))==(232,238,245),"pointer hotspot")
     x,y=430,340
     while (x,y)!=(171,130):
         dx=max(-100,min(100,171-x));dy=max(-100,min(100,130-y))

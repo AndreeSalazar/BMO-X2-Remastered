@@ -38,6 +38,8 @@ pub struct Manager {
     pub windows: [Window; 2],
     pub focus: usize,
     pub error: u64,
+    pub pulse: u8,
+    pub reduced: bool,
     pub x: i32,
     pub y: i32,
     drag: Option<usize>,
@@ -48,6 +50,8 @@ impl Manager {
             windows: [Window::new(96, 106), Window::new(386, 220)],
             focus: 0,
             error: 0,
+            pulse: 0,
+            reduced: false,
             x: 400,
             y: 300,
             drag: None,
@@ -78,17 +82,27 @@ impl Manager {
                 w.x = (w.x + x - self.x).clamp(8, 792 - W);
                 w.y = (w.y + y - self.y).clamp(48, 524 - H);
             }
+            if self.pulse >= 2 {
+                self.pulse = 0;
+            }
             self.x = x;
             self.y = y;
             return Paint;
         }
         if word == 0x20000 {
             self.drag = Option::None;
+            if self.pulse == 1 {
+                self.pulse = 2;
+                return Paint;
+            }
             return None;
         }
         if word == 0x20100 {
             if self.drag.is_some() {
                 return None;
+            }
+            if !self.reduced {
+                self.pulse = 1;
             }
             if (8..40).contains(&self.y) && (500..780).contains(&self.x) {
                 return Open(((self.x - 500) / 140) as usize);
@@ -107,6 +121,9 @@ impl Manager {
                 }
                 return Update(i);
             }
+            if self.pulse != 0 {
+                return Paint;
+            }
         }
         match word {
             0x1013a => Open(0),
@@ -119,6 +136,11 @@ impl Manager {
             }
             0x10140 if self.windows.get(self.focus).is_some_and(|w| w.token != 0) => {
                 TestFault(self.focus)
+            }
+            0x10141 => {
+                self.reduced = !self.reduced;
+                self.pulse = 0;
+                Paint
             }
             _ => None,
         }

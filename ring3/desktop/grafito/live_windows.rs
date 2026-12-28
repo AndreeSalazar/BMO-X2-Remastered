@@ -17,7 +17,7 @@ use theme::*;
 use windows::{Action, H, Manager, W, Window};
 
 const LOAN: *mut u32 = 0x404000 as *mut u32;
-const CACHE: *mut [[u32; 32]; 2] = 0x402cc0 as *mut [[u32; 32]; 2];
+const CACHE: *mut [[[u8; 3]; 32]; 2] = 0x402cc0 as *mut [[[u8; 3]; 32]; 2];
 
 fn stop() -> ! {
     unsafe { core::arch::asm!("ud2", options(noreturn)) }
@@ -41,7 +41,8 @@ fn refresh(i: usize, w: &mut Window) -> u64 {
             let Some(dst) = (*CACHE).get_mut(i).and_then(|p| p.get_mut(j)) else {
                 stop()
             };
-            *dst = LOAN.add(j).read_volatile() & 0xffffff;
+            let [b, g, r, _] = LOAN.add(j).read_volatile().to_le_bytes();
+            *dst = [b, g, r];
         }
     }
     w.seq = seq as u8;
@@ -99,7 +100,7 @@ fn action(m: &mut Manager, a: Action, rx: u64) -> bool {
             m.error = 0x406;
             unsafe {
                 let Some(p) = (*CACHE).get_mut(i) else { stop() };
-                p.fill(0);
+                p.fill([0; 3]);
             }
         }
         Action::Close(i) => {
@@ -110,14 +111,14 @@ fn action(m: &mut Manager, a: Action, rx: u64) -> bool {
             m.closed(i);
             unsafe {
                 let Some(p) = (*CACHE).get_mut(i) else { stop() };
-                p.fill(0);
+                p.fill([0; 3]);
             }
         }
     }
     true
 }
 
-fn paint(c: &mut Canvas<'_>, m: &Manager, pixels: &[[u32; 32]; 2]) {
+fn paint(c: &mut Canvas<'_>, m: &Manager, pixels: &[[[u8; 3]; 32]; 2]) {
     c.background();
     c.rect(0, 0, 800, 48, CHROME);
     c.rect(0, 47, 800, 1, RIM);
@@ -159,7 +160,7 @@ fn paint(c: &mut Canvas<'_>, m: &Manager, pixels: &[[u32; 32]; 2]) {
                 let color = pixels
                     .get(i)
                     .and_then(|p| p.get((yy / 38) as usize * 8 + col))
-                    .copied()
+                    .map(|&[b, g, r]| u32::from_le_bytes([b, g, r, 0]))
                     .unwrap_or(BG);
                 let j = x + 79 + col as i32 * 19;
                 c.span(j, j + 19, color);
@@ -167,14 +168,45 @@ fn paint(c: &mut Canvas<'_>, m: &Manager, pixels: &[[u32; 32]; 2]) {
         }
         c.word(7, x + 100, y + 217, CHROME, MUTED);
     }
-    c.capsule(208, 536, 384, 42, CHROME);
-    c.word(8, 228, 549, CHROME, INK);
-    c.word(9, 395, 549, CHROME, MUTED);
-    let dy = c.y - m.y;
-    if (0..13).contains(&dy) {
-        c.span(m.x, m.x + (dy / 2 + 2).min(8), BG);
-        c.span(m.x + 1, m.x + (dy / 2 + 1).min(7), INK);
+    c.capsule(164, 536, 472, 42, CHROME);
+    c.word(8, 184, 549, CHROME, INK);
+    c.word(9, 335, 549, CHROME, MUTED);
+    c.word(if m.reduced { 11 } else { 10 }, 465, 549, CHROME, MUTED);
+    // Click cue only; the pointer location itself is never animated or delayed.
+    if m.pulse != 0 {
+        let radius = if m.pulse == 3 { 12 } else { 8 };
+        let dy = (c.y - m.y).abs();
+        if dy <= radius {
+            let mut dx = radius;
+            while dx * dx + dy * dy > radius * radius {
+                dx -= 1;
+            }
+            let color = match m.pulse {
+                1 => CYAN,
+                2 => 0x709eac,
+                _ => 0x44606e,
+            };
+            c.span(m.x - dx, m.x - dx + 1, color);
+            c.span(m.x + dx, m.x + dx + 1, color);
+        }
     }
+    c.pointer(m.x, m.y, m.pulse == 1);
+}
+
+#[inline(never)]
+fn repaint(m: &Manager, rx: u64, lo: i32, hi: i32) {
+    for y in lo..hi {
+        let line = unsafe { &mut *(0x402040 as *mut [u32; 800]) };
+        paint(&mut Canvas { line, y }, m, unsafe { &*CACHE });
+        expect(request(rx + 4, 8, y as u64, 1), 0);
+    }
+    note(4, (hi - lo) as u64);
+}
+fn stamp(m: &Manager, frame: u64) {
+    note(
+        2,
+        (frame << 32) | u64::from(m.pulse) << 8 | u64::from(m.reduced) << 16 | m.focus as u64,
+    );
 }
 
 #[unsafe(export_name = "app_worker")]
@@ -223,6 +255,7 @@ pub extern "C" fn start(reply: u64, cmd: u64) -> ! {
         match request(rx, 1, 0, 0) {
             Reply(0, word) => {
                 let old = (m.x, m.y);
+                let old_focus = m.focus;
                 let old_windows = [
                     (m.windows[0].x, m.windows[0].y),
                     (m.windows[1].x, m.windows[1].y),
@@ -231,8 +264,8 @@ pub extern "C" fn start(reply: u64, cmd: u64) -> ! {
                 if action(&mut m, a, rx) {
                     let (mut lo, mut hi) = (0, 600);
                     if word >> 16 == 3 {
-                        lo = old.1.min(m.y);
-                        hi = (old.1.max(m.y) + 13).min(600);
+                        lo = old.1.min(m.y) - 12;
+                        hi = (old.1.max(m.y) + 20).min(600);
                         for (before, after) in old_windows.iter().zip(m.windows.iter()) {
                             if *before != (after.x, after.y) {
                                 lo = lo.min(before.1.min(after.y) - 4);
@@ -242,15 +275,16 @@ pub extern "C" fn start(reply: u64, cmd: u64) -> ! {
                         lo = lo.max(0);
                         hi = hi.min(600);
                     }
-                    for y in lo..hi {
-                        let line = unsafe { &mut *(0x402040 as *mut [u32; 800]) };
-                        paint(&mut Canvas { line, y }, &m, unsafe { &*CACHE });
-                        expect(request(rx + 4, 8, y as u64, 1), 0);
+                    if word == 0x20000
+                        || (word == 0x20100 && a == Action::Paint && m.focus == old_focus)
+                    {
+                        lo = (m.y - 12).max(0);
+                        hi = (m.y + 20).min(600);
                     }
+                    repaint(&m, rx, lo, hi);
                     frame += 1;
-                    note(4, (hi - lo) as u64);
                 }
-                note(2, (frame << 32) | m.focus as u64);
+                stamp(&m, frame);
                 note(3, m.x as u64 | ((m.y as u64) << 16));
                 note(5, m.windows[0].token);
                 note(6, m.windows[1].token);
@@ -260,6 +294,12 @@ pub extern "C" fn start(reply: u64, cmd: u64) -> ! {
                 );
                 count += 1;
                 note(0, count);
+            }
+            Reply(-5, 0) if m.pulse >= 2 => {
+                m.pulse = if m.pulse == 2 { 3 } else { 0 };
+                repaint(&m, rx, (m.y - 12).max(0), (m.y + 20).min(600));
+                frame += 1;
+                stamp(&m, frame);
             }
             Reply(-5 | -6, 0) => {}
             Reply(-2, 0) if rx == 0x10005 => {

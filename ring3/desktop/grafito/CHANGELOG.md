@@ -16,6 +16,8 @@ version visual con hardware, composicion acelerada ni metal.
 
 | 0.1.6 | Banco separado de dos clientes CPL3, foco, arrastre, copia de superficie y retiro; rechazo de handle caduco y fallo controlado recuperable | QEMU, 5872/7168 B, pila 464 B, 288 filas en arrastre; A conserva estado al cerrar y recuperar B |
 
+| 0.1.7 | Puntero propio de 20 px, contorno contextual, halo de clic finito y F8 movimiento reducido; cache RGB24 sin perdida | QEMU: shell 7156 B, ventanas 6608 B; 32 filas por pulso, dos vencimientos y reposo sin cuadros |
+
 Referencias oficiales: [Diseno para macOS](https://developer.apple.com/design/human-interface-guidelines/designing-for-macos),
 [Materiales](https://developer.apple.com/design/human-interface-guidelines/materials),
 [Escritorio, barra y Dock](https://support.apple.com/guide/mac-help/desktop-menu-bar-and-dock-mchlws12345m2/mac).

@@ -133,6 +133,31 @@ impl Canvas<'_> {
             }
         }
     }
+    // Original silhouette, high-contrast rim and dark interior. Hotspot (0,0).
+    // Rows encode a 14x20 arrow including the diagonal stem.
+    #[inline(never)]
+    pub(crate) fn pointer(&mut self, x: i32, y: i32, active: bool) {
+        const ROWS: [u32; 20] = [
+            1, 5, 25, 105, 425, 1705, 6825, 27305, 109225, 436905, 1747625, 6990505, 22391465,
+            27305, 6505, 25625, 102405, 409600, 327680, 262144,
+        ];
+        let Some(&mut_bits) = ROWS.get((self.y - y) as usize) else {
+            return;
+        };
+        let mut bits = mut_bits;
+        let rim = if active { CYAN } else { INK };
+        let mut xx = x;
+        while bits != 0 {
+            let shade = bits & 3;
+            if shade != 0 {
+                if let Some(px) = self.line.get_mut(xx as usize) {
+                    *px = if shade == 1 { rim } else { 0x07090d };
+                }
+            }
+            xx += 1;
+            bits >>= 2;
+        }
+    }
     #[inline(never)]
     pub fn draw(&mut self, d: &Desk) {
         if d.style & 1 != 0 {
@@ -257,7 +282,6 @@ impl Canvas<'_> {
                 self.capsule(174, 278, 452, 82, CARD);
                 self.word(29, 192, 296, CARD, INK);
                 self.word(30, 192, 322, CARD, MUTED);
-                self.word(17, 192, 394, CHROME, MUTED);
             }
         }
         // Dock with four real panel switches. No fake launchers.
@@ -294,12 +318,6 @@ impl Canvas<'_> {
                 }
             }
         }
-        // Small two-tone pointer with hotspot at the event coordinate.
-        let dy = self.y - i32::from(d.y);
-        if (0..13).contains(&dy) {
-            let x = i32::from(d.x);
-            self.span(x, x + (dy / 2 + 2).min(8), 0x07090d);
-            self.span(x + 1, x + (dy / 2 + 1).min(7), INK);
-        }
+        self.pointer(i32::from(d.x), i32::from(d.y), hover != 0);
     }
 }

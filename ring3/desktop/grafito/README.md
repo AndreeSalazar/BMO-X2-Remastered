@@ -19,7 +19,7 @@ rasterizada en el anfitrion, con atlas compacto de cobertura de 2 bits.
 - Barra superior con nueve espacios y control, dock de cuatro paneles.
 - Centro de control flotante, toggle superior, cierre real izquierdo y clic exterior sin perder espacio.
   Pantalla y red informan; Fondo y Dock son ajustes reales.
-- Barra de titulo centrada y control coral funcional; version visible en inicio y Sistema.
+- Barra de titulo centrada y control coral funcional; version visible en inicio.
 - Estado y geometria (state.rs), paleta (theme.rs) y dibujo (scene.rs) separados; aun un solo cliente CPL3.
 - Respuesta al cursor en menu Grafito, controles y dock; clic en Grafito abre Sistema.
 - Al entrar en barra/dock se repinta esa banda, sin animacion ni polling.
@@ -33,7 +33,7 @@ rasterizada en el anfitrion, con atlas compacto de cobertura de 2 bits.
 - Clic sobre los espacios del panel o la barra selecciona un espacio.
 - El puntero usa eventos del driver existente. Reposo sin animacion.
 - Movimiento: repinta una banda, no todos los 600 renglones; comprobado
-  53 filas al mover 30x40 px. Cambios de panel o ajuste dibujan cuadro completo.
+  60 filas al mover 30x40 px. Cambios de panel o ajuste dibujan cuadro completo.
 - El panel Sistema indica que el terminal BMO es un perfil separado.
   No simula ejecutar aplicaciones, ni presenta CPU/GPU/red falsos.
 
@@ -43,7 +43,7 @@ Perfil QEMU separado del shell de escritorio. Comparte tema y raster
 de texto, no hereda una aplicacion ficticia. Dos clientes sinteticos
 tienen handles y estado CPL3 propios; no son aplicaciones generales.
 La composicion trabaja sobre copias privadas de dos superficies 8x4
-XRGB (256 B total), prestadas por el protocolo apps existente. No se
+XRGB, convertidas sin perdida a RGB24 (192 B total), prestadas por el protocolo apps existente. No se
 mantiene una referencia a la pagina del trabajador al cruzar IPC.
 
 - F1/F2 o Abrir A/B: crear y enfocar. Clic sobre ventana: enfocar;
@@ -55,17 +55,35 @@ mantiene una referencia a la pagina del trabajador al cruzar IPC.
   de B sin reiniciar al gestor ni cambiar A.
 - Un desplazamiento de 40x30 px repinto 288/600 filas, sin actualizar
   las superficies. En reposo se espera la entrada, no hay cuadros nuevos.
-- Cache entre 0x402cc0 y 0x402dc0, fin de scanline exactamente en 0x402cc0.
+- Cache entre 0x402cc0 y 0x402d80, fin de scanline exactamente en 0x402cc0.
   El verificador mide la pila y exige al menos 32 B de distancia.
   Se corrigio una colision cache/pila antes de aprobar el banco.
-- Lector 5872/7168 B, pila 464 B, margen cache/pila 104 B.
+- Lector 6608/7168 B, pila 560 B, margen cache/pila 72 B.
   No se amplio Ring 0, ni se activo DMA, ni se uso DRM/KMS/Vulkan.
 
     python -B -m tools.desktop.grafito_windows
 
-Evidencia: Reports/grafito-windows.json y siete capturas reales.
-El shell 0.1.6 conserva los ajustes de 0.1.5; integrar las ventanas
+Evidencia: Reports/grafito-windows.json y nueve capturas reales y detalle ampliado sin interpolacion.
+El shell 0.1.7 conserva los ajustes de 0.1.5; integrar las ventanas
 con su dock, espacios y configuraciones es el siguiente trabajo.
+
+## Puntero y movimiento (0.1.7)
+
+Silueta original de 14x20 px, interior oscuro, contorno claro/cian y
+hotspot (0,0) estable. El puntero no interpola su posicion ni se retrasa.
+El shell cambia el contorno en controles interactivos. El banco de
+ventanas tiene un halo de clic: presionar, soltar, expandir y desaparecer.
+Dos vencimientos WAIT ya existentes (~50 ms cada uno) finalizan el
+efecto, con solo 32 filas por cuadro; no hay bucle activo ni animacion
+permanente. Movimiento cancela el halo saliente; F8 desactiva el efecto.
+Se comprobo la ausencia de nuevos cuadros durante 200 ms en reposo,
+con y sin movimiento reducido. El perfil shell esta practicamente al
+limite (12 B libres); la animacion temporizada se valida solo en el banco.
+
+Referencias: [Apple Pointing devices](https://developer.apple.com/design/human-interface-guidelines/pointing-devices),
+[Apple Motion](https://developer.apple.com/design/human-interface-guidelines/motion) y
+[KDE Cursor themes](https://develop.kde.org/docs/features/cursor/).
+No se reutilizan imagenes de Apple ni KDE: las filas del cursor son propias.
 
 ## Evidencia del shell
 
@@ -76,7 +94,7 @@ python -B -m tools.desktop.grafito_shell
 Dos enlaces identicos, verificador de binario y cotejo de supervisor RX
 contra apps-baseline (solo inmediato del limite de cliente puede variar).
 CPL3 en banco Q35 aislado, sin NIC; RAM/pilas de perfil existentes.
-Lector 7102 de 7168 bytes, pila 352 bytes. No instalacion ni cambio de CORE.
+Lector 7156 de 7168 bytes, pila 352 bytes. No instalacion ni cambio de CORE.
 Capturas reales en Reports/grafito-bmo-*.png y recibos/hashes en
 Reports/grafito-bmo-shell.json. Resolucion 800x600; no fingir 1080p.
 
